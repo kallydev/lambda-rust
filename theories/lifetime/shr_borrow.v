@@ -56,9 +56,9 @@ Section shared_bors.
       + iRight. iFrame. iIntros "!>". by iMod "Hclose".
   Qed.
 
-  Lemma shr_bor_acc_tok E q κ :
-    ↑lftN ⊆ E → ↑N ⊆ E →
-    lft_ctx -∗ &shr{κ,N}P -∗ q.[κ] ={E,E∖↑N}=∗ ▷P ∗ (▷P ={E∖↑N,E}=∗ q.[κ]).
+  Lemma shr_bor_acc_tok E F q κ :
+    ↑lftN ⊆ F → ↑N ⊆ F →
+    lft_ctx -∗ &shr{κ,N}P -∗ q.[κ,E] ={F,F∖↑N}=∗ ▷P ∗ (▷P ={F∖↑N,F}=∗ q.[κ,E]).
   Proof.
     iIntros (??) "#LFT #HP Hκ". iDestruct "HP" as (i) "#[Hidx [[% Hinv]|[% Hinv]]]".
     - iInv N as ">Hi" "Hclose".

@@ -240,7 +240,8 @@ Section lft_contexts.
 
   Lemma lctx_lft_alive_static : lctx_lft_alive static.
   Proof.
-    iIntros (F qE qL ?) "$$". iExists 1%Qp. iSplitL. by iApply lft_tok_static. auto.
+    iIntros (F qE qL ?) "$$". iExists 1%Qp. iSplitL; last auto.
+    iApply lft_tok_static. set_solver.
   Qed.
 
   Lemma lctx_lft_alive_local κ κs:
@@ -255,7 +256,7 @@ Section lft_contexts.
       with ">[HE HL1]" as "H".
     { move:(qL/2)%Qp=>qL'. clear HL. iClear "Hend".
       iInduction Hκs as [|κ κs Hκ ?] "IH" forall (qE qL').
-      - iExists 1%Qp. iFrame. iSplitR; last by auto. iApply lft_tok_static.
+      - iExists 1%Qp. iFrame. iSplitR; last by auto. iApply lft_tok_static. set_solver.
       - iDestruct "HL1" as "[HL1 HL2]". iDestruct "HE" as "[HE1 HE2]".
         iMod (Hκ with "HE1 HL1") as (q') "[Htok' Hclose]". done.
         iMod ("IH" with "HE2 HL2") as (q'') "[Htok'' Hclose']".

@@ -92,7 +92,7 @@ Proof.
   iMod (raw_bor_unnest' _ false with "[$HI $Hinv] HP Halive [Hvs]") as (Pb'') "([HI Hinv] & HP & Halive & Hvs)";
     [solve_ndisj|exact: gmultiset_union_subseteq_l|done| |].
   { (* TODO: Use iRewrite supporting contractive rewriting. *)
-    iApply (lft_vs_cons with "[]"); last done.
+    iApply (lft_vs_cons ∅ with "[]"); last done; first set_solver+.
     iIntros "[$ [Hbor HPb']]". iModIntro. iNext. iRewrite "EQ". iFrame. by iApply "HPP'". }
   iMod ("Hclose" with "[-HP]") as "_".
   { iNext. simpl. rewrite /lfts_inv. iExists A, I. iFrame.

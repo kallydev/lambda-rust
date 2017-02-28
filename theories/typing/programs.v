@@ -151,7 +151,7 @@ Section typing_rules.
     typed_body E L C T (Newlft ;; e).
   Proof.
     iIntros (Hc) "He". iIntros (tid qE) "#LFT Htl HE HL HC HT".
-    iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; first done.
+    iMod (lft_create ⊤ with "LFT") as (Λ) "[Htk #Hinh]"; try done.
     set (κ' := foldr (∪) static κs). wp_seq.
     iApply ("He" $! (κ' ∪ Λ) with "LFT Htl HE [HL Htk] HC HT").
     rewrite /llctx_interp big_sepL_cons. iFrame "HL".

@@ -36,11 +36,11 @@ Section na_bor.
     iExists i. iFrame "#". iApply (na_inv_alloc tid E N with "[Hown]"). auto.
   Qed.
 
-  Lemma na_bor_acc q κ E F :
+  Lemma na_bor_acc q κ E E' F :
     ↑lftN ⊆ E → ↑N ⊆ E → ↑N ⊆ F →
-    lft_ctx -∗ &na{κ,tid,N}P -∗ q.[κ] -∗ na_own tid F ={E}=∗
+    lft_ctx -∗ &na{κ,tid,N}P -∗ q.[κ,E'] -∗ na_own tid F ={E}=∗
             ▷P ∗ na_own tid (F ∖ ↑N) ∗
-            (▷P -∗ na_own tid (F ∖ ↑N) ={E}=∗ q.[κ] ∗ na_own tid F).
+            (▷P -∗ na_own tid (F ∖ ↑N) ={E}=∗ q.[κ,E'] ∗ na_own tid F).
   Proof.
     iIntros (???) "#LFT#HP Hκ Hnaown".
     iDestruct "HP" as (i) "(#Hpers&#Hinv)".

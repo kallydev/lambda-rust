@@ -199,7 +199,7 @@ Section refcell_functions.
           iFrame "∗#". iExists _. rewrite Z.add_comm /=. iFrame. iExists _. iFrame.
           iSplitR; first by rewrite /= Hag agree_idemp. iFrame "Hshr". iExists _. iFrame.
           rewrite (comm Qp_plus) (assoc Qp_plus) Qp_div_2 (comm Qp_plus). auto.
-        - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
+        - iMod (lft_create ⊤ with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]"; try done.
           iMod (own_update with "Hownst") as "[Hownst Hreading]"; first by apply
             auth_update_alloc, (op_local_update_discrete _ _ (reading_st (1/2)%Qp ν)).
           rewrite right_id. iExists _, _. iFrame "Htok1 Hreading".
@@ -277,7 +277,7 @@ Section refcell_functions.
       rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
       iDestruct "Hlref" as "[Hlref0 Hlref1]". wp_op. wp_write. wp_op. wp_write.
       destruct st as [[?[|[]|]]|]; try done.
-      iMod (lft_create with "LFT") as (ν) "[Htok #Hhν]". done.
+      iMod (lft_create ⊤ with "LFT") as (ν) "[Htok #Hhν]"; try done.
       iMod (own_update with "Hownst") as "[Hownst ?]".
       { by eapply auth_update_alloc, (op_local_update_discrete _ _ (writing_st ν)). }
       iMod (rebor _ _ (β ∪ ν) with "LFT [] Hb") as "[Hb Hbh]". done.

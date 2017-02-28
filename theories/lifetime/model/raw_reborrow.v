@@ -20,8 +20,8 @@ Lemma raw_bor_unnest E q A I Pb Pi P κ i κ' :
   κ ⊂ κ' →
   lft_alive_in A κ' →
   Iinv -∗ idx_bor_own 1 (κ, i) -∗ slice borN i P -∗ ▷?q lft_bor_alive κ' Pb -∗
-  ▷?q lft_vs κ' (idx_bor_own 1 (κ, i) ∗ Pb) Pi ={E}=∗ ∃ Pb',
-    Iinv ∗ raw_bor κ' P ∗ ▷?q lft_bor_alive κ' Pb' ∗ ▷?q lft_vs κ' Pb' Pi.
+  ▷?q lft_vs A κ' (idx_bor_own 1 (κ, i) ∗ Pb) Pi ={E}=∗ ∃ Pb',
+    Iinv ∗ raw_bor κ' P ∗ ▷?q lft_bor_alive κ' Pb' ∗ ▷?q lft_vs A κ' Pb' Pi.
 Proof.
   iIntros (? Iinv Hκκ' Haliveκ') "(HI & Hκ) Hi #Hislice Hκalive' Hvs".
   rewrite lft_vs_unfold. iDestruct "Hvs" as (n) "[>Hn● Hvs]".
@@ -71,7 +71,7 @@ Proof.
     by rewrite /bor_cnt. }
   clear dependent Iinv I.
   iNext. rewrite lft_vs_unfold. iExists (S n). iFrame "Hn●".
-  iIntros (I) "Hinv [HP HPb] #Hκ†".
+  iIntros (I E') "% Hinv [HP HPb] #Hκ†".
   rewrite {1}lft_vs_inv_unfold; iDestruct "Hinv" as "(Hκdead' & HI & Hinv)".
   iDestruct (own_bor_auth with "HI Hi") as %?%elem_of_dom.
   iDestruct (@big_sepS_delete with "Hinv") as "[Hκalive Hinv]"; first done.
@@ -85,12 +85,12 @@ Proof.
      (exclusive_local_update _ (1%Qp, to_agree Bor_in)); last done.
     rewrite /to_borUR lookup_fmap. by rewrite HB. }
   iMod (slice_fill _ _ false with "Hislice HP Hbox")
-     as "Hbox"; first by solve_ndisj.
+     as "Hbox"; first set_solver.
   { by rewrite lookup_fmap HB. }
   iDestruct (@big_sepM_delete with "HB") as "[Hcnt HB]"; first done.
   rewrite /=; iDestruct "Hcnt" as "[% H1◯]".
-  iMod ("Hvs" $! I with "[Hκdead' HI Hinv Hvs' Hinh HB● Hbox HB]
-                         [$HPb Hi] Hκ†") as "($ & $ & Hcnt')".
+  iMod ("Hvs" $! I with "[] [Hκdead' HI Hinv Hvs' Hinh HB● Hbox HB]
+                         [$HPb Hi] Hκ†") as "($ & $ & Hcnt')"; first done.
   { rewrite lft_vs_inv_unfold. iFrame "Hκdead' HI".
     iApply (big_sepS_delete _ (dom (gset lft) I) with "[- $Hinv]"); first done.
     iIntros (_). rewrite lft_inv_alive_unfold.
@@ -110,15 +110,15 @@ Lemma raw_bor_unnest' E q A I Pb Pi P κ κ' :
   κ ⊆ κ' →
   lft_alive_in A κ' →
   Iinv -∗ raw_bor κ P -∗ ▷?q lft_bor_alive κ' Pb -∗
-  ▷?q lft_vs κ' (raw_bor κ P ∗ Pb) Pi ={E}=∗ ∃ Pb',
-    Iinv ∗ raw_bor κ' P ∗ ▷?q lft_bor_alive κ' Pb' ∗ ▷?q lft_vs κ' Pb' Pi.
+  ▷?q lft_vs A κ' (raw_bor κ P ∗ Pb) Pi ={E}=∗ ∃ Pb',
+    Iinv ∗ raw_bor κ' P ∗ ▷?q lft_bor_alive κ' Pb' ∗ ▷?q lft_vs A κ' Pb' Pi.
 Proof.
   iIntros (? Iinv Hκκ' Haliveκ') "(HI & Hinv) Hraw Hκalive' Hvs".
   destruct (decide (κ = κ')) as [<-|Hκneq].
   { iModIntro. iExists Pb. rewrite /Iinv. iFrame "HI Hinv Hκalive' Hraw".
-    iApply (lft_vs_cons with "[]"); last done.
+    iApply (lft_vs_cons ∅ with "[]"); last done; first set_solver+.
     iIntros "(Hdead & HPb)".
-    iMod (raw_bor_fake _ false _ P with "Hdead") as "[Hdead Hraw]"; first solve_ndisj.
+    iMod (raw_bor_fake _ false _ P with "Hdead") as "[Hdead Hraw]"; first set_solver.
     by iFrame. }
   assert (κ ⊂ κ') by (by apply strict_spec_alt).
   iDestruct (raw_bor_inI with "HI Hraw") as %HI.
@@ -128,7 +128,7 @@ Proof.
   iDestruct "Hislice" as (P') "[#HPP' Hislice]".
   iMod (raw_bor_unnest with "[$HI $Hinv] Hi Hislice Hκalive' [Hvs]")
     as (Pb') "([HI Hκ] & ? & ? & ?)"; [done..| |].
-  { iApply (lft_vs_cons with "[]"); last done.
+  { iApply (lft_vs_cons ∅ with "[]"); last done; first set_solver+.
     iIntros "[$ [>? $]]". iModIntro. iNext. rewrite /raw_bor.
     iExists i. iFrame. iExists _. iFrame "#". }
   iExists Pb'. iModIntro. iFrame. iSplitL "Hclose Hκ". by iApply "Hclose".
@@ -183,11 +183,12 @@ Proof.
   iDestruct ("HIlookup" with "HI") as %Hκ'.
   iDestruct (big_sepS_delete _ _ κ' with "Hinv") as "[Hκinv' Hinv]";
     first by apply elem_of_dom.
-  rewrite {1}/lft_inv; iDestruct "Hκinv'" as "[[Halive >%]|[Hdead >%]]".
+  rewrite {1}/lft_inv; iDestruct "Hκinv'" as "[[Halive >H]|[Hdead >%]]".
   - (* the same proof is in bor_fake and bor_create *)
-    rewrite /lft_dead; iDestruct "H†" as (Λ) "[% #H†]".
-    iDestruct (own_alft_auth_agree A Λ false with "HA H†") as %EQAΛ.
-    unfold lft_alive_in in *. naive_solver.
+    rewrite /lft_dead; iDestruct "H†" as (Λ E') "[% #H†]".
+    iDestruct (own_alft_auth_agree with "HA H†") as %EQAΛ.
+    iDestruct "H" as %(E'' & HE''); first done.
+    eapply eq_trans in HE''; last by symmetry; apply EQAΛ. done.
   - rewrite /lft_inv_dead; iDestruct "Hdead" as (Pi) "(Hdead & Hcnt & Hinh)".
     iMod ("Hinh_close" $! Pi with "Hinh") as (Pi') "(Heq & >Hbor & Hinh)".
     iMod ("Hclose" with "[HA HI Hinv Hdead Hinh Hcnt]") as "_".

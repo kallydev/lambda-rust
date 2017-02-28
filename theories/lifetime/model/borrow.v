@@ -51,10 +51,11 @@ Proof.
       iDestruct ("HIlookup" with "HI") as %Hκ.
       iDestruct (big_sepS_elem_of_acc _ _ κ with "Hinv") as "[Hinv Hclose']".
       { by apply elem_of_dom. }
-      rewrite /lft_dead; iDestruct "H†" as (Λ) "[% #H†]".
-      iDestruct (own_alft_auth_agree A Λ false with "HA H†") as %EQAΛ.
-      rewrite {1}/lft_inv; iDestruct "Hinv" as "[[_ >%]|[Hinv >%]]".
-      { unfold lft_alive_in in *. naive_solver. }
+      rewrite /lft_dead; iDestruct "H†" as (Λ E') "[% #H†]".
+      iDestruct (own_alft_auth_agree A Λ with "HA H†") as %EQAΛ.
+      rewrite {1}/lft_inv; iDestruct "Hinv" as "[[_ >H]|[Hinv >%]]".
+      { iDestruct "H" as %(E'' & HE''); first done.
+        eapply eq_trans in HE''; last by symmetry; apply EQAΛ. done. }
       rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh) "(Hdead & >Hcnt & Hinh)".
       iMod ("Hinh_close" $! Pinh with "Hinh") as (Pinh') "(? & $ & ?)".
       iApply "Hclose". iExists A, I. iFrame. iNext. iApply "Hclose'".
@@ -88,9 +89,9 @@ Proof.
     iMod (slice_iff _ _ true with "HPP' Hslice Hbox")
       as (s' Pb') "(% & #HPbPb' & Hslice & Hbox)"; first solve_ndisj.
     { by rewrite lookup_fmap EQB. }
-    iAssert (▷ lft_vs κ' Pb' Pi)%I with "[Hvs]" as "Hvs".
-    { iNext. iApply (lft_vs_cons false with "[] Hvs"). iIntros "[$ ?]!>".
-      by iApply "HPbPb'". }
+    iAssert (▷ lft_vs A κ' Pb' Pi)%I with "[Hvs]" as "Hvs".
+    { iNext. iApply (lft_vs_cons ∅ false with "[] Hvs"); first set_solver+.
+      iIntros "[$ ?]!>". by iApply "HPbPb'". }
     iMod (slice_split _ _ true with "Hslice Hbox")
       as (γ1 γ2) "(Hγ1 & Hγ2 & % & Hs1 & Hs2 & Hbox)"; first solve_ndisj.
     { by rewrite lookup_insert. }
