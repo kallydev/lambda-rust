@@ -3,6 +3,7 @@ From iris.base_logic Require Import big_op.
 From lrust.lang Require Import spawn.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing.
+From lrust.typing.lib Require Import closures.
 Set Default Proof Using "Type".
 
 Definition spawnN := lrustN .@ "spawn".
@@ -61,54 +62,40 @@ End join_handle.
 Section spawn.
   Context `{!typeG Σ, !spawnG Σ}.
 
-  Definition spawn : val :=
-    funrec: <> ["f"; "env"] :=
-      let: "f'" := !"f" in
+  Definition spawn F `{!TyWf F, !FnOnce [] F} : val :=
+    funrec: <> ["env"] :=
       let: "join" := spawn [λ: ["c"],
-                            letcall: "r" := "f'" ["env":expr] in
+                            let: "f" := call_once F in
+                            letcall: "r" := "f" ["env":expr] in
                             finish ["c"; "r"]] in
       letalloc: "r" <- "join" in
-      delete [ #1; "f"];; return: ["r"].
+      return: ["r"].
 
-  Lemma spawn_type envty retty `{!TyWf envty, !TyWf retty}
-        `(!Send envty, !Send retty) :
-    let E ϝ := envty.(ty_outlives_E) static ++ retty.(ty_outlives_E) static in
-    typed_val spawn (fn(E; fn(∅; envty) → retty, envty) → join_handle retty).
+  Lemma spawn_type F `{!TyWf F, !FnOnce [] F} `(!Send F, !Send (Fn_output F)) :
+    let E ϝ := F.(ty_outlives_E) static ++ (Fn_output F).(ty_outlives_E) static in
+    typed_val (spawn F) (fn(E; F) → join_handle (Fn_output F)).
   Proof. (* FIXME: typed_instruction_ty is not used for printing. *)
     intros. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (_ ϝ ret arg). inv_vec arg=>f env. simpl_subst.
-    iApply type_deref; [solve_typing..|]. iIntros (f'). simpl_subst.
-    iApply (type_let _ _ _ _ ([f' ◁ _; env ◁ _]%TC)
-                     (λ j, [j ◁ join_handle retty]%TC)); try solve_typing; [|].
+      iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
+    iApply (type_let _ _ _ _ ([x ◁ _]%TC)
+                     (λ j, [j ◁ join_handle (Fn_output F)]%TC)); try solve_typing; [|].
     { (* The core of the proof: showing that spawn is safe. *)
-      iIntros (tid) "#LFT #HE $ $".
-      rewrite tctx_interp_cons tctx_interp_singleton.
-      iIntros "[Hf' Henv]". iApply (spawn_spec _ (join_inv tid retty) with "[-]");
-                              first solve_to_val; last first; last simpl_subst.
+      iIntros (tid) "#LFT #HE $ $". rewrite tctx_interp_singleton. iIntros "Hx".
+      iApply (spawn_spec _ (join_inv tid (Fn_output F)) with "[-]");
+        first solve_to_val; last first; last simpl_subst.
       { iIntros "!> *". rewrite tctx_interp_singleton tctx_hasty_val.
-        iIntros "?". iExists retty. iFrame. iApply type_incl_refl. }
-      iIntros (c) "Hfin". iMod na_alloc as (tid') "Htl". wp_let. wp_let.
-      (* FIXME this is horrible. *)
-      refine (let Hcall := type_call' _ [] [] f' [] [env:expr]
-                (λ _:(), FP_wf ∅ [# envty] retty) in _).
-      specialize (Hcall (rec: "_k" ["r"] := finish [ #c; "r"])%V ()).
-      erewrite of_val_unlock in Hcall; last done.
-      iApply (Hcall with "LFT HE Htl [] [Hfin]").
-      - constructor.
-      - solve_typing.
-      - rewrite /llctx_interp big_sepL_nil. done.
-      - rewrite /cctx_interp. iIntros "* Hin".
-        iDestruct "Hin" as %Hin%elem_of_list_singleton. subst x.
-        rewrite /cctx_elt_interp. iIntros "* ?? Hret". inv_vec args=>arg /=.
-        wp_rec. iApply (finish_spec with "[$Hfin Hret]"); last auto.
-        rewrite tctx_interp_singleton tctx_hasty_val. by iApply @send_change_tid.
-      - rewrite tctx_interp_cons tctx_interp_singleton. iSplitL "Hf'".
-        + rewrite !tctx_hasty_val. by iApply @send_change_tid.
-        + rewrite !tctx_hasty_val. by iApply @send_change_tid. }
+        iIntros "?". iExists _. iFrame. iApply type_incl_refl. }
+      iIntros (c) "Hfin". iMod na_alloc as (tid') "Htl". wp_let.
+      iApply (type_type _ [] [] [x ◁ box F]%TC with "[Hfin] LFT HE Htl").
+      - iApply type_let; [apply call_once_type|solve_typing|]. iIntros (f). simpl_subst.
+        iApply (type_letcall ()); [solve_typing..|]. simpl. iIntros (r). simpl_subst.
+        iIntros (tid'') "_ _ _ _ _ [Hr _]". rewrite tctx_hasty_val.
+        iApply (finish_spec with "[$Hfin Hr]"); last by auto. by iApply @send_change_tid.
+      - by rewrite /llctx_interp.
+      - by iApply cctx_interp_nil.
+      - rewrite tctx_interp_singleton !tctx_hasty_val. by iApply @send_change_tid. }
     iIntros (v). simpl_subst.
-    iApply type_new; [solve_typing..|]. iIntros (r). simpl_subst.
-    iApply type_assign; [solve_typing..|].
-    iApply type_delete; [solve_typing..|].
+    iApply type_letalloc_1; [solve_typing..|]. iIntros (r). simpl_subst.
     iApply type_jump; solve_typing.
   Qed.
 
