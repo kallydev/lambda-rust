@@ -19,8 +19,8 @@ Section rwlockreadguard_functions.
       delete [ #1; "x"];; return: ["r"].
 
   Lemma rwlockreadguard_deref_type ty `{!TyWf ty} :
-    typed_val rwlockreadguard_deref
-      (fn(∀ '(α, β), ∅; &shr{α} rwlockreadguard β ty) → &shr{α} ty).
+    ⊢ᵣ rwlockreadguard_deref @:
+         fn(∀ '(α, β), ∅; &shr{α} rwlockreadguard β ty) → &shr{α} ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros ([α β] ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -59,7 +59,8 @@ Section rwlockreadguard_functions.
       else "loop" [].
 
   Lemma rwlockreadguard_drop_type ty `{!TyWf ty} :
-    typed_val rwlockreadguard_drop (fn(∀ α, ∅; rwlockreadguard α ty) → unit).
+    ⊢ᵣ rwlockreadguard_drop @:
+         fn(∀ α : lft, ∅; rwlockreadguard α ty) → unit.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.

@@ -159,7 +159,7 @@ Section code.
       delete [ #1; "mutex" ];; return: ["guard"].
 
   Lemma mutex_lock_type ty `{!TyWf ty} :
-    typed_val mutex_lock (fn(∀ α, ∅; &shr{α} mutex ty) → mutexguard α ty).
+    ⊢ᵣ mutex_lock @: fn(∀ α : lft, ∅; &shr{α} mutex ty) → mutexguard α ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -195,8 +195,8 @@ Section code.
       delete [ #1; "g"];; return: ["r"].
 
   Lemma mutexguard_derefmut_type ty `{!TyWf ty} :
-    typed_val mutexguard_derefmut (fn (fun '(α, β) =>
-      FP_wf ∅ [# &uniq{α}(mutexguard β ty)]%T (&uniq{α}ty)%T)).
+    ⊢ᵣ mutexguard_derefmut @:
+         fn(∀ '(α, β), ∅; &uniq{α} mutexguard β ty) → &uniq{α} ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros ([α β] ϝ ret arg). inv_vec arg=>g. simpl_subst.
@@ -240,8 +240,8 @@ Section code.
   Definition mutexguard_deref : val := mutexguard_derefmut.
 
   Lemma mutexguard_deref_type ty `{!TyWf ty} :
-    typed_val mutexguard_derefmut (fn (fun '(α, β) =>
-      FP_wf ∅ [# &shr{α}(mutexguard β ty)]%T (&shr{α}ty)%T)).
+    ⊢ᵣ mutexguard_derefmut @:
+         fn(∀ '(α, β), ∅; &shr{α} mutexguard β ty) → &shr{α} ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros ([α β] ϝ ret arg). inv_vec arg=>g. simpl_subst.
@@ -284,7 +284,7 @@ Section code.
       let: "r" := new [ #0 ] in return: ["r"].
 
   Lemma mutexguard_drop_type ty `{!TyWf ty} :
-    typed_val mutexguard_drop (fn(∀ α, ∅; mutexguard α ty) → unit).
+    ⊢ᵣ mutexguard_drop @: fn(∀ α : lft, ∅; mutexguard α ty) → unit.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>g. simpl_subst.

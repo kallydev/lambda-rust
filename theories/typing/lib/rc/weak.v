@@ -125,7 +125,7 @@ Section code.
       delete [ #1; "w" ];; return: ["r"].
 
   Lemma rc_upgrade_type ty `{!TyWf ty} :
-    typed_val rc_upgrade (fn(∀ α, ∅; &shr{α} weak ty) → option (rc ty)).
+    ⊢ᵣ rc_upgrade @: fn(∀ α : lft, ∅; &shr{α} weak ty) → option (rc ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>w. simpl_subst.
@@ -235,7 +235,7 @@ Section code.
       delete [ #1; "rc" ];; return: ["r"].
 
   Lemma rc_downgrade_type ty `{!TyWf ty} :
-    typed_val rc_downgrade (fn(∀ α, ∅; &shr{α} rc ty) → weak ty).
+    ⊢ᵣ rc_downgrade @: fn(∀ α : lft, ∅; &shr{α} rc ty) → weak ty.
   Proof.
     (* TODO : this is almost identical to rc_clone *)
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
@@ -297,7 +297,7 @@ Section code.
       delete [ #1; "w" ];; return: ["r"].
 
   Lemma weak_clone_type ty `{!TyWf ty} :
-    typed_val weak_clone (fn(∀ α, ∅; &shr{α} weak ty) → weak ty).
+    ⊢ᵣ weak_clone @: fn(∀ α : lft, ∅; &shr{α} weak ty) → weak ty.
   Proof.
     (* TODO : this is almost identical to rc_clone *)
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
@@ -374,7 +374,7 @@ Section code.
       delete [ #1; "w"];; return: ["r"].
 
   Lemma weak_drop_type ty `{!TyWf ty} :
-    typed_val (weak_drop ty) (fn(∅; weak ty) → unit).
+    ⊢ᵣ weak_drop ty @: fn(∅; weak ty) → unit.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros (_ ϝ ret arg). inv_vec arg=>w. simpl_subst.
@@ -449,7 +449,7 @@ Section code.
       return: ["w"].
 
   Lemma weak_new_type ty `{!TyWf ty} :
-    typed_val (weak_new ty) (fn(∅) → weak ty).
+    ⊢ᵣ weak_new ty @: fn(∅) → weak ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (_ ϝ ret arg). inv_vec arg. simpl_subst.

@@ -50,8 +50,7 @@ Section cell.
   Lemma cell_proper' E L ty1 ty2 : eqtype E L ty1 ty2 → eqtype E L (cell ty1) (cell ty2).
   Proof. eapply cell_proper. Qed.
 
-  Global Instance cell_copy :
-    Copy ty → Copy (cell ty).
+  Global Instance cell_copy : Copy ty → Copy (cell ty).
   Proof.
     intros ty Hcopy. split; first by intros; simpl; unfold ty_own; apply _.
     iIntros (κ tid E F l q ??) "#LFT #Hshr Htl Htok". iExists 1%Qp. simpl in *.
@@ -74,8 +73,7 @@ Section cell.
     by iMod ("Hclose" with "Hown Htl") as "[$ $]".
   Qed.
 
-  Global Instance cell_send :
-    Send ty → Send (cell ty).
+  Global Instance cell_send : Send ty → Send (cell ty).
   Proof. by unfold cell, Send. Qed.
 End cell.
 
@@ -85,7 +83,7 @@ Section typing.
   (* Constructing a cell. *)
   Definition cell_new : val := funrec: <> ["x"] := return: ["x"].
 
-  Lemma cell_new_type ty `{!TyWf ty} : typed_val cell_new (fn(∅; ty) → cell ty).
+  Lemma cell_new_type ty `{!TyWf ty} : ⊢ᵣ cell_new @: fn(∅; ty) → cell ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -97,7 +95,7 @@ Section typing.
   Definition cell_into_inner : val := funrec: <> ["x"] := return: ["x"].
 
   Lemma cell_into_inner_type ty `{!TyWf ty} :
-    typed_val cell_into_inner (fn(∅; cell ty) → ty).
+    ⊢ᵣ cell_into_inner @: fn(∅; cell ty) → ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -109,7 +107,7 @@ Section typing.
     funrec: <> ["x"] := return: ["x"].
 
   Lemma cell_get_mut_type ty `{!TyWf ty} :
-    typed_val cell_get_mut (fn(∀ α, ∅; &uniq{α} (cell ty)) → &uniq{α} ty).
+    ⊢ᵣ cell_get_mut @: fn(∀ α : lft, ∅; &uniq{α} cell ty) → &uniq{α} ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -119,14 +117,14 @@ Section typing.
   Qed.
 
   (* Reading from a cell *)
-  Definition cell_get ty : val :=
+  Definition cell_get (ty : type) : val :=
     funrec: <> ["x"] :=
       let: "x'" := !"x" in
       letalloc: "r" <-{ty.(ty_size)} !"x'" in
       delete [ #1; "x"];; return: ["r"].
 
   Lemma cell_get_type ty `{!TyWf ty} `(!Copy ty) :
-    typed_val (cell_get ty) (fn(∀ α, ∅; &shr{α} (cell ty)) → ty).
+    ⊢ᵣ cell_get ty @: fn(∀ α : lft, ∅; &shr{α} cell ty) → ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -138,7 +136,7 @@ Section typing.
   Qed.
 
   (* Writing to a cell *)
-  Definition cell_replace ty : val :=
+  Definition cell_replace (ty : type) : val :=
     funrec: <> ["c"; "x"] :=
       let: "c'" := !"c" in
       letalloc: "r" <-{ty.(ty_size)} !"c'" in
@@ -146,7 +144,7 @@ Section typing.
       delete [ #1; "c"] ;; delete [ #ty.(ty_size); "x"] ;; return: ["r"].
 
   Lemma cell_replace_type ty `{!TyWf ty} :
-    typed_val (cell_replace ty) (fn(∀ α, ∅; &shr{α} cell ty, ty) → ty).
+    ⊢ᵣ cell_replace ty @: fn(∀ α : lft, ∅; &shr{α} cell ty, ty) → ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>c x. simpl_subst.

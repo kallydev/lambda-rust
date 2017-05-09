@@ -78,14 +78,23 @@ Section typing.
   Global Arguments typed_read _ _ _%T _%T _%T.
 End typing.
 
+Notation "'ELFT' E , 'LFT' L , 'TYPE' T ⊢ᵣ e 'CNT' C" :=
+  (typed_body E L C T e) (at level 20, e at level 200).
+
+Notation "'ELFT' E , 'LFT' L , 'TYPE' T ⊢ᵣ e ⊣ v , T'" :=
+  (typed_instruction E L T e (λ v, T')) (at level 20, e at level 200).
+
 Definition typed_instruction_ty `{typeG Σ} (E : elctx) (L : llctx) (T : tctx)
     (e : expr) (ty : type) : iProp Σ :=
-  typed_instruction E L T e (λ v, [v ◁ ty]).
+  ELFT E, LFT L, TYPE T ⊢ᵣ e ⊣ v, [v ◁ ty].
 Arguments typed_instruction_ty {_ _} _ _ _ _%E _%T.
+Notation "'ELFT' E , 'LFT' L , 'TYPE' T ⊢ᵣ e @: τ" :=
+  (typed_instruction_ty E L T e τ) (at level 20, e at level 200).
 
 Definition typed_val `{typeG Σ} (v : val) (ty : type) : Prop :=
   ∀ E L, typed_instruction_ty E L [] (of_val v) ty.
 Arguments typed_val _ _ _%V _%T.
+Notation "⊢ᵣ v @: τ" := (typed_val v τ) (at level 20, v at level 200).
 
 Section typing_rules.
   Context `{typeG Σ}.
@@ -93,26 +102,26 @@ Section typing_rules.
   (* This lemma is helpful when switching from proving unsafe code in Iris
      back to proving it in the type system. *)
   Lemma type_type E L C T e :
-    typed_body E L C T e -∗ typed_body E L C T e.
+    ELFT E, LFT L, TYPE T ⊢ᵣ e CNT C -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ e CNT C.
   Proof. done. Qed.
 
   (* TODO: Proof a version of this that substitutes into a compatible context...
      if we really want to do that. *)
   Lemma type_equivalize_lft E L C T κ1 κ2 e :
-    typed_body ((κ1 ⊑ₑ κ2) :: (κ2 ⊑ₑ κ1) :: E) L C T e →
-    typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
+    ELFT (κ1 ⊑ₑ κ2) :: (κ2 ⊑ₑ κ1) :: E, LFT L, TYPE T ⊢ᵣ e CNT C -∗
+    ELFT E, LFT (κ1 ⊑ₗ [κ2]) :: L, TYPE T ⊢ᵣ e CNT C.
   Proof.
-    iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
+    iIntros "He"; iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]".
-    iApply (He with "LFT [Hκ1 Hκ2 HE] Htl HL HC HT").
-    rewrite /elctx_interp /=. by iFrame.
+    iApply ("He" with "LFT [$Hκ1 $Hκ2 $HE] Htl HL HC HT").
   Qed.
 
   Lemma type_let' E L T1 T2 (T : tctx) C xb e e' :
     Closed (xb :b: []) e' →
-    typed_instruction E L T1 e T2 -∗
-    (∀ v : val, typed_body E L C (T2 v ++ T) (subst' xb v e')) -∗
-    typed_body E L C (T1 ++ T) (let: xb := e in e').
+    ELFT E, LFT L, TYPE T1 ⊢ᵣ e ⊣ v, T2 v -∗
+    (∀ v : val, ELFT E, LFT L, TYPE T2 v ++ T ⊢ᵣ subst' xb v e' CNT C) -∗
+    ELFT E, LFT L, TYPE T1 ++ T ⊢ᵣ let: xb := e in e' CNT C.
   Proof.
     iIntros (Hc) "He He'". iIntros (tid) "#LFT #HE Htl HL HC HT". rewrite tctx_interp_app.
     iDestruct "HT" as "[HT1 HT]". wp_bind e. iApply (wp_wand with "[He HL HT1 Htl]").
@@ -129,10 +138,10 @@ Section typing_rules.
      for the following hypothesis. *)
   Lemma type_let E L T T' T1 T2 C xb e e' :
     Closed (xb :b: []) e' →
-    typed_instruction E L T1 e T2 →
+    ELFT E, LFT L, TYPE T1 ⊢ᵣ e ⊣ v, T2 v →
     tctx_extract_ctx E L T1 T T' →
-    (∀ v : val, typed_body E L C (T2 v ++ T') (subst' xb v e')) -∗
-    typed_body E L C T (let: xb := e in e').
+    (∀ v : val, ELFT E, LFT L, TYPE T2 v ++ T' ⊢ᵣ subst' xb v e' CNT C) -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ let: xb := e in e' CNT C.
   Proof.
     unfold tctx_extract_ctx. iIntros (? He ->) "?". iApply type_let'; last done.
     iApply He.
@@ -140,22 +149,21 @@ Section typing_rules.
 
   Lemma type_seq E L T T' T1 T2 C e e' :
     Closed [] e' →
-    typed_instruction E L T1 e (λ _, T2) →
+    ELFT E, LFT L, TYPE T1 ⊢ᵣ e ⊣ _, T2 →
     tctx_extract_ctx E L T1 T T' →
-    typed_body E L C (T2 ++ T') e' -∗
-    typed_body E L C T (e ;; e').
+    ELFT E, LFT L, TYPE T2 ++ T' ⊢ᵣ e' CNT C -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ e ;; e' CNT C.
   Proof. iIntros. iApply (type_let E L T T' T1 (λ _, T2)); auto. Qed.
 
   Lemma type_newlft {E L C T} κs e :
     Closed [] e →
-    (∀ κ, typed_body E ((κ ⊑ₗ κs) :: L) C T e) -∗
-    typed_body E L C T (Newlft ;; e).
+    (∀ κ, ELFT E, LFT (κ ⊑ₗ κs) :: L, TYPE T ⊢ᵣ e CNT C) -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ Newlft ;; e CNT C.
   Proof.
     iIntros (Hc) "He". iIntros (tid) "#LFT #HE Htl HL HC HT".
     iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; first done.
     set (κ' := lft_intersect_list κs). wp_seq.
-    iApply ("He" $! (κ' ⊓ Λ) with "LFT HE Htl [HL Htk] HC HT").
-    rewrite /llctx_interp /=. iFrame "HL".
+    iApply ("He" $! (κ' ⊓ Λ) with "LFT HE Htl [$HL Htk] HC HT").
     iExists Λ. iSplit; first done. iFrame. done.
   Qed.
 
@@ -163,35 +171,36 @@ Section typing_rules.
      Right now, we could take two. *)
   Lemma type_endlft E L C T1 T2 κ κs e :
     Closed [] e → UnblockTctx κ T1 T2 →
-    typed_body E L C T2 e -∗ typed_body E ((κ ⊑ₗ κs) :: L) C T1 (Endlft ;; e).
+    ELFT E, LFT L, TYPE T2 ⊢ᵣ e CNT C -∗
+    ELFT E, LFT (κ ⊑ₗ κs) :: L, TYPE T1 ⊢ᵣ Endlft ;; e CNT C.
   Proof.
     iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
     iApply (wp_mask_mono (↑lftN)); first done.
-    iApply (wp_step_fupd with "Hend"). done. set_solver. wp_seq.
-    iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
+    iApply (wp_step_fupd with "Hend"); first done. set_solver. wp_seq.
+    iIntros "#Hdead !> /=". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
     iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.
   Qed.
 
-  Lemma type_path_instr {E L} p ty :
-    typed_instruction_ty E L [p ◁ ty] p ty.
+  Lemma type_path_instr {E L} e τ :
+    ELFT E, LFT L, TYPE [e ◁ τ] ⊢ᵣ e @: τ.
   Proof.
     iIntros (?) "_ _ $$ [? _]".
-    iApply (wp_hasty with "[-]"). done. iIntros (v) "_ Hv".
+    iApply (wp_hasty with "[-//]"). iIntros (v) "_ Hv".
     rewrite tctx_interp_singleton. iExists v. iFrame. by rewrite eval_path_of_val.
   Qed.
 
   Lemma type_letpath {E L} ty C T T' x p e :
     Closed (x :b: []) e →
     tctx_extract_hasty E L p ty T T' →
-    (∀ (v : val), typed_body E L C ((v ◁ ty) :: T') (subst' x v e)) -∗
-    typed_body E L C T (let: x := p in e).
+    (∀ v : val, ELFT E, LFT L, TYPE (v ◁ ty) :: T' ⊢ᵣ subst' x v e CNT C) -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ let: x := p in e CNT C.
   Proof. iIntros. iApply type_let; [by apply type_path_instr|solve_typing|done]. Qed.
 
   Lemma type_assign_instr {E L} ty ty1 ty1' p1 p2 :
     typed_write E L ty1 ty ty1' →
-    typed_instruction E L [p1 ◁ ty1; p2 ◁ ty] (p1 <- p2) (λ _, [p1 ◁ ty1']).
+    ELFT E, LFT L, TYPE [p1 ◁ ty1; p2 ◁ ty] ⊢ᵣ p1 <- p2 ⊣ _, [p1 ◁ ty1'].
   Proof.
     iIntros (Hwrt tid) "#LFT #HE $ HL".
     rewrite tctx_interp_cons tctx_interp_singleton. iIntros "[Hp1 Hp2]".
@@ -211,13 +220,13 @@ Section typing_rules.
     Closed [] e →
     tctx_extract_ctx E L [p1 ◁ ty1; p2 ◁ ty] T T' →
     typed_write E L ty1 ty ty1' →
-    typed_body E L C ((p1 ◁ ty1') :: T') e -∗
-    typed_body E L C T (p1 <- p2 ;; e).
+    ELFT E, LFT L, TYPE (p1 ◁ ty1') :: T' ⊢ᵣ e CNT C -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ p1 <- p2 ;; e CNT C.
   Proof. iIntros. by iApply type_seq; first apply type_assign_instr. Qed.
 
   Lemma type_deref_instr {E L} ty ty1 ty1' p :
     ty.(ty_size) = 1%nat → typed_read E L ty1 ty ty1' →
-    typed_instruction E L [p ◁ ty1] (!p) (λ v, [p ◁ ty1'; v ◁ ty]).
+    ELFT E, LFT L, TYPE [p ◁ ty1] ⊢ᵣ !p ⊣ v, [p ◁ ty1'; v ◁ ty].
   Proof.
     iIntros (Hsz Hread tid) "#LFT #HE Htl HL Hp".
     rewrite tctx_interp_singleton. wp_bind p. iApply (wp_hasty with "Hp").
@@ -237,8 +246,8 @@ Section typing_rules.
     tctx_extract_hasty E L p ty1 T T' →
     typed_read E L ty1 ty ty1' →
     ty.(ty_size) = 1%nat →
-    (∀ (v : val), typed_body E L C ((p ◁ ty1') :: (v ◁ ty) :: T') (subst' x v e)) -∗
-    typed_body E L C T (let: x := !p in e).
+    (∀ v : val, ELFT E, LFT L, TYPE (p ◁ ty1') :: (v ◁ ty) :: T' ⊢ᵣ subst' x v e CNT C) -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ let: x := !p in e CNT C.
   Proof. iIntros. by iApply type_let; [apply type_deref_instr|solve_typing|]. Qed.
 
   Lemma type_memcpy_iris E L qL tid ty ty1 ty1' ty2 ty2' (n : Z) p1 p2 :
@@ -269,8 +278,7 @@ Section typing_rules.
   Lemma type_memcpy_instr {E L} ty ty1 ty1' ty2 ty2' (n : Z) p1 p2 :
     Z.of_nat (ty.(ty_size)) = n →
     typed_write E L ty1 ty ty1' → typed_read E L ty2 ty ty2' →
-    typed_instruction E L [p1 ◁ ty1; p2 ◁ ty2] (p1 <-{n} !p2)
-                      (λ _, [p1 ◁ ty1'; p2 ◁ ty2']).
+    ELFT E, LFT L, TYPE [p1 ◁ ty1; p2 ◁ ty2] ⊢ᵣ p1 <-{n} !p2 ⊣ _, [p1 ◁ ty1'; p2 ◁ ty2'].
   Proof.
     iIntros (Hsz Hwrt Hread tid) "#LFT #HE Htl HL HT".
     iApply (type_memcpy_iris with "[] [] [$LFT $Htl $HE $HL HT]"); try done.
@@ -286,8 +294,8 @@ Section typing_rules.
     typed_write E L ty1 ty ty1' →
     typed_read E L ty2 ty ty2' →
     Z.of_nat (ty.(ty_size)) = n →
-    typed_body E L C ((p1 ◁ ty1') :: (p2 ◁ ty2') :: T') e -∗
-    typed_body E L C T (p1 <-{n} !p2;; e).
+    ELFT E, LFT L, TYPE (p1 ◁ ty1') :: (p2 ◁ ty2') :: T' ⊢ᵣ e CNT C -∗
+    ELFT E, LFT L, TYPE T ⊢ᵣ p1 <-{n} !p2 ;; e CNT C.
   Proof. iIntros. by iApply type_seq; first eapply (type_memcpy_instr ty ty1 ty1'). Qed.
 End typing_rules.
 

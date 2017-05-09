@@ -140,7 +140,7 @@ Section code.
       delete [ #ty.(ty_size); "x"];; return: ["m"].
 
   Lemma mutex_new_type ty `{!TyWf ty} :
-    typed_val (mutex_new ty) (fn(∅; ty) → mutex ty).
+    ⊢ᵣ mutex_new ty @: fn(∅; ty) → mutex ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -179,7 +179,7 @@ Section code.
       delete [ #(mutex ty).(ty_size); "m"];; return: ["x"].
 
   Lemma mutex_into_inner_type ty `{!TyWf ty} :
-    typed_val (mutex_into_inner ty) (fn(∅; mutex ty) → ty).
+    ⊢ᵣ mutex_into_inner ty @: fn(∅; mutex ty) → ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (_ ϝ ret arg). inv_vec arg=>m. simpl_subst.
@@ -218,7 +218,7 @@ Section code.
       return: ["m"].
 
   Lemma mutex_get_mut_type ty `{!TyWf ty} :
-    typed_val mutex_get_mut (fn(∀ α, ∅; &uniq{α} mutex ty) → &uniq{α} ty).
+    ⊢ᵣ mutex_get_mut @: fn(∀ α : lft, ∅; &uniq{α} mutex ty) → &uniq{α} ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg); inv_vec arg=>m; simpl_subst.
@@ -247,5 +247,4 @@ Section code.
     iApply type_assign; [solve_typing..|].
     iApply type_jump; solve_typing.
   Qed.
-
 End code.

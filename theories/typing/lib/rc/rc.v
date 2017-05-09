@@ -438,7 +438,7 @@ Section code.
       delete [ #1; "rc" ];; return: ["r"].
 
   Lemma rc_weak_count_type ty `{!TyWf ty} :
-    typed_val rc_weak_count (fn(∀ α, ∅; &shr{α} rc ty) → int).
+    ⊢ᵣ rc_weak_count @: fn(∀ α : lft, ∅; &shr{α} rc ty) → int.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -498,7 +498,7 @@ Section code.
       delete [ #ty.(ty_size); "x"];; return: ["rc"].
 
   Lemma rc_new_type ty `{!TyWf ty} :
-    typed_val (rc_new ty) (fn(∅; ty) → rc ty).
+    ⊢ᵣ rc_new ty @: fn(∅; ty) → rc ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -541,7 +541,7 @@ Section code.
       delete [ #1; "rc" ];; return: ["r"].
 
   Lemma rc_clone_type ty `{!TyWf ty} :
-    typed_val rc_clone (fn(∀ α, ∅; &shr{α} rc ty) → rc ty).
+    ⊢ᵣ rc_clone @: fn(∀ α : lft, ∅; &shr{α} rc ty) → rc ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
@@ -604,7 +604,7 @@ Section code.
       delete [ #1; "rc" ];; return: ["x"].
 
   Lemma rc_deref_type ty `{!TyWf ty} :
-    typed_val rc_deref (fn(∀ α, ∅; &shr{α} rc ty) → &shr{α} ty).
+    ⊢ᵣ rc_deref @: fn(∀ α : lft, ∅; &shr{α} rc ty) → &shr{α} ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>rcx. simpl_subst.
@@ -666,7 +666,7 @@ Section code.
       delete [ #1; "rc"];; return: ["r"].
 
   Lemma rc_try_unwrap_type ty `{!TyWf ty} :
-    typed_val (rc_try_unwrap ty) (fn(∅; rc ty) → Σ[ ty; rc ty ]).
+    ⊢ᵣ rc_try_unwrap ty @: fn(∅; rc ty) → Σ[ ty; rc ty].
   Proof.
     (* TODO: There is a *lot* of duplication between this proof and the one for drop. *)
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
@@ -762,7 +762,7 @@ Section code.
       delete [ #1; "rc"];; return: ["r"].
 
   Lemma rc_drop_type ty `{!TyWf ty} :
-    typed_val (rc_drop ty) (fn(∅; rc ty) → option ty).
+    ⊢ᵣ rc_drop ty @: fn(∅; rc ty) → option ty.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros (_ ϝ ret arg). inv_vec arg=>rcx. simpl_subst.
@@ -852,7 +852,7 @@ Section code.
       delete [ #1; "rc"];; return: ["r"].
 
   Lemma rc_get_mut_type ty `{!TyWf ty} :
-    typed_val rc_get_mut (fn(∀ α, ∅; &uniq{α} rc ty) → option (&uniq{α} ty)).
+    ⊢ᵣ rc_get_mut @: fn(∀ α : lft, ∅; &uniq{α} rc ty) → option (&uniq{α} ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>rcx. simpl_subst.
@@ -984,8 +984,8 @@ Section code.
       delete [ #1; "rc"];; return: ["r"].
 
   Lemma rc_make_mut_type ty `{!TyWf ty} clone :
-    typed_val clone (fn(∀ α, ∅; &shr{α} ty) → ty) →
-    typed_val (rc_make_mut ty clone) (fn(∀ α, ∅; &uniq{α} rc ty) → &uniq{α} ty).
+    ⊢ᵣ clone @: (fn(∀ α : lft, ∅; &shr{α} ty) → ty) →
+    ⊢ᵣ rc_make_mut ty clone @: fn(∀ α : lft, ∅; &uniq{α} rc ty) → &uniq{α} ty.
   Proof.
     intros Hclone E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>rcx. simpl_subst.
@@ -1065,7 +1065,7 @@ Section code.
       { iDestruct "Hty" as "[(Hl1 & Hl2 & Hl† & Hl3)|Hty]".
         - iMod ("Hclose2" $! (shift_loc l 2 ↦∗: ty.(ty_own) tid)%I
             with "[Hrc' Hl1 Hl2 Hl†] Hl3") as "[Hty Hβ]"; first auto.
-          { iIntros "!> H". iExists [_]. rewrite heap_mapsto_vec_singleton /=.
+          { iIntros "!> H". iExists [# #l]. rewrite heap_mapsto_vec_singleton /=.
             auto with iFrame. }
           by iApply (ty_share with "LFT Hty Hβ").
         - iDestruct "Hty" as (γ ν q') "(Hpersist & Hown & Hν)".
