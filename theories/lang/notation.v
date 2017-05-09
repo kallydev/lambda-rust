@@ -70,19 +70,16 @@ Notation "'return:'" := "return" : expr_scope.
 
 Notation "'let:' x := e1 'in' e2" :=
   ((Lam (@cons binder x%RustB nil) e2%E) (@cons expr e1%E nil))
-  (at level 102, x at level 1, e1, e2 at level 150) : expr_scope.
+  (at level 102, x at level 1, e1, e2 at level 150,
+   format "'[' '[hv' 'let:'  x  :=  '[' e1 ']'  'in'  ']' '/' e2 ']'") : expr_scope.
+
 Notation "e1 ;; e2" := (let: <> := e1 in e2)%E
-  (at level 100, e2 at level 150, format "e1  ;;  e2") : expr_scope.
-(* These are not actually values, but we want them to be pretty-printed. *)
-Notation "'let:' x := e1 'in' e2" :=
-  (LamV (@cons binder x%RustB nil) e2%E (@cons expr e1%E nil))
-  (at level 102, x at level 1, e1, e2 at level 150) : val_scope.
-Notation "e1 ;; e2" := (let: <> := e1 in e2)%V
-  (at level 100, e2 at level 150, format "e1  ;;  e2") : val_scope.
+  (at level 100, e2 at level 150, format "'[' '[hv' '[' e1 ']'  ;;  ']' '/' e2 ']'") : expr_scope.
 
 Notation "'letcont:' k xl := e1 'in' e2" :=
   ((Lam (@cons binder k%RustB nil) e2%E) [Rec k%RustB xl%RustB e1%E])
-  (at level 102, k, xl at level 1, e1, e2 at level 150) : expr_scope.
+  (at level 102, k, xl at level 1, e1, e2 at level 150,
+   format "'[' '[hv' 'letcont:'  k  xl  :=  '[' e1 ']'  'in'  ']' '/' e2 ']'") : expr_scope.
 Notation "'withcont:' k1 ':' e1 'cont:' k2 xl := e2" :=
   ((Lam (@cons binder k1%RustB nil) e1%E) [Rec k2%RustB ((fun _ : eq k1%RustB k2%RustB => xl%RustB) eq_refl) e2%E])
   (only parsing, at level 151, k1, k2, xl at level 1, e2 at level 150) : expr_scope.
