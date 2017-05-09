@@ -225,7 +225,7 @@ Section code.
     iApply type_deref; [solve_typing..|]; iIntros (m'); simpl_subst.
     (* Go to Iris *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hm [Hm' _]]".
-    rewrite !tctx_hasty_val [[m]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct m' as [[|lm'|]|]; try done. simpl.
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose1)";
       [solve_typing..|].
@@ -243,7 +243,7 @@ Section code.
     iApply (type_type _ _ _ [ m ◁ own_ptr _ _; #(shift_loc lm' 1) ◁ &uniq{α} ty]
         with "[] LFT HE Hna HL Hk"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame. }
+      iFrame. }
     iApply type_assign; [solve_typing..|].
     iApply type_jump; solve_typing.
   Qed.

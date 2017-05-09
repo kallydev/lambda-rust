@@ -386,7 +386,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[x]]lock [[r]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|lrc|]|]; try done. iDestruct "Hrc'" as (l') "[#Hlrc #Hshr]".
     (* All right, we are done preparing our context. Let's get going. *)
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "([Hα1 Hα2] & HL & Hclose1)"; [solve_typing..|].
@@ -418,8 +418,7 @@ Section code.
     iApply (type_type _ _ _ [ x ◁ box (&shr{α} rc ty); r ◁ box (uninit 1);
                               #(Z.pos s0) ◁ int ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-    { unlock.
-      rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
+    { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
       iFrame. }
     iApply type_assign; [solve_typing..|].
     iApply type_delete; [solve_typing..|].
@@ -445,7 +444,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[x]]lock [[r]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|lrc|]|]; try done. iDestruct "Hrc'" as (l') "[#Hlrc #Hshr]".
     (* All right, we are done preparing our context. Let's get going. *)
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "([Hα1 Hα2] & HL & Hclose1)"; [solve_typing..|].
@@ -477,8 +476,7 @@ Section code.
     iApply (type_type _ _ _ [ x ◁ box (&shr{α} rc ty); r ◁ box (uninit 1);
                               #(S weak) ◁ int ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-    { unlock.
-      rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
+    { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
       iFrame. }
     iApply type_int. iIntros (?). simpl_subst.
     iApply type_minus; [solve_typing..|]. iIntros (?). simpl_subst.
@@ -548,7 +546,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[x]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|lrc|]|]; try done. iDestruct "Hrc'" as (l') "[#Hlrc #Hshr]".
     iDestruct (ownptr_uninit_own with "Hr") as (lr vlr) "(% & Hr & Hr†)".
     subst r. inv_vec vlr=>r. rewrite heap_mapsto_vec_singleton.
@@ -590,7 +588,7 @@ Section code.
     iApply (type_type _ _ _ [ x ◁ box (&shr{α} rc ty); #lr ◁ box (rc ty)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame "Hx". iFrame "Hr†". iExists [# #l'].
+      iFrame "Hx Hr†". iExists [# #l'].
       rewrite heap_mapsto_vec_singleton /=. simpl. eauto 10 with iFrame. }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -611,7 +609,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (x); simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hrcx [#Hrc' [Hx _]]]".
-    rewrite !tctx_hasty_val [[rcx]]lock.
+    rewrite !tctx_hasty_val /=.
     iDestruct (ownptr_uninit_own with "Hx") as (lrc2 vlrc2) "(% & Hx & Hx†)".
     subst x. inv_vec vlrc2=>?. rewrite heap_mapsto_vec_singleton.
     destruct rc' as [[|rc'|]|]; try done. simpl of_val.
@@ -632,7 +630,7 @@ Section code.
     iApply (type_type _ _ _ [ rcx ◁ box (&shr{α} rc ty); #lrc2 ◁ box (&shr{α} ty)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame "Hrcx". iFrame "Hx†". iExists [_]. rewrite heap_mapsto_vec_singleton.
+      iFrame "Hrcx Hx†". iExists [_]. rewrite heap_mapsto_vec_singleton.
       iFrame "Hx". by iApply ty_shr_mono. }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -681,7 +679,7 @@ Section code.
     iIntros (k). simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hrcx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[rcx]]lock [[r]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|rc'|]|]; try done.
     rewrite [[ #rc' ]]lock. wp_op. rewrite shift_loc_0 -(lock [ #rc' ]).
     wp_apply (rc_check_unique with "[$Hna $Hrc']"); first solve_ndisj.
@@ -697,7 +695,7 @@ Section code.
       iApply (wp_wand with "[Hna HL Hty Hr H†2]").
       { iApply (type_sum_memcpy_instr 0 [_; (rc ty)] with "LFT HE Hna HL"); first done.
         { by eapply (write_own _ (uninit _)). } { apply read_own_move. }
-        iSplitL "Hr"; first by unlock; rewrite tctx_hasty_val. iSplitL; last done.
+        iSplitL "Hr"; first by rewrite tctx_hasty_val. iSplitL; last done.
         rewrite tctx_hasty_val'; last done. iFrame. }
       iIntros (?) "(Hna & HL & [Hr [Hrc _]])". wp_seq.
       iMod ("Hproto" with "Hna") as (weak) "[H↦weak Hproto]". wp_op. wp_read. wp_let.
@@ -709,7 +707,7 @@ Section code.
                #rc' +ₗ #2 ◁ own_ptr (2 + ty.(ty_size)) (uninit (ty.(ty_size)));
                #rc' +ₗ #0 ◁ own_ptr (2 + ty.(ty_size)) (uninit 2)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-        { unlock. rewrite 3!tctx_interp_cons tctx_interp_singleton. iFrame "Hr Hrc".
+        { rewrite 3!tctx_interp_cons tctx_interp_singleton. iFrame "Hr Hrc".
           rewrite 1!tctx_hasty_val tctx_hasty_val' //. iFrame "Hrcx".
           rewrite shift_loc_0 /=. iFrame. iExists [_; _].
           rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton uninit_own.
@@ -724,14 +722,14 @@ Section code.
              [ r ◁ own_ptr (ty_size Σ[ ty; rc ty ]) (Σ[ ty; rc ty]);
                rcx ◁ box (uninit 1) ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-        { unlock. rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame. }
+        { rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame. }
         iApply type_jump; solve_typing.
     - wp_op; intros Hc; first lia. wp_if. iMod ("Hproto" with "Hrc") as "[Hna Hrc]".
       iApply (type_type _ _ _ [ r ◁ own_ptr (ty_size Σ[ ty; rc ty ]) (uninit _);
                                 rcx ◁ box (uninit 1); #rc' ◁ rc ty ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton.
-        rewrite !tctx_hasty_val tctx_hasty_val' //. unlock. iFrame. }
+        rewrite !tctx_hasty_val tctx_hasty_val' //. iFrame. }
       iApply (type_sum_assign Σ[ ty; rc ty ]); [solve_typing..|].
       iApply type_jump; solve_typing.
   Qed.
@@ -776,7 +774,7 @@ Section code.
     iIntros (k). simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hrcx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[rcx]]lock [[r]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|rc'|]|]; try done. rewrite [[ #rc' ]]lock.
     wp_op. rewrite shift_loc_0. rewrite -(lock [ #rc' ]).
     wp_apply (rc_check_unique with "[$Hna $Hrc']"); first solve_ndisj.
@@ -792,7 +790,7 @@ Section code.
       iApply (wp_wand with "[Hna HL Hty Hr H†2]").
       { iApply (type_sum_memcpy_instr 1 [unit; _] with "LFT HE Hna HL"); first done.
         { by eapply (write_own _ (uninit _)). } { apply read_own_move. }
-        iSplitL "Hr"; first by unlock; rewrite tctx_hasty_val. iSplitL; last done.
+        iSplitL "Hr"; first by rewrite tctx_hasty_val. iSplitL; last done.
         rewrite tctx_hasty_val'; last done. iFrame. }
       iIntros (?) "(Hna & HL & [Hr [Hrc _]])". wp_seq.
       iMod ("Hproto" with "Hna") as (weak) "[H↦weak Hproto]". wp_op. wp_read. wp_let.
@@ -804,7 +802,7 @@ Section code.
                #rc' +ₗ #2 ◁ own_ptr (2 + ty.(ty_size)) (uninit (ty.(ty_size)));
                #rc' +ₗ #0 ◁ own_ptr (2 + ty.(ty_size)) (uninit 2)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-        { unlock. rewrite 3!tctx_interp_cons tctx_interp_singleton. iFrame "Hr Hrc".
+        { rewrite 3!tctx_interp_cons tctx_interp_singleton. iFrame "Hr Hrc".
           rewrite 1!tctx_hasty_val tctx_hasty_val' //. iFrame "Hrcx".
           rewrite shift_loc_0 /=. iFrame. iExists [_; _].
           rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton uninit_own.
@@ -818,7 +816,7 @@ Section code.
         iApply (type_type _ _ _
              [ r ◁ own_ptr (ty_size (option ty)) (option ty); rcx ◁ box (uninit 1) ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-        { unlock. rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame. }
+        { rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame. }
         iApply type_jump; solve_typing.
     - wp_op; intros Hc; first lia. wp_if. iMod ("Hproto" with "Hrc") as "Hna".
       iApply (type_type _ _ _ [ r ◁ own_ptr (ty_size (option ty)) (uninit _);
@@ -866,7 +864,7 @@ Section code.
     iIntros (k). simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hrcx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val  [[rcx]]lock [[r]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|rc'|]|]; try done.
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Hα & HL & Hclose1)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Hrc' Hα") as "[Hrc' Hclose2]"; first solve_ndisj.
@@ -891,7 +889,7 @@ Section code.
                                   rcx ◁ box (uninit 1)]
                 with "[] LFT HE Hna HL Hk [-]"); last first.
         { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
-          unlock. iFrame. }
+          iFrame. }
         iApply (type_sum_assign (option (&uniq{_} _))); [solve_typing..|].
         iApply type_jump; solve_typing.
       + wp_op=>[?|_]; first lia. wp_if. iMod ("Hrc" with "Hl1 Hl2") as "[Hna Hrc]".
@@ -902,7 +900,7 @@ Section code.
         iApply (type_type _ _ _ [ r ◁ box (uninit 2); rcx ◁ box (uninit 1)]
                 with "[] LFT HE Hna HL Hk [-]"); last first.
         { rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
-          unlock. iFrame. }
+          iFrame. }
         iApply (type_sum_unit (option (&uniq{_} _))); [solve_typing..|].
         iApply type_jump; solve_typing.
     - wp_if. iDestruct "Hc" as "[[% _]|[% [Hproto _]]]"; first lia.
@@ -914,7 +912,7 @@ Section code.
       iApply (type_type _ _ _ [ r ◁ box (uninit 2); rcx ◁ box (uninit 1)]
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
-        unlock. iFrame. }
+        iFrame. }
       iApply (type_sum_unit (option (&uniq{_} _))); [solve_typing..|].
       iApply type_jump; solve_typing.
   Qed.
@@ -1004,7 +1002,7 @@ Section code.
              rc' ◁{β} &uniq{α} rc ty; r ◁ own_ptr 1 (uninit 1)]);
       [simpl; solve_typing|done|].
     iIntros (tid) "#LFT #HE Hna HL Hk [Hrc' [Hrcx [Hrc'h [Hr _]]]]".
-    rewrite !tctx_hasty_val [[rcx]]lock [[r]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|rc'|]|]; try done.
     iMod (lctx_lft_alive_tok β with "HE HL") as (q) "(Hβ & HL & Hclose1)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Hrc' Hβ") as "[Hrc' Hclose2]"; first solve_ndisj.
@@ -1028,7 +1026,7 @@ Section code.
                                   rcx ◁ box (uninit 1)]
                 with "[] LFT HE Hna HL Hk [-]"); last first.
         { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
-          unlock. iFrame. }
+          iFrame. }
         iApply type_assign; [solve_typing..|].
         iApply type_equivalize_lft.
         iApply type_jump; solve_typing.
@@ -1052,7 +1050,7 @@ Section code.
                                   rcx ◁ box (uninit 1)]
                 with "[] LFT HE Hna HL Hk [-]"); last first.
         { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
-                  tctx_hasty_val' //. unlock. iFrame. }
+                  tctx_hasty_val' //. iFrame. }
         iApply type_assign; [solve_typing..|].
         iApply type_equivalize_lft.
         iApply type_jump; solve_typing.
@@ -1083,14 +1081,14 @@ Section code.
                                 #rc' ◁{β} &uniq{α} rc ty; rcx ◁ box (uninit 1)]
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 3!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
-                  tctx_hasty_val' //. unlock. iFrame.
+                  tctx_hasty_val' //. iFrame.
         rewrite /= freeable_sz_full_S. iFrame. iExists [_].
         rewrite heap_mapsto_vec_singleton /=. auto with iFrame. }
       iApply type_let; [apply Hclone|solve_typing|]. iIntros (clonev). simpl_subst.
       iApply type_letcall; [solve_typing..|]. iIntros (cl). simpl_subst.
       iApply type_endlft.
       clear tid q. iIntros (tid) "_ _ Hna HL Hk [Hcl [_ [Hr [Hrc' [Hrcx _]]]]]".
-      rewrite !tctx_hasty_val [[r]]lock [[rcx]]lock ownptr_own tctx_hasty_val' //.
+      rewrite !tctx_hasty_val /= ownptr_own tctx_hasty_val' //=.
       iDestruct "Hcl" as (lcl vlcl) "(% & Hlcl & Hvlcl & Hclfree)". subst.
       iDestruct (ty_size_eq with "Hvlcl") as "#>Heq".
       iDestruct "Heq" as %Htysize. wp_apply wp_new; first lia.

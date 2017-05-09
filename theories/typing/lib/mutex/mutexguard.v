@@ -167,7 +167,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (g); simpl_subst.
     (* Switch to Iris. *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hg [Hx [Hm _]]]".
-    rewrite !tctx_hasty_val [[x]]lock /=.
+    rewrite !tctx_hasty_val /=.
     destruct m as [[|lm|]|]; try done. iDestruct "Hm" as (γ κ') "[#Hshr #Hακ']".
     iDestruct (ownptr_uninit_own with "Hg") as (lg vlg) "(% & Hg & Hg†)".
     subst g. inv_vec vlg=>g. rewrite heap_mapsto_vec_singleton.
@@ -181,7 +181,7 @@ Section code.
         with "[] LFT HE Hna HL Hk"); last first.
     (* TODO: It would be nice to say [{#}] as the last spec pattern to clear the context in there. *)
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame "Hg".
+      iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame "Hg".
       iExists _, _. iFrame "#∗". }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -203,7 +203,7 @@ Section code.
     iApply type_deref; [solve_typing..|]; iIntros (g'); simpl_subst.
     (* Switch to Iris. *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hg [Hg' _]]".
-    rewrite !tctx_hasty_val [[g]]lock /=.
+    rewrite !tctx_hasty_val /=.
     destruct g' as [[|lg|]|]; try done. simpl.
     iMod (bor_exists with "LFT Hg'") as (vl) "Hbor"; first done.
     iMod (bor_sep with "LFT Hbor") as "[H↦ Hprot]"; first done.
@@ -229,7 +229,7 @@ Section code.
     iApply (type_type _ _ _ [ g ◁ own_ptr _ _; #lm +ₗ #1 ◁ &uniq{α} ty ]
         with "[] LFT HE Hna HL Hk"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame. iApply bor_shorten; last done.
+      iFrame. iApply bor_shorten; last done.
       iApply lft_incl_glb; last by iApply lft_incl_refl.
       iApply lft_incl_trans; done. }
     iApply type_letalloc_1; [solve_typing..|]; iIntros (r); simpl_subst.
@@ -248,7 +248,7 @@ Section code.
     iApply type_deref; [solve_typing..|]; iIntros (g'); simpl_subst.
     (* Switch to Iris. *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hg [Hg' _]]".
-    rewrite !tctx_hasty_val [[g]]lock /=.
+    rewrite !tctx_hasty_val /=.
     destruct g' as [[|lg|]|]; try done. simpl.
     iDestruct "Hg'" as (lm) "[Hlg Hshr]".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "([Hα1 Hα2] & HL & Hclose1)";
@@ -269,7 +269,7 @@ Section code.
     iApply (type_type _ _ _ [ g ◁ own_ptr _ _; #lm +ₗ #1 ◁ &shr{α} ty ]
         with "[] LFT HE Hna HL Hk"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame. iApply ty_shr_mono; last done.
+      iFrame. iApply ty_shr_mono; last done.
       iApply lft_incl_glb; last by iApply lft_incl_refl. done. }
     iApply type_letalloc_1; [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_delete; [solve_typing..|].
@@ -291,7 +291,7 @@ Section code.
     iApply type_deref; [solve_typing..|]; iIntros (m); simpl_subst.
     (* Switch to Iris. *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hg [Hm _]]".
-    rewrite !tctx_hasty_val [[g]]lock /=.
+    rewrite !tctx_hasty_val /=.
     destruct m as [[|lm|]|]; try done. iDestruct "Hm" as (γ β) "(Hlcked & #Hαβ & #Hshr & Hcnt)".
     (* All right, we are done preparing our context. Let's get going. *)
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Hα & HL & Hclose1)"; [solve_typing..|].
@@ -301,7 +301,7 @@ Section code.
     (* Switch back to typing mode. *)
     iApply (type_type _ _ _ [ g ◁ own_ptr _ _ ]
         with "[] LFT HE Hna HL Hk"); last first.
-    { rewrite tctx_interp_singleton tctx_hasty_val. unlock. iFrame. }
+    { rewrite tctx_interp_singleton tctx_hasty_val. iFrame. }
     iApply type_delete; [solve_typing..|].
     iApply type_new; [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_jump; solve_typing.

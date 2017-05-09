@@ -139,7 +139,7 @@ Section code.
     iIntros (k). simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (w'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hw [Hw' [Hr _]]]".
-    rewrite !tctx_hasty_val [[w]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct w' as [[|lw|]|]; try done. iDestruct "Hw'" as (l') "[#Hlw #Hshr]".
     iDestruct (ownptr_uninit_own with "Hr") as (lr vlr) "(% & Hr & Hr†)".
     subst r. inv_vec vlr=>r0 r1. rewrite !heap_mapsto_vec_cons.
@@ -184,7 +184,7 @@ Section code.
                                 #l' ◁ rc ty ]
           with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton tctx_hasty_val !tctx_hasty_val' //.
-        unlock. iFrame "Hr† Hw". iSplitL "Hr1 Hr2".
+        iFrame "Hr† Hw". iSplitL "Hr1 Hr2".
         - setoid_rewrite uninit_own. iExists [_;_].
           rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. auto with iFrame.
         - iRight. auto with iFrame. }
@@ -202,7 +202,7 @@ Section code.
       iApply (type_type _ _ _ [ w ◁ box (&shr{α} weak ty); #lr ◁ box (uninit 2) ]
           with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-        unlock. iFrame. setoid_rewrite uninit_own. iExists [_;_].
+        iFrame. setoid_rewrite uninit_own. iExists [_;_].
         rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. auto with iFrame. }
       iApply (type_sum_unit (option (rc ty))); [solve_typing..|].
       iApply type_jump; solve_typing.
@@ -218,7 +218,7 @@ Section code.
       iApply (type_type _ _ _ [ w ◁ box (&shr{α} weak ty); #lr ◁ box (uninit 2) ]
           with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-        unlock. iFrame. setoid_rewrite uninit_own. iExists [_;_].
+        iFrame. setoid_rewrite uninit_own. iExists [_;_].
         rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. auto with iFrame. }
       iApply (type_sum_unit (option (rc ty))); [solve_typing..|].
       iApply type_jump; solve_typing.
@@ -243,7 +243,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[x]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|lrc|]|]; try done. iDestruct "Hrc'" as (l') "[#Hlrc #Hshr]".
     iDestruct (ownptr_uninit_own with "Hr") as (lr vlr) "(% & Hr & Hr†)".
     subst r. inv_vec vlr=>r. rewrite heap_mapsto_vec_singleton.
@@ -279,7 +279,7 @@ Section code.
     iApply (type_type _ _ _ [ x ◁ box (&shr{α} rc ty); #lr ◁ box (weak ty)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame "Hx". iFrame "Hr†". iExists [# #l'].
+      iFrame "Hx Hr†". iExists [# #l'].
       rewrite heap_mapsto_vec_singleton /=. eauto 10 with iFrame. }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -305,7 +305,7 @@ Section code.
     iApply (type_new 1); [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hrc' [Hr _]]]".
-    rewrite !tctx_hasty_val [[x]]lock.
+    rewrite !tctx_hasty_val /=.
     destruct rc' as [[|lrc|]|]; try done. iDestruct "Hrc'" as (l') "[#Hlrc #Hshr]".
     iDestruct (ownptr_uninit_own with "Hr") as (lr vlr) "(% & Hr & Hr†)".
     subst r. inv_vec vlr=>r. rewrite heap_mapsto_vec_singleton.
@@ -352,7 +352,7 @@ Section code.
     iApply (type_type _ _ _ [ x ◁ box (&shr{α} weak ty); #lr ◁ box (weak ty)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame. iExists [# #l']. rewrite heap_mapsto_vec_singleton /=.
+      iFrame. iExists [# #l']. rewrite heap_mapsto_vec_singleton /=.
       auto 10 with iFrame. }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -387,7 +387,7 @@ Section code.
     iIntros (k). simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (w'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hw [Hw' _]]".
-    rewrite !tctx_hasty_val [[w]]lock. destruct w' as [[|lw|]|]; try done. wp_op.
+    rewrite !tctx_hasty_val /=. destruct w' as [[|lw|]|]; try done. wp_op.
     iDestruct "Hw'" as (γ ν) "[#Hpersist Hwtok]".
     iAssert (∃ wv : Z, shift_loc lw 1 ↦ #wv ∗
         ((⌜wv = 1⌝ ∗ na_own tid ⊤ ∗
@@ -425,7 +425,7 @@ Section code.
       iApply (type_type _ _ _ [ w ◁ box (uninit 1); #lw ◁ box (uninit (2 + ty.(ty_size))) ]
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-        unlock. iFrame. iDestruct "H" as (?) "(? & H↦ & ?)". iDestruct "H↦" as (?) "[? %]".
+        iFrame. iDestruct "H" as (?) "(? & H↦ & ?)". iDestruct "H↦" as (?) "[? %]".
         rewrite /= freeable_sz_full_S. iFrame. iExists (_::_::_).
         rewrite 2!heap_mapsto_vec_cons shift_loc_assoc uninit_own. iFrame.
         iIntros "!>!%". simpl. congruence. }
@@ -435,7 +435,7 @@ Section code.
       iMod ("Hclose" with "Hlw") as "Hna".
       iApply (type_type _ _ _ [ w ◁ box (uninit 1) ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-      { unlock. by rewrite tctx_interp_singleton tctx_hasty_val. }
+      { by rewrite tctx_interp_singleton tctx_hasty_val. }
       iApply type_jump; solve_typing.
   Qed.
 
