@@ -984,7 +984,7 @@ Section code.
       delete [ #1; "rc"];; return: ["r"].
 
   Lemma rc_make_mut_type ty `{!TyWf ty} clone :
-    ⊢ᵣ clone @: (fn(∀ α : lft, ∅; &shr{α} ty) → ty) →
+    (⊢ᵣ clone @: fn(∀ α : lft, ∅; &shr{α} ty) → ty) →
     ⊢ᵣ rc_make_mut ty clone @: fn(∀ α : lft, ∅; &uniq{α} rc ty) → &uniq{α} ty.
   Proof.
     intros Hclone E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
