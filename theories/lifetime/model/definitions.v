@@ -1,9 +1,10 @@
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.base_logic Require Import big_op.
-From iris.base_logic.lib Require Import boxes.
+From lrust.lifetime.model Require Import boxes view_cmra.
 From lrust.lifetime Require Export lifetime_sig.
 Set Default Proof Using "Type".
 Import uPred.
+Implicit Types View : viewT.
 
 Definition borN : namespace := lftN .@ "bor".
 Definition inhN : namespace := lftN .@ "inh".
@@ -18,15 +19,37 @@ Module Export lft_notation.
 End lft_notation.
 
 Definition static : lft := (∅ : gmultiset _).
-Definition lft_intersect (κ κ' : lft) : lft := κ ∪ κ'.
+Instance lft_intersect : Meet lft := union.
 
-Infix "⊓" := lft_intersect (at level 40) : C_scope.
+Section bor_state.
+  Context {View} {Σ : gFunctors}.
 
-Inductive bor_state :=
-  | Bor_in
-  | Bor_open (q : frac)
-  | Bor_rebor (κ : lft).
-Canonical bor_stateC := leibnizC bor_state.
+  Inductive bor_state :=
+    | Bor_in (V : View)
+    | Bor_open (q : frac) (V : View)
+    | Bor_rebor (κ : lft).
+  Inductive bor_state_equiv : Equiv bor_state :=
+    | Bor_in_equiv (V1 V2 : View) : V1 ≡ V2 → Bor_in V1 ≡ Bor_in V2
+    | Bor_open_equiv q (V1 V2 : View) : V1 ≡ V2 → Bor_open q V1 ≡ Bor_open q V2
+    | Bor_rebor_equiv κ : Bor_rebor κ ≡ Bor_rebor κ.
+  Existing Instance bor_state_equiv.
+
+  Global Instance Bor_in_proper: Proper ((≡) ==> (≡)) Bor_in.
+  Proof. by constructor. Qed.
+  Global Instance Bor_open_proper κ: Proper ((≡) ==> (≡)) (Bor_open κ).
+  Proof. by constructor. Qed.
+  Instance bor_state_equivalence : @Equivalence bor_state (≡).
+  Proof.
+    constructor.
+    - intros []; by constructor.
+    - intros ??[]; by constructor.
+    - intros ???[]H23; inversion_clear H23; constructor; by etrans.
+  Qed.
+  Canonical bor_stateC := discreteC bor_state.
+End bor_state.
+
+Arguments bor_state : clear implicits.
+Arguments bor_stateC : clear implicits.
 
 Record lft_names := LftNames {
   bor_name : gname;
@@ -35,178 +58,198 @@ Record lft_names := LftNames {
 }.
 Canonical lft_namesC := leibnizC lft_names.
 
-Definition lft_stateR := csumR fracR unitR.
-Definition alftUR := gmapUR atomic_lft lft_stateR.
+Definition lft_stateR View := csumR (prodR fracR (viewR View)) (agreeR View).
+Definition alftUR View := gmapUR atomic_lft (lft_stateR View).
 Definition ilftUR := gmapUR lft (agreeR lft_namesC).
-Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateC)).
+Definition borUR View := gmapUR slice_name (prodR fracR (agreeR (bor_stateC View))).
 Definition inhUR := gset_disjUR slice_name.
 
-Class lftG Σ := LftG {
-  lft_box :> boxG Σ;
-  alft_inG :> inG Σ (authR alftUR);
+Class lftG View Σ := LftG {
+  lft_box :> boxG View Σ;
+  alft_inG :> inG Σ (authR (alftUR View));
   alft_name : gname;
   ilft_inG :> inG Σ (authR ilftUR);
   ilft_name : gname;
-  lft_bor_inG :> inG Σ (authR borUR);
+  lft_bor_inG :> inG Σ (authR (borUR View));
   lft_cnt_inG :> inG Σ (authR natUR);
   lft_inh_inG :> inG Σ (authR inhUR);
 }.
 Definition lftG' := lftG.
 
-Class lftPreG Σ := LftPreG {
-  lft_preG_box :> boxG Σ;
-  alft_preG_inG :> inG Σ (authR alftUR);
+Class lftPreG View Σ := LftPreG {
+  lft_preG_box :> boxG View Σ;
+  alft_preG_inG :> inG Σ (authR (alftUR View));
   ilft_preG_inG :> inG Σ (authR ilftUR);
-  lft_preG_bor_inG :> inG Σ (authR borUR);
+  lft_preG_bor_inG :> inG Σ (authR (borUR View));
   lft_preG_cnt_inG :> inG Σ (authR natUR);
   lft_preG_inh_inG :> inG Σ (authR inhUR);
 }.
 Definition lftPreG' := lftPreG.
 
-Definition lftΣ : gFunctors :=
-  #[ boxΣ; GFunctor (authR alftUR); GFunctor (authR ilftUR);
-     GFunctor (authR borUR); GFunctor (authR natUR); GFunctor (authR inhUR) ].
-Instance subG_lftPreG Σ :
-  subG lftΣ Σ → lftPreG Σ.
+Definition lftΣ View : gFunctors :=
+  #[ boxΣ View; GFunctor (authR (alftUR View)); GFunctor (authR ilftUR);
+     GFunctor (authR (borUR View)); GFunctor (authR natUR); GFunctor (authR inhUR) ].
+Instance subG_lftPreG :
+  subG (lftΣ View) Σ → lftPreG View Σ.
 Proof. solve_inG. Qed.
 
-Definition bor_filled (s : bor_state) : bool :=
-  match s with Bor_in => true | _ => false end.
+Definition bor_filled {View} (s : bor_state View) : option View :=
+  match s with Bor_in V => Some V | _ => None end.
 
-Definition to_lft_stateR (b : bool) : lft_stateR :=
-  if b then Cinl 1%Qp else Cinr ().
-Definition to_alftUR : gmap atomic_lft bool → alftUR := fmap to_lft_stateR.
+Definition to_lft_stateR {View} (bV : bool * View) : lft_stateR View :=
+  if bV.1 then Cinl (1%Qp, bV.2) else Cinr $ to_agree $ bV.2.
+Definition to_alftUR {View} : gmap atomic_lft (bool * View) → alftUR View :=
+  fmap to_lft_stateR.
 Definition to_ilftUR : gmap lft lft_names → ilftUR := fmap to_agree.
-Definition to_borUR : gmap slice_name bor_state → borUR := fmap ((1%Qp,) ∘ to_agree).
+Definition to_borUR {View} : gmap slice_name (bor_state View) → borUR View :=
+  fmap ((1%Qp,) ∘ to_agree).
 
 Section defs.
-  Context `{invG Σ, lftG Σ}.
+  Context `{invG Σ, lftG View Σ}.
 
-  Definition lft_tok (q : Qp) (κ : lft) : iProp Σ :=
-    ([∗ mset] Λ ∈ κ, own alft_name (◯ {[ Λ := Cinl q ]}))%I.
+  Local Notation vProp := (vProp View Σ).
+  Local Notation iProp := (iProp Σ).
 
-  Definition lft_dead (κ : lft) : iProp Σ :=
-    (∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr () ]}))%I.
+  Program Definition lft_tok (q : Qp) (κ : lft) : vProp := λ V,
+    (∃ V', ⌜V' ⊑ V⌝ ∗ [∗ mset] Λ ∈ κ, own alft_name (◯ {[ Λ := Cinl (q, V') ]}))%I.
+  Next Obligation. solve_proper. Qed.
 
-  Definition own_alft_auth (A : gmap atomic_lft bool) : iProp Σ :=
+  Program Definition lft_dead (κ : lft) : vProp := λ V,
+    (∃ V', ⌜V' ⊑ V⌝ ∗ ∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr (to_agree V') ]}))%I.
+  Next Obligation. solve_proper. Qed.
+
+  Definition own_alft_auth (A : gmap atomic_lft (bool * View)) : iProp :=
     own alft_name (● to_alftUR A).
-  Definition own_ilft_auth (I : gmap lft lft_names) : iProp Σ :=
+  Definition own_ilft_auth (I : gmap lft lft_names) : iProp :=
     own ilft_name (● to_ilftUR I).
 
-  Definition own_bor (κ : lft)
-      (x : authR borUR) : iProp Σ :=
+  Definition own_bor (κ : lft) (x : authR (borUR View)) : iProp :=
     (∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (bor_name γs) x)%I.
 
-  Definition own_cnt (κ : lft) (x : authR natUR) : iProp Σ :=
+  Definition own_cnt (κ : lft) (x : authR natUR) : iProp :=
     (∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (cnt_name γs) x)%I.
 
-  Definition own_inh (κ : lft) (x : authR inhUR) : iProp Σ :=
+  Definition own_inh (κ : lft) (x : authR inhUR) : iProp :=
     (∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (inh_name γs) x)%I.
 
-  Definition bor_cnt (κ : lft) (s : bor_state) : iProp Σ :=
+  Definition bor_cnt (κ : lft) (Vκ : View) (s : bor_state View) : iProp :=
     match s with
-    | Bor_in => True
-    | Bor_open q => lft_tok q κ
+    | Bor_in V => ⌜V ⊑ Vκ⌝
+    | Bor_open q V => lft_tok q κ V
     | Bor_rebor κ' => ⌜κ ⊂ κ'⌝ ∗ own_cnt κ' (◯ 1)
     end%I.
 
-  Definition lft_bor_alive (κ : lft) (Pi : iProp Σ) : iProp Σ :=
-    (∃ B : gmap slice_name bor_state,
+  Definition lft_bor_alive (κ : lft) (Vκ : View) (Pi : vProp) : iProp :=
+    (∃ B : gmap slice_name (bor_state View),
       box borN (bor_filled <$> B) Pi ∗
       own_bor κ (● to_borUR B) ∗
-      [∗ map] s ∈ B, bor_cnt κ s)%I.
+      [∗ map] s ∈ B, bor_cnt κ Vκ s)%I.
 
-  Definition lft_bor_dead (κ : lft) : iProp Σ :=
-     (∃ (B: gset slice_name) (Pb : iProp Σ),
-       own_bor κ (● to_gmap (1%Qp, to_agree Bor_in) B) ∗
-       box borN (to_gmap false B) Pb)%I.
+  Definition lft_bor_dead (κ : lft) : iProp :=
+    (∃ (B: gmap slice_name View) (Pb : vProp),
+       own_bor κ (● ((λ V, (1%Qp, to_agree (Bor_in V))) <$> B)) ∗
+       box borN (const None <$> B) Pb)%I.
 
-   Definition lft_inh (κ : lft) (s : bool) (Pi : iProp Σ) : iProp Σ :=
+   Definition lft_inh (κ : lft) (s : option View) (Pi : vProp) : iProp :=
      (∃ E : gset slice_name,
        own_inh κ (● GSet E) ∗
        box inhN (to_gmap s E) Pi)%I.
 
-   Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ)
-       (I : gmap lft lft_names) : iProp Σ :=
+   (* FIXME : I know the view are wrong here. I need to go in the
+      proofs to see what should be used.  *)
+   Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
+       (V : View) (I : gmap lft lft_names) : iProp :=
      (lft_bor_dead κ ∗
        own_ilft_auth I ∗
-       [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ)%I.
+       [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ V)%I.
 
-   Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ)
-       (Pb Pi : iProp Σ) : iProp Σ :=
+   Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
+              (Vκ : View) (Pb Pi : vProp) : iProp :=
      (∃ n : nat,
        own_cnt κ (● n) ∗
-       ∀ I : gmap lft lft_names,
-         lft_vs_inv_go κ lft_inv_alive I -∗ ▷ Pb -∗ lft_dead κ
+       ∀ (I : gmap lft lft_names) (V : View), ⌜Vκ ⊑ V⌝ -∗
+         lft_vs_inv_go κ lft_inv_alive V I -∗ ▷ Pb V -∗ lft_dead κ V
            ={↑borN}=∗
-         lft_vs_inv_go κ lft_inv_alive I ∗ ▷ Pi ∗ own_cnt κ (◯ n))%I.
+         lft_vs_inv_go κ lft_inv_alive V I ∗ ▷ Pi V ∗ own_cnt κ (◯ n))%I.
 
-  Definition lft_inv_alive_go (κ : lft)
-      (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ) : iProp Σ :=
+  Definition lft_inv_alive_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
+             (Vκ : View) : iProp :=
     (∃ Pb Pi,
-      lft_bor_alive κ Pb ∗
-      lft_vs_go κ lft_inv_alive Pb Pi ∗
-      lft_inh κ false Pi)%I.
+      lft_bor_alive κ Vκ Pb ∗
+      lft_vs_go κ lft_inv_alive Vκ Pb Pi ∗
+      lft_inh κ None Pi)%I.
 
-  Definition lft_inv_alive (κ : lft) : iProp Σ :=
-    Fix_F _ lft_inv_alive_go (gmultiset_wf κ).
-  Definition lft_vs_inv (κ : lft) (I : gmap lft lft_names) : iProp Σ :=
-    lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') I.
-  Definition lft_vs (κ : lft) (Pb Pi : iProp Σ) : iProp Σ :=
-    lft_vs_go κ (λ κ' _, lft_inv_alive κ') Pb Pi.
+  Definition lft_inv_alive (κ : lft) (Vκ : View) : iProp :=
+    Fix_F _ lft_inv_alive_go (gmultiset_wf κ) Vκ.
+  Definition lft_vs_inv (κ : lft) (V : View) (I : gmap lft lft_names) : iProp :=
+    lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') V I.
+  Definition lft_vs (κ : lft) (Vκ : View) (Pb Pi : vProp) : iProp :=
+    lft_vs_go κ (λ κ' _, lft_inv_alive κ') Vκ Pb Pi.
 
-  Definition lft_inv_dead (κ : lft) : iProp Σ :=
+  Definition lft_inv_dead (κ : lft) (Vκ : View) : iProp :=
     (∃ Pi,
       lft_bor_dead κ ∗
       own_cnt κ (● 0) ∗
-      lft_inh κ true Pi)%I.
+      lft_inh κ (Some Vκ) Pi)%I.
 
-  Definition lft_alive_in (A : gmap atomic_lft bool) (κ : lft) : Prop :=
-    ∀ Λ : atomic_lft, Λ ∈ κ → A !! Λ = Some true.
-  Definition lft_dead_in (A : gmap atomic_lft bool) (κ : lft) : Prop :=
-    ∃ Λ : atomic_lft, Λ ∈ κ ∧ A !! Λ = Some false.
+  Definition lft_has_view (A : gmap atomic_lft (bool * View)) (κ : lft) (Vκ : View) :=
+    ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑) ∘ snd) False (A !! Λ).
+  Definition lft_alive_in (A : gmap atomic_lft (bool * View)) (κ : lft) : Prop :=
+    ∀ Λ : atomic_lft, Λ ∈ κ → from_option (Is_true ∘ fst) False (A !! Λ).
+  Definition lft_dead_in (A : gmap atomic_lft (bool * View)) (κ : lft) : Prop :=
+    ∃ (Λ : atomic_lft) V, Λ ∈ κ ∧ A !! Λ = Some (false, V).
 
-  Definition lft_inv (A : gmap atomic_lft bool) (κ : lft) : iProp Σ :=
-    (lft_inv_alive κ ∗ ⌜lft_alive_in A κ⌝ ∨
-     lft_inv_dead κ ∗ ⌜lft_dead_in A κ⌝)%I.
+  Definition lft_inv (A : gmap atomic_lft (bool * View)) (κ : lft) : iProp :=
+    (∃ Vκ, ⌜lft_has_view A κ Vκ⌝ ∗
+       (lft_inv_alive κ Vκ ∗ ⌜lft_alive_in A κ⌝ ∨
+        lft_inv_dead κ Vκ ∗ ⌜lft_dead_in A κ⌝))%I.
 
-  Definition lfts_inv : iProp Σ :=
-    (∃ (A : gmap atomic_lft bool) (I : gmap lft lft_names),
+  Definition lfts_inv : iProp :=
+    (∃ (A : gmap atomic_lft (bool * View)) (I : gmap lft lft_names),
       own_alft_auth A ∗
       own_ilft_auth I ∗
       [∗ set] κ ∈ dom _ I, lft_inv A κ)%I.
 
-  Definition lft_ctx : iProp Σ := inv mgmtN lfts_inv.
+  Definition lft_ctx : iProp := inv mgmtN lfts_inv.
 
-  Definition lft_incl (κ κ' : lft) : iProp Σ :=
-    (□ ((∀ q, lft_tok q κ ={↑lftN}=∗ ∃ q',
-                 lft_tok q' κ' ∗ (lft_tok q' κ' ={↑lftN}=∗ lft_tok q κ)) ∗
-        (lft_dead κ' ={↑lftN}=∗ lft_dead κ)))%I.
+  Definition lft_incl (κ κ' : lft) : iProp :=
+    (□ ((∀ q V, lft_tok q κ V ={↑lftN}=∗ ∃ q',
+       lft_tok q' κ' V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ lft_tok q' κ' V' ={↑lftN}=∗ lft_tok q κ V')) ∗
+        (∀ V, lft_dead κ' V ={↑lftN}=∗ lft_dead κ V)))%I.
 
   Definition bor_idx := (lft * slice_name)%type.
 
-  Definition idx_bor_own (q : frac) (i : bor_idx) : iProp Σ :=
-    own_bor (i.1) (◯ {[ i.2 := (q, to_agree Bor_in) ]}).
-  Definition idx_bor (κ : lft) (i : bor_idx) (P : iProp Σ) : iProp Σ :=
-    (lft_incl κ (i.1) ∗ ∃ P', ▷ □ (P' ↔ P) ∗ slice borN (i.2) P')%I.
-  Definition raw_bor (κ : lft) (P : iProp Σ) : iProp Σ :=
-    (∃ s : slice_name, idx_bor_own 1 (κ, s) ∗ ∃ P', ▷ □ (P' ↔ P) ∗ slice borN s P')%I.
-  Definition bor (κ : lft) (P : iProp Σ) : iProp Σ :=
-    (∃ κ', lft_incl κ κ' ∗ raw_bor κ' P)%I.
+  Program Definition idx_bor_own (q : frac) (i : bor_idx) : vProp := λ V,
+    (∃ V', ⌜V' ⊑ V⌝ ∗ own_bor (i.1) (◯ {[ i.2 := (q, to_agree (Bor_in V')) ]}))%I.
+  Next Obligation. solve_proper. Qed.
+
+  Program Definition idx_bor (κ : lft) (i : bor_idx) (P : vProp) : vProp :=
+    λ V, (lft_incl κ (i.1) ∗
+      ∃ (P' : vProp), ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P')%I.
+  Next Obligation. solve_proper. Qed.
+
+  Program Definition raw_bor (κ : lft) (P : vProp) : vProp := λ V,
+    (∃ s : slice_name, idx_bor_own 1 (κ, s) V ∗
+       ∃ (P' : vProp), ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN s P')%I.
+  Next Obligation. solve_proper. Qed.
+
+  Program Definition bor (κ : lft) (P : vProp) : vProp := λ V,
+    (∃ κ', lft_incl κ κ' ∗ raw_bor κ' P V)%I.
+  Next Obligation. solve_proper. Qed.
 End defs.
 
-Instance: Params (@lft_bor_alive) 4.
-Instance: Params (@lft_inh) 5.
-Instance: Params (@lft_vs) 4.
-Instance idx_bor_params : Params (@idx_bor) 5.
-Instance raw_bor_params : Params (@raw_bor) 4.
-Instance bor_params : Params (@bor) 4.
+Instance: Params (@lft_bor_alive) 5.
+Instance: Params (@lft_inh) 6.
+Instance: Params (@lft_vs) 5.
+Instance: Params (@idx_bor) 6.
+Instance: Params (@raw_bor) 5.
+Instance: Params (@bor) 5.
 
 Notation "q .[ κ ]" := (lft_tok q κ)
     (format "q .[ κ ]", at level 0) : uPred_scope.
@@ -225,55 +268,56 @@ Typeclasses Opaque lft_tok lft_dead bor_cnt lft_bor_alive lft_bor_dead
   idx_bor_own idx_bor raw_bor bor.
 
 Section basic_properties.
-Context `{invG Σ, lftG Σ}.
+Context `{invG Σ, lftG View Σ}.
 Implicit Types κ : lft.
 
 (* Unfolding lemmas *)
-Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → iProp Σ) I n :
-  (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
-  lft_vs_inv_go κ f I ≡{n}≡ lft_vs_inv_go κ f' I.
+Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → View → iProp Σ) V I n :
+  (∀ κ' (Hκ : κ' ⊂ κ) V, f κ' Hκ V ≡{n}≡ f' κ' Hκ V) →
+  lft_vs_inv_go κ f V I ≡{n}≡ lft_vs_inv_go κ f' V I.
 Proof.
   intros Hf. apply sep_ne, sep_ne, big_opS_ne=> // κ'.
   by apply forall_ne=> Hκ.
 Qed.
 
-Lemma lft_vs_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → iProp Σ) Pb Pb' Pi Pi' n :
-  (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
+Lemma lft_vs_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → View → iProp Σ) V Pb Pb' Pi Pi' n :
+  (∀ κ' (Hκ : κ' ⊂ κ) V, f κ' Hκ V ≡{n}≡ f' κ' Hκ V) →
   Pb ≡{n}≡ Pb' → Pi ≡{n}≡ Pi' →
-  lft_vs_go κ f Pb Pi ≡{n}≡ lft_vs_go κ f' Pb' Pi'.
+  lft_vs_go κ f V Pb Pi ≡{n}≡ lft_vs_go κ f' V Pb' Pi'.
 Proof.
-  intros Hf HPb HPi. apply exist_ne=> n'.
-  apply sep_ne, forall_ne=> // I. rewrite lft_vs_inv_go_ne //. solve_proper.
+  intros Hf HPb HPi. unfold lft_vs_go.
+  by repeat (rewrite lft_vs_inv_go_ne // || f_equiv).
 Qed.
 
-Lemma lft_inv_alive_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → iProp Σ) n :
-  (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
-  lft_inv_alive_go κ f ≡{n}≡ lft_inv_alive_go κ f'.
+Lemma lft_inv_alive_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → View → iProp Σ) n V :
+  (∀ κ' (Hκ : κ' ⊂ κ) V, f κ' Hκ V ≡{n}≡ f' κ' Hκ V) →
+  lft_inv_alive_go κ f V ≡{n}≡ lft_inv_alive_go κ f' V.
 Proof.
   intros Hf. apply exist_ne=> Pb; apply exist_ne=> Pi. by rewrite lft_vs_go_ne.
 Qed.
 
-Lemma lft_inv_alive_unfold κ :
-  lft_inv_alive κ ⊣⊢ ∃ Pb Pi,
-    lft_bor_alive κ Pb ∗ lft_vs κ Pb Pi ∗ lft_inh κ false Pi.
+Lemma lft_inv_alive_unfold κ V :
+  lft_inv_alive κ V ⊣⊢ ∃ Pb Pi,
+    lft_bor_alive κ V Pb ∗ lft_vs κ V Pb Pi ∗ lft_inh κ None Pi.
 Proof.
   apply equiv_dist=> n. rewrite /lft_inv_alive -Fix_F_eq.
-  apply lft_inv_alive_go_ne=> κ' Hκ.
-  apply (Fix_F_proper _ (λ _, dist n)); auto using lft_inv_alive_go_ne.
+  apply lft_inv_alive_go_ne=> κ' Hκ V'.
+  apply (Fix_F_proper _ (λ _, pointwise_relation _ (dist n))).
+  unfold pointwise_relation. auto using lft_inv_alive_go_ne.
 Qed.
-Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) :
-  lft_vs_inv κ I ⊣⊢ lft_bor_dead κ ∗
+Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) V :
+  lft_vs_inv κ V I ⊣⊢ lft_bor_dead κ ∗
     own_ilft_auth I ∗
-    [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ'.
+    [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' V.
 Proof.
   rewrite /lft_vs_inv /lft_vs_inv_go. by setoid_rewrite pure_impl_forall.
 Qed.
-Lemma lft_vs_unfold κ Pb Pi :
-  lft_vs κ Pb Pi ⊣⊢ ∃ n : nat,
+Lemma lft_vs_unfold κ Vκ Pb Pi :
+  lft_vs κ Vκ Pb Pi ⊣⊢ ∃ n : nat,
     own_cnt κ (● n) ∗
-    ∀ I : gmap lft lft_names,
-      lft_vs_inv κ I -∗ ▷ Pb -∗ lft_dead κ ={↑borN}=∗
-      lft_vs_inv κ I ∗ ▷ Pi ∗ own_cnt κ (◯ n).
+    ∀ (I : gmap lft lft_names) V, ⌜Vκ ⊑ V⌝ -∗
+      lft_vs_inv κ V I -∗ ▷ Pb V -∗ lft_dead κ V ={↑borN}=∗
+      lft_vs_inv κ V I ∗ ▷ Pi V ∗ own_cnt κ (◯ n).
 Proof. done. Qed.
 
 Global Instance own_bor_proper κ : Proper ((≡) ==> (≡)) (own_bor κ).
@@ -283,19 +327,27 @@ Proof. solve_proper. Qed.
 Global Instance own_inh_proper κ : Proper ((≡) ==> (≡)) (own_inh κ).
 Proof. solve_proper. Qed.
 
-Global Instance lft_bor_alive_ne κ n : Proper (dist n ==> dist n) (lft_bor_alive κ).
-Proof. solve_proper. Qed.
-Global Instance lft_bor_alive_proper κ : Proper ((≡) ==> (≡)) (lft_bor_alive κ).
-Proof. apply (ne_proper _). Qed.
+Global Instance bor_cnt_ne κ : NonExpansive2 (bor_cnt κ).
+Proof.
+  unfold bor_cnt. move=>??? /timeless_iff EQ ???.
+  f_equiv; rewrite H1; by solve_proper.
+Qed.
+Global Instance bor_cnt_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (bor_cnt κ).
+Proof. apply ne_proper_2, _. Qed.
 
-Global Instance lft_inh_ne κ s n : Proper (dist n ==> dist n) (lft_inh κ s).
+Global Instance lft_bor_alive_ne κ : NonExpansive2 (lft_bor_alive κ).
+Proof. solve_proper. Qed.
+Global Instance lft_bor_alive_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (lft_bor_alive κ).
+Proof. apply ne_proper_2, _. Qed.
+
+Global Instance lft_inh_ne κ s : NonExpansive (lft_inh κ s).
 Proof. solve_proper. Qed.
 Global Instance lft_inh_proper κ s : Proper ((≡) ==> (≡)) (lft_inh κ s).
 Proof. apply (ne_proper _). Qed.
 
 Global Instance lft_vs_ne κ n :
-  Proper (dist n ==> dist n ==> dist n) (lft_vs κ).
-Proof. intros P P' HP Q Q' HQ. by apply lft_vs_go_ne. Qed.
+  Proper ((≡) ==> dist n ==> dist n ==> dist n) (lft_vs κ).
+Proof. intros P P' HP Q Q' HQ ???. by apply lft_vs_go_ne. Qed.
 Global Instance lft_vs_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (lft_vs κ).
 Proof. apply (ne_proper_2 _). Qed.
 
