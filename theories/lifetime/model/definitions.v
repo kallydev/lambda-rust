@@ -93,7 +93,7 @@ Section defs.
   Next Obligation. solve_proper. Qed.
 
   Program Definition lft_dead (κ : lft) : vProp := λ V,
-    (∃ Λ, ⌜Λ ∈ κ⌝ ∗ ∃ V', ⌜V' ⊑ V⌝ ∗ own alft_name (◯ {[ Λ := Cinr (to_agree V') ]}))%I.
+    (∃ Λ V', ⌜Λ ∈ κ ∧ V' ⊑ V⌝ ∗ own alft_name (◯ {[ Λ := Cinr (to_agree V') ]}))%I.
   Next Obligation. solve_proper. Qed.
 
   Definition own_alft_auth (A : gmap atomic_lft (bool * View)) : iProp :=

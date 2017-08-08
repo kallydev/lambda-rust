@@ -115,7 +115,7 @@ Module Type lifetime_sig.
   Parameter static : lft.
   Global Declare Instance lft_intersect : Meet lft.
 
-  Parameter lft_ctx : ∀ View `{invG Σ, lftG View Σ}, iProp Σ.
+  Parameter lft_ctx : ∀ `{invG Σ, lftG View Σ}, iProp Σ.
 
   Parameter lft_tok : ∀ `{invG Σ, lftG View Σ} (q : Qp) (κ : lft), vProp View Σ.
   Parameter lft_dead : ∀ `{invG Σ, lftG View Σ} (κ : lft), vProp View Σ.
@@ -139,6 +139,7 @@ Module Type lifetime_sig.
 
   Section properties.
   Context `{invG Σ, lftG View Σ}.
+  Notation vProp := (vProp View Σ).
 
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -151,7 +152,7 @@ Module Type lifetime_sig.
   Global Declare Instance lft_intersect_left_id : LeftId eq static lft_intersect.
   Global Declare Instance lft_intersect_right_id : RightId eq static lft_intersect.
 
-  Global Declare Instance lft_ctx_persistent : PersistentP (lft_ctx View).
+  Global Declare Instance lft_ctx_persistent : PersistentP lft_ctx.
   Global Declare Instance lft_dead_persistent κ V : PersistentP ([†κ] V).
   Global Declare Instance lft_incl_persistent κ κ' : PersistentP (κ ⊑ κ').
   Global Declare Instance idx_bor_persistent κ i P V : PersistentP (&{κ,i}P V).
@@ -187,48 +188,48 @@ Module Type lifetime_sig.
   Parameter lft_dead_static : ∀ V, [† static] V -∗ False.
 
   Parameter lft_create : ∀ E V, ↑lftN ⊆ E →
-    lft_ctx View ={E}=∗ ∃ κ, 1.[κ] V ∗ □ (∀ V', ⌜V ⊑ V'⌝ -∗ 1.[κ] V' ={↑lftN,∅}▷=∗ [†κ] V').
-  Parameter bor_create : ∀ E κ (P : vProp View Σ) V,
-    ↑lftN ⊆ E → lft_ctx View -∗ ▷ P V ={E}=∗ (&{κ}P) V ∗
+    lft_ctx ={E}=∗ ∃ κ, 1.[κ] V ∗ □ (∀ V', ⌜V ⊑ V'⌝ -∗ 1.[κ] V' ={↑lftN,∅}▷=∗ [†κ] V').
+  Parameter bor_create : ∀ E κ (P : vProp) V,
+    ↑lftN ⊆ E → lft_ctx -∗ ▷ P V ={E}=∗ (&{κ}P) V ∗
       (∀ V', ⌜V ⊑ V'⌝ -∗ [†κ] V' ={E}=∗ ▷ P V').
   Parameter bor_fake : ∀ E κ P V V',
-    ↑lftN ⊆ E → lft_ctx View -∗ [†κ] V ={E}=∗ (&{κ}P) V'.
+    ↑lftN ⊆ E → lft_ctx -∗ [†κ] V ={E}=∗ (&{κ}P) V'.
 
-  Parameter bor_iff : ∀ κ (P P' : vProp View Σ) V,
+  Parameter bor_iff : ∀ κ (P P' : vProp) V,
     ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ (&{κ}P)V -∗ (&{κ}P')V.
   Parameter bor_shorten : ∀ κ κ' P V, κ ⊑ κ' -∗ (&{κ'}P) V -∗ (&{κ}P) V.
 
-  Parameter bor_sep : ∀ E κ P Q V, ↑lftN ⊆ E → lft_ctx View -∗
+  Parameter bor_sep : ∀ E κ P Q V, ↑lftN ⊆ E → lft_ctx -∗
     (&{κ}(vProp_sep P Q)) V ={E}=∗ vProp_sep (&{κ}P) (&{κ}Q) V.
   Parameter bor_combine : ∀ E κ P Q V,
-    ↑lftN ⊆ E → lft_ctx View -∗ (&{κ}P) V -∗ (&{κ}Q) V ={E}=∗ (&{κ}(vProp_sep P Q)) V.
+    ↑lftN ⊆ E → lft_ctx -∗ (&{κ}P) V -∗ (&{κ}Q) V ={E}=∗ (&{κ}(vProp_sep P Q)) V.
 
   Parameter bor_unfold_idx : ∀ κ P V, (&{κ}P)V ⊣⊢ ∃ i, (&{κ,i}P) V ∗ idx_bor_own 1 i V.
 
   Parameter idx_bor_shorten : ∀ κ κ' i P V, κ ⊑ κ' -∗ (&{κ',i}P) V -∗ (&{κ,i}P) V.
-  Parameter idx_bor_iff : ∀ κ i (P P' : vProp View Σ) V,
+  Parameter idx_bor_iff : ∀ κ i (P P' : vProp) V,
       ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ (&{κ,i}P)V -∗ (&{κ,i}P')V.
 
   Parameter idx_bor_unnest : ∀ E κ κ' i P V,
-    ↑lftN ⊆ E → lft_ctx View -∗ &{κ,i}P V -∗ &{κ'}(idx_bor_own 1 i) V
+    ↑lftN ⊆ E → lft_ctx -∗ &{κ,i}P V -∗ &{κ'}(idx_bor_own 1 i) V
                 ={E}=∗ (&{κ ⊓ κ'} P)V.
 
   Parameter idx_bor_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
-    lft_ctx View -∗ (&{κ,i}P)V -∗ idx_bor_own 1 i V -∗ q.[κ] V ={E}=∗
+    lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own 1 i V -∗ q.[κ] V ={E}=∗
       ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own 1 i V' ∗ q.[κ] V').
   Parameter idx_bor_atomic_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
-    lft_ctx View -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
+    lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
       (∃ V', ⌜V' ⊑ V⌝ ∗ ▷ P V' ∗ (▷ P V' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
                 (∃ V', [†κ] V' ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
   Parameter bor_acc_strong : ∀ E q κ P V, ↑lftN ⊆ E →
-    lft_ctx View -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
-      ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
-         ▷ (∀ V'', ▷ Q V'' -∗ [†κ'] V'' ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
+    lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
+      ∀ (Q : vProp) V', ⌜V ⊑ V'⌝ -∗
+         ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ [†κ'] V'' ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
          ={E}=∗ (&{κ'}Q)V' ∗ q.[κ] V'.
   Parameter bor_acc_atomic_strong : ∀ E κ P V, ↑lftN ⊆ E →
-    lft_ctx View -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
+    lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
       (∃ V' κ', ⌜V' ⊑ V⌝ ∗ κ ⊑ κ' ∗ ▷ P V' ∗
-         ∀ (Q : vProp _ _), ▷ (∀ V'', ▷ Q V''  -∗ [†κ'] V'' ={∅}=∗ ▷ P V'') -∗
+         ∀ (Q : vProp), ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ [†κ'] V'' ={∅}=∗ ▷ P V'') -∗
            ▷ Q V' ={E∖↑lftN,E}=∗ (&{κ'}Q)V') ∨
       (∃ V', [†κ] V' ∗ |={E∖↑lftN,E}=> True).
 
@@ -266,5 +267,5 @@ Module Type lifetime_sig.
   Global Declare Instance subG_lftPreG View Σ : subG lftΣ Σ → lftPreG View Σ.
 
   Parameter lft_init : ∀ `{invG Σ, !lftPreG View Σ} E, ↑lftN ⊆ E →
-    True ={E}=∗ ∃ _ : lftG View Σ, lft_ctx View.
+    True ={E}=∗ ∃ _ : lftG View Σ, lft_ctx.
 End lifetime_sig.

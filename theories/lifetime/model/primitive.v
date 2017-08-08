@@ -1,5 +1,4 @@
-From lrust.lifetime.model Require Export definitions.
-From lrust.lifetime.model Require Import boxes view_cmra.
+From lrust.lifetime.model Require Export definitions boxes view_cmra.
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.base_logic Require Import big_op.
 From iris.base_logic.lib Require Import fractional.
@@ -283,15 +282,15 @@ Proof. by rewrite /lft_tok -big_sepMS_union. Qed.
 Lemma lft_dead_or κ1 κ2 V : [†κ1] V ∨ [†κ2] V ⊣⊢ [† κ1 ⊓ κ2] V.
 Proof.
   rewrite /lft_dead -or_exist. apply exist_proper=> Λ.
-  rewrite -sep_or_r -pure_or. do 2 f_equiv. unfold lft_intersect. set_solver.
+  rewrite -or_exist. apply exist_proper=> V'.
+  rewrite -sep_or_r -pure_or. do 2 f_equiv. set_solver.
 Qed.
 
 Lemma lft_tok_dead q κ V : q.[κ] V -∗ [† κ] V -∗ False.
 Proof.
-  rewrite /lft_tok /lft_dead /=. iIntros "H"; iDestruct 1 as (Λ') "[% H']".
+  rewrite /lft_tok /lft_dead /=. iIntros "H"; iDestruct 1 as (Λ' V') "[[%%] H']".
   iDestruct (big_sepMS_elem_of _ _ Λ' with "H") as "H"=> //.
-  iDestruct "H'" as (V'') "[% H']". iDestruct "H" as (V') "[% H]".
-  iDestruct (own_valid_2 with "H H'") as %Hvalid.
+  iDestruct "H" as (V'') "[% H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
@@ -299,7 +298,7 @@ Lemma lft_tok_static q V : q.[static]%I V.
 Proof. by rewrite /lft_tok /= big_sepMS_empty. Qed.
 
 Lemma lft_dead_static V : [† static] V -∗ False.
-Proof. rewrite /lft_dead. iDestruct 1 as (Λ) "[% H']". set_solver. Qed.
+Proof. rewrite /lft_dead. iDestruct 1 as (Λ V') "[% H']". set_solver. Qed.
 
 (* Fractional and AsFractional instances *)
 Global Instance lft_tok_fractional κ V : Fractional (λ q, q.[κ] V)%I.
