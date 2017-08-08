@@ -21,50 +21,32 @@ Class Join A := join: A → A → A.
 Instance: Params (@join) 2.
 Infix "⊔" := join (at level 50) : C_scope.
 
-Class Lattice (A : Type) `{Equiv A, SqSubsetEq A, Join A} : Prop := {
-  lattice_order :> PreOrder (⊑);
-  lattice_order_equiv X Y : X ⊑ Y ∧ Y ⊑ X ↔ X ≡ Y;
+(* This is assuming we use leibniz equality on views. Is that realistic? *)
+Class SemiLattice (A : Type) `{SqSubsetEq A, Join A} : Prop := {
+  lattice_order :> PartialOrder (⊑);
   join_le_l X Y : X ⊑ X ⊔ Y;
   join_le_r X Y : Y ⊑ X ⊔ Y;
   join_lub X Y Z : X ⊑ Z → Y ⊑ Z → X ⊔ Y ⊑ Z
 }.
-Instance lattice_equiv_equivalence `{Lattice A} : Equivalence (≡).
+Instance lattice_join_assoc `{SemiLattice A} : Assoc (=) join.
 Proof.
-  split=>?; setoid_rewrite <-lattice_order_equiv; intros; try naive_solver.
-  split; etrans; naive_solver.
-Qed.
-Instance lattice_antisymm `{Lattice A} : AntiSymm (≡) (⊑).
-Proof. intros ????. by apply lattice_order_equiv. Qed.
-Instance lattice_order_proper `{Lattice A} : Proper ((≡) ==> (≡) ==> iff) (⊑).
-Proof.
-  unfold Proper, respectful. setoid_rewrite <-lattice_order_equiv=>??[??]??[??].
-  split; etrans; first done; etrans; last done; done.
-Qed.
-Instance lattice_join_proper `{Lattice A} : Proper ((≡) ==> (≡) ==> (≡)) (join).
-Proof.
-  intros ??????. apply lattice_order_equiv.
-  split; apply join_lub; setoid_subst; (apply join_le_l || apply join_le_r).
-Qed.
-Instance lattice_join_assoc `{Lattice A} : Assoc (≡) join.
-Proof.
-  intros ???; apply lattice_order_equiv; split; (repeat apply join_lub);
+  intros ???; apply (anti_symm _); (repeat apply join_lub);
     (apply join_le_l || apply join_le_r ||
      etrans; (apply join_le_l + apply join_le_r)).
 Qed.
-Instance lattice_join_comm `{Lattice A} : Comm (≡) join.
+Instance lattice_join_comm `{SemiLattice A} : Comm (=) join.
 Proof.
-  intros ??; apply lattice_order_equiv; split; (repeat apply join_lub);
+  intros ??; apply (anti_symm _); (repeat apply join_lub);
     (apply join_le_l || apply join_le_r).
 Qed.
 
 Record viewT : Type := {
-  view_ofeT :> ofeT;
-  view_discrete : Discrete view_ofeT;
-  view_order : SqSubsetEq view_ofeT;
-  view_join : Join view_ofeT;
-  view_lattice : Lattice view_ofeT
+  view_ty :> Type;
+  view_order : SqSubsetEq view_ty;
+  view_join : Join view_ty;
+  view_semilattice : SemiLattice view_ty
 }.
-Existing Instances view_discrete view_order view_join view_lattice.
+Existing Instances view_order view_join view_semilattice.
 Implicit Types View : viewT.
 
 Instance view_rewrite_relation View : RewriteRelation (@sqsubseteq View _).
@@ -89,14 +71,11 @@ Instance vProp_mono' {View Σ} (P : vProp View Σ) :
   Proper (flip (⊑) ==> flip (⊢)) P.
 Proof. solve_proper. Qed.
 Instance vProp_proj_proper {View Σ} :
-  Proper ((≡) ==> (≡) ==> (≡)) (@vProp_proj View Σ).
-Proof.
-  move=>?? EQ ?? /lattice_order_equiv [Hle1 Hle2]. apply uPred.equiv_spec. split.
-  - rewrite Hle1. apply uPred.equiv_entails. apply EQ.
-  - rewrite Hle2. apply uPred.equiv_entails_sym. apply EQ.
-Qed.
-Instance vProp_proj_ne {View Σ} : NonExpansive2 (@vProp_proj View Σ).
-Proof. move=>??? EQ ?? /timeless_iff ->. apply EQ. Qed.
+  Proper ((≡) ==> (=) ==> (≡)) (@vProp_proj View Σ).
+Proof. move=>?? EQ ?? ->. apply EQ. Qed.
+Instance vProp_proj_ne {View Σ} n :
+  Proper ((dist n) ==> (=) ==> (dist n)) (@vProp_proj View Σ).
+Proof. move=>?? EQ ?? ->. apply EQ. Qed.
 
 Program Definition vProp_const {View Σ} (P : iProp Σ) : vProp View Σ := λ _, P.
 Lemma vProp_const_unfold {View Σ} P V : @vProp_const View Σ P V ≡ P.
@@ -257,7 +236,7 @@ Module Type lifetime_sig.
      properties of lft_incl here unless we want to prove them twice
      (both here and in model.primitive) *)
   Parameter lft_intersect_acc : ∀ κ κ' q q' V, q.[κ] V -∗ q'.[κ'] V -∗
-    ∃ q'', q''.[κ ⊓ κ'] V ∗ (∀ V', ⌜V' ⊑ V⌝ -∗ q''.[κ ⊓ κ'] V' -∗ q.[κ] V' ∗ q'.[κ'] V').
+    ∃ q'', q''.[κ ⊓ κ'] V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ q''.[κ ⊓ κ'] V' -∗ q.[κ] V' ∗ q'.[κ'] V').
   Parameter lft_intersect_incl_l : ∀ κ κ', (κ ⊓ κ' ⊑ κ)%I.
   Parameter lft_intersect_incl_r : ∀ κ κ', (κ ⊓ κ' ⊑ κ')%I.
   Parameter lft_incl_refl : ∀ κ, (κ ⊑ κ)%I.

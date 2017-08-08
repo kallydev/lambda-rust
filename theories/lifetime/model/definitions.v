@@ -21,35 +21,13 @@ End lft_notation.
 Definition static : lft := (∅ : gmultiset _).
 Instance lft_intersect : Meet lft := union.
 
-Section bor_state.
-  Context {View} {Σ : gFunctors}.
-
-  Inductive bor_state :=
-    | Bor_in (V : View)
-    | Bor_open (q : frac) (V : View)
-    | Bor_rebor (κ : lft).
-  Inductive bor_state_equiv : Equiv bor_state :=
-    | Bor_in_equiv (V1 V2 : View) : V1 ≡ V2 → Bor_in V1 ≡ Bor_in V2
-    | Bor_open_equiv q (V1 V2 : View) : V1 ≡ V2 → Bor_open q V1 ≡ Bor_open q V2
-    | Bor_rebor_equiv κ : Bor_rebor κ ≡ Bor_rebor κ.
-  Existing Instance bor_state_equiv.
-
-  Global Instance Bor_in_proper: Proper ((≡) ==> (≡)) Bor_in.
-  Proof. by constructor. Qed.
-  Global Instance Bor_open_proper κ: Proper ((≡) ==> (≡)) (Bor_open κ).
-  Proof. by constructor. Qed.
-  Instance bor_state_equivalence : @Equivalence bor_state (≡).
-  Proof.
-    constructor.
-    - intros []; by constructor.
-    - intros ??[]; by constructor.
-    - intros ???[]H23; inversion_clear H23; constructor; by etrans.
-  Qed.
-  Canonical bor_stateC := discreteC bor_state.
-End bor_state.
-
+Inductive bor_state {View} :=
+  | Bor_in (V : View)
+  | Bor_open (q : frac) (V : View)
+  | Bor_rebor (κ : lft).
 Arguments bor_state : clear implicits.
-Arguments bor_stateC : clear implicits.
+
+Canonical Structure bor_stateC View := leibnizC (bor_state View).
 
 Record lft_names := LftNames {
   bor_name : gname;
@@ -58,7 +36,7 @@ Record lft_names := LftNames {
 }.
 Canonical lft_namesC := leibnizC lft_names.
 
-Definition lft_stateR View := csumR (prodR fracR (viewR View)) (agreeR View).
+Definition lft_stateR View := csumR (prodR fracR (ViewR View)) (agreeR (ViewC View)).
 Definition alftUR View := gmapUR atomic_lft (lft_stateR View).
 Definition ilftUR := gmapUR lft (agreeR lft_namesC).
 Definition borUR View := gmapUR slice_name (prodR fracR (agreeR (bor_stateC View))).
@@ -111,11 +89,11 @@ Section defs.
   Local Notation iProp := (iProp Σ).
 
   Program Definition lft_tok (q : Qp) (κ : lft) : vProp := λ V,
-    (∃ V', ⌜V' ⊑ V⌝ ∗ [∗ mset] Λ ∈ κ, own alft_name (◯ {[ Λ := Cinl (q, V') ]}))%I.
+    ([∗ mset] Λ ∈ κ, ∃ V', ⌜V' ⊑ V⌝ ∗ own alft_name (◯ {[ Λ := Cinl (q, V') ]}))%I.
   Next Obligation. solve_proper. Qed.
 
   Program Definition lft_dead (κ : lft) : vProp := λ V,
-    (∃ V', ⌜V' ⊑ V⌝ ∗ ∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr (to_agree V') ]}))%I.
+    (∃ Λ, ⌜Λ ∈ κ⌝ ∗ ∃ V', ⌜V' ⊑ V⌝ ∗ own alft_name (◯ {[ Λ := Cinr (to_agree V') ]}))%I.
   Next Obligation. solve_proper. Qed.
 
   Definition own_alft_auth (A : gmap atomic_lft (bool * View)) : iProp :=
@@ -201,9 +179,9 @@ Section defs.
   Definition lft_has_view (A : gmap atomic_lft (bool * View)) (κ : lft) (Vκ : View) :=
     ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑) ∘ snd) False (A !! Λ).
   Definition lft_alive_in (A : gmap atomic_lft (bool * View)) (κ : lft) : Prop :=
-    ∀ Λ : atomic_lft, Λ ∈ κ → from_option (Is_true ∘ fst) False (A !! Λ).
+    ∀ Λ : atomic_lft, Λ ∈ κ → fst <$> A !! Λ = Some true.
   Definition lft_dead_in (A : gmap atomic_lft (bool * View)) (κ : lft) : Prop :=
-    ∃ (Λ : atomic_lft) V, Λ ∈ κ ∧ A !! Λ = Some (false, V).
+    ∃ (Λ : atomic_lft), Λ ∈ κ ∧ fst <$> A !! Λ = Some false.
 
   Definition lft_inv (A : gmap atomic_lft (bool * View)) (κ : lft) : iProp :=
     (∃ Vκ, ⌜lft_has_view A κ Vκ⌝ ∗
@@ -221,7 +199,7 @@ Section defs.
   Definition lft_incl (κ κ' : lft) : iProp :=
     (□ ((∀ q V, lft_tok q κ V ={↑lftN}=∗ ∃ q',
        lft_tok q' κ' V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ lft_tok q' κ' V' ={↑lftN}=∗ lft_tok q κ V')) ∗
-        (∀ V, lft_dead κ' V ={↑lftN}=∗ lft_dead κ V)))%I.
+        (∀ V, lft_dead κ' V ={↑lftN}=∗ ∃ V', lft_dead κ V')))%I.
 
   Definition bor_idx := (lft * slice_name)%type.
 
@@ -244,9 +222,9 @@ Section defs.
   Next Obligation. solve_proper. Qed.
 End defs.
 
-Instance: Params (@lft_bor_alive) 5.
+Instance: Params (@lft_bor_alive) 6.
 Instance: Params (@lft_inh) 6.
-Instance: Params (@lft_vs) 5.
+Instance: Params (@lft_vs) 6.
 Instance: Params (@idx_bor) 6.
 Instance: Params (@raw_bor) 5.
 Instance: Params (@bor) 5.
@@ -327,14 +305,6 @@ Proof. solve_proper. Qed.
 Global Instance own_inh_proper κ : Proper ((≡) ==> (≡)) (own_inh κ).
 Proof. solve_proper. Qed.
 
-Global Instance bor_cnt_ne κ : NonExpansive2 (bor_cnt κ).
-Proof.
-  unfold bor_cnt. move=>??? /timeless_iff EQ ???.
-  f_equiv; rewrite H1; by solve_proper.
-Qed.
-Global Instance bor_cnt_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (bor_cnt κ).
-Proof. apply ne_proper_2, _. Qed.
-
 Global Instance lft_bor_alive_ne κ : NonExpansive2 (lft_bor_alive κ).
 Proof. solve_proper. Qed.
 Global Instance lft_bor_alive_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (lft_bor_alive κ).
@@ -345,10 +315,9 @@ Proof. solve_proper. Qed.
 Global Instance lft_inh_proper κ s : Proper ((≡) ==> (≡)) (lft_inh κ s).
 Proof. apply (ne_proper _). Qed.
 
-Global Instance lft_vs_ne κ n :
-  Proper ((≡) ==> dist n ==> dist n ==> dist n) (lft_vs κ).
-Proof. intros P P' HP Q Q' HQ ???. by apply lft_vs_go_ne. Qed.
-Global Instance lft_vs_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (lft_vs κ).
+Global Instance lft_vs_ne κ V : NonExpansive2 (lft_vs κ V).
+Proof. intros P P' HP Q Q' HQ. by apply lft_vs_go_ne. Qed.
+Global Instance lft_vs_proper κ V : Proper ((≡) ==> (≡) ==> (≡)) (lft_vs κ V).
 Proof. apply (ne_proper_2 _). Qed.
 
 Global Instance idx_bor_ne κ i n : Proper (dist n ==> dist n) (idx_bor κ i).
@@ -373,20 +342,20 @@ Global Instance bor_proper κ : Proper ((≡) ==> (≡)) (bor κ).
 Proof. apply (ne_proper _). Qed.
 
 (*** PersistentP and TimelessP and instances  *)
-Global Instance lft_tok_timeless q κ : TimelessP q.[κ].
+Global Instance lft_tok_timeless q κ V : TimelessP (q.[κ] V).
 Proof. rewrite /lft_tok. apply _. Qed.
 
-Global Instance lft_dead_persistent κ : PersistentP [†κ].
+Global Instance lft_dead_persistent κ V : PersistentP ([†κ] V).
 Proof. rewrite /lft_dead. apply _. Qed.
-Global Instance lft_dead_timeless κ : TimelessP [†κ].
+Global Instance lft_dead_timeless κ : TimelessP ([†κ] V).
 Proof. rewrite /lft_dead. apply _. Qed.
 
 Global Instance lft_incl_persistent κ κ' : PersistentP (κ ⊑ κ').
 Proof. rewrite /lft_incl. apply _. Qed.
 
-Global Instance idx_bor_persistent κ i P : PersistentP (&{κ,i} P).
+Global Instance idx_bor_persistent κ i P V : PersistentP ((&{κ,i}P) V).
 Proof. rewrite /idx_bor. apply _. Qed.
-Global Instance idx_bor_own_timeless q i : TimelessP (idx_bor_own q i).
+Global Instance idx_bor_own_timeless q i V : TimelessP (idx_bor_own q i V).
 Proof. rewrite /idx_bor_own. apply _. Qed.
 
 Global Instance lft_ctx_persistent : PersistentP lft_ctx.

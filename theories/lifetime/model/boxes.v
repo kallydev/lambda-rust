@@ -3,17 +3,18 @@ From iris.algebra Require Import auth gmap agree.
 From iris.base_logic Require Import big_op.
 From iris.proofmode Require Import tactics.
 From lrust.lifetime Require Import lifetime_sig.
+From lrust.lifetime.model Require Import view_cmra.
 Set Default Proof Using "Type".
 Import uPred.
 
 (** The CMRAs we need. *)
 Class boxG (View : viewT) Σ :=
   boxG_inG :> inG Σ (prodR
-    (authR (optionUR (exclR (optionC View))))
+    (authR (optionUR (exclR (optionC (ViewC View)))))
     (optionR (agreeR (laterC (View -c> iPreProp Σ))))).
 
 Definition boxΣ (View : viewT) : gFunctors := #[
-   GFunctor (authR (optionUR (exclR (optionC View))) *
+   GFunctor (authR (optionUR (exclR (optionC (ViewC View)))) *
    optionRF (agreeRF (▶ (View -c> ∙))) ) ].
 
 Instance subG_stsΣ View Σ : subG (boxΣ View) Σ → boxG View Σ.
@@ -271,13 +272,13 @@ Lemma slice_split E q f P Q1 Q2 γ o :
     ⌜delete γ f !! γ1 = None⌝ ∗ ⌜delete γ f !! γ2 = None⌝ ∗ ⌜γ1 ≠ γ2⌝ ∗
     slice N γ1 Q1 ∗ slice N γ2 Q2 ∗ ▷?q box N (<[γ2 := o]>(<[γ1 := o]>(delete γ f))) P.
 Proof.
-  iIntros (??) "#Hslice Hbox". destruct o.
+  iIntros (??) "#Hslice Hbox". destruct o as [V|].
   - iMod (slice_delete_full with "Hslice Hbox") as (P') "([HQ1 HQ2] & Heq & Hbox)"; try done.
     iMod (slice_insert_full with "HQ1 Hbox") as (γ1) "(% & #Hslice1 & Hbox)"; first done.
     iMod (slice_insert_full with "HQ2 Hbox") as (γ2) "(% & #Hslice2 & Hbox)"; first done.
     iExists γ1, γ2. iFrame "%#". iModIntro. iSplit; last iSplit; try iPureIntro.
     { by eapply lookup_insert_None. }
-    { by apply (lookup_insert_None (delete γ f) γ1 γ2 (Some o)). }
+    { by apply (lookup_insert_None (delete γ f) γ1 γ2 (Some V)). }
     iNext. eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
     iNext. iRewrite "Heq". iPureIntro. by rewrite assoc (comm _ (Q2)).
   - iDestruct (slice_delete_empty with "Hslice Hbox") as (P') "[Heq Hbox]"; [done|].
@@ -296,7 +297,7 @@ Lemma slice_combine E q f P Q1 Q2 γ1 γ2 o :
     ⌜delete γ2 (delete γ1 f) !! γ = None⌝ ∗ slice N γ (vProp_sep Q1 Q2) ∗
     ▷?q box N (<[γ := o]>(delete γ2 (delete γ1 f))) P.
 Proof.
-  iIntros (????) "#Hslice1 #Hslice2 Hbox". destruct o.
+  iIntros (????) "#Hslice1 #Hslice2 Hbox". destruct o as [V|].
   - iMod (slice_delete_full with "Hslice1 Hbox") as (P1) "(HQ1 & Heq1 & Hbox)"; try done.
     iMod (slice_delete_full with "Hslice2 Hbox") as (P2) "(HQ2 & Heq2 & Hbox)"; first done.
     { by simplify_map_eq. }
