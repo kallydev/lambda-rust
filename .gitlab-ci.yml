@@ -21,7 +21,6 @@ variables:
     - opamroot/
   only:
   - master
-  - weak_mem
   - /^ci/
 
 build-coq8.7:
