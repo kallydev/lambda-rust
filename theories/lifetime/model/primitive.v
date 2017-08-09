@@ -311,7 +311,7 @@ Proof.
   - iIntros "[Hp Hq]".
     iDestruct "Hp" as (Vp') "[% Hp]". iDestruct "Hq" as (Vq') "[% Hq]".
     iExists (_ ⋅ _). rewrite -pair_op -Cinl_op -op_singleton auth_frag_op own_op.
-    iFrame. iPureIntro. by apply join_lub.
+    iFrame. iPureIntro. by apply semilattice_join_lub.
 Qed.
 Global Instance lft_tok_as_fractional κ q V :
   AsFractional (q.[κ] V) (λ q, q.[κ] V)%I q.

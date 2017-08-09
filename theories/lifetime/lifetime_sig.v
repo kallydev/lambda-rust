@@ -22,31 +22,40 @@ Instance: Params (@join) 2.
 Infix "⊔" := join (at level 50) : C_scope.
 
 (* This is assuming we use leibniz equality on views. Is that realistic? *)
-Class SemiLattice (A : Type) `{SqSubsetEq A, Join A} : Prop := {
-  lattice_order :> PartialOrder (⊑);
-  join_le_l X Y : X ⊑ X ⊔ Y;
-  join_le_r X Y : Y ⊑ X ⊔ Y;
-  join_lub X Y Z : X ⊑ Z → Y ⊑ Z → X ⊔ Y ⊑ Z
+Class SemiLattice (A : Type) `{SqSubsetEq A, Join A, Empty A} : Prop := {
+  semilattice_order :> PartialOrder (⊑);
+  semilattice_bottom X : ∅ ⊑ X;
+  semilattice_join_le_l X Y : X ⊑ X ⊔ Y;
+  semilattice_join_le_r X Y : Y ⊑ X ⊔ Y;
+  semilattice_join_lub X Y Z : X ⊑ Z → Y ⊑ Z → X ⊔ Y ⊑ Z
 }.
-Instance lattice_join_assoc `{SemiLattice A} : Assoc (=) join.
+Instance semilattice_join_assoc `{SemiLattice A} : Assoc (=) join.
 Proof.
-  intros ???; apply (anti_symm _); (repeat apply join_lub);
-    (apply join_le_l || apply join_le_r ||
-     etrans; (apply join_le_l + apply join_le_r)).
+  intros ???; apply (anti_symm _); (repeat apply semilattice_join_lub);
+    (apply semilattice_join_le_l || apply semilattice_join_le_r ||
+     etrans; (apply semilattice_join_le_l + apply semilattice_join_le_r)).
 Qed.
-Instance lattice_join_comm `{SemiLattice A} : Comm (=) join.
+Instance semilattice_join_comm `{SemiLattice A} : Comm (=) join.
 Proof.
-  intros ??; apply (anti_symm _); (repeat apply join_lub);
-    (apply join_le_l || apply join_le_r).
+  intros ??; apply (anti_symm _); (repeat apply semilattice_join_lub);
+    (apply semilattice_join_le_l || apply semilattice_join_le_r).
 Qed.
+Instance semilattice_join_empty_rightid `{SemiLattice A} : RightId (=) ∅ join.
+Proof.
+  intros ?; apply (anti_symm _), semilattice_join_le_l.
+  apply semilattice_join_lub, semilattice_bottom=>//.
+Qed.
+Instance semilattice_join_empty_lightid `{SemiLattice A} : LeftId (=) ∅ join.
+Proof. intros ?. by rewrite (comm join) right_id. Qed.
 
 Record viewT : Type := {
   view_ty :> Type;
   view_order : SqSubsetEq view_ty;
   view_join : Join view_ty;
+  view_empty : Empty view_ty;
   view_semilattice : SemiLattice view_ty
 }.
-Existing Instances view_order view_join view_semilattice.
+Existing Instances view_order view_join view_empty view_semilattice.
 Implicit Types View : viewT.
 
 Instance view_rewrite_relation View : RewriteRelation (@sqsubseteq View _).
@@ -201,8 +210,12 @@ Module Type lifetime_sig.
 
   Parameter bor_sep : ∀ E κ P Q V, ↑lftN ⊆ E → lft_ctx -∗
     (&{κ}(vProp_sep P Q)) V ={E}=∗ vProp_sep (&{κ}P) (&{κ}Q) V.
-  Parameter bor_combine : ∀ E κ P Q V,
-    ↑lftN ⊆ E → lft_ctx -∗ (&{κ}P) V -∗ (&{κ}Q) V ={E}=∗ (&{κ}(vProp_sep P Q)) V.
+  (* We make combine require a lifetime token, so that it synchronises
+     with the end of the lifetime. It seems like it is unsound without
+     that in presence of views. *)
+  Parameter bor_combine : ∀ E q κ P Q V,
+    ↑lftN ⊆ E → lft_ctx -∗ q.[κ] V -∗ (&{κ}P) V -∗ (&{κ}Q) V
+                ={E}=∗ q.[κ] V ∗ (&{κ}(vProp_sep P Q)) V.
 
   Parameter bor_unfold_idx : ∀ κ P V, (&{κ}P)V ⊣⊢ ∃ i, (&{κ,i}P) V ∗ idx_bor_own 1 i V.
 
