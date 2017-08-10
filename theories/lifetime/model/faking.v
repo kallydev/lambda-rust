@@ -8,7 +8,7 @@ Section faking.
 Context `{invG Σ, lftG View Σ}.
 Implicit Types κ : lft.
 
-Lemma ilft_create A I κ (V : View) :
+Lemma ilft_create A I κ :
   own_alft_auth A -∗ own_ilft_auth I -∗ ▷ ([∗ set] κ ∈ dom _ I, lft_inv A κ)
       ==∗ ∃ A' I', ⌜is_Some (I' !! κ)⌝ ∗
     own_alft_auth A' ∗ own_ilft_auth I' ∗ ▷ ([∗ set] κ ∈ dom _ I', lft_inv A' κ).
@@ -35,7 +35,7 @@ Proof.
   iAssert (∀ o, lft_inh κ o (vProp_const True))%I with "[Hinh]" as "Hinh".
   { iIntros (o). rewrite /lft_inh. iExists ∅. rewrite to_gmap_empty.
     iSplitL; [|iApply box_alloc]. rewrite /own_inh. iExists γs. by iFrame. }
-  iAssert (lft_inv_dead κ V ∧ lft_inv_alive κ V)%I
+  iAssert (lft_inv_dead κ ∅ ∧ lft_inv_alive κ ∅)%I
     with "[-HA HI Hinv]" as "Hdeadandalive".
   { iSplit.
     - rewrite /lft_inv_dead. iExists (vProp_const True%I). iFrame "Hcnt".
@@ -50,39 +50,54 @@ Proof.
         rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
       rewrite lft_vs_unfold. iExists 0. iFrame "Hcnt Hcnt'". auto. }
-  destruct (lft_alive_or_dead_in A κ) as [(Λ&?&HAΛ)|Haliveordead].
-  - admit. (*  iMod (own_update with "HA") as "[HA _]". *)
-(*     { apply auth_update_alloc, *)
-(*         (alloc_singleton_local_update _ Λ (Cinr (to_agree V))); last done. *)
-(*       by rewrite lookup_fmap HAΛ. } *)
-(*     iModIntro. iExists (<[Λ:=(false, V)]>A), (<[κ:=γs]> I). *)
-(*     iSplit; first rewrite lookup_insert; eauto. *)
-(*     rewrite /own_ilft_auth /own_alft_auth /to_ilftUR /to_alftUR. rewrite !fmap_insert. *)
-(*     iFrame "HA HI". rewrite dom_insert_L big_sepS_insert ?not_elem_of_dom //. *)
-(*     iSplitR "Hinv". *)
-(*     { rewrite /lft_inv. iNext. iExists V. iSplit. *)
-(* iPureIntro. intros ?. *)
-
-(*       {  *)
-
-(* } *)
-(*  iRight. iSplit. *)
-(*       { by iDestruct "Hdeadandalive" as "[? _]". } *)
-(*       iPureIntro. exists Λ. rewrite lookup_insert; auto. } *)
-(*     iNext. iApply (@big_sepS_impl with "[$Hinv]"). *)
-(*     rewrite /lft_inv. iIntros "!#"; iIntros (κ' ?%elem_of_dom) *)
-(*       "[[HA HA']|[HA HA']]"; iDestruct "HA'" as %HA. *)
-(*     + iLeft. iFrame "HA". iPureIntro. by apply lft_alive_in_insert. *)
-(*     + iRight. iFrame "HA". iPureIntro. by apply lft_dead_in_insert. *)
-  - iModIntro. iExists A, (<[κ:=γs]> I).
-    iSplit; first rewrite lookup_insert; eauto.
-    rewrite /own_ilft_auth /to_ilftUR fmap_insert. iFrame "HA HI".
-    rewrite dom_insert_L.
-    iApply @big_sepS_insert; first by apply not_elem_of_dom.
-    iFrame "Hinv". iNext. rewrite /lft_inv. destruct Haliveordead.
-    + admit. (* iLeft. by iDestruct "Hdeadandalive" as "[_ $]". *)
-    + admit. (* iRight. by iDestruct "Hdeadandalive" as "[$ _]". *)
-Admitted. (* Qed. *)
+  set (A' := union_with (λ x _, Some x) A (to_gmap (false, ∅) (dom _ κ))).
+  iMod (own_update _ _ (● to_alftUR A' ⋅ _) with "HA") as "[HA _]".
+  { apply auth_update_alloc.
+    assert (to_alftUR A'
+            ≡ to_gmap (Cinr (to_agree ∅)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
+    { intros Λ. rewrite lookup_op lookup_to_gmap !lookup_fmap lookup_union_with
+        lookup_to_gmap.
+      destruct (A !! Λ) eqn:EQ.
+      - apply (elem_of_dom_2 (D:=gset atomic_lft)) in EQ.
+        rewrite [X in _ ≡ X ⋅ _]option_guard_False; last set_solver. by destruct mguard.
+      - apply (not_elem_of_dom (D:=gset atomic_lft)) in EQ.
+        destruct (decide (Λ ∈ dom (gset _) κ)).
+        + rewrite !option_guard_True; set_solver.
+        + rewrite !option_guard_False; set_solver. }
+    eapply op_local_update_discrete=>HA Λ. specialize (HA Λ).
+    rewrite lookup_op lookup_to_gmap !lookup_fmap.
+    destruct (A !! Λ) eqn:EQ.
+    - apply (elem_of_dom_2 (D:=gset atomic_lft)) in EQ.
+      rewrite option_guard_False; [by destruct p as [[]?]|set_solver].
+    - apply (not_elem_of_dom (D:=gset atomic_lft)) in EQ.
+      destruct (decide (Λ ∈ dom (gset _) κ)).
+      + rewrite !option_guard_True; [done|set_solver].
+      + rewrite !option_guard_False; [done|set_solver]. }
+  iExists A', (<[κ:=γs]> I). iFrame "HA". iModIntro.
+  iSplit; first by rewrite lookup_insert; eauto.
+  rewrite /own_ilft_auth /to_ilftUR fmap_insert dom_insert_L. iFrame "HI".
+  iNext. iApply @big_sepS_insert; first by apply not_elem_of_dom. iSplitR "Hinv".
+  - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
+    + rewrite lookup_union_with lookup_to_gmap option_guard_True in HAΛ;
+        [by destruct (A!!Λ)|by apply gmultiset_elem_of_dom].
+    + unfold lft_inv. iExists ∅. iSplit; last first.
+      { destruct Haliveordead.
+        * iLeft. by iDestruct "Hdeadandalive" as "[_ $]".
+        * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
+      iPureIntro=>Λ?. rewrite lookup_union_with lookup_to_gmap option_guard_True;
+        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply semilattice_bottom.
+  - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
+    iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
+    + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).
+      rewrite lookup_union_with. by destruct (A !! Λ), (to_gmap _ _ !! Λ).
+    + iDestruct "Hinv" as "[[Hinv Hin]|[Hinv Hin]]".
+      * iLeft. iFrame. iDestruct "Hin" as %Hin. iPureIntro.
+        intros Λ HΛ. specialize (Hin Λ HΛ). rewrite lookup_union_with.
+        by destruct (A !! Λ), (to_gmap _ _ !! Λ).
+      * iRight. iFrame. iDestruct "Hin" as %(Λ & HΛ & HA). iPureIntro.
+        exists Λ. split; first done. rewrite lookup_union_with.
+        by destruct (A !! Λ), (to_gmap _ _ !! Λ).
+Qed.
 
 Lemma raw_bor_fake E κ P V :
   ↑borN ⊆ E → ▷ lft_bor_dead κ ={E}=∗ ▷ lft_bor_dead κ ∗ raw_bor κ P V.
@@ -104,7 +119,7 @@ Lemma raw_bor_fake' E κ P V V' :
   lft_ctx -∗ [†κ] V  ={E}=∗ raw_bor κ P V'.
 Proof.
   iIntros (?) "#LFT H†". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
-  iMod (ilft_create _ _ κ V with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
+  iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
   iDestruct "Hκ" as %Hκ. rewrite /lft_dead. iDestruct "H†" as (Λ V'') "[[%%] #H†]".
   iDestruct (own_alft_auth_agree A' Λ (false, V'') with "HA H†") as %EQAΛ.
   iDestruct (@big_sepS_elem_of_acc with "Hinv")

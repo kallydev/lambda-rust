@@ -209,12 +209,14 @@ Section defs.
 
   Program Definition idx_bor (κ : lft) (i : bor_idx) (P : vProp) : vProp :=
     λ V, (lft_incl κ (i.1) ∗
-      ∃ (P' : vProp), ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P')%I.
+      ∃ (P' : vProp),
+        ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P')%I.
   Next Obligation. solve_proper. Qed.
 
   Program Definition raw_bor (κ : lft) (P : vProp) : vProp := λ V,
     (∃ s : slice_name, idx_bor_own 1 (κ, s) V ∗
-       ∃ (P' : vProp), ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN s P')%I.
+       ∃ (P' : vProp),
+          ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN s P')%I.
   Next Obligation. solve_proper. Qed.
 
   Program Definition bor (κ : lft) (P : vProp) : vProp := λ V,

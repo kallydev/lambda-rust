@@ -210,12 +210,8 @@ Module Type lifetime_sig.
 
   Parameter bor_sep : ∀ E κ P Q V, ↑lftN ⊆ E → lft_ctx -∗
     (&{κ}(vProp_sep P Q)) V ={E}=∗ vProp_sep (&{κ}P) (&{κ}Q) V.
-  (* We make combine require a lifetime token, so that it synchronises
-     with the end of the lifetime. It seems like it is unsound without
-     that in presence of views. *)
-  Parameter bor_combine : ∀ E q κ P Q V,
-    ↑lftN ⊆ E → lft_ctx -∗ q.[κ] V -∗ (&{κ}P) V -∗ (&{κ}Q) V
-                ={E}=∗ q.[κ] V ∗ (&{κ}(vProp_sep P Q)) V.
+  Parameter bor_combine : ∀ E κ P Q V,
+    ↑lftN ⊆ E → lft_ctx -∗ (&{κ}P) V -∗ (&{κ}Q) V ={E}=∗ (&{κ}vProp_sep P Q) V.
 
   Parameter bor_unfold_idx : ∀ κ P V, (&{κ}P)V ⊣⊢ ∃ i, (&{κ,i}P) V ∗ idx_bor_own 1 i V.
 
@@ -232,7 +228,7 @@ Module Type lifetime_sig.
       ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own 1 i V' ∗ q.[κ] V').
   Parameter idx_bor_atomic_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
-      (∃ V', ⌜V' ⊑ V⌝ ∗ ▷ P V' ∗ (▷ P V' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
+      (∃ P', ▷ □ (P' → P V) ∗ ▷ P' ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
                 (∃ V', [†κ] V' ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
   Parameter bor_acc_strong : ∀ E q κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
@@ -241,9 +237,11 @@ Module Type lifetime_sig.
          ={E}=∗ (&{κ'}Q)V' ∗ q.[κ] V'.
   Parameter bor_acc_atomic_strong : ∀ E κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
-      (∃ V' κ', ⌜V' ⊑ V⌝ ∗ κ ⊑ κ' ∗ ▷ P V' ∗
-         ∀ (Q : vProp), ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ [†κ'] V'' ={∅}=∗ ▷ P V'') -∗
-           ▷ Q V' ={E∖↑lftN,E}=∗ (&{κ'}Q)V') ∨
+      (∃ P' κ', κ ⊑ κ' ∗ ▷ □ (P' → P V) ∗ ▷ P' ∗
+         ∀ (Q : vProp),
+           ▷ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ Q V' -∗ [†κ'] V' ={∅}=∗ ▷ P V') -∗
+           ▷ (Q V ∧ P')
+           ={E∖↑lftN,E}=∗ (&{κ'}Q)V) ∨
       (∃ V', [†κ] V' ∗ |={E∖↑lftN,E}=> True).
 
   (* Because Coq's module system is horrible, we have to repeat
