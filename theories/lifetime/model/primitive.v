@@ -545,10 +545,10 @@ Lemma lft_vs_cons κ (Pb Pb' : vProp _ _) Pi V :
 Proof.
   iIntros "Hcons Hvs". rewrite !lft_vs_unfold.
   iDestruct "Hvs" as (n) "[Hn● Hvs]". iExists n. iFrame "Hn●".
-  iIntros (I V' HV'). rewrite {1}lft_vs_inv_unfold.
+  iIntros (I Vs HVs). rewrite {1}lft_vs_inv_unfold.
   iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
-  iMod ("Hcons" with "[//] Hdead HPb Hκ†") as "[Hdead HPb]".
-  iApply ("Hvs" $! I V' with "[//] [Hdead Hinv Hκs] HPb Hκ†").
+  iMod ("Hcons" with "[] Hdead HPb Hκ†") as "[Hdead HPb]"; [by auto|].
+  iApply ("Hvs" $! I Vs with "[//] [Hdead Hinv Hκs] HPb Hκ†").
   rewrite lft_vs_inv_unfold. by iFrame.
 Qed.
 End primitive.

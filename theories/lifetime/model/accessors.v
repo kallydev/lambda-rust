@@ -2,110 +2,196 @@ From lrust.lifetime Require Export primitive.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.base_logic Require Import big_op.
-From iris.base_logic.lib Require Import boxes.
 Set Default Proof Using "Type".
 
 Section accessors.
-Context `{invG Σ, lftG Σ}.
+Context `{invG Σ, lftG View Σ}.
 Implicit Types κ : lft.
 
 (* Helper internal lemmas *)
-Lemma bor_open_internal E P i Pb q :
+Lemma bor_open_internal E P i Pb q Vκ V :
   ↑borN ⊆ E →
-  slice borN (i.2) P -∗ ▷ lft_bor_alive (i.1) Pb -∗
-  idx_bor_own 1%Qp i -∗ (q).[i.1] ={E}=∗
-    ▷ lft_bor_alive (i.1) Pb ∗
-    own_bor (i.1) (◯ {[i.2 := (1%Qp, to_agree (Bor_open q))]}) ∗ ▷ P.
+  slice borN (i.2) P -∗ ▷ lft_bor_alive (i.1) Pb Vκ -∗
+  idx_bor_own 1%Qp i V -∗ (q).[i.1] V ={E}=∗
+    ▷ lft_bor_alive (i.1) Pb Vκ ∗
+    own_bor (i.1) (◯ {[i.2 := (1%Qp, to_agree (Bor_open q V))]}) ∗ ▷ P V.
 Proof.
-  iIntros (?) "Hslice Halive Hbor Htok". unfold lft_bor_alive, idx_bor_own.
+  iIntros (?) "Hslice Halive Hbor Htok". rewrite /lft_bor_alive /idx_bor_own /=.
   iDestruct "Halive" as (B) "(Hbox & >Hown & HB)".
+  iDestruct "Hbor" as (V') "(HVV' & Hbor)". iDestruct "HVV'" as %HVV'.
   iDestruct (own_bor_valid_2 with "Hown Hbor")
     as %[EQB%to_borUR_included _]%auth_valid_discrete_2.
-  iMod (slice_empty _ _ true with "Hslice Hbox") as "[$ Hbox]".
+  iMod (slice_empty _ _ true with "Hslice Hbox") as "[HP Hbox]".
     solve_ndisj. by rewrite lookup_fmap EQB.
-  rewrite -(fmap_insert bor_filled _ _ (Bor_open q)).
+  rewrite [in P V']HVV' /=. iFrame "HP".
+  rewrite -(fmap_insert bor_filled _ _ (Bor_open q V)).
   iMod (own_bor_update_2 with "Hown Hbor") as "Hbor". apply auth_update.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
-    by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_open q))). }
+    by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_open q V))). }
   rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
   iExists _. iFrame "∗".
   rewrite -insert_delete big_sepM_insert ?lookup_delete // big_sepM_delete /=; last done.
   iDestruct "HB" as "[_ $]". auto.
 Qed.
 
-Lemma bor_close_internal E P i Pb q :
-  ↑borN ⊆ E →
-  slice borN (i.2) P -∗ ▷ lft_bor_alive (i.1) Pb -∗
-  own_bor (i.1) (◯ {[i.2 := (1%Qp, to_agree (Bor_open q))]}) -∗ ▷ P ={E}=∗
-    ▷ lft_bor_alive (i.1) Pb ∗ idx_bor_own 1%Qp i ∗ (q).[i.1].
+Lemma bor_close_internal (E : coPset) P i Pb q Vκ V V' :
+  ↑borN ⊆ E → V ⊑ V' →
+  slice borN (i.2) P -∗ ▷ lft_bor_alive (i.1) Vκ Pb -∗
+  own_bor (i.1) (◯ {[i.2 := (1%Qp, to_agree (Bor_open q V))]}) -∗ ▷ P V' ={E}=∗
+    ▷ lft_bor_alive (i.1) (V' ⊔ Vκ) Pb ∗ idx_bor_own 1%Qp i V' ∗ (q).[i.1] V'.
 Proof.
-  iIntros (?) "Hslice Halive Hbor HP". unfold lft_bor_alive, idx_bor_own.
+  iIntros (? HVV') "Hslice Halive Hbor HP". unfold lft_bor_alive, idx_bor_own.
   iDestruct "Halive" as (B) "(Hbox & >Hown & HB)".
   iDestruct (own_bor_valid_2 with "Hown Hbor")
     as %[EQB%to_borUR_included _]%auth_valid_discrete_2.
   iMod (slice_fill _ _ true with "Hslice HP Hbox") as "Hbox".
     solve_ndisj. by rewrite lookup_fmap EQB.
-  rewrite -(fmap_insert bor_filled _ _ Bor_in).
+  rewrite -(fmap_insert bor_filled _ _ (Bor_in V')).
   iMod (own_bor_update_2 with "Hown Hbor") as "Hbor". apply auth_update.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
-    by apply (exclusive_local_update _ (1%Qp, to_agree Bor_in)). }
-  rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
-  rewrite big_sepM_delete //. simpl. iDestruct "HB" as "[>$ HB]".
+    by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_in V'))). }
+  rewrite own_bor_op -fmap_insert /= -(uPred.exist_intro V') uPred.pure_True //.
+  iDestruct "Hbor" as "[Hown $]". 
+  rewrite big_sepM_delete //. simpl. setoid_rewrite HVV'. iDestruct "HB" as "[>$ HB]".
   iExists _. iFrame "Hbox Hown".
-  rewrite -insert_delete big_sepM_insert ?lookup_delete //. simpl. by iFrame.
+  rewrite -insert_delete big_sepM_insert ?lookup_delete //=. iModIntro. iNext. iSplit.
+  - iPureIntro. apply semilattice_join_le_l.
+  - iApply (@big_sepM_mono with "[$HB]")=>//. iIntros (? [] _) "/="; try done.
+    iIntros (->). iPureIntro. apply semilattice_join_le_r.
 Qed.
 
-Lemma add_vs Pb Pb' P Q Pi κ :
-  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ [†κ] ={∅}=∗ ▷ P) -∗
-  lft_vs κ (Q ∗ Pb') Pi.
+Lemma add_vs (Pb Pb' P Q Pi : vProp _ _) κ Vκ :
+  ▷ (Pb ≡ vProp_sep P Pb') -∗ lft_vs κ Vκ Pb Pi -∗
+    (∀ Vκ', ⌜Vκ ⊑ Vκ'⌝ -∗ ▷ Q Vκ' -∗ [†κ] Vκ' ={∅}=∗ ▷ P Vκ') -∗
+  lft_vs κ Vκ (vProp_sep Q Pb') Pi.
 Proof.
   iIntros "#HEQ Hvs HvsQ". iApply (lft_vs_cons with "[-Hvs] Hvs").
-  iIntros "$ [HQ HPb'] #H†".
-  iApply fupd_mask_mono; last iMod ("HvsQ" with "HQ H†") as "HP". set_solver.
+  iIntros (Vκ' HVκ') "$ [HQ HPb'] #H†".
+  iApply fupd_mask_mono; last iMod ("HvsQ" $! Vκ' with "[//] HQ H†") as "HP". set_solver.
   iModIntro. iNext. iRewrite "HEQ". iFrame.
 Qed.
 
+Lemma upgrade_lft_view A κ q V :
+  (q).[κ] V -∗ own_alft_auth A ==∗
+  ∃ A', (q).[κ] V ∗ own_alft_auth A' ∗
+      ⌜∀ Λ, fst <$> A' !! Λ = fst <$> A !! Λ⌝ ∗
+      ⌜∀ κ Vκ, lft_has_view A κ Vκ → lft_has_view A' κ Vκ⌝ ∗
+      ⌜∀ Vκ, lft_has_view A κ Vκ → lft_has_view A' κ (V ⊔ Vκ)⌝.
+Proof.
+  iIntros "Htok HA". rewrite /lft_tok /=.
+  iDestruct (big_opMS_forall
+    (λ P Q, ∀ A, P -∗ own_alft_auth A ==∗
+         ∃ A', own_alft_auth A' ∗ Q ∗ ⌜∀ Λ, fst <$> A' !! Λ = fst <$> A !! Λ⌝ ∗
+                    ⌜∀ κ Vκ, lft_has_view A κ Vκ → lft_has_view A' κ Vκ⌝)
+    _ (λ Λ, own alft_name (◯ {[Λ := Cinl (q, V)]}))%I with "Htok") as "Htok".
+  - intros ?. auto with iFrame.
+  - clear. iIntros (P1 P2 HP Q1 Q2 HQ A) "[HP1 HQ1] HA".
+    iMod (HP with "HP1 HA") as (A') "(HA & HP2 & H)". iDestruct "H" as %[Hf1 Hhv1].
+    iMod (HQ with "HQ1 HA") as (A'') "(HA & HQ2 & H)". iDestruct "H" as %[Hf2 Hhv2].
+    iModIntro. iExists _. iFrame. iSplit; iIntros "!% **";
+    [by rewrite Hf2 Hf1|by apply Hhv2, Hhv1].
+  - clear. iIntros (Λ HΛ A) "Htok HA". iDestruct "Htok" as (V') "[% Htok]".
+    iDestruct (own_valid_2 with "HA Htok") as
+        %[(s0 & Hv & Hincl)%singleton_included _]%auth_valid_discrete_2.
+    revert Hv Hincl. rewrite lookup_fmap. case HA: (A!!Λ)=>[[b V'']|]; [|by inversion 1].
+    move=> <- /Some_included Hincl. destruct b; last first.
+    { case Hincl=>[|/csum_included]; [by inversion 1|]. naive_solver. }
+    iExists (<[Λ:=(true, V ⊔ V'')]>A).
+    iMod (own_update_2 with "HA Htok") as "[$$]".
+    { rewrite /to_alftUR fmap_insert. eapply auth_update, singleton_local_update.
+      { by rewrite lookup_fmap HA. }
+      apply csum_local_update_l, prod_local_update=>//=.
+      etrans. apply (op_local_update_discrete _ _ V)=>//. f_equiv.
+      apply (anti_symm (⊑)), semilattice_join_le_l. by apply semilattice_join_lub. }
+    iPureIntro; split.
+    + intros Λ'. destruct (decide (Λ' = Λ)) as [->|?].
+       by rewrite lookup_insert HA. by rewrite lookup_insert_ne.
+    + intros κ' Vκ' Hκ' Λ' HΛ'. destruct (decide (Λ' = Λ)) as [->|?].
+      * rewrite lookup_insert /=. etrans; last apply semilattice_join_le_r.
+        specialize (Hκ' Λ HΛ'). by rewrite HA in Hκ'.
+      * rewrite lookup_insert_ne //. by apply Hκ'.
+  - iMod ("Htok" with "HA") as (A') "(HA' & Htok & ? &#Hhv)". iExists A'.
+    iAssert (⌜lft_has_view A' κ V⌝)%I as %HA'V.
+    { iIntros (Λ HΛ). iDestruct (@big_sepMS_elem_of with "Htok") as "Htok"=>//.
+      iDestruct (own_valid_2 with "HA' Htok")
+        as %[(s & HA' & [Hs|Hs]%Some_included)%singleton_included _]%auth_valid_discrete_2.
+      - setoid_subst. rewrite lookup_fmap /to_lft_stateR in HA'.
+        destruct (A'!!Λ) as [[[] V']|]=>/=.
+        + apply (inj Some), (inj Cinl), (inj2 pair), proj2, leibniz_equiv in HA'=>//.
+          auto with subst.
+        + apply (inj Some) in HA'. inversion HA'.
+        + inversion HA'.
+      - rewrite lookup_fmap in HA'. destruct (A'!!Λ) as [[]|]; [|by inversion HA'].
+        apply (inj Some) in HA'. setoid_subst. apply csum_included in Hs.
+        destruct b, Hs as [[=]|[(?&?&[=]&[=]&[_?]%prod_included)|(?&?&[=]&?)]].
+        iPureIntro. apply view_included. auto with subst. }
+    iFrame "∗#". iDestruct "Hhv" as %Hhv. iModIntro. iSplit.
+    + iApply (@big_sepMS_mono with "Htok")=>//=. auto.
+    + iPureIntro. intros Vκ HVκ Λ HΛ. specialize (Hhv κ Vκ HVκ Λ HΛ).
+      specialize (HA'V Λ HΛ). destruct (A' !! Λ)=>//. by apply semilattice_join_lub.
+Qed.
+
 (** Indexed borrow *)
-Lemma idx_bor_acc E q κ i P :
+Lemma idx_bor_acc E q κ i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ,i}P -∗ idx_bor_own 1 i -∗ q.[κ] ={E}=∗
-            ▷ P ∗ (▷ P ={E}=∗ idx_bor_own 1 i ∗ q.[κ]).
+  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own 1 i V -∗ q.[κ] V ={E}=∗
+      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own 1 i V' ∗ q.[κ] V').
 Proof.
   unfold idx_bor. iIntros (HE) "#LFT [#Hle #Hs] Hbor Htok".
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". solve_ndisj.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-  iDestruct (own_bor_auth with "HI [Hbor]") as %Hκ'. by unfold idx_bor_own.
+  iAssert (⌜is_Some (I !! (i.1))⌝)%I as %Hκ'.
+  { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[% Hbor]".
+    iApply (own_bor_auth with "HI Hbor"). }
   rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
-          /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in lft_inv_alive_unfold.
-  iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >%]] Hclose'']".
-  - iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
-    iMod (bor_open_internal with "Hs Halive Hbor Htok") as "(Halive & Hf & HP')".
-      solve_ndisj.
-    iDestruct ("HPP'" with "HP'") as "$".
-    iMod ("Hclose'" with "[-Hf Hclose]") as "_".
-    { iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
-      iLeft. iFrame "%". iExists _, _. iFrame. }
-    iIntros "!>HP'". iDestruct ("HPP'" with "HP'") as "HP". clear -HE.
-    iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-    iDestruct (own_bor_auth with "HI Hf") as %Hκ'.
-    rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
-            /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in /lft_bor_dead.
-    iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >Hdead_in]] Hclose'']".
-    + rewrite lft_inv_alive_unfold.
-      iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
-      iMod (bor_close_internal with "Hs Halive Hf HP") as "(Halive & $ & Htok)".
-        solve_ndisj.
-      iMod ("Hclose'" with "[-Htok Hclose]") as "_"; last by iApply "Hclose".
-      iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
-      iLeft. iFrame "%". iExists _, _. iFrame.
-    + iDestruct "Hinv" as (?) "[Hinv _]". iDestruct "Hinv" as (B ?) "[>Hinv _]".
-      iDestruct (own_bor_valid_2 with "Hinv Hf")
-        as %[(_ & <- & INCL%option_included)%singleton_included _]%auth_valid_discrete_2.
-      by destruct INCL as [[=]|(? & ? & [=<-] &
-        [[_<-]%lookup_to_gmap_Some [[_ ?%(inj to_agree)]|[]%(exclusive_included _)]])].
-  - iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
-    iDestruct (lft_tok_dead with "Htok H†") as "[]".
+          /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
+  iDestruct "Hinv" as "[Hinv Hclose'']".
+  iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
+  { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
+    iDestruct "H†" as (Vκ') "H†".
+    iDestruct (lft_tok_dead _ _ (V ⊔ Vκ') with "[Htok] [H†]") as "[]".
+    by rewrite -semilattice_join_le_l. by rewrite -semilattice_join_le_r. }
+  rewrite lft_inv_alive_unfold. iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
+  iMod (bor_open_internal with "Hs Halive Hbor Htok") as "(Halive & Hf & HP')".
+    solve_ndisj.
+  iDestruct ("HPP'" with "[//] HP'") as "$".
+  iMod ("Hclose'" with "[-Hf Hclose]") as "_".
+  { iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
+    iExists Vκ. iSplit; [done|]. iLeft. iFrame "%". rewrite lft_inv_alive_unfold.
+    iExists _, _. iFrame. }
+  iModIntro. iIntros (V' HV') "HP'". iDestruct ("HPP'" with "[//] HP'") as "HP".
+  clear -HE HV'.  iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
+  iDestruct (own_bor_auth with "HI Hf") as %Hκ'.
+  rewrite big_sepS_later big_sepS_delete ?elem_of_dom //
+          /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in /lft_bor_dead.
+  iDestruct "Hinv" as "[Hinv Hclose'']".
+  iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
+  { iDestruct "Hinv" as (?) "[Hinv _]". iDestruct "Hinv" as (B ?) "[>Hinv _]".
+    iDestruct (own_bor_valid_2 with "Hinv Hf")
+      as %[(_ & <- & INCL%option_included)%singleton_included _]%auth_valid_discrete_2.
+    exfalso. destruct INCL as [[=]|(? & ? & [=<-] & Hi & Ho)].
+    rewrite lookup_fmap in Hi. destruct (B !! (i.2)); inversion Hi; subst; clear Hi.
+    by destruct Ho as [[_ EQ%(inj to_agree)]%(inj2 pair)|
+                      [?%(exclusive_included _) _]%prod_included]. }
+  rewrite lft_inv_alive_unfold.
+  iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
+  iMod (bor_close_internal with "Hs Halive Hf HP") as "(Halive & $ & Htok)".
+    solve_ndisj. done.
+  iMod (upgrade_lft_view with "Htok HA") as (A') "(Htok & HA' & #EQf & % & %)".
+  iMod ("Hclose'" with "[-Htok Hclose]") as "_"; last by iApply "Hclose".
+  iExists _, _. iFrame.
+  rewrite big_sepS_later (big_sepS_delete _ (dom _ I)) ?elem_of_dom //.
+  iSplitR "Hclose''".
+  - iExists (V' ⊔ Vκ). iSplit; [by auto|]. iLeft. iSplit.
+    + rewrite lft_inv_alive_unfold. iExists _, _. iFrame.
+      iApply (lft_vs_mono with "Hvs"). apply semilattice_join_le_r.
+    + iNext. iIntros (??). iDestruct "EQf" as %->. auto.
+  - iApply (@big_sepS_impl with "[$Hclose'']"). iIntros "!# * % H".
+    iNext. iDestruct "H" as (Vκ') "[% H]". iExists Vκ'. iSplit; [by auto|].
+    iDestruct "H" as "[[?%]|[? Hd]]"; [iLeft|iRight]; iFrame.
+    + iIntros (??). iDestruct "EQf" as %->. auto.
+    + iDestruct "Hd" as %(?&?&?). iExists _. iDestruct "EQf" as %->. auto.
 Qed.
 
 Lemma idx_bor_atomic_acc E q κ i P :

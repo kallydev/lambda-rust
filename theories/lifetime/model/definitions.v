@@ -139,22 +139,21 @@ Section defs.
        own_inh κ (● GSet E) ∗
        box inhN (to_gmap s E) Pi)%I.
 
-   (* FIXME : I know the view are wrong here. I need to go in the
-      proofs to see what should be used.  *)
    Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
-       (V : View) (I : gmap lft lft_names) : iProp :=
+       (Vs : lft → View) (I : gmap lft lft_names) : iProp :=
      (lft_bor_dead κ ∗
        own_ilft_auth I ∗
-       [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ V)%I.
+       [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ (Vs κ'))%I.
 
    Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
               (Vκ : View) (Pb Pi : vProp) : iProp :=
      (∃ n : nat,
        own_cnt κ (● n) ∗
-       ∀ (I : gmap lft lft_names) (V : View), ⌜Vκ ⊑ V⌝ -∗
-         lft_vs_inv_go κ lft_inv_alive V I -∗ ▷ Pb V -∗ lft_dead κ V
+       ∀ (I : gmap lft lft_names) (Vs : lft → View),
+         ⌜∀ κ', κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+         lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ lft_dead κ (Vs κ)
            ={↑borN}=∗
-         lft_vs_inv_go κ lft_inv_alive V I ∗ ▷ Pi V ∗ own_cnt κ (◯ n))%I.
+         lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n))%I.
 
   Definition lft_inv_alive_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
              (Vκ : View) : iProp :=
@@ -165,8 +164,8 @@ Section defs.
 
   Definition lft_inv_alive (κ : lft) (Vκ : View) : iProp :=
     Fix_F _ lft_inv_alive_go (gmultiset_wf κ) Vκ.
-  Definition lft_vs_inv (κ : lft) (V : View) (I : gmap lft lft_names) : iProp :=
-    lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') V I.
+  Definition lft_vs_inv (κ : lft) (Vs : lft → View) (I : gmap lft lft_names) : iProp :=
+    lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') Vs I.
   Definition lft_vs (κ : lft) (Vκ : View) (Pb Pi : vProp) : iProp :=
     lft_vs_go κ (λ κ' _, lft_inv_alive κ') Vκ Pb Pi.
 
@@ -285,20 +284,27 @@ Proof.
   apply (Fix_F_proper _ (λ _, pointwise_relation _ (dist n))).
   unfold pointwise_relation. auto using lft_inv_alive_go_ne.
 Qed.
-Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) V :
-  lft_vs_inv κ V I ⊣⊢ lft_bor_dead κ ∗
+Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) Vs :
+  lft_vs_inv κ Vs I ⊣⊢ lft_bor_dead κ ∗
     own_ilft_auth I ∗
-    [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' V.
+    [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' (Vs κ').
 Proof.
   rewrite /lft_vs_inv /lft_vs_inv_go. by setoid_rewrite pure_impl_forall.
 Qed.
 Lemma lft_vs_unfold κ Vκ Pb Pi :
   lft_vs κ Vκ Pb Pi ⊣⊢ ∃ n : nat,
     own_cnt κ (● n) ∗
-    ∀ (I : gmap lft lft_names) V, ⌜Vκ ⊑ V⌝ -∗
-      lft_vs_inv κ V I -∗ ▷ Pb V -∗ lft_dead κ V ={↑borN}=∗
-      lft_vs_inv κ V I ∗ ▷ Pi V ∗ own_cnt κ (◯ n).
+    ∀ (I : gmap lft lft_names) (Vs : lft → View),
+      ⌜∀ κ', κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+      lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ lft_dead κ (Vs κ) ={↑borN}=∗
+      lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n).
 Proof. done. Qed.
+
+Lemma lft_vs_mono κ Vκ Vκ' Pb Pi :
+  Vκ ⊑ Vκ' → lft_vs κ Vκ Pb Pi -∗ lft_vs κ Vκ' Pb Pi.
+Proof.
+  intros ?. rewrite !lft_vs_unfold. repeat f_equiv. intros ???. etrans; eauto.
+Qed.
 
 Global Instance own_bor_proper κ : Proper ((≡) ==> (≡)) (own_bor κ).
 Proof. solve_proper. Qed.
