@@ -10,6 +10,27 @@ Section borrow.
 Context `{invG Σ, lftG Σ}.
 Implicit Types κ : lft.
 
+
+Lemma upred_and_split (P P1 P2 : iProp Σ) :
+  P ∧ (P1 ∗ P2) -∗ ∃ Q1 Q2, □ (Q1 → P1) ∗ □ (Q2 → P2) ∗ □ (Q1 ∗ Q2 → P) ∗ Q1 ∗ Q2.
+Proof.
+  uPred.unseal. split. intros ? x ?[HP(a1&a2&Hx&HP1&HP2)].
+  exists (uPred_ownM a1), (uPred_ownM a2). uPred.unseal.
+  eexists ∅, _. rewrite left_id. split; [done|]. split.
+  { intros ????? Ha1. eapply uPred_mono, Ha1. eapply uPred_holds_ne; try done.
+    destruct Ha1 as [a10 eq]. eapply (cmra_validN_op_l _ _ a10). by rewrite -eq. }
+  eexists ∅, _. rewrite left_id. split; [done|]. split.
+  { intros ????? Ha1. eapply uPred_mono, Ha1. eapply uPred_holds_ne; try done.
+    destruct Ha1 as [a10 eq]. eapply (cmra_validN_op_l _ _ a10). by rewrite -eq. }
+  eexists ∅, _. rewrite left_id. split; [done|]. split.
+  { intros ? x' ?? Hx'v (a1'&a2'& Hx' &(?&Ha1')&(?&Ha2')).
+    rewrite Hx' Ha1' Ha2' assoc [_ ⋅ a2]comm assoc [a2 ⋅ a1]comm.
+    eapply dist_le in Hx; last done. rewrite -Hx -assoc.
+    eapply uPred_mono, cmra_includedN_l. eapply uPred_holds_ne, HP; try done.
+      by eapply cmra_validN_le. }
+  exists a1, a2. split; [done|]. split; exists ∅; rewrite right_id //.
+Qed.
+
 Lemma bor_sep E κ P Q :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ} (P ∗ Q) ={E}=∗ &{κ} P ∗ &{κ} Q.
