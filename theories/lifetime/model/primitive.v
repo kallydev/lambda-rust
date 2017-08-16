@@ -42,17 +42,17 @@ Proof.
   destruct (fmap_Some_equiv_1 _ _ _ Hl) as (?&?&?). eauto.
 Qed.
 
-Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * View)) Λ b :
+Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * View)) Λ bV :
   own_alft_auth A -∗
-    own alft_name (◯ {[Λ := to_lft_stateR b]}) -∗ ⌜A !! Λ = Some b⌝.
+    own alft_name (◯ {[Λ := to_lft_stateR bV]}) -∗ ⌜A !! Λ = Some bV⌝.
 Proof.
   iIntros "HA HΛ".
   iDestruct (own_valid_2 with "HA HΛ") as %[HA _]%auth_valid_discrete_2.
   iPureIntro. move: HA=> /singleton_included [qs []].
-  rewrite lookup_fmap fmap_Some_equiv=> -[b' [-> ->]] /Some_included [EQ|/csum_included].
-  - destruct b as [[]?], b' as [[]?]; inversion_clear EQ. naive_solver.
+  rewrite lookup_fmap fmap_Some_equiv=> -[bV' [-> ->]] /Some_included [EQ|/csum_included].
+  - destruct bV as [[]?], bV' as [[]?]; inversion_clear EQ. naive_solver.
     do 2 f_equiv. by apply leibniz_equiv, (inj to_agree).
-  - destruct b as [[]?], b' as [[]?];
+  - destruct bV as [[]?], bV' as [[]?];
     intros [[=]|[(?&?&[=<-]&[=<-]&Hincl)|(?&?&[=<-]&[=<-]&Hincl)]].
     + move:Hincl=>/prod_included [/frac_included /Qcanon.Qclt_not_eq ? _] //.
     + move:Hincl=>/to_agree_included /leibniz_equiv_iff -> //.

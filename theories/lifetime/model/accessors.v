@@ -51,7 +51,7 @@ Proof.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
     by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_in V'))). }
   rewrite own_bor_op -fmap_insert /= -(uPred.exist_intro V') uPred.pure_True //.
-  iDestruct "Hbor" as "[Hown $]". 
+  iDestruct "Hbor" as "[Hown $]".
   rewrite big_sepM_delete //. simpl. setoid_rewrite HVV'. iDestruct "HB" as "[>$ HB]".
   iExists _. iFrame "Hbox Hown".
   rewrite -insert_delete big_sepM_insert ?lookup_delete //=. iModIntro. iNext. iSplit.
@@ -90,8 +90,8 @@ Proof.
     { rewrite /to_alftUR fmap_insert. eapply auth_update, singleton_local_update.
       { by rewrite lookup_fmap HA. }
       apply csum_local_update_l, prod_local_update=>//=.
-      etrans. apply (op_local_update_discrete _ _ V)=>//. f_equiv.
-      apply (anti_symm (⊑)), semilattice_join_le_l. by apply semilattice_join_lub. }
+      etrans. apply (op_local_update_discrete _ _ V)=>//.
+      by rewrite ->(semilattice_le_join_l V V'). }
     iPureIntro; split.
     + intros Λ'. destruct (decide (Λ' = Λ)) as [->|?].
        by rewrite lookup_insert HA. by rewrite lookup_insert_ne.
@@ -362,22 +362,17 @@ Proof.
   { iSplit; [done|]. iApply "HPP'"; [done|]. by assert (Vb ⊑ V) as <-. }
   iMod fupd_intro_mask' as "Hclose"; last iIntros "!>* HvsQ HQ". solve_ndisj.
   iMod "Hclose" as "_".
-  set (Q' := (λ V', (⌜V ⊑ V'⌝ ∨ P' Vb) ∧ Q (V' ⊔ V))%I).
-  assert (HQ' : Monotone Q').
-  { unfold Q'. intros ?? Hle. f_equiv; [by repeat f_equiv|]. f_equiv.
-    apply semilattice_join_lub, semilattice_join_le_r.
-    etrans; [done|apply semilattice_join_le_l]. }
+  simple refine (let Q' : vProp _ _ :=
+    (λ V', ((⌜V ⊑ V'⌝ ∨ P' Vb) ∧ Q (V' ⊔ V))%I) ↾ _ in _); try apply _. solve_proper.
   iAssert (▷⌜Vb ⊑ Vκ⌝)%I as "#>%".
   { iDestruct (big_sepM_lookup _ _ _ _ EQB with "HB") as "HB". by simpl. }
-  iDestruct (add_vs _ _ _ (Q' ↾ HQ') with "EQ Hvs [HvsQ]") as "Hvs".
+  iDestruct (add_vs _ _ _ Q' with "EQ Hvs [HvsQ]") as "Hvs".
   { iNext. iIntros (Vκ') "% HQ H†". rewrite /Q' /= uPred.and_or_r.
     iDestruct "HQ" as "[[>% HQ]|[HP' _]]".
-    - iApply "HPP'"; [done|]. replace (Vκ' ⊔ V) with Vκ'.
-      { iApply ("HvsQ" with "[//] HQ H†"). }
-      apply (anti_symm _); [by apply semilattice_join_le_l|].
-      apply semilattice_join_lub; [done|]. by etrans.
-    - assert (Vb ⊑ Vκ') as <-. by etrans. done. }
-  iMod (slice_insert_full _ _ true _ _ (Q' ↾ HQ') Vb with "[HQ] Hbox")
+    - iApply "HPP'"; [done|]. rewrite semilattice_le_join_l //.
+      iApply ("HvsQ" with "[//] HQ H†").
+    - by assert (Vb ⊑ Vκ') as <- by by etrans. }
+  iMod (slice_insert_full _ _ true _ _ Q' Vb with "[HQ] Hbox")
     as (j) "(% & #Hs' & Hbox)". solve_ndisj.
   { rewrite /Q' /=. iSplit.
     - iDestruct "HQ" as "[? _]". auto.
@@ -393,8 +388,7 @@ Proof.
   { iModIntro. iExists (i.1). iSplit; first by iApply lft_incl_refl.
     iExists j. iSplitL "H◯"; [by simpl; auto|].
     iExists _. iFrame "#". iIntros "!>!# **". iSplit; iIntros "H".
-    - iDestruct "H" as "[_ H]".
-      by assert (V' ⊔ V ⊑ V') as -> by by apply semilattice_join_lub.
+    - rewrite /Q' /= semilattice_le_join_l //. iDestruct "H" as "[_ $]".
     - iSplit; [by auto|]. by rewrite -semilattice_join_le_l. }
   iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
   iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _.

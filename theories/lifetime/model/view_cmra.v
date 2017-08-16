@@ -22,8 +22,7 @@ Definition view_ra_mixin : RAMixin View.
 Proof.
   split; try apply _; try done.
   - intros ????[=->]. eauto.
-  - intros ??[=->]. apply (anti_symm (⊑)), semilattice_join_le_r.
-      by apply semilattice_join_lub.
+  - intros ??[=->]. apply semilattice_join_idem.
   - intros ????[=->]. eauto.
 Qed.
 
@@ -40,7 +39,4 @@ Lemma view_op_unfold {View : viewT} (x y : View) : (x ⋅ y) = (x ⊔ y).
 Proof. done. Qed.
 
 Lemma view_op_idem {View : viewT} (x : View) : (x ⋅ x) = x.
-Proof.
-  apply (anti_symm (⊑)).
-  by apply semilattice_join_lub. by apply semilattice_join_le_r.
-Qed.
+Proof. apply semilattice_join_idem. Qed.

@@ -47,6 +47,24 @@ Proof.
 Qed.
 Instance semilattice_join_empty_lightid `{SemiLattice A} : LeftId (=) ∅ join.
 Proof. intros ?. by rewrite (comm join) right_id. Qed.
+Instance semilattice_join_proper `{SemiLattice A} :
+  Proper ((⊑) ==> (⊑) ==> (⊑)) join.
+Proof.
+  intros ??????. apply semilattice_join_lub; (etrans; [done|]).
+  apply semilattice_join_le_l. apply semilattice_join_le_r.
+Qed.
+Instance semilattice_join_proper_flip `{SemiLattice A} :
+  Proper (flip (⊑) ==> flip (⊑) ==> flip (⊑)) join.
+Proof. solve_proper. Qed.
+Lemma semilattice_le_join_l `{SemiLattice A} x y : y ⊑ x → x ⊔ y = x.
+Proof.
+  intros. eapply (anti_symm (⊑)). by apply semilattice_join_lub.
+  by apply semilattice_join_le_l.
+Qed.
+Lemma semilattice_le_join_r `{SemiLattice A} x y : x ⊑ y → x ⊔ y = y.
+Proof. intros. rewrite (comm join). by apply semilattice_le_join_l. Qed.
+Lemma semilattice_join_idem `{SemiLattice A} x : x ⊔ x = x.
+Proof. by apply semilattice_le_join_l. Qed.
 
 Record viewT : Type := {
   view_ty :> Type;
