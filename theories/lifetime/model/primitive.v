@@ -238,7 +238,7 @@ Qed.
 
 Lemma lft_dead_in_tok κ:
   lft_dead_in A κ →
-  own_alft_auth A ==∗ own_alft_auth A ∗ ∃ V, [†κ] V.
+  own_alft_auth A ==∗ own_alft_auth A ∗ obj [†κ].
 Proof.
   iIntros ((Λ & HΛκ & EQΛ0)) "HA". unfold own_alft_auth, lft_dead. revert EQΛ0.
   destruct (A !! Λ) as [[? V]|] eqn:EQΛ; intros [= ->].
@@ -249,7 +249,7 @@ Proof.
   iMod (own_update _ ((● to_alftUR A)) with "HA") as "HA".
   { eapply (auth_update_alloc _ _ ({[Λ := Cinr (to_agree V)]}⋅∅)), op_local_update_discrete.
     by rewrite HAinsert. }
-  rewrite right_id HAinsert /=. iDestruct "HA" as "[$ HΛ]". auto 10.
+  rewrite right_id HAinsert /= /obj /=. iDestruct "HA" as "[$ HΛ]". auto 10.
 Qed.
 End Amap.
 
@@ -286,9 +286,9 @@ Proof.
   rewrite -sep_or_r -pure_or. do 2 f_equiv. set_solver.
 Qed.
 
-Lemma lft_tok_dead q κ V : q.[κ] V -∗ [† κ] V -∗ False.
+Lemma lft_tok_dead q κ V : q.[κ] V -∗ obj [† κ] -∗ False.
 Proof.
-  rewrite /lft_tok /lft_dead /=. iIntros "H"; iDestruct 1 as (Λ' V') "[[%%] H']".
+  rewrite /lft_tok /lft_dead /obj /=. iIntros "H"; iDestruct 1 as (V0 Λ' V') "[[%%] H']".
   iDestruct (big_sepMS_elem_of _ _ Λ' with "H") as "H"=> //.
   iDestruct "H" as (V'') "[% H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
@@ -320,7 +320,7 @@ Global Instance idx_bor_own_fractional i V : Fractional (λ q, idx_bor_own q i V
 Proof.
   intros p q. rewrite /idx_bor_own /=. iSplit.
   - iIntros "H". iDestruct "H" as (V') "[% H]".
-    (* Fixme : `rewrite -agree_idemp` does not work for strange Proper
+    (* FIXME : `rewrite -agree_idemp` does not work for strange Proper
        typeclasses inference problems.  *)
     assert (own_bor (i.1) (◯ {[i.2 := ((p + q)%Qp, to_agree (Bor_in V'))]}) ≡
             own_bor (i.1) (◯ {[i.2 := (p, to_agree (Bor_in V')) ⋅
@@ -351,21 +351,16 @@ Proof.
   iApply fupd_mask_mono; first done. by iApply "Hclose".
 Qed.
 
-Lemma lft_incl_dead E κ κ' V : ↑lftN ⊆ E → κ ⊑ κ' -∗ [†κ'] V ={E}=∗ ∃ V', [†κ] V'.
+Lemma lft_incl_dead E κ κ' : ↑lftN ⊆ E → κ ⊑ κ' -∗ obj [†κ'] ={E}=∗ obj [†κ].
 Proof.
   rewrite /lft_incl.
   iIntros (?) "#[_ H] Hq". iApply fupd_mask_mono; first done. by iApply "H".
 Qed.
 
 Lemma lft_incl_intro κ κ' :
-<<<<<<< HEAD
-  □ ((∀ q, q.[κ] ={↑lftN}=∗ ∃ q', q'.[κ'] ∗ (q'.[κ'] ={↑lftN}=∗ q.[κ])) ∗
-      ([†κ'] ={↑lftN}=∗ [†κ])) -∗ κ ⊑ κ'.
-=======
   □ ((∀ q V, q.[κ] V ={↑lftN}=∗ ∃ q', q'.[κ'] V ∗
               (∀ V', ⌜V ⊑ V'⌝ -∗ q'.[κ'] V' ={↑lftN}=∗ q.[κ] V')) ∗
-       (∀ V, [†κ'] V ={↑lftN}=∗ ∃ V', [†κ] V')) -∗ κ ⊑ κ'.
->>>>>>> Work on primitive.v. Use leibniz equality on view (tedious otherwise), we may or may not need to change that.
+       (obj [†κ'] ={↑lftN}=∗ obj [†κ])) -∗ κ ⊑ κ'.
 Proof. reflexivity. Qed.
 
 Lemma lft_intersect_incl_l κ κ': (κ ⊓ κ' ⊑ κ)%I.
@@ -373,7 +368,7 @@ Proof.
   iIntros "!#". iSplitR.
   - iIntros (q V). rewrite <-lft_tok_sep. iIntros "[H Hf]". iExists q. iFrame.
     iModIntro. iIntros (V' ->) "Hf'". rewrite <-lft_tok_sep. by iFrame.
-  - iIntros (V) "? !>". iExists V. iApply lft_dead_or. auto.
+  - unfold obj. iDestruct 1 as (V) "?". iExists V. iApply lft_dead_or. auto.
 Qed.
 
 Lemma lft_intersect_incl_r κ κ': (κ ⊓ κ' ⊑ κ')%I.
@@ -390,7 +385,7 @@ Proof.
     iMod ("H2" with "Hκ'") as (q'') "[Hκ'' Hclose']".
     iExists q''. iFrame. iModIntro. iIntros (V' HV') "Hκ''".
     iMod ("Hclose'" with "[//] Hκ''") as "Hκ'". by iApply "Hclose".
-  - iIntros (V) "H†". iMod ("H2†" with "H†") as (V') "H†". by iApply "H1†".
+  - iIntros "H†". iMod ("H2†" with "H†") as "H†". by iApply "H1†".
 Qed.
 
 Lemma lft_intersect_acc κ κ' q q' V :
@@ -413,7 +408,8 @@ Proof.
     iExists qq. iFrame. iModIntro. iIntros (V' HV') "Hqq".
     iDestruct ("Hclose" with "[//] Hqq") as "[Hκ' Hκ'']".
     iMod ("Hclose'" with "[//] Hκ'") as "$". by iApply "Hclose''".
-  - iIntros (V). rewrite -lft_dead_or. iIntros "[H†|H†]". by iApply "H1†". by iApply "H2†".
+  - iDestruct 1 as (V) "H†". rewrite -lft_dead_or /obj.
+    iDestruct "H†" as "[H†|H†]". by iApply "H1†"; auto. by iApply "H2†"; auto.
 Qed.
 
 Lemma lft_intersect_mono κ1 κ1' κ2 κ2' :
@@ -539,7 +535,7 @@ Proof.
 Qed.
 
 Lemma lft_vs_cons κ (Pb Pb' : vProp _ _) Pi V :
-  (∀ V', ⌜V ⊑ V'⌝ -∗ lft_bor_dead κ -∗ ▷ Pb' V' -∗ [†κ] V'
+  (∀ V', ⌜V ⊑ V'⌝ -∗ lft_bor_dead κ -∗ ▷ Pb' V' -∗ obj [†κ]
           ={↑borN}=∗ lft_bor_dead κ ∗ ▷ Pb V') -∗
   lft_vs κ V Pb Pi -∗ lft_vs κ V Pb' Pi.
 Proof.
@@ -547,6 +543,9 @@ Proof.
   iDestruct "Hvs" as (n) "[Hn● Hvs]". iExists n. iFrame "Hn●".
   iIntros (I Vs HVs). rewrite {1}lft_vs_inv_unfold.
   iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
+  iAssert ⌜is_Some (I !! κ)⌝%I as "%".
+  { rewrite /lft_bor_dead. iDestruct "Hdead" as (??) "[? _]".
+    iApply (own_bor_auth with "Hinv Hdead"). }
   iMod ("Hcons" with "[] Hdead HPb Hκ†") as "[Hdead HPb]"; [by auto|].
   iApply ("Hvs" $! I Vs with "[//] [Hdead Hinv Hκs] HPb Hκ†").
   rewrite lft_vs_inv_unfold. by iFrame.

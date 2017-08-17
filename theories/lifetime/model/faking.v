@@ -38,8 +38,8 @@ Proof.
   iAssert (lft_inv_dead κ ∅ ∧ lft_inv_alive κ ∅)%I
     with "[-HA HI Hinv]" as "Hdeadandalive".
   { iSplit.
-    - rewrite /lft_inv_dead. iExists (vProp_const True%I). iFrame "Hcnt".
-      iSplitL "Hbor"; last by iApply "Hinh". rewrite /lft_bor_dead.
+    - rewrite /lft_inv_dead. iExists (vProp_const True%I), ∅. iFrame "Hcnt".
+      iSplit; [done|]. iSplitL "Hbor"; last by iApply "Hinh". rewrite /lft_bor_dead.
       iExists ∅, (vProp_const True%I). rewrite !fmap_empty.
       iSplitL "Hbor". iExists γs. by iFrame. iApply box_alloc.
     - rewrite lft_inv_alive_unfold.
@@ -114,27 +114,27 @@ Proof.
     by rewrite -uPred.iff_refl.
 Qed.
 
-Lemma raw_bor_fake' E κ P V V' :
+Lemma raw_bor_fake' E κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ [†κ] V  ={E}=∗ raw_bor κ P V'.
+  lft_ctx -∗ obj [†κ] ={E}=∗ raw_bor κ P V.
 Proof.
   iIntros (?) "#LFT H†". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
-  iDestruct "Hκ" as %Hκ. rewrite /lft_dead. iDestruct "H†" as (Λ V'') "[[%%] #H†]".
+  iDestruct "Hκ" as %Hκ. rewrite /lft_dead. iDestruct "H†" as (V0 Λ V'') "[[%%] #H†]".
   iDestruct (own_alft_auth_agree A' Λ (false, V'') with "HA H†") as %EQAΛ.
   iDestruct (@big_sepS_elem_of_acc with "Hinv")
     as "[Hinv Hclose']"; first by apply elem_of_dom.
   assert (Inhabited View) by (exact (populate V)).
   rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>%[[_ >HA']|[Hinv >%]]]".
   { iDestruct "HA'" as %HA'. specialize (HA' Λ). rewrite EQAΛ in HA'. naive_solver. }
-  rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh) "(Hdead & Hcnt & Hinh)".
+  rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
   iMod (raw_bor_fake _ _ P with "Hdead") as "[Hdead Hbor]"; first solve_ndisj.
   iFrame. iApply "Hclose". iExists A', I'. iFrame. iNext. iApply "Hclose'".
   rewrite /lft_inv /lft_inv_dead. iExists Vκ. iFrame "%". iRight. iFrame. eauto.
 Qed.
 
-Lemma bor_fake E κ P V V' :
-  ↑lftN ⊆ E → lft_ctx -∗ [†κ] V ={E}=∗ (&{κ}P) V'.
+Lemma bor_fake E κ P V :
+  ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ (&{κ}P) V.
 Proof.
   iIntros (?) "#LFT H†". iMod (raw_bor_fake' with "LFT H†"); first done.
   iModIntro. unfold bor. iExists κ. iFrame. iApply lft_incl_refl.

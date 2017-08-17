@@ -150,8 +150,8 @@ Section defs.
      (∃ n : nat,
        own_cnt κ (● n) ∗
        ∀ (I : gmap lft lft_names) (Vs : lft → View),
-         ⌜∀ κ', κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
-         lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ lft_dead κ (Vs κ)
+         ⌜∀ κ', is_Some (I !! κ') → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+         lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ obj (lft_dead κ)
            ={↑borN}=∗
          lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n))%I.
 
@@ -170,10 +170,10 @@ Section defs.
     lft_vs_go κ (λ κ' _, lft_inv_alive κ') Vκ Pb Pi.
 
   Definition lft_inv_dead (κ : lft) (Vκ : View) : iProp :=
-    (∃ Pi,
+    (∃ Pi V, ⌜V ⊑ Vκ⌝ ∗
       lft_bor_dead κ ∗
       own_cnt κ (● 0) ∗
-      lft_inh κ (Some Vκ) Pi)%I.
+      lft_inh κ (Some V) Pi)%I.
 
   Definition lft_has_view (A : gmap atomic_lft (bool * View)) (κ : lft) (Vκ : View) :=
     ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑) ∘ snd) False (A !! Λ).
@@ -198,7 +198,7 @@ Section defs.
   Definition lft_incl (κ κ' : lft) : iProp :=
     (□ ((∀ q V, lft_tok q κ V ={↑lftN}=∗ ∃ q',
        lft_tok q' κ' V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ lft_tok q' κ' V' ={↑lftN}=∗ lft_tok q κ V')) ∗
-        (∀ V, lft_dead κ' V ={↑lftN}=∗ ∃ V', lft_dead κ V')))%I.
+        (obj (lft_dead κ') ={↑lftN}=∗ obj (lft_dead κ))))%I.
 
   Definition bor_idx := (lft * slice_name)%type.
 
@@ -225,7 +225,6 @@ End defs.
 
 Instance: Params (@lft_bor_alive) 6.
 Instance: Params (@lft_inh) 6.
-Instance: Params (@lft_vs) 6.
 Instance: Params (@idx_bor) 6.
 Instance: Params (@raw_bor) 5.
 Instance: Params (@bor) 5.
@@ -295,16 +294,10 @@ Lemma lft_vs_unfold κ Vκ Pb Pi :
   lft_vs κ Vκ Pb Pi ⊣⊢ ∃ n : nat,
     own_cnt κ (● n) ∗
     ∀ (I : gmap lft lft_names) (Vs : lft → View),
-      ⌜∀ κ', κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
-      lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ lft_dead κ (Vs κ) ={↑borN}=∗
+      ⌜∀ κ', is_Some (I !! κ') → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+      lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ obj (lft_dead κ) ={↑borN}=∗
       lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n).
 Proof. done. Qed.
-
-Lemma lft_vs_mono κ Vκ Vκ' Pb Pi :
-  Vκ ⊑ Vκ' → lft_vs κ Vκ Pb Pi -∗ lft_vs κ Vκ' Pb Pi.
-Proof.
-  intros ?. rewrite !lft_vs_unfold. repeat f_equiv. intros ???. etrans; eauto.
-Qed.
 
 Global Instance own_bor_proper κ : Proper ((≡) ==> (≡)) (own_bor κ).
 Proof. solve_proper. Qed.
@@ -313,10 +306,15 @@ Proof. solve_proper. Qed.
 Global Instance own_inh_proper κ : Proper ((≡) ==> (≡)) (own_inh κ).
 Proof. solve_proper. Qed.
 
-Global Instance lft_bor_alive_ne κ : NonExpansive2 (lft_bor_alive κ).
+Global Instance lft_bor_alive_ne κ V : NonExpansive (lft_bor_alive κ V).
 Proof. solve_proper. Qed.
-Global Instance lft_bor_alive_proper κ : Proper ((≡) ==> (≡) ==> (≡)) (lft_bor_alive κ).
-Proof. apply ne_proper_2, _. Qed.
+Global Instance lft_bor_alive_proper κ V : Proper ((≡) ==> (≡)) (lft_bor_alive κ V).
+Proof. apply ne_proper, _. Qed.
+Global Instance lft_bor_alive_mono κ : Proper ((⊑) ==> (≡) ==> (⊢)) (lft_bor_alive κ).
+Proof. intros ????? ->. unfold lft_bor_alive, bor_cnt. by repeat f_equiv. Qed.
+Global Instance lft_bor_alive_mono_flip κ :
+  Proper (flip (⊑) ==> (≡) ==> flip (⊢)) (lft_bor_alive κ).
+Proof. intros ??????. by apply lft_bor_alive_mono. Qed.
 
 Global Instance lft_inh_ne κ s : NonExpansive (lft_inh κ s).
 Proof. solve_proper. Qed.
@@ -327,6 +325,26 @@ Global Instance lft_vs_ne κ V : NonExpansive2 (lft_vs κ V).
 Proof. intros P P' HP Q Q' HQ. by apply lft_vs_go_ne. Qed.
 Global Instance lft_vs_proper κ V : Proper ((≡) ==> (≡) ==> (≡)) (lft_vs κ V).
 Proof. apply (ne_proper_2 _). Qed.
+Global Instance lft_vs_mono κ : Proper ((⊑) ==> (≡) ==> (≡) ==> (⊢)) (lft_vs κ).
+Proof.
+  intros ????? EQ0 ?? EQ1. rewrite EQ0 EQ1. rewrite !lft_vs_unfold.
+  repeat f_equiv. intros ???. etrans; eauto.
+Qed.
+Global Instance lft_vs_mono_flip κ :
+  Proper (flip (⊑) ==> (≡) ==> (≡) ==> flip (⊢)) (lft_vs κ).
+Proof. intros ?????????. by apply lft_vs_mono. Qed.
+
+Global Instance lft_inv_alive_mono κ : Proper ((⊑) ==> (⊢)) (lft_inv_alive κ).
+Proof. intros ???. rewrite !lft_inv_alive_unfold. by repeat f_equiv. Qed.
+Global Instance lft_inv_alive_mono_flip κ :
+  Proper (flip (⊑) ==> flip (⊢)) (lft_inv_alive κ).
+Proof. intros ???. by apply lft_inv_alive_mono. Qed.
+
+Global Instance lft_inv_dead_mono κ : Proper ((⊑) ==> (⊢)) (lft_inv_dead κ).
+Proof. solve_proper. Qed.
+Global Instance lft_inv_dead_mono_flip κ :
+  Proper (flip (⊑) ==> flip (⊢)) (lft_inv_dead κ).
+Proof. solve_proper. Qed.
 
 Global Instance idx_bor_ne κ i n : Proper (dist n ==> dist n) (idx_bor κ i).
 Proof. solve_proper. Qed.

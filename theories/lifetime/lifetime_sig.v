@@ -125,6 +125,8 @@ Proof. intros ????. by rewrite /= assoc. Qed.
 Instance vProp_sep_comm {View Σ} : Comm (≡) (@vProp_sep View Σ).
 Proof. intros ???. by rewrite /= comm. Qed.
 
+Definition obj {View Σ} (P : vProp View Σ) : iProp Σ := (∃ V, P V)%I.
+
 Module Type lifetime_sig.
 
   (** CMRAs needed by the lifetime logic  *)
@@ -210,7 +212,7 @@ Module Type lifetime_sig.
   (** Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2 V, q.[κ1] V ∗ q.[κ2] V ⊣⊢ q.[κ1 ⊓ κ2] V.
   Parameter lft_dead_or : ∀ κ1 κ2 V, [†κ1] V ∨ [†κ2] V ⊣⊢ [† κ1 ⊓ κ2] V.
-  Parameter lft_tok_dead : ∀ q κ V, q.[κ] V -∗ [† κ] V -∗ False.
+  Parameter lft_tok_dead : ∀ q κ V, q.[κ] V -∗ obj [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q V, (q.[static] V)%I.
   Parameter lft_dead_static : ∀ V, [† static] V -∗ False.
 
@@ -219,8 +221,8 @@ Module Type lifetime_sig.
   Parameter bor_create : ∀ E κ (P : vProp) V,
     ↑lftN ⊆ E → lft_ctx -∗ ▷ P V ={E}=∗ (&{κ}P) V ∗
       (∀ V', ⌜V ⊑ V'⌝ -∗ [†κ] V' ={E}=∗ ▷ P V').
-  Parameter bor_fake : ∀ E κ P V V',
-    ↑lftN ⊆ E → lft_ctx -∗ [†κ] V ={E}=∗ (&{κ}P) V'.
+  Parameter bor_fake : ∀ E κ P V,
+    ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ (&{κ}P) V.
 
   Parameter bor_iff : ∀ κ (P P' : vProp) V,
     ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ (&{κ}P)V -∗ (&{κ}P')V.
@@ -247,20 +249,20 @@ Module Type lifetime_sig.
   Parameter idx_bor_atomic_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
       (∃ P', ▷ (P' ∧ P V) ∗ (▷ (P' ∧ P V) ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
-      ((∃ V', [†κ] V') ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
+      (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
   Parameter bor_acc_strong : ∀ E q κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
       ∀ (Q : vProp) V', ⌜V ⊑ V'⌝ -∗
-         ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ [†κ'] V'' ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
+         ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
          ={E}=∗ (&{κ'}Q)V' ∗ q.[κ] V'.
   Parameter bor_acc_atomic_strong : ∀ E κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (P' ∧ P V) ∗
          ∀ (Q : vProp),
-           ▷ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ Q V' -∗ [†κ'] V' ={∅}=∗ ▷ P V') -∗
+           ▷ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ Q V' -∗ obj [†κ'] ={∅}=∗ ▷ P V') -∗
            ▷ (P' ∧ Q V)
            ={E∖↑lftN,E}=∗ (&{κ'}Q)V) ∨
-      ((∃ V', [†κ] V') ∗ |={E∖↑lftN,E}=> True).
+      (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 
   (* Because Coq's module system is horrible, we have to repeat
      properties of lft_incl here unless we want to prove them twice
@@ -280,15 +282,15 @@ Module Type lifetime_sig.
   (* TODO JH : I am not able to make the inclusion VS for dead tokens
      return dead tokens at the same view, even if this should hold
      morally. Fortunately, it turns out we do never need it to use the
-     same view, so we keep this weaker version.
+     same view, so we keep this weaker version that trade objective dead tokens.
 
      TODO : figure a way to get the right view. *)
   Parameter lft_incl_dead :
-    ∀ E κ κ' V, ↑lftN ⊆ E → κ ⊑ κ' -∗ [†κ'] V ={E}=∗ ∃ V', [†κ] V'.
+    ∀ E κ κ', ↑lftN ⊆ E → κ ⊑ κ' -∗ obj [†κ'] ={E}=∗ obj [†κ].
   Parameter lft_incl_intro : ∀ κ κ',
     □ ((∀ q V, q.[κ] V ={↑lftN}=∗ ∃ q', q'.[κ'] V ∗
               (∀ V', ⌜V ⊑ V'⌝ -∗ q'.[κ'] V' ={↑lftN}=∗ q.[κ] V')) ∗
-       (∀ V, [†κ'] V ={↑lftN}=∗ ∃ V', [†κ] V')) -∗ κ ⊑ κ'.
+       (obj [†κ'] ={↑lftN}=∗ obj [†κ])) -∗ κ ⊑ κ'.
 
   End properties.
 

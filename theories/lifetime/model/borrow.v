@@ -21,7 +21,7 @@ Proof.
   { by apply elem_of_dom. } rewrite /lft_inv.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iApply fupd_frame_r. iSplitR "HP"; [|iIntros (? ->); auto].
-    rewrite {1}/lft_inv_dead. iDestruct "Hinv" as (Pinh) "(Hdead & Hcnt & Hinh)" .
+    rewrite {1}/lft_inv_dead. iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
     iMod (raw_bor_fake with "Hdead") as "[Hdead Hbor]"; first solve_ndisj.
     iFrame. iApply "Hclose". iExists _, _. iFrame. rewrite big_sepS_later /lft_inv.
     iApply "Hclose'". iNext. iExists _. iSplit; [done|]. iRight.
@@ -66,14 +66,15 @@ Proof.
     rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>HVκ [[_ >%]|[Hinv >%]]]".
     { unfold lft_alive_in in *. apply (f_equal (fmap fst)) in EQAΛ. naive_solver. }
     iDestruct "HVκ" as %HVκ.
-    rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh) "(Hdead & >Hcnt & Hinh)".
-    iMod ("Hinh_close" $! Vκ Pinh with "Hinh") as (Pinh') "(? & HP & ?)".
+    rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & >Hcnt & Hinh)".
+    iMod ("Hinh_close" $! Vinh Pinh with "Hinh") as (Pinh') "(? & HP & ?)".
     iMod ("Hclose" with "[-HP]") as "_".
     * iExists A, I. iFrame. iNext. iApply "Hclose'". rewrite /lft_inv. iExists _.
-      iFrame "%". iRight. iFrame "%". rewrite /lft_inv_dead. iExists Pinh'. iFrame.
-    * rewrite /P' /=. assert (V ⊔ Vκ ⊑ V') as ->; last done.
+      iFrame "%". iRight. iFrame "%". rewrite /lft_inv_dead. iExists Pinh', Vinh.
+      by iFrame.
+    * rewrite /P' /=. assert (V ⊔ Vinh ⊑ V') as ->; last done.
       apply semilattice_join_lub; [done|]. transitivity V''; last done.
-      specialize (HVκ Λ). rewrite EQAΛ /= in HVκ. auto.
+      transitivity Vκ; first done. specialize (HVκ Λ). rewrite EQAΛ /= in HVκ. auto.
 Qed.
 
 Lemma bor_create E κ (P : vProp _ _) V :
