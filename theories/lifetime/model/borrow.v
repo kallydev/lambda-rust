@@ -17,8 +17,8 @@ Proof.
   iIntros (HE) "#LFT HP". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
   iDestruct "Hκ" as %Hκ. iDestruct (@big_sepS_later with "Hinv") as "Hinv".
-  iDestruct (big_sepS_elem_of_acc _ _ κ with "Hinv") as "[Hinv Hclose']".
-  { by apply elem_of_dom. } rewrite /lft_inv.
+  iDestruct (big_sepS_elem_of_acc _ _ κ with "Hinv") as "[Hinv Hclose']"; [done|].
+  rewrite /lft_inv.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iApply fupd_frame_r. iSplitR "HP"; [|iIntros (? ->); auto].
     rewrite {1}/lft_inv_dead. iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
@@ -59,8 +59,7 @@ Proof.
   + clear -HE. iIntros "!> * % H†".
     iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
     iDestruct ("HIlookup" with "HI") as %Hκ.
-    iDestruct (big_sepS_elem_of_acc _ _ κ with "Hinv") as "[Hinv Hclose']".
-    { by apply elem_of_dom. }
+    iDestruct (big_sepS_elem_of_acc _ _ κ with "Hinv") as "[Hinv Hclose']"; [done|].
     rewrite /lft_dead; iDestruct "H†" as (Λ V'') "[[%%] #H†]".
     iDestruct (own_alft_auth_agree A Λ (false, V'') with "HA H†") as %EQAΛ.
     rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>HVκ [[_ >%]|[Hinv >%]]]".

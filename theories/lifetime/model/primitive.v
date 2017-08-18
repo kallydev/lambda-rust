@@ -34,11 +34,11 @@ Qed.
 (** Ownership *)
 Lemma own_ilft_auth_agree (I : gmap lft lft_names) κ γs :
   own_ilft_auth I -∗
-    own ilft_name (◯ {[κ := to_agree γs]}) -∗ ⌜is_Some (I !! κ)⌝.
+    own ilft_name (◯ {[κ := to_agree γs]}) -∗ ⌜κ ∈ dom (gset _) I⌝.
 Proof.
   iIntros "HI Hκ". iDestruct (own_valid_2 with "HI Hκ")
     as %[[? [Hl ?]]%singleton_included _]%auth_valid_discrete_2.
-  unfold to_ilftUR in *. simplify_map_eq.
+  iPureIntro. apply elem_of_dom. unfold to_ilftUR in *. simplify_map_eq.
   destruct (fmap_Some_equiv_1 _ _ _ Hl) as (?&?&?). eauto.
 Qed.
 
@@ -58,7 +58,7 @@ Proof.
     + move:Hincl=>/to_agree_included /leibniz_equiv_iff -> //.
 Qed.
 
-Lemma own_bor_auth I κ x : own_ilft_auth I -∗ own_bor κ x -∗ ⌜is_Some (I !! κ)⌝.
+Lemma own_bor_auth I κ x : own_ilft_auth I -∗ own_bor κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
 Proof.
   iIntros "HI"; iDestruct 1 as (γs) "[? _]".
   by iApply (own_ilft_auth_agree with "HI").
@@ -93,7 +93,7 @@ Proof.
   intros. apply wand_intro_r. rewrite -own_bor_op. by apply own_bor_update.
 Qed.
 
-Lemma own_cnt_auth I κ x : own_ilft_auth I -∗ own_cnt κ x -∗ ⌜is_Some (I !! κ)⌝.
+Lemma own_cnt_auth I κ x : own_ilft_auth I -∗ own_cnt κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
 Proof.
   iIntros "HI"; iDestruct 1 as (γs) "[? _]".
   by iApply (own_ilft_auth_agree with "HI").
@@ -127,7 +127,7 @@ Proof.
   intros. apply wand_intro_r. rewrite -own_cnt_op. by apply own_cnt_update.
 Qed.
 
-Lemma own_inh_auth I κ x : own_ilft_auth I -∗ own_inh κ x -∗ ⌜is_Some (I !! κ)⌝.
+Lemma own_inh_auth I κ x : own_ilft_auth I -∗ own_inh κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
 Proof.
   iIntros "HI"; iDestruct 1 as (γs) "[? _]".
   by iApply (own_ilft_auth_agree with "HI").
@@ -468,7 +468,7 @@ Proof.
 Qed.
 
 Lemma raw_bor_inI I κ P V :
-  own_ilft_auth I -∗ raw_bor κ P V -∗ ⌜is_Some (I !! κ)⌝.
+  own_ilft_auth I -∗ raw_bor κ P V -∗ ⌜κ ∈ dom (gset _) I⌝.
 Proof.
   iIntros "HI Hbor". rewrite /raw_bor /idx_bor_own /=.
   iDestruct "Hbor" as (?) "[Hbor _]". iDestruct "Hbor" as (V') "[_ Hbor]".
@@ -482,7 +482,7 @@ Lemma lft_inh_extend E κ P Q :
      (* This states that κ will henceforth always be allocated.
         That's not at all related to extending the inheritance,
         but it's useful to have it here. *)
-     (∀ I, own_ilft_auth I -∗ ⌜is_Some (I !! κ)⌝) ∗
+     (∀ I, own_ilft_auth I -∗ ⌜κ ∈ dom (gset _) I⌝) ∗
      (* This is the extraction: Always in the future, we can get
         ▷ P from whatever lft_inh is at the time. *)
      (∀ V Q', ▷ lft_inh κ (Some V) Q' ={E}=∗ ∃ Q'',
@@ -543,7 +543,7 @@ Proof.
   iDestruct "Hvs" as (n) "[Hn● Hvs]". iExists n. iFrame "Hn●".
   iIntros (I Vs HVs). rewrite {1}lft_vs_inv_unfold.
   iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
-  iAssert ⌜is_Some (I !! κ)⌝%I as "%".
+  iAssert ⌜κ ∈ dom (gset _) I⌝%I as "%".
   { rewrite /lft_bor_dead. iDestruct "Hdead" as (??) "[? _]".
     iApply (own_bor_auth with "Hinv Hdead"). }
   iMod ("Hcons" with "[] Hdead HPb Hκ†") as "[Hdead HPb]"; [by auto|].

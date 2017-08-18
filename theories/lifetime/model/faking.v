@@ -10,11 +10,11 @@ Implicit Types κ : lft.
 
 Lemma ilft_create A I κ :
   own_alft_auth A -∗ own_ilft_auth I -∗ ▷ ([∗ set] κ ∈ dom _ I, lft_inv A κ)
-      ==∗ ∃ A' I', ⌜is_Some (I' !! κ)⌝ ∗
-    own_alft_auth A' ∗ own_ilft_auth I' ∗ ▷ ([∗ set] κ ∈ dom _ I', lft_inv A' κ).
+    ==∗ ∃ A' I', ⌜κ ∈ dom (gset _) I'⌝ ∗
+      own_alft_auth A' ∗ own_ilft_auth I' ∗ ▷ ([∗ set] κ ∈ dom _ I', lft_inv A' κ).
 Proof.
   iIntros "HA HI Hinv".
-  destruct (decide (is_Some (I !! κ))) as [?|HIκ%eq_None_not_Some].
+  destruct (decide (is_Some (I !! κ))) as [?%elem_of_dom|HIκ%eq_None_not_Some].
   { iModIntro. iExists A, I. by iFrame. }
   iMod (own_alloc (● 0 ⋅ ◯ 0)) as (γcnt) "[Hcnt Hcnt']"; first done.
   iMod (own_alloc ((● ∅ ⋅ ◯ ∅) :auth (gmap slice_name
@@ -74,7 +74,7 @@ Proof.
       + rewrite !option_guard_True; [done|set_solver].
       + rewrite !option_guard_False; [done|set_solver]. }
   iExists A', (<[κ:=γs]> I). iFrame "HA". iModIntro.
-  iSplit; first by rewrite lookup_insert; eauto.
+  iSplit; first by rewrite elem_of_dom lookup_insert; eauto.
   rewrite /own_ilft_auth /to_ilftUR fmap_insert dom_insert_L. iFrame "HI".
   iNext. iApply @big_sepS_insert; first by apply not_elem_of_dom. iSplitR "Hinv".
   - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
@@ -122,8 +122,7 @@ Proof.
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
   iDestruct "Hκ" as %Hκ. rewrite /lft_dead. iDestruct "H†" as (V0 Λ V'') "[[%%] #H†]".
   iDestruct (own_alft_auth_agree A' Λ (false, V'') with "HA H†") as %EQAΛ.
-  iDestruct (@big_sepS_elem_of_acc with "Hinv")
-    as "[Hinv Hclose']"; first by apply elem_of_dom.
+  iDestruct (@big_sepS_elem_of_acc with "Hinv") as "[Hinv Hclose']"; [done|].
   assert (Inhabited View) by (exact (populate V)).
   rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>%[[_ >HA']|[Hinv >%]]]".
   { iDestruct "HA'" as %HA'. specialize (HA' Λ). rewrite EQAΛ in HA'. naive_solver. }

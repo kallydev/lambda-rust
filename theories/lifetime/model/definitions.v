@@ -150,7 +150,7 @@ Section defs.
      (∃ n : nat,
        own_cnt κ (● n) ∗
        ∀ (I : gmap lft lft_names) (Vs : lft → View),
-         ⌜∀ κ', is_Some (I !! κ') → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+         ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
          lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ obj (lft_dead κ)
            ={↑borN}=∗
          lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n))%I.
@@ -294,7 +294,7 @@ Lemma lft_vs_unfold κ Vκ Pb Pi :
   lft_vs κ Vκ Pb Pi ⊣⊢ ∃ n : nat,
     own_cnt κ (● n) ∗
     ∀ (I : gmap lft lft_names) (Vs : lft → View),
-      ⌜∀ κ', is_Some (I !! κ') → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+      ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
       lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ obj (lft_dead κ) ={↑borN}=∗
       lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n).
 Proof. done. Qed.

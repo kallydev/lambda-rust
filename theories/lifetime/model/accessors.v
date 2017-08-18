@@ -130,11 +130,11 @@ Proof.
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". solve_ndisj.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-  iAssert (⌜is_Some (I !! (i.1))⌝)%I as %Hκ'.
+  iAssert (⌜i.1 ∈ dom (gset _) I⌝)%I as %Hκ'.
   { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[% Hbor]".
     iApply (own_bor_auth with "HI Hbor"). }
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
-          /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
+  rewrite big_sepS_later big_sepS_elem_of_acc //
+     /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
@@ -150,7 +150,7 @@ Proof.
   iModIntro. iIntros (V' HV') "HP'". iDestruct ("HPP'" with "[//] HP'") as "HP".
   clear -HE HV'.  iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI Hf") as %Hκ'.
-  rewrite big_sepS_later big_sepS_delete ?elem_of_dom //
+  rewrite big_sepS_later big_sepS_delete //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in /lft_bor_dead.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
@@ -168,7 +168,7 @@ Proof.
   iMod (upgrade_lft_view with "Htok HA") as (A') "(Htok & HA' & #EQf & % & %)".
   iMod ("Hclose'" with "[-Htok Hclose]") as "_"; last by iApply "Hclose".
   iExists _, _. iFrame.
-  rewrite big_sepS_later (big_sepS_delete _ (dom _ I)) ?elem_of_dom //.
+  rewrite big_sepS_later (big_sepS_delete _ (dom _ I)) //.
   iSplitR "Hclose''".
   - iExists (V' ⊔ Vκ). iSplit; [by auto|]. iLeft. iSplit.
     + rewrite lft_inv_alive_unfold. iExists _, _. iFrame.
@@ -191,7 +191,7 @@ Proof.
   iDestruct "Hs" as (P') "[#HPP' Hs]". iDestruct "Hbor" as (Vb) "[% Hbor]".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI Hbor") as %Hκ'.
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite big_sepS_later big_sepS_elem_of_acc //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
@@ -256,10 +256,10 @@ Proof.
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". solve_ndisj.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-  iAssert (⌜is_Some (I !! κ'')⌝)%I as %Hκ'.
+  iAssert (⌜κ'' ∈ dom (gset _) I⌝)%I as %Hκ'.
   { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[% Hbor]".
     iApply (own_bor_auth with "HI Hbor"). }
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite big_sepS_later big_sepS_elem_of_acc //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
@@ -275,7 +275,7 @@ Proof.
   iExists κ''. iFrame "#". iModIntro. iIntros (Q V' HV') "HvsQ HQ". clear -HE HV'.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI Hbor") as %Hκ'.
-  rewrite big_sepS_later big_sepS_delete ?elem_of_dom //
+  rewrite big_sepS_later big_sepS_delete //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in /lft_bor_dead.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
@@ -316,7 +316,7 @@ Proof.
     - iPureIntro. etrans; last done. apply semilattice_join_le_l. }
   iMod ("Hclose'" with "[-Hbor Htok Hclose]") as "_".
   { iExists _, _. iFrame.
-    rewrite big_sepS_later /lft_bor_alive (big_sepS_delete _ (dom _ I)) ?elem_of_dom //.
+    rewrite big_sepS_later /lft_bor_alive (big_sepS_delete _ (dom _ I)) //.
     iSplitR "Hclose''".
     - iExists (V' ⊔ Vκ). iSplit; [by auto|]. iLeft. iSplit.
       + rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, _. iFrame.
@@ -345,10 +345,10 @@ Proof.
   iDestruct "Hbor" as (i) "((#Hle & #Hs) & Hbor)".
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-  iAssert (⌜is_Some (I !! (i.1))⌝)%I as %Hκ'.
+  iAssert (⌜i.1 ∈ dom (gset _) I⌝)%I as %Hκ'.
   { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[% Hbor]".
     iApply (own_bor_auth with "HI Hbor"). }
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite big_sepS_later big_sepS_elem_of_acc //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
