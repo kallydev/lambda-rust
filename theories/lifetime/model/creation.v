@@ -29,7 +29,7 @@ Proof.
     iDestruct (big_sepM_lookup _ B with "HB") as "HB"=> //.
     destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit| |].
     { iDestruct (lft_tok_dead with "HB Hκ") as "[]". }
-    iDestruct "HB" as "[% Hcnt]".
+    iDestruct "HB" as "(% & % & Hcnt)".
     iDestruct (own_cnt_auth with "HI Hcnt") as %?.
     iDestruct (@big_sepS_elem_of with "Hdead") as "Hdead"; [by apply HK|].
     rewrite /lft_inv_dead; iDestruct "Hdead" as (R Vinh) "(_ & _ & Hcnt' & _)".
@@ -41,7 +41,8 @@ Proof.
   iDestruct (big_sepS_filter_acc (⊂ κ) _ _ (dom _ I) with "Halive")
     as "[Halive Halive']"; [by eauto|].
   iApply fupd_trans. iApply fupd_mask_mono; first by apply union_subseteq_l.
-  iMod ("Hvs" $! I Vs with "[//] [HI Halive Hbox Hbor] HP Hκ") as "(Hinv & HQ & Hcnt')".
+  iMod ("Hvs" $! I Vs with "[//] [//] [HI Halive Hbox Hbor] HP Hκ")
+    as "(Hinv & HQ & Hcnt')".
   { rewrite lft_vs_inv_unfold. iFrame. rewrite /lft_bor_dead.
     iExists ((λ s, match s with Bor_in V => V | _ => ∅ end) <$> B), P.
     rewrite -!map_fmap_compose. iFrame. erewrite map_fmap_ext; [done|].

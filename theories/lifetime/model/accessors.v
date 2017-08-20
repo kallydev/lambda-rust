@@ -56,8 +56,7 @@ Proof.
   iExists _. iFrame "Hbox Hown".
   rewrite -insert_delete big_sepM_insert ?lookup_delete //=. iModIntro. iNext. iSplit.
   - iPureIntro. apply semilattice_join_le_l.
-  - iApply (@big_sepM_mono with "[$HB]")=>//. iIntros (? [] _) "/="; try done.
-    iIntros (->). iPureIntro. apply semilattice_join_le_r.
+  - iApply (@big_sepM_mono with "[$HB]")=>// ???. by rewrite -semilattice_join_le_r.
 Qed.
 
 Lemma upgrade_lft_view A κ q V :

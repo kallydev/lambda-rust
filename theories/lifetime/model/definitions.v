@@ -24,7 +24,7 @@ Instance lft_intersect : Meet lft := union.
 Inductive bor_state {View} :=
   | Bor_in (V : View)
   | Bor_open (q : frac) (V : View)
-  | Bor_rebor (κ : lft).
+  | Bor_rebor (κ : lft) (V : View).
 Arguments bor_state : clear implicits.
 
 Canonical Structure bor_stateC View := leibnizC (bor_state View).
@@ -116,18 +116,18 @@ Section defs.
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (inh_name γs) x)%I.
 
-  Definition bor_cnt (κ : lft) (Vκ : View) (s : bor_state View) : iProp :=
+  Definition bor_cnt (κ : lft) (s : bor_state View) (Vκ : View) : iProp :=
     match s with
     | Bor_in V => ⌜V ⊑ Vκ⌝
     | Bor_open q V => lft_tok q κ V
-    | Bor_rebor κ' => ⌜κ ⊂ κ'⌝ ∗ own_cnt κ' (◯ 1)
+    | Bor_rebor κ' V => ⌜V ⊑ Vκ⌝ ∗ ⌜κ ⊂ κ'⌝ ∗ own_cnt κ' (◯ 1)
     end%I.
 
   Definition lft_bor_alive (κ : lft) (Vκ : View) (Pi : vProp) : iProp :=
     (∃ B : gmap slice_name (bor_state View),
       box borN (bor_filled <$> B) Pi ∗
       own_bor κ (● to_borUR B) ∗
-      [∗ map] s ∈ B, bor_cnt κ Vκ s)%I.
+      [∗ map] s ∈ B, bor_cnt κ s Vκ)%I.
 
   Definition lft_bor_dead (κ : lft) : iProp :=
     (∃ (B: gmap slice_name View) (Pb : vProp),
@@ -150,7 +150,8 @@ Section defs.
      (∃ n : nat,
        own_cnt κ (● n) ∗
        ∀ (I : gmap lft lft_names) (Vs : lft → View),
-         ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+         ⌜Vκ ⊑ Vs κ⌝ -∗
+         ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
          lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ obj (lft_dead κ)
            ={↑borN}=∗
          lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n))%I.
@@ -294,7 +295,8 @@ Lemma lft_vs_unfold κ Vκ Pb Pi :
   lft_vs κ Vκ Pb Pi ⊣⊢ ∃ n : nat,
     own_cnt κ (● n) ∗
     ∀ (I : gmap lft lft_names) (Vs : lft → View),
-      ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vκ ⊑ Vs κ'⌝ -∗
+      ⌜Vκ ⊑ Vs κ⌝ -∗
+      ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
       lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ obj (lft_dead κ) ={↑borN}=∗
       lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n).
 Proof. done. Qed.
@@ -306,12 +308,17 @@ Proof. solve_proper. Qed.
 Global Instance own_inh_proper κ : Proper ((≡) ==> (≡)) (own_inh κ).
 Proof. solve_proper. Qed.
 
+Global Instance bor_cnt_mono κ s : Proper ((⊑) ==> (⊢)) (bor_cnt κ s).
+Proof. solve_proper. Qed.
+Global Instance bor_cnt_mono_flip κ s : Proper (flip (⊑) ==> flip (⊢)) (bor_cnt κ s).
+Proof. solve_proper. Qed.
+
 Global Instance lft_bor_alive_ne κ V : NonExpansive (lft_bor_alive κ V).
 Proof. solve_proper. Qed.
 Global Instance lft_bor_alive_proper κ V : Proper ((≡) ==> (≡)) (lft_bor_alive κ V).
 Proof. apply ne_proper, _. Qed.
 Global Instance lft_bor_alive_mono κ : Proper ((⊑) ==> (≡) ==> (⊢)) (lft_bor_alive κ).
-Proof. intros ????? ->. unfold lft_bor_alive, bor_cnt. by repeat f_equiv. Qed.
+Proof. intros ????? ->. unfold lft_bor_alive. by repeat f_equiv. Qed.
 Global Instance lft_bor_alive_mono_flip κ :
   Proper (flip (⊑) ==> (≡) ==> flip (⊢)) (lft_bor_alive κ).
 Proof. intros ??????. by apply lft_bor_alive_mono. Qed.
@@ -326,10 +333,7 @@ Proof. intros P P' HP Q Q' HQ. by apply lft_vs_go_ne. Qed.
 Global Instance lft_vs_proper κ V : Proper ((≡) ==> (≡) ==> (≡)) (lft_vs κ V).
 Proof. apply (ne_proper_2 _). Qed.
 Global Instance lft_vs_mono κ : Proper ((⊑) ==> (≡) ==> (≡) ==> (⊢)) (lft_vs κ).
-Proof.
-  intros ????? EQ0 ?? EQ1. rewrite EQ0 EQ1. rewrite !lft_vs_unfold.
-  repeat f_equiv. intros ???. etrans; eauto.
-Qed.
+Proof. intros ????? EQ0 ?? EQ1. rewrite EQ0 EQ1 !lft_vs_unfold. solve_proper. Qed.
 Global Instance lft_vs_mono_flip κ :
   Proper (flip (⊑) ==> (≡) ==> (≡) ==> flip (⊢)) (lft_vs κ).
 Proof. intros ?????????. by apply lft_vs_mono. Qed.
