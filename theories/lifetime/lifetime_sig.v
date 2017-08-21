@@ -146,14 +146,15 @@ Module Type lifetime_sig.
 
   Parameter lft_ctx : ∀ `{invG Σ, lftG View Σ}, iProp Σ.
 
-  Parameter lft_tok : ∀ `{invG Σ, lftG View Σ} (q : Qp) (κ : lft), vProp View Σ.
-  Parameter lft_dead : ∀ `{invG Σ, lftG View Σ} (κ : lft), vProp View Σ.
+  Parameter lft_tok : ∀ {Σ} {View} `{lftG View Σ} (q : Qp) (κ : lft), vProp View Σ.
+  Parameter lft_dead : ∀ {Σ} {View} `{lftG View Σ} (κ : lft), vProp View Σ.
 
   Parameter lft_incl : ∀ `{invG Σ, lftG View Σ} (κ κ' : lft), iProp Σ.
   Parameter bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ `{invG Σ, lftG View Σ} (q : frac) (i : bor_idx), vProp View Σ.
+  Parameter idx_bor_own :
+    ∀ {Σ} {View} `{lftG View Σ} (q : frac) (i : bor_idx), vProp View Σ.
   Parameter idx_bor :
     ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : vProp View Σ), vProp View Σ.
 
@@ -294,8 +295,8 @@ Module Type lifetime_sig.
 
   End properties.
 
-  Parameter lftΣ : gFunctors.
-  Global Declare Instance subG_lftPreG View Σ : subG lftΣ Σ → lftPreG View Σ.
+  Parameter lftΣ : viewT → gFunctors.
+  Global Declare Instance subG_lftPreG View Σ : subG (lftΣ View) Σ → lftPreG View Σ.
 
   Parameter lft_init : ∀ `{invG Σ, !lftPreG View Σ} E, ↑lftN ⊆ E →
     True ={E}=∗ ∃ _ : lftG View Σ, lft_ctx.

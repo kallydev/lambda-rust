@@ -226,9 +226,9 @@ End defs.
 
 Instance: Params (@lft_bor_alive) 6.
 Instance: Params (@lft_inh) 6.
-Instance: Params (@idx_bor) 6.
+Instance idx_bor_params : Params (@idx_bor) 6.
 Instance: Params (@raw_bor) 5.
-Instance: Params (@bor) 5.
+Instance bor_params : Params (@bor) 5.
 
 Notation "q .[ κ ]" := (lft_tok q κ)
     (format "q .[ κ ]", at level 0) : uPred_scope.

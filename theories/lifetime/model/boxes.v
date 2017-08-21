@@ -266,26 +266,20 @@ Proof.
     rewrite vProp_equivI. iRewrite ("Heq" $! V). by iSplit; iIntros "[? $]"; iApply "HQQ'".
 Qed.
 
-Lemma slice_combine E q f P Q1 Q2 γ1 γ2 o :
-  ↑N ⊆ E → γ1 ≠ γ2 → f !! γ1 = Some o → f !! γ2 = Some o →
+Lemma slice_combine E q f P Q1 Q2 γ1 γ2 V1 V2 :
+  ↑N ⊆ E → γ1 ≠ γ2 → f !! γ1 = Some (Some V1) → f !! γ2 = Some (Some V2) →
   slice N γ1 Q1 -∗ slice N γ2 Q2 -∗ ▷?q box N f P ={E}=∗ ∃ γ,
     ⌜delete γ2 (delete γ1 f) !! γ = None⌝ ∗ slice N γ (vProp_sep Q1 Q2) ∗
-    ▷?q box N (<[γ := o]>(delete γ2 (delete γ1 f))) P.
+    ▷?q box N (<[γ := Some (V1 ⊔ V2)]>(delete γ2 (delete γ1 f))) P.
 Proof.
-  iIntros (????) "#Hslice1 #Hslice2 Hbox". destruct o as [V|].
-  - iMod (slice_delete_full with "Hslice1 Hbox") as (P1) "(HQ1 & Heq1 & Hbox)"; try done.
-    iMod (slice_delete_full with "Hslice2 Hbox") as (P2) "(HQ2 & Heq2 & Hbox)"; first done.
-    { by simplify_map_eq. }
-    iMod (slice_insert_full _ _ _ _ (vProp_sep Q1 Q2)%I with "[$HQ1 $HQ2] Hbox")
-      as (γ) "(% & #Hslice & Hbox)"; first done.
-    iExists γ. iFrame "%#". iModIntro. iNext.
-    eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
-    iNext. iRewrite "Heq1". iRewrite "Heq2". by rewrite assoc.
-  - iDestruct (slice_delete_empty with "Hslice1 Hbox") as (P1) "(Heq1 & Hbox)"; [done|].
-    iDestruct (slice_delete_empty with "Hslice2 Hbox") as (P2) "(Heq2 & Hbox)".
-    { by simplify_map_eq. }
-    iMod (slice_insert_empty with "Hbox") as (γ) "(% & #Hslice & Hbox)".
-    iExists γ. iFrame "%#". iModIntro. iNext.
+  iIntros (????) "#Hslice1 #Hslice2 Hbox".
+  iMod (slice_delete_full with "Hslice1 Hbox") as (P1) "(HQ1 & Heq1 & Hbox)"; try done.
+  iMod (slice_delete_full with "Hslice2 Hbox") as (P2) "(HQ2 & Heq2 & Hbox)"; first done.
+  { by simplify_map_eq. }
+  iMod (slice_insert_full _ _ _ _ (vProp_sep Q1 Q2)%I (V1 ⊔ V2) with "[HQ1 HQ2] Hbox")
+    as (γ) "(% & #Hslice & Hbox)"; first done.
+  - by iSplitL "HQ1"; [rewrite -semilattice_join_le_l|rewrite -semilattice_join_le_r].
+  - iExists γ. iFrame "%#". iModIntro. iNext.
     eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
     iNext. iRewrite "Heq1". iRewrite "Heq2". by rewrite assoc.
 Qed.
