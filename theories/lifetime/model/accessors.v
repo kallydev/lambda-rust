@@ -183,7 +183,7 @@ Qed.
 Lemma idx_bor_atomic_acc E q κ i P V :
   ↑lftN ⊆ E →
   lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
-     (∃ P', ▷ (P' ∧ P V) ∗ (▷ (P' ∧ P V) ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
+     (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
      (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
 Proof.
   unfold idx_bor, idx_bor_own. iIntros (HE) "#LFT [#Hle #Hs] Hbor /=".
@@ -209,7 +209,7 @@ Proof.
     iExists (P' Vb). iApply fupd_frame_l. iSplitL "HP'".
     { iSplit; [done|]. assert (Vb ⊑ V) as -> by done.
       iNext. iSpecialize ("HPP'" $! V). by iApply "HPP'". }
-    iMod fupd_intro_mask' as "Hclose"; last iIntros "!>[HP' _]". solve_ndisj.
+    iMod fupd_intro_mask' as "Hclose"; last iIntros "!>HP'". solve_ndisj.
     iMod "Hclose" as "_". iMod (slice_fill _ _ true with "Hs HP' Hbox") as "Hbox".
       solve_ndisj. by rewrite lookup_insert. iExists _. iFrame "∗%".
     iApply "Hclose'". iExists _, _. iFrame. rewrite big_sepS_later.
@@ -334,10 +334,10 @@ Lemma bor_acc_atomic_strong E κ P V:
   ↑lftN ⊆ E →
   lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
     (∃ P' κ', κ ⊑ κ' ∗ ▷ (P' ∧ P V) ∗
-       ∀ (Q : vProp _ _),
-         ▷ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ Q V' -∗ obj [†κ'] ={∅}=∗ ▷ P V') -∗
-         ▷ (P' ∧ Q V)
-         ={E∖↑lftN,E}=∗ (&{κ'}Q)V) ∨
+       ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
+         ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗
+         ▷ (P' ∧ Q V')
+         ={E∖↑lftN,E}=∗ (&{κ'}Q)V') ∨
     (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (HE) "#LFT Hbor". rewrite bor_unfold_idx /idx_bor /bor /raw_bor.
@@ -366,23 +366,25 @@ Proof.
     solve_ndisj. by rewrite lookup_fmap EQB.
   iApply fupd_frame_l. iSplitL "HP'".
   { iSplit; [done|]. iApply "HPP'"; [done|]. by assert (Vb ⊑ V) as <-. }
-  iMod fupd_intro_mask' as "Hclose"; last iIntros "!>* HvsQ HQ". solve_ndisj.
+  iMod fupd_intro_mask' as "Hclose"; last iIntros "!>* % HvsQ HQ". solve_ndisj.
   iMod "Hclose" as "_".
   simple refine (let Q' : vProp _ _ :=
-    (λ V', ((⌜V ⊑ V'⌝ ∨ P' Vb) ∧ Q (V' ⊔ V))%I) ↾ _ in _); try apply _. solve_proper.
+    (λ V'', ((⌜V' ⊑ V''⌝ ∨ P' Vb) ∧ Q (V'' ⊔ V'))%I) ↾ _ in _); try apply _.
+    solve_proper.
   iAssert (▷⌜Vb ⊑ Vκ⌝)%I as "#>%".
   { iDestruct (big_sepM_lookup _ _ _ _ EQB with "HB") as "HB". by simpl. }
   iDestruct (add_vs _ _ _ Q' with "EQ Hvs [HvsQ]") as "Hvs".
   { iNext. iIntros (Vκ') "% HQ H†". rewrite /Q' /= uPred.and_or_r.
     iDestruct "HQ" as "[[>% HQ]|[HP' _]]".
-    - iApply "HPP'"; [done|]. rewrite semilattice_le_join_l //.
+    - iApply "HPP'"; [by iPureIntro; etrans|].
+      rewrite semilattice_le_join_l //.
       iApply ("HvsQ" with "[//] HQ H†").
     - by assert (Vb ⊑ Vκ') as <- by by etrans. }
   iMod (slice_insert_full _ _ true _ _ Q' Vb with "[HQ] Hbox")
     as (j) "(% & #Hs' & Hbox)". solve_ndisj.
   { rewrite /Q' /=. iSplit.
     - iDestruct "HQ" as "[? _]". auto.
-    - iDestruct "HQ" as "[_ ?]". by rewrite -(semilattice_join_le_r Vb V). }
+    - iDestruct "HQ" as "[_ ?]". rewrite -(semilattice_join_le_r Vb V'). by etrans. }
   iMod (own_bor_update_2 with "Hown Hbor") as "Hown".
   { apply auth_update. etrans.
     - apply delete_singleton_local_update, _.
@@ -392,7 +394,7 @@ Proof.
   rewrite own_bor_op. iDestruct "Hown" as "[H● H◯]".
   iMod ("Hclose'" with "[- H◯]") as "_"; last first.
   { iModIntro. iExists (i.1). iSplit; first by iApply lft_incl_refl.
-    iExists j. iSplitL "H◯"; [by simpl; auto|].
+    iExists j. iSplitL "H◯"; [by iExists _; iFrame; iPureIntro; transitivity V|].
     iExists _. iFrame "#". iIntros "!>!# **". iSplit; iIntros "H".
     - rewrite /Q' /= semilattice_le_join_l //. iDestruct "H" as "[_ $]".
     - iSplit; [by auto|]. by rewrite -semilattice_join_le_l. }

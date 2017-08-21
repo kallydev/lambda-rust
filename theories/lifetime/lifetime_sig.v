@@ -248,7 +248,7 @@ Module Type lifetime_sig.
       ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own 1 i V' ∗ q.[κ] V').
   Parameter idx_bor_atomic_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
-      (∃ P', ▷ (P' ∧ P V) ∗ (▷ (P' ∧ P V) ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
+      (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
   Parameter bor_acc_strong : ∀ E q κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
@@ -258,10 +258,10 @@ Module Type lifetime_sig.
   Parameter bor_acc_atomic_strong : ∀ E κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (P' ∧ P V) ∗
-         ∀ (Q : vProp),
-           ▷ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ Q V' -∗ obj [†κ'] ={∅}=∗ ▷ P V') -∗
-           ▷ (P' ∧ Q V)
-           ={E∖↑lftN,E}=∗ (&{κ'}Q)V) ∨
+         ∀ (Q : vProp) V', ⌜V ⊑ V'⌝ -∗
+           ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗
+           ▷ (P' ∧ Q V')
+           ={E∖↑lftN,E}=∗ (&{κ'}Q)V') ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 
   (* Because Coq's module system is horrible, we have to repeat

@@ -266,31 +266,6 @@ Proof.
     rewrite vProp_equivI. iRewrite ("Heq" $! V). by iSplit; iIntros "[? $]"; iApply "HQQ'".
 Qed.
 
-Lemma slice_split E q f P Q1 Q2 γ o :
-  ↑N ⊆ E → f !! γ = Some o →
-  slice N γ (vProp_sep Q1 Q2) -∗ ▷?q box N f P ={E}=∗ ∃ γ1 γ2,
-    ⌜delete γ f !! γ1 = None⌝ ∗ ⌜delete γ f !! γ2 = None⌝ ∗ ⌜γ1 ≠ γ2⌝ ∗
-    slice N γ1 Q1 ∗ slice N γ2 Q2 ∗ ▷?q box N (<[γ2 := o]>(<[γ1 := o]>(delete γ f))) P.
-Proof.
-  iIntros (??) "#Hslice Hbox". destruct o as [V|].
-  - iMod (slice_delete_full with "Hslice Hbox") as (P') "([HQ1 HQ2] & Heq & Hbox)"; try done.
-    iMod (slice_insert_full with "HQ1 Hbox") as (γ1) "(% & #Hslice1 & Hbox)"; first done.
-    iMod (slice_insert_full with "HQ2 Hbox") as (γ2) "(% & #Hslice2 & Hbox)"; first done.
-    iExists γ1, γ2. iFrame "%#". iModIntro. iSplit; last iSplit; try iPureIntro.
-    { by eapply lookup_insert_None. }
-    { by apply (lookup_insert_None (delete γ f) γ1 γ2 (Some V)). }
-    iNext. eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
-    iNext. iRewrite "Heq". iPureIntro. by rewrite assoc (comm _ (Q2)).
-  - iDestruct (slice_delete_empty with "Hslice Hbox") as (P') "[Heq Hbox]"; [done|].
-    iMod (slice_insert_empty with "Hbox") as (γ1) "(% & #Hslice1 & Hbox)".
-    iMod (slice_insert_empty with "Hbox") as (γ2) "(% & #Hslice2 & Hbox)".
-    iExists γ1, γ2. iFrame "%#". iModIntro. iSplit; last iSplit; try iPureIntro.
-    { by eapply lookup_insert_None. }
-    { by apply (lookup_insert_None (delete γ f) γ1 γ2 None). }
-    iNext. eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
-    iNext. iRewrite "Heq". iPureIntro. by rewrite assoc (comm _ Q2).
-Qed.
-
 Lemma slice_combine E q f P Q1 Q2 γ1 γ2 o :
   ↑N ⊆ E → γ1 ≠ γ2 → f !! γ1 = Some o → f !! γ2 = Some o →
   slice N γ1 Q1 -∗ slice N γ2 Q2 -∗ ▷?q box N f P ={E}=∗ ∃ γ,
