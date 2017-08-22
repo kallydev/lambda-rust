@@ -76,12 +76,12 @@ Proof.
   { etrans; last etrans.
     - apply auth_update_dealloc. by apply delete_singleton_local_update, _.
     - apply auth_update_alloc,
-         (alloc_singleton_local_update _ γP (1%Qp, to_agree (Bor_in V'))); last done.
+         (alloc_singleton_local_update _ γP (Excl (Bor_in V'))); last done.
       rewrite /to_borUR -fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap fmap_delete //.
     - apply cmra_update_op; last done.
       apply auth_update_alloc,
-        (alloc_singleton_local_update _ γQ (1%Qp, to_agree (Bor_in V'))); last done.
+        (alloc_singleton_local_update _ γQ (Excl (Bor_in V'))); last done.
       revert HγQ. change (Some V') with (bor_filled (Bor_in V')).
       by rewrite -!fmap_delete -!fmap_insert !lookup_fmap !fmap_None. }
   rewrite !own_bor_op. iDestruct "Hbor" as "[[H● H◯Q] H◯P]".
@@ -152,8 +152,7 @@ Proof.
   iAssert ⌜j1 ≠ j2⌝%I with "[#]" as %Hj1j2.
   { iIntros (->).
     iDestruct (own_bor_valid_2 with "Hbor1 Hbor2") as %Hj1j2%auth_valid_discrete.
-    exfalso. revert Hj1j2. rewrite /= op_singleton singleton_valid.
-    by intros [[]]. }
+    exfalso. revert Hj1j2. by rewrite /= op_singleton singleton_valid. }
   iMod (slice_combine _ _ true with "Hslice1 Hslice2 Hbox")
     as (γ) "(% & Hslice & Hbox)"; first solve_ndisj.
   { done. }
@@ -166,7 +165,7 @@ Proof.
       apply auth_update_dealloc. by apply delete_singleton_local_update, _.
     - apply auth_update_dealloc. by apply delete_singleton_local_update, _.
     - apply auth_update_alloc,
-         (alloc_singleton_local_update _ γ (1%Qp, to_agree (Bor_in (V1 ⊔ V2)))); last done.
+         (alloc_singleton_local_update _ γ (Excl (Bor_in (V1 ⊔ V2)))); last done.
       rewrite /to_borUR -!fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap !fmap_delete //. }
   rewrite own_bor_op. iDestruct "Hbor" as "[H● H◯]".

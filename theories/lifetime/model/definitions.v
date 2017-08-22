@@ -39,7 +39,7 @@ Canonical lft_namesC := leibnizC lft_names.
 Definition lft_stateR View := csumR (prodR fracR (ViewR View)) (agreeR (ViewC View)).
 Definition alftUR View := gmapUR atomic_lft (lft_stateR View).
 Definition ilftUR := gmapUR lft (agreeR lft_namesC).
-Definition borUR View := gmapUR slice_name (prodR fracR (agreeR (bor_stateC View))).
+Definition borUR View := gmapUR slice_name (exclR (bor_stateC View)).
 Definition inhUR := gset_disjUR slice_name.
 
 Class lftG View Σ := LftG {
@@ -80,7 +80,7 @@ Definition to_alftUR {View} : gmap atomic_lft (bool * View) → alftUR View :=
   fmap to_lft_stateR.
 Definition to_ilftUR : gmap lft lft_names → ilftUR := fmap to_agree.
 Definition to_borUR {View} : gmap slice_name (bor_state View) → borUR View :=
-  fmap ((1%Qp,) ∘ to_agree).
+  fmap Excl.
 
 Section defs.
   Context `{invG Σ, lftG View Σ}.
@@ -131,7 +131,7 @@ Section defs.
 
   Definition lft_bor_dead (κ : lft) : iProp :=
     (∃ (B: gmap slice_name View) (Pb : vProp),
-       own_bor κ (● ((λ V, (1%Qp, to_agree (Bor_in V))) <$> B)) ∗
+       own_bor κ (● ((λ V, Excl (Bor_in V)) <$> B)) ∗
        box borN (const None <$> B) Pb)%I.
 
    Definition lft_inh (κ : lft) (s : option View) (Pi : vProp) : iProp :=
@@ -203,8 +203,8 @@ Section defs.
 
   Definition bor_idx := (lft * slice_name)%type.
 
-  Program Definition idx_bor_own (q : frac) (i : bor_idx) : vProp := λ V,
-    (∃ V', ⌜V' ⊑ V⌝ ∗ own_bor (i.1) (◯ {[ i.2 := (q, to_agree (Bor_in V')) ]}))%I.
+  Program Definition idx_bor_own (i : bor_idx) : vProp := λ V,
+    (∃ V', ⌜V' ⊑ V⌝ ∗ own_bor (i.1) (◯ {[ i.2 := Excl (Bor_in V') ]}))%I.
   Next Obligation. solve_proper. Qed.
 
   Program Definition idx_bor (κ : lft) (i : bor_idx) (P : vProp) : vProp :=
@@ -214,7 +214,7 @@ Section defs.
   Next Obligation. solve_proper. Qed.
 
   Program Definition raw_bor (κ : lft) (P : vProp) : vProp := λ V,
-    (∃ s : slice_name, idx_bor_own 1 (κ, s) V ∗
+    (∃ s : slice_name, idx_bor_own (κ, s) V ∗
        ∃ (P' : vProp),
           ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN s P')%I.
   Next Obligation. solve_proper. Qed.
@@ -385,7 +385,7 @@ Proof. rewrite /lft_incl. apply _. Qed.
 
 Global Instance idx_bor_persistent κ i P V : PersistentP ((&{κ,i}P) V).
 Proof. rewrite /idx_bor. apply _. Qed.
-Global Instance idx_bor_own_timeless q i V : TimelessP (idx_bor_own q i V).
+Global Instance idx_bor_own_timeless i V : TimelessP (idx_bor_own i V).
 Proof. rewrite /idx_bor_own. apply _. Qed.
 
 Global Instance lft_ctx_persistent : PersistentP lft_ctx.

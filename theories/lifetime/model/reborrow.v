@@ -42,7 +42,7 @@ Lemma raw_bor_unnest Vκ' V V' E A I Pb Pi P κ i (Q : vProp _ _) κ' :
   let Iinv := (own_ilft_auth I ∗ ▷ lft_inv A κ)%I in
   κ ⊂ κ' →
   lft_alive_in A κ' →
-  ▷ □ (∀ V'', ⌜V ⊑ V''⌝ -∗ Q V'' ↔ idx_bor_own 1 (κ, i) V'') -∗
+  ▷ □ (∀ V'', ⌜V ⊑ V''⌝ -∗ Q V'' ↔ idx_bor_own (κ, i) V'') -∗
   Iinv -∗ ▷ Q V' -∗ slice borN i P -∗ ▷ lft_bor_alive κ' Vκ' Pb -∗
   ▷ lft_vs κ' Vκ' (vProp_sep Q Pb) Pi ={E}=∗ ∃ Pb',
     Iinv ∗ raw_bor κ' P V ∗ ▷ lft_bor_alive κ' Vκ' Pb' ∗ ▷ lft_vs κ' Vκ' Pb' Pi.
@@ -51,7 +51,7 @@ Proof.
   rewrite lft_vs_unfold. iDestruct "Hvs" as (n) "[>Hn● Hvs]".
   iMod (own_cnt_update with "Hn●") as "[Hn● H◯]".
   { apply auth_update_alloc, (nat_local_update _ 0 (S n) 1); omega. }
-  iAssert (idx_bor_own 1 (κ, i) V ∧ ▷ Q V')%I with "[>HQV']" as "Hi".
+  iAssert (idx_bor_own (κ, i) V ∧ ▷ Q V')%I with "[>HQV']" as "Hi".
   { iApply fupd_except_0. iModIntro. iSplit; [|done]. iApply timelessP.
     rewrite HV'V. iApply "HQ"; auto. }
   rewrite {1}/raw_bor /idx_bor_own /= uPred.and_exist_r.
@@ -71,7 +71,7 @@ Proof.
   { by rewrite lookup_fmap HB. }
   iMod (own_bor_update_2 with "HB● Hi") as "[HB● Hi]".
   { eapply auth_update, singleton_local_update; last eapply
-     (exclusive_local_update _ (1%Qp, to_agree (Bor_rebor κ' V0))); last done.
+     (exclusive_local_update _ (Excl (Bor_rebor κ' V0))); last done.
     rewrite /to_borUR lookup_fmap. by rewrite HB. }
   iAssert (▷ lft_inv A κ)%I with "[H◯ HB● HB Hvs' Hinh' Hbox]" as "Hκ".
   { iNext. rewrite /lft_inv. iExists Vκ. iSplit; [done|]. iLeft.
@@ -91,7 +91,7 @@ Proof.
   iDestruct "HBj" as %HBj; move: HBj; rewrite lookup_fmap fmap_None=> HBj.
   iMod (own_bor_update with "HB●") as "[HB● Hj]".
   { apply auth_update_alloc,
-     (alloc_singleton_local_update _ j (1%Qp, to_agree (Bor_in ∅))); last done.
+     (alloc_singleton_local_update _ j (Excl (Bor_in ∅))); last done.
     rewrite /to_borUR lookup_fmap. by rewrite HBj. }
   iModIntro. iExists (vProp_sep P' Pb). rewrite /Iinv. iFrame "HI Hκ". iSplitL "Hj".
   { iExists j. iSplit; [by iExists ∅; auto using semilattice_bottom|].
@@ -125,13 +125,13 @@ Proof.
     - iExists (Vs κ'). rewrite semilattice_le_join_r; [|by transitivity V].
       iFrame. iMod (own_bor_update_2 with "HB● Hi") as "[HB● Hi]".
       { eapply auth_update, singleton_local_update,
-        (exclusive_local_update _ (1%Qp, to_agree (Bor_in (Vs κ')))); last done.
+          (exclusive_local_update _ (Excl (Bor_in (Vs κ')))); last done.
         rewrite /to_borUR lookup_fmap. by rewrite HB. }
       rewrite /to_borUR fmap_insert. iFrame. iSplitR; [by auto|].
       iApply ("HQ" $! (Vs κ') with "[//]"). eauto with iFrame.
     - iExists V0. iFrame. iMod (own_bor_update_2 with "HB● Hi") as "[HB● Hi]".
       { eapply auth_update, singleton_local_update,
-        (exclusive_local_update _ (1%Qp, to_agree (Bor_in V0))); last done.
+          (exclusive_local_update _ (Excl (Bor_in V0))); last done.
         rewrite /to_borUR lookup_fmap. by rewrite HB. }
       rewrite /to_borUR fmap_insert. iFrame "∗%".
       assert (V' ⊑ Vs κ') as <- by (transitivity Vκ'; auto). by iApply "HcloseQ". }
@@ -152,7 +152,7 @@ Qed.
 
 Lemma raw_idx_bor_unnest E κ κ' i P V :
   ↑lftN ⊆ E → κ ⊂ κ' →
-  lft_ctx -∗ slice borN i P -∗ raw_bor κ' (idx_bor_own 1 (κ, i)) V
+  lft_ctx -∗ slice borN i P -∗ raw_bor κ' (idx_bor_own (κ, i)) V
   ={E}=∗ raw_bor κ' P V.
 Proof.
   iIntros (? Hκκ') "#LFT #Hs Hraw".
@@ -216,7 +216,7 @@ Qed.
 
 Lemma idx_bor_unnest E κ κ' i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ,i}P)V -∗ (&{κ'}idx_bor_own 1 i)V ={E}=∗ (&{κ ⊓ κ'} P)V.
+  lft_ctx -∗ (&{κ,i}P)V -∗ (&{κ'}idx_bor_own i)V ={E}=∗ (&{κ ⊓ κ'} P)V.
 Proof.
   iIntros (?) "#LFT #HP Hbor".
   rewrite [(&{κ'}_)%I]/bor. iDestruct "Hbor" as (κ'0) "[#Hκ'κ'0 Hbor]".

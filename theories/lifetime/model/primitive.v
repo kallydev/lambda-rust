@@ -10,12 +10,11 @@ Section primitive.
 Context `{invG Σ, lftG View Σ}.
 Implicit Types κ : lft.
 
-Lemma to_borUR_included (B : gmap slice_name (bor_state View)) i s q :
-  {[i := (q%Qp, to_agree s)]} ≼ to_borUR B → B !! i = Some s.
+Lemma to_borUR_included (B : gmap slice_name (bor_state View)) i s :
+  {[i := Excl s]} ≼ to_borUR B → B !! i = Some s.
 Proof.
   rewrite singleton_included=> -[qs []]. unfold_leibniz.
-  rewrite lookup_fmap fmap_Some_equiv=> -[s' [-> ->]].
-  by move=> /Some_pair_included [_] /Some_included_total /to_agree_included=>->.
+  rewrite lookup_fmap fmap_Some_equiv=> -[s' [-> ->]] /Excl_included -> //.
 Qed.
 
 Lemma lft_init `{!lftPreG View Σ} E :
@@ -324,30 +323,6 @@ Proof.
   iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
 Qed.
 
-Global Instance idx_bor_own_fractional i V : Fractional (λ q, idx_bor_own q i V)%I.
-Proof.
-  intros p q. rewrite /idx_bor_own /=. iSplit.
-  - iIntros "H". iDestruct "H" as (V') "[% H]".
-    (* FIXME : `rewrite -agree_idemp` does not work for strange Proper
-       typeclasses inference problems.  *)
-    assert (own_bor (i.1) (◯ {[i.2 := ((p + q)%Qp, to_agree (Bor_in V'))]}) ≡
-            own_bor (i.1) (◯ {[i.2 := (p, to_agree (Bor_in V')) ⋅
-                                      (q, to_agree (Bor_in V'))]})) as ->.
-    { do 2 f_equiv. apply (singleton_proper (A:=_ * _) (i.2)).
-      by rewrite pair_op agree_idemp. }
-    rewrite -op_singleton. iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
-  - iIntros "[Hp Hq]".
-    iDestruct "Hp" as (Vp) "[% Hp]". iDestruct "Hq" as (Vq) "[% Hq]".
-    iCombine "Hp" "Hq" as "H".
-    rewrite -own_bor_op -auth_frag_op op_singleton pair_op.
-    iDestruct (own_bor_valid with "H") as
-        %[_ [= ->]%agree_op_inv']%auth_own_valid%singleton_valid.
-    rewrite agree_idemp. auto.
-Qed.
-Global Instance idx_bor_own_as_fractional i q V :
-  AsFractional (idx_bor_own q i V) (λ q, idx_bor_own q i V)%I q.
-Proof. split. done. apply _. Qed.
-
 (** Lifetime inclusion *)
 Lemma lft_incl_acc E κ κ' q V :
   ↑lftN ⊆ E →
@@ -449,7 +424,7 @@ Proof.
 Qed.
 
 Lemma bor_unfold_idx κ P :
-  (&{κ}P)%I ≡ vProp_exist (λ i, vProp_sep (&{κ,i}P)%I (idx_bor_own 1 i)).
+  (&{κ}P)%I ≡ vProp_exist (λ i, vProp_sep (&{κ,i}P)%I (idx_bor_own i)).
 Proof.
   rewrite /bor /raw_bor /idx_bor /bor_idx /=. move=> ? /=. iSplit.
   - iDestruct 1 as (κ') "[? Hraw]". iDestruct "Hraw" as (s) "[??]".

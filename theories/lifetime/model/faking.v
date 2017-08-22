@@ -17,9 +17,8 @@ Proof.
   destruct (decide (is_Some (I !! κ))) as [?%elem_of_dom|HIκ%eq_None_not_Some].
   { iModIntro. iExists A, I. by iFrame. }
   iMod (own_alloc (● 0 ⋅ ◯ 0)) as (γcnt) "[Hcnt Hcnt']"; first done.
-  iMod (own_alloc ((● ∅ ⋅ ◯ ∅) :auth (gmap slice_name
-      (frac * agree (bor_state View))))) as (γbor) "[Hbor Hbor']";
-    first by apply auth_valid_discrete_2.
+  iMod (own_alloc ((● ∅ ⋅ ◯ ∅) :auth (gmap slice_name (excl (bor_state View)))))
+    as (γbor) "[Hbor Hbor']"; first by apply auth_valid_discrete_2.
   iMod (own_alloc ((● ε) :auth (gset_disj slice_name)))
      as (γinh) "Hinh"; first by done.
   set (γs := LftNames γbor γcnt γinh).
@@ -106,7 +105,7 @@ Proof.
   iMod (slice_insert_empty _ _ true _ P with "Hbox") as (γ) "(HB & #Hslice & Hbox)".
   iDestruct "HB" as %HB. iMod (own_bor_update with "HB●") as "[HB● H◯]".
   { eapply auth_update_alloc,
-      (alloc_singleton_local_update _ γ (1%Qp, to_agree (Bor_in V))); last done.
+      (alloc_singleton_local_update _ γ (Excl (Bor_in V))); last done.
     move:HB. rewrite !lookup_fmap. by destruct (B !! γ). }
   rewrite /bor /raw_bor /idx_bor_own /=. iModIntro. iSplitR "H◯".
   - iExists (<[γ:=V]> B), (vProp_sep P Pinh). rewrite !fmap_insert. by iFrame.

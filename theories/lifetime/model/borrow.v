@@ -39,7 +39,7 @@ Proof.
   rewrite -(fmap_insert bor_filled _ _ (Bor_in ∅)).
   iMod (own_bor_update with "HownB") as "[HB● HB◯]".
   { eapply auth_update_alloc,
-      (alloc_singleton_local_update _ γB (1%Qp, to_agree (Bor_in ∅))); last done.
+      (alloc_singleton_local_update _ γB (Excl (Bor_in ∅))); last done.
     rewrite lookup_fmap. case:(B !! γB) HBlookup; done. }
   rewrite -fmap_insert.
   iSpecialize ("Hclose'" with "[Hvs Hinh HboxB HB● HB]").

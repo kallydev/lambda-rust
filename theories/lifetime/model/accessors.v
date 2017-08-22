@@ -12,9 +12,9 @@ Implicit Types κ : lft.
 Lemma bor_open_internal E P i Pb q Vκ V :
   ↑borN ⊆ E →
   slice borN (i.2) P -∗ ▷ lft_bor_alive (i.1) Pb Vκ -∗
-  idx_bor_own 1%Qp i V -∗ (q).[i.1] V ={E}=∗
+  idx_bor_own i V -∗ (q).[i.1] V ={E}=∗
     ▷ lft_bor_alive (i.1) Pb Vκ ∗
-    own_bor (i.1) (◯ {[i.2 := (1%Qp, to_agree (Bor_open q V))]}) ∗ ▷ P V.
+    own_bor (i.1) (◯ {[i.2 := Excl (Bor_open q V)]}) ∗ ▷ P V.
 Proof.
   iIntros (?) "Hslice Halive Hbor Htok". rewrite /lft_bor_alive /idx_bor_own /=.
   iDestruct "Halive" as (B) "(Hbox & >Hown & HB)".
@@ -27,7 +27,7 @@ Proof.
   rewrite -(fmap_insert bor_filled _ _ (Bor_open q V)).
   iMod (own_bor_update_2 with "Hown Hbor") as "Hbor". apply auth_update.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
-    by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_open q V))). }
+    by apply (exclusive_local_update _ (Excl (Bor_open q V))). }
   rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
   iExists _. iFrame "∗".
   rewrite -insert_delete big_sepM_insert ?lookup_delete // big_sepM_delete /=; last done.
@@ -37,8 +37,8 @@ Qed.
 Lemma bor_close_internal (E : coPset) P i Pb q Vκ V V' :
   ↑borN ⊆ E → V ⊑ V' →
   slice borN (i.2) P -∗ ▷ lft_bor_alive (i.1) Vκ Pb -∗
-  own_bor (i.1) (◯ {[i.2 := (1%Qp, to_agree (Bor_open q V))]}) -∗ ▷ P V' ={E}=∗
-    ▷ lft_bor_alive (i.1) (V' ⊔ Vκ) Pb ∗ idx_bor_own 1%Qp i V' ∗ (q).[i.1] V'.
+  own_bor (i.1) (◯ {[i.2 := Excl (Bor_open q V)]}) -∗ ▷ P V' ={E}=∗
+    ▷ lft_bor_alive (i.1) (V' ⊔ Vκ) Pb ∗ idx_bor_own i V' ∗ (q).[i.1] V'.
 Proof.
   iIntros (? HVV') "Hslice Halive Hbor HP". unfold lft_bor_alive, idx_bor_own.
   iDestruct "Halive" as (B) "(Hbox & >Hown & HB)".
@@ -49,7 +49,7 @@ Proof.
   rewrite -(fmap_insert bor_filled _ _ (Bor_in V')).
   iMod (own_bor_update_2 with "Hown Hbor") as "Hbor". apply auth_update.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
-    by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_in V'))). }
+    by apply (exclusive_local_update _ (Excl (Bor_in V'))). }
   rewrite own_bor_op -fmap_insert /= -(uPred.exist_intro V') uPred.pure_True //.
   iDestruct "Hbor" as "[Hown $]".
   rewrite big_sepM_delete //. simpl. setoid_rewrite HVV'. iDestruct "HB" as "[>$ HB]".
@@ -140,8 +140,8 @@ Qed.
 (** Indexed borrow *)
 Lemma idx_bor_acc E q κ i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own 1 i V -∗ q.[κ] V ={E}=∗
-      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own 1 i V' ∗ q.[κ] V').
+  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
+      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own i V' ∗ q.[κ] V').
 Proof.
   unfold idx_bor. iIntros (HE) "#LFT [#Hle #Hs] Hbor Htok".
   iDestruct "Hs" as (P') "[#HPP' Hs]".
@@ -175,8 +175,7 @@ Proof.
       as %[(_ & <- & INCL%option_included)%singleton_included _]%auth_valid_discrete_2.
     exfalso. destruct INCL as [[=]|(? & ? & [=<-] & Hi & Ho)].
     rewrite lookup_fmap in Hi. destruct (B !! (i.2)); inversion Hi; subst; clear Hi.
-    by destruct Ho as [[_ EQ%(inj to_agree)]%(inj2 pair)|
-                      [?%(exclusive_included _) _]%prod_included]. }
+    by destruct Ho as [?%(inj Excl)|?%(exclusive_included _)]. }
   rewrite lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iMod (bor_close_internal with "Hs Halive Hf HP") as "(Halive & $ & Htok)".
@@ -192,11 +191,11 @@ Proof.
   - iApply (@big_sepS_impl with "[$Hclose'']"). iIntros "!# * % ?". by iApply ame_lft_inv.
 Qed.
 
-Lemma idx_bor_atomic_acc E q κ i P V :
+Lemma idx_bor_atomic_acc E κ i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
-     (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
-     (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
+  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V ={E,E∖↑lftN}=∗
+     (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own i V)) ∨
+     (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own i V).
 Proof.
   unfold idx_bor, idx_bor_own. iIntros (HE) "#LFT [#Hle #Hs] Hbor /=".
   iDestruct "Hs" as (P') "[#HPP' Hs]". iDestruct "Hbor" as (Vb) "[% Hbor]".
@@ -293,8 +292,7 @@ Proof.
       as %[(_ & <- & INCL%option_included)%singleton_included _]%auth_valid_discrete_2.
     exfalso. destruct INCL as [[=]|(? & ? & [=<-] & Hi & Ho)].
     rewrite lookup_fmap /= in Hi. destruct (B !! s''); inversion Hi; subst; clear Hi.
-    by destruct Ho as [[_ EQ%(inj to_agree)]%(inj2 pair)|
-                      [?%(exclusive_included _) _]%prod_included]. }
+    by destruct Ho as [?%(inj Excl)|?%(exclusive_included _)]. }
   rewrite lft_inv_alive_unfold /lft_bor_alive.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iDestruct "Halive" as (B) "(Hbox & >Hown & HB)".
@@ -306,8 +304,7 @@ Proof.
   iMod (own_bor_update_2 with "Hown Hbor") as "Hown".
   { apply auth_update. etrans.
     - apply delete_singleton_local_update, _.
-    - apply (alloc_singleton_local_update _ j
-               (1%Qp, to_agree (Bor_open q' V))); last done.
+    - apply (alloc_singleton_local_update _ j (Excl (Bor_open q' V))); last done.
       rewrite -fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap fmap_delete //. }
   rewrite own_bor_op. iDestruct "Hown" as "[Hown Hbor]".
@@ -395,7 +392,7 @@ Proof.
   iMod (own_bor_update_2 with "Hown Hbor") as "Hown".
   { apply auth_update. etrans.
     - apply delete_singleton_local_update, _.
-    - apply (alloc_singleton_local_update _ j (1%Qp, to_agree (Bor_in Vb))); last done.
+    - apply (alloc_singleton_local_update _ j (Excl (Bor_in Vb))); last done.
       rewrite -fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap fmap_delete //. }
   rewrite own_bor_op. iDestruct "Hown" as "[H● H◯]".

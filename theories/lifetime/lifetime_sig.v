@@ -34,8 +34,7 @@ Module Type lifetime_sig.
   Parameter bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own :
-    ∀ {Σ} {View} `{lftG View Σ} (q : frac) (i : bor_idx), vProp View Σ.
+  Parameter idx_bor_own : ∀ {Σ} {View} `{lftG View Σ} (i : bor_idx), vProp View Σ.
   Parameter idx_bor :
     ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : vProp View Σ), vProp View Σ.
 
@@ -70,8 +69,7 @@ Module Type lifetime_sig.
 
   Global Declare Instance lft_tok_timeless q κ V : TimelessP (q.[κ] V).
   Global Declare Instance lft_dead_timeless κ V : TimelessP ([†κ] V).
-  Global Declare Instance idx_bor_own_timeless q i V :
-    TimelessP (idx_bor_own q i V).
+  Global Declare Instance idx_bor_own_timeless i V : TimelessP (idx_bor_own i V).
 
   Global Instance idx_bor_params : Params (@idx_bor) 6.
   Global Instance bor_params : Params (@bor) 5.
@@ -86,10 +84,6 @@ Module Type lifetime_sig.
   Global Declare Instance lft_tok_fractional κ V : Fractional (λ q, q.[κ] V)%I.
   Global Declare Instance lft_tok_as_fractional κ q V :
     AsFractional (q.[κ] V) (λ q, q.[κ] V)%I q.
-  Global Declare Instance idx_bor_own_fractional i V :
-    Fractional (λ q, idx_bor_own q i V)%I.
-  Global Declare Instance idx_bor_own_as_fractional i q V :
-    AsFractional (idx_bor_own q i V) (λ q, idx_bor_own q i V)%I q.
 
   (** Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2 V, q.[κ1] V ∗ q.[κ2] V ⊣⊢ q.[κ1 ⊓ κ2] V.
@@ -117,23 +111,27 @@ Module Type lifetime_sig.
     ↑lftN ⊆ E → lft_ctx -∗ (&{κ}P) V -∗ (&{κ}Q) V ={E}=∗ (&{κ}vProp_sep P Q) V.
 
   Parameter bor_unfold_idx : ∀ κ P,
-      (&{κ}P)%I ≡ vProp_exist (λ i, vProp_sep (&{κ,i}P)%I (idx_bor_own 1 i)).
+      (&{κ}P)%I ≡ vProp_exist (λ i, vProp_sep (&{κ,i}P)%I (idx_bor_own i)).
 
   Parameter idx_bor_shorten : ∀ κ κ' i P V, κ ⊑ κ' -∗ (&{κ',i}P) V -∗ (&{κ,i}P) V.
   Parameter idx_bor_iff : ∀ κ i (P P' : vProp) V,
       ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ (&{κ,i}P)V -∗ (&{κ,i}P')V.
 
   Parameter idx_bor_unnest : ∀ E κ κ' i P V,
+<<<<<<< HEAD
     ↑lftN ⊆ E → lft_ctx -∗ &{κ,i}P V -∗ &{κ'}(idx_bor_own 1 i) V
+=======
+    ↑lftN ⊆ E → lft_ctx -∗ (&{κ,i}P)V -∗ (&{κ'}idx_bor_own i)V
+>>>>>>> idx_bor_own need not be fractional
                 ={E}=∗ (&{κ ⊓ κ'} P)V.
 
   Parameter idx_bor_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
-    lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own 1 i V -∗ q.[κ] V ={E}=∗
-      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own 1 i V' ∗ q.[κ] V').
-  Parameter idx_bor_atomic_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
-    lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own q i V ={E,E∖↑lftN}=∗
-      (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own q i V)) ∨
-      (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own q i V).
+    lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
+      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own i V' ∗ q.[κ] V').
+  Parameter idx_bor_atomic_acc : ∀ E κ i P V, ↑lftN ⊆ E →
+    lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V ={E,E∖↑lftN}=∗
+      (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own i V)) ∨
+      (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own i V).
   Parameter bor_acc_strong : ∀ E q κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
       ∀ (Q : vProp) V', ⌜V ⊑ V'⌝ -∗
