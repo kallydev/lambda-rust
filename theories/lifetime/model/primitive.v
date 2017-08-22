@@ -316,6 +316,14 @@ Qed.
 Global Instance lft_tok_as_fractional κ q V :
   AsFractional (q.[κ] V) (λ q, q.[κ] V)%I q.
 Proof. split. done. apply _. Qed.
+Lemma lft_tok_split_emp q1 q2 κ V : (q1 + q2).[κ] V -∗ q1.[κ] V ∗ q2.[κ] ∅.
+Proof.
+  rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_mono=>// Λ ?.
+  iDestruct 1 as (V') "[% H]".
+  rewrite -(right_id ∅ op V') -pair_op -Cinl_op -op_singleton.
+  iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
+Qed.
+
 Global Instance idx_bor_own_fractional i V : Fractional (λ q, idx_bor_own q i V)%I.
 Proof.
   intros p q. rewrite /idx_bor_own /=. iSplit.
@@ -440,9 +448,10 @@ Proof.
   iSplit; iIntros. by iApply "HPP'"; iApply "HP0P". by iApply "HP0P"; iApply "HPP'".
 Qed.
 
-Lemma bor_unfold_idx κ P V : (&{κ}P) V ⊣⊢ ∃ i, (&{κ,i}P) V ∗ idx_bor_own 1 i V.
+Lemma bor_unfold_idx κ P :
+  (&{κ}P)%I ≡ vProp_exist (λ i, vProp_sep (&{κ,i}P)%I (idx_bor_own 1 i)).
 Proof.
-  rewrite /bor /raw_bor /idx_bor /bor_idx /=. iSplit.
+  rewrite /bor /raw_bor /idx_bor /bor_idx /=. move=> ? /=. iSplit.
   - iDestruct 1 as (κ') "[? Hraw]". iDestruct "Hraw" as (s) "[??]".
     iExists (κ', s). by iFrame.
   - iDestruct 1 as ([κ' s]) "[[??]?]".

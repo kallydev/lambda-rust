@@ -105,8 +105,10 @@ Instance vProp_proj_ne {View Σ} n :
 Proof. move=>?? EQ ?? ->. apply EQ. Qed.
 
 Program Definition vProp_const {View Σ} (P : iProp Σ) : vProp View Σ := λ _, P.
-Lemma vProp_const_unfold {View Σ} P V : @vProp_const View Σ P V ≡ P.
-Proof. done. Qed.
+Instance vProp_const_ne {View Σ} : NonExpansive (@vProp_const View Σ).
+Proof. solve_proper. Qed.
+Instance vProp_const_proper {View Σ} : Proper ((≡) ==> (≡)) (@vProp_const View Σ).
+Proof. apply ne_proper, _. Qed.
 
 Instance vProp_inhabited View Σ : Inhabited (vProp View Σ).
 Proof. exact (populate (vProp_const True%I)). Qed.
@@ -117,13 +119,43 @@ Next Obligation. solve_proper. Qed.
 Lemma vProp_sep_unfold {View Σ} P Q V : @vProp_sep View Σ P Q V ≡ (P V ∗ Q V)%I.
 Proof. done. Qed.
 Instance vProp_sep_ne {View Σ} : NonExpansive2 (@vProp_sep View Σ).
-Proof. move=>??? H1 ?? H2 ? /=. f_equiv. apply H1. apply H2. Qed.
+Proof. solve_proper. Qed.
 Instance vProp_sep_proper {View Σ} : Proper ((≡) ==> (≡) ==> (≡)) (@vProp_sep View Σ).
 Proof. apply ne_proper_2, _. Qed.
 Instance vProp_sep_assoc {View Σ} : Assoc (≡) (@vProp_sep View Σ).
 Proof. intros ????. by rewrite /= assoc. Qed.
 Instance vProp_sep_comm {View Σ} : Comm (≡) (@vProp_sep View Σ).
 Proof. intros ???. by rewrite /= comm. Qed.
+
+Program Definition vProp_or {View Σ} (P Q : vProp View Σ) : vProp View Σ :=
+  λ V, (P V ∨ Q V)%I.
+Next Obligation. solve_proper. Qed.
+Instance vProp_or_ne {View Σ} : NonExpansive2 (@vProp_or View Σ).
+Proof. solve_proper. Qed.
+Instance vProp_or_proper {View Σ} : Proper ((≡) ==> (≡) ==> (≡)) (@vProp_or View Σ).
+Proof. apply ne_proper_2, _. Qed.
+Instance vProp_or_assoc {View Σ} : Assoc (≡) (@vProp_or View Σ).
+Proof. intros ????. by rewrite /= assoc. Qed.
+Instance vProp_or_comm {View Σ} : Comm (≡) (@vProp_or View Σ).
+Proof. intros ???. by rewrite /= comm. Qed.
+
+Program Definition vProp_exist {View Σ} {A} (Φ : A → vProp View Σ) : vProp View Σ :=
+  λ V, (∃ x, Φ x V)%I.
+Next Obligation. solve_proper. Qed.
+Instance vProp_exists_ne {View Σ A} n :
+  Proper (pointwise_relation A (dist n) ==> (dist n)) (@vProp_exist View Σ A).
+Proof. solve_proper. Qed.
+Instance vProp_exists_proper {View Σ} :
+  Proper (pointwise_relation A (≡) ==> (≡)) (@vProp_exist View Σ A).
+Proof. solve_proper. Qed.
+
+Program Definition vProp_later {View Σ} (P : vProp View Σ) : vProp View Σ :=
+  λ V, (▷ P V)%I.
+Next Obligation. solve_proper. Qed.
+Instance vProp_later_ne {View Σ} : NonExpansive (@vProp_later View Σ).
+Proof. solve_proper. Qed.
+Instance vProp_later_proper {View Σ} : Proper ((≡) ==> (≡)) (@vProp_later View Σ).
+Proof. solve_proper. Qed.
 
 Definition obj {View Σ} (P : vProp View Σ) : iProp Σ := (∃ V, P V)%I.
 
@@ -212,6 +244,7 @@ Module Type lifetime_sig.
 
   (** Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2 V, q.[κ1] V ∗ q.[κ2] V ⊣⊢ q.[κ1 ⊓ κ2] V.
+  Parameter lft_tok_split_emp : ∀ q1 q2 κ V, (q1 + q2).[κ] V -∗ q1.[κ] V ∗ q2.[κ] ∅.
   Parameter lft_dead_or : ∀ κ1 κ2 V, [†κ1] V ∨ [†κ2] V ⊣⊢ [† κ1 ⊓ κ2] V.
   Parameter lft_tok_dead : ∀ q κ V, q.[κ] V -∗ obj [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q V, (q.[static] V)%I.
@@ -234,7 +267,8 @@ Module Type lifetime_sig.
   Parameter bor_combine : ∀ E κ P Q V,
     ↑lftN ⊆ E → lft_ctx -∗ (&{κ}P) V -∗ (&{κ}Q) V ={E}=∗ (&{κ}vProp_sep P Q) V.
 
-  Parameter bor_unfold_idx : ∀ κ P V, (&{κ}P)V ⊣⊢ ∃ i, (&{κ,i}P) V ∗ idx_bor_own 1 i V.
+  Parameter bor_unfold_idx : ∀ κ P,
+      (&{κ}P)%I ≡ vProp_exist (λ i, vProp_sep (&{κ,i}P)%I (idx_bor_own 1 i)).
 
   Parameter idx_bor_shorten : ∀ κ κ' i P V, κ ⊑ κ' -∗ (&{κ',i}P) V -∗ (&{κ,i}P) V.
   Parameter idx_bor_iff : ∀ κ i (P P' : vProp) V,
