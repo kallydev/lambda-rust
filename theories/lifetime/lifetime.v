@@ -41,7 +41,7 @@ Proof.
     iIntros "{$H} !>* % HPQ HQ".
     iMod ("Hclose" $! Q with "[//] [HPQ] HQ") as "Hb".
     + iNext. iIntros (?) "% ? _". by iApply "HPQ".
-    + iApply (bor_shorten with "Hκκ' Hb").
+    + iApply (bor_shorten with "[Hκκ'] Hb"). by assert (V ⊑  V') as ->.
   - iRight. by iFrame.
 Qed.
 
@@ -70,7 +70,7 @@ Proof.
   iMod (bor_acc_strong with "LFT HP Htok") as (κ') "(#Hκκ' & $ & Hclose)"; first done.
   iIntros "!>* % HPQ HQ". iMod ("Hclose" with "[//] [HPQ] HQ") as "[Hb $]".
   - iNext. iIntros "* % ? _". by iApply "HPQ".
-  - iApply (bor_shorten with "Hκκ' Hb").
+  - iApply (bor_shorten with "[Hκκ'] Hb"). by assert (V ⊑  V') as ->.
 Qed.
 
 Lemma bor_acc E q κ P V :
@@ -172,7 +172,7 @@ Qed.
 
 Lemma rebor E κ κ' P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ κ' ⊑ κ -∗ &{κ}P V
+  lft_ctx -∗ (κ' ⊑ κ) V -∗ &{κ}P V
   ={E}=∗ &{κ'}P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ [†κ'] V' ={E}=∗ &{κ}P V').
 Proof.
   iIntros (?) "#LFT #Hκ'κ Hbor". setoid_rewrite ->(bor_unfold_idx κ).
@@ -199,16 +199,16 @@ Proof.
     iDestruct "H†" as (V') "H†". iExists (V'). rewrite -lft_dead_or. auto.
 Qed.
 
-Lemma lft_incl_static κ : (κ ⊑ static)%I.
+Lemma lft_incl_static κ V : (κ ⊑ static)%I V.
 Proof.
   iApply lft_incl_intro. iIntros "!#". iSplitR.
-  - iIntros (q V) "?". iExists 1%Qp. iSplitR. by iApply lft_tok_static. iModIntro.
+  - iIntros (q V' ?) "?". iExists 1%Qp. iSplitR. by iApply lft_tok_static. iModIntro.
     by iIntros (? ->) "_ !>".
-  - iDestruct 1 as (V) "Hst". iDestruct (lft_dead_static with "Hst") as "[]".
+  - iDestruct 1 as (V') "Hst". iDestruct (lft_dead_static with "Hst") as "[]".
 Qed.
 
-Lemma lft_intersect_list_elem_of_incl κs κ :
-  κ ∈ κs → (lft_intersect_list κs ⊑ κ)%I.
+Lemma lft_intersect_list_elem_of_incl κs κ V :
+  κ ∈ κs → (lft_intersect_list κs ⊑ κ)%I V.
 Proof.
   induction 1 as [|???? IH].
   - iApply lft_intersect_incl_l.

@@ -284,7 +284,7 @@ Qed.
 
 Lemma bor_acc_strong E q κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P V ∗
+  lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', (κ ⊑ κ') V ∗ ▷ P V ∗
     ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
       ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
       ={E}=∗ (&{κ'}Q)V' ∗ q.[κ] V'.
@@ -366,7 +366,7 @@ Qed.
 Lemma bor_acc_atomic_strong E κ P V:
   ↑lftN ⊆ E →
   lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
-    (∃ P' κ', κ ⊑ κ' ∗ ▷ (P' ∧ P V) ∗
+    (∃ P' κ', (κ ⊑ κ') V ∗ ▷ (P' ∧ P V) ∗
        ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
          ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗
          ▷ (P' ∧ Q V')
@@ -397,7 +397,7 @@ Proof.
   iMod (slice_delete_full _ _ true with "Hs Hbox") as (Pb') "(HP' & EQ & Hbox)".
     solve_ndisj. by rewrite lookup_fmap EQB.
   iApply fupd_frame_l. iSplitL "HP'".
-  { iSplit; [done|]. iApply "HPP'"; [done|]. by assert (Vb ⊑ V) as <-. }
+  { iSplit; [done|]. iApply "HPP'"; [done|]. by assert (Vb ⊑ V) as ->. }
   iMod fupd_intro_mask' as "Hclose"; last iIntros "!>* % HvsQ HQ". solve_ndisj.
   iMod "Hclose" as "_".
   set (Q' := vProp_and (vProp_or (vProp_older V') (vProp_const (P' Vb)))

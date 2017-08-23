@@ -196,10 +196,13 @@ Section defs.
 
   Definition lft_ctx : iProp := inv mgmtN lfts_inv.
 
-  Definition lft_incl (κ κ' : lft) : iProp :=
-    (□ ((∀ q V, lft_tok q κ V ={↑lftN}=∗ ∃ q',
-       lft_tok q' κ' V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ lft_tok q' κ' V' ={↑lftN}=∗ lft_tok q κ V')) ∗
-        (obj (lft_dead κ') ={↑lftN}=∗ obj (lft_dead κ))))%I.
+  Program Definition lft_incl (κ κ' : lft) : vProp :=
+    λ V,
+      (□ ((∀ q V', ⌜V ⊑ V'⌝ -∗ lft_tok q κ V' ={↑lftN}=∗ ∃ q',
+            lft_tok q' κ' V' ∗
+            (∀ V'', ⌜V' ⊑ V''⌝ -∗ lft_tok q' κ' V'' ={↑lftN}=∗ lft_tok q κ V'')) ∗
+         (obj (lft_dead κ') ={↑lftN}=∗ obj (lft_dead κ))))%I.
+  Next Obligation. solve_proper. Qed.
 
   Definition bor_idx := (lft * slice_name)%type.
 
@@ -208,7 +211,7 @@ Section defs.
   Next Obligation. solve_proper. Qed.
 
   Program Definition idx_bor (κ : lft) (i : bor_idx) (P : vProp) : vProp :=
-    λ V, (lft_incl κ (i.1) ∗
+    λ V, (lft_incl κ (i.1) V ∗
       ∃ (P' : vProp),
         ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P')%I.
   Next Obligation. solve_proper. Qed.
@@ -220,7 +223,7 @@ Section defs.
   Next Obligation. solve_proper. Qed.
 
   Program Definition bor (κ : lft) (P : vProp) : vProp := λ V,
-    (∃ κ', lft_incl κ κ' ∗ raw_bor κ' P V)%I.
+    (∃ κ', lft_incl κ κ' V ∗ raw_bor κ' P V)%I.
   Next Obligation. solve_proper. Qed.
 End defs.
 
@@ -380,7 +383,7 @@ Proof. rewrite /lft_dead. apply _. Qed.
 Global Instance lft_dead_timeless κ : TimelessP ([†κ] V).
 Proof. rewrite /lft_dead. apply _. Qed.
 
-Global Instance lft_incl_persistent κ κ' : PersistentP (κ ⊑ κ').
+Global Instance lft_incl_persistent κ κ' V : PersistentP ((κ ⊑ κ') V).
 Proof. rewrite /lft_incl. apply _. Qed.
 
 Global Instance idx_bor_persistent κ i P V : PersistentP ((&{κ,i}P) V).
