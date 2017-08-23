@@ -26,7 +26,7 @@ Qed.
 
 Lemma bor_sep E κ P Q V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ} vProp_sep P Q) V ={E}=∗ (&{κ} P) V ∗ (&{κ} Q) V.
+  lft_ctx -∗ &{κ}(vProp_sep P Q) V ={E}=∗ &{κ}P V ∗ &{κ}Q V.
 Proof.
   iIntros (HE) "#LFT Hbor". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   rewrite {1}/bor. iDestruct "Hbor" as (κ') "[#Hκκ' Hbor]".
@@ -85,12 +85,12 @@ Proof.
       revert HγQ. change (Some V') with (bor_filled (Bor_in V')).
       by rewrite -!fmap_delete -!fmap_insert !lookup_fmap !fmap_None. }
   rewrite !own_bor_op. iDestruct "Hbor" as "[[H● H◯Q] H◯P]".
-  iAssert ((&{κ}P)V)%I with "[H◯P]" as "$".
+  iAssert (&{κ}P V)%I with "[H◯P]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γP.
     iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
     iIntros (??). rewrite /P1 /= semilattice_le_join_r //.
     iSplit; [by iIntros "[_ $]"|auto]. }
-  iAssert ((&{κ}Q)V)%I with "[H◯Q]" as "$".
+  iAssert (&{κ}Q V)%I with "[H◯Q]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γQ.
     iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
     iIntros (??). rewrite /Q1 /= semilattice_le_join_r //.
@@ -118,7 +118,7 @@ Qed.
 
 Lemma bor_combine E κ P Q V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ} P) V -∗ (&{κ} Q) V ={E}=∗ (&{κ} (vProp_sep P Q)) V.
+  lft_ctx -∗ &{κ}P V -∗ &{κ}Q V ={E}=∗ &{κ}(vProp_sep P Q) V.
 Proof.
   iIntros (?) "#LFT HP HQ". rewrite {1 2}/bor.
   iDestruct "HP" as (κ1) "[#Hκ1 Hbor1]". iDestruct "HQ" as (κ2) "[#Hκ2 Hbor2]".
@@ -169,7 +169,7 @@ Proof.
       rewrite /to_borUR -!fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap !fmap_delete //. }
   rewrite own_bor_op. iDestruct "Hbor" as "[H● H◯]".
-  iAssert ((&{κ}vProp_sep P Q) V)%I with "[H◯ Hslice]" as "$".
+  iAssert (&{κ}(vProp_sep P Q) V)%I with "[H◯ Hslice]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own. iExists (κ1 ⊓ κ2).
     iSplit; first by iApply (lft_incl_glb with "Hκ1 Hκ2").
     iExists γ. iSplit.

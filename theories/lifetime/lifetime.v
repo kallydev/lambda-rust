@@ -29,11 +29,11 @@ Implicit Types κ : lft.
 
 Lemma bor_acc_atomic_cons E κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ} P) V ={E,E∖↑lftN}=∗
+  lft_ctx -∗ &{κ}P V ={E,E∖↑lftN}=∗
     (∃ P', ▷ (P' ∧ P V) ∗
              ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
                ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' ={∅}=∗ ▷ P V'') -∗
-               ▷ (P' ∧ Q V') ={E∖↑lftN,E}=∗ (&{κ} Q) V') ∨
+               ▷ (P' ∧ Q V') ={E∖↑lftN,E}=∗ &{κ}Q V') ∨
     (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
@@ -48,8 +48,8 @@ Qed.
 
 Lemma bor_acc_atomic E κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}P) V ={E,E∖↑lftN}=∗
-       (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ (&{κ}P) V )) ∨
+  lft_ctx -∗ &{κ}P V ={E,E∖↑lftN}=∗
+       (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ &{κ}P V )) ∨
        (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
@@ -62,10 +62,10 @@ Qed.
 
 Lemma bor_acc_cons E q κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ} P) V -∗ q.[κ] V ={E}=∗ ▷ P V ∗
+  lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ▷ P V ∗
     ∀ (Q : vProp _ _) V',
       ⌜V ⊑ V'⌝ -∗ ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' ={∅}=∗ ▷ P V'') -∗
-       ▷ Q V' ={E}=∗ (&{κ}Q)V' ∗ q.[κ] V'.
+       ▷ Q V' ={E}=∗ &{κ}Q V' ∗ q.[κ] V'.
 Proof.
   iIntros (?) "#LFT HP Htok".
   iMod (bor_acc_strong with "LFT HP Htok") as (κ') "(#Hκκ' & $ & Hclose)"; first done.
@@ -76,8 +76,8 @@ Qed.
 
 Lemma bor_acc E q κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ▷ P V
-       ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ (&{κ}P) V' ∗ q.[κ] V').
+  lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ▷ P V
+       ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ &{κ}P V' ∗ q.[κ] V').
 Proof.
   iIntros (?) "#LFT HP Htok".
   iMod (bor_acc_cons with "LFT HP Htok") as "($ & Hclose)"; [done|].
@@ -98,7 +98,7 @@ Qed.
 
 Lemma bor_or E κ P Q V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}(vProp_or P Q)) V ={E}=∗ (&{κ}P) V ∨ (&{κ}Q) V.
+  lft_ctx -∗ &{κ}(vProp_or P Q) V ={E}=∗ &{κ}P V ∨ &{κ}Q V.
 Proof.
   iIntros (?) "#LFT H".
   assert (vProp_or P Q ≡ vProp_exist (λ b, if b is true then P else Q)) as ->.
@@ -108,7 +108,7 @@ Proof.
 Qed.
 
 Lemma bor_iff_proper κ (P P' : vProp _ _) V :
-  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ □ ((&{κ}P)V ↔ (&{κ}P')V).
+  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ □ (&{κ}P V ↔ &{κ}P' V).
 Proof.
   iIntros "#HP !#". iSplit; iIntros "?"; iApply bor_iff; try done.
   iNext. iIntros "!# * %". iSplit; iIntros "?"; iApply "HP"; done.
@@ -116,7 +116,7 @@ Qed.
 
 Lemma bor_later E κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}(vProp_later P)) V ={E,E∖↑lftN}▷=∗ (&{κ}P) V.
+  lft_ctx -∗ &{κ}(vProp_later P) V ={E,E∖↑lftN}▷=∗ &{κ}P V.
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|[H† Hclose]]"; first done.
@@ -128,8 +128,8 @@ Qed.
 
 Lemma bor_later_tok E q κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}(vProp_later P)) V -∗ q.[κ] V
-  ={E}▷=∗ (&{κ}P) V ∗ q.[κ] V.
+  lft_ctx -∗ &{κ}(vProp_later P) V -∗ q.[κ] V
+  ={E}▷=∗ &{κ}P V ∗ q.[κ] V.
 Proof.
   iIntros (?) "#LFT Hb Htok".
   iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose]"; first done.
@@ -138,7 +138,7 @@ Qed.
 
 Lemma bor_persistent (P : vProp _ _) `{!∀ V, PersistentP (P V)} E κ V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}P) V ={E}=∗ ▷ P V ∨ obj [†κ].
+  lft_ctx -∗ &{κ}P V ={E}=∗ ▷ P V ∨ obj [†κ].
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic with "LFT Hb") as "[H|[#H† Hclose]]"; [done| |].
@@ -165,7 +165,7 @@ Qed.
 
 Lemma bor_static_later E P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{static} P) V ={E}=∗ ▷ P V.
+  lft_ctx -∗ &{static}P V ={E}=∗ ▷ P V.
 Proof.
   iIntros (?) "LFT HP". iMod (bor_acc _ 1%Qp with "LFT HP []") as "[$ _]"; try done.
   iApply lft_tok_static.
@@ -188,7 +188,7 @@ Qed.
 
 Lemma bor_unnest E κ κ' P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ'} (&{κ}P) V ={E}▷=∗ &{κ ⊓ κ'}P V.
+  lft_ctx -∗ &{κ'}(&{κ}P) V ={E}▷=∗ &{κ ⊓ κ'}P V.
 Proof.
   iIntros (?) "#LFT Hbor".
   rewrite ->(bor_unfold_idx _ P).

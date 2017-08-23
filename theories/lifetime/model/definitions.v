@@ -386,7 +386,7 @@ Proof. rewrite /lft_dead. apply _. Qed.
 Global Instance lft_incl_persistent κ κ' V : PersistentP ((κ ⊑ κ') V).
 Proof. rewrite /lft_incl. apply _. Qed.
 
-Global Instance idx_bor_persistent κ i P V : PersistentP ((&{κ,i}P) V).
+Global Instance idx_bor_persistent κ i P V : PersistentP (&{κ,i}P V).
 Proof. rewrite /idx_bor. apply _. Qed.
 Global Instance idx_bor_own_timeless i V : TimelessP (idx_bor_own i V).
 Proof. rewrite /idx_bor_own. apply _. Qed.

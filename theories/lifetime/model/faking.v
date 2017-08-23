@@ -132,7 +132,7 @@ Proof.
 Qed.
 
 Lemma bor_fake E κ P V :
-  ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ (&{κ}P) V.
+  ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ &{κ}P V.
 Proof.
   iIntros (?) "#LFT H†". iMod (raw_bor_fake' with "LFT H†"); first done.
   iModIntro. unfold bor. iExists κ. iFrame. iApply lft_incl_refl.

@@ -22,8 +22,8 @@ Program Definition inat_bor `{invG Σ, lftG View Σ} κ (P : iProp Σ) : vProp V
                  ∗ ▷ □ (P' V' ↔ P) ∗ slice borN (i.2) P'
                  ∗ inv inatN (idx_bor_own i V'))%I.
 Next Obligation. solve_proper. Qed.
-Notation "&inat{ κ } P" := (inat_bor κ P)
-  (format "&inat{ κ }  P", at level 20, right associativity) : uPred_scope.
+Notation "&inat{ κ }" := (inat_bor κ)
+  (format "&inat{ κ }", at level 20, right associativity) : uPred_scope.
 Instance inat_bor_params : Params (@inat_bor) 5.
 
 Section reborrow.
@@ -36,7 +36,7 @@ Proof. solve_contractive. Qed.
 Global Instance inat_bor_proper : Proper ((≡) ==> (≡)) (inat_bor κ).
 Proof. solve_proper. Qed.
 
-Lemma inat_bor_iff κ P P' V : ▷ □ (P ↔ P') -∗ (&inat{κ}P) V -∗ (&inat{κ}P') V.
+Lemma inat_bor_iff κ P P' V : ▷ □ (P ↔ P') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
 Proof.
   iIntros "#HPP' H". iDestruct "H" as (V' P0 i) "#(% & ? & HPP0 & ? & ?)".
   iExists V', P0, i. iFrame "#%". iNext. iIntros "!# **". iSplit; iIntros.
@@ -44,10 +44,10 @@ Proof.
   - iApply "HPP0"=>//. by iApply "HPP'".
 Qed.
 
-Global Instance inat_bor_persistent V : PersistentP ((&inat{κ}P) V) := _.
+Global Instance inat_bor_persistent V : PersistentP (&inat{κ}P V) := _.
 
 Lemma inat_bor_share E κ P V :
-  (&{κ}vProp_const P) V ={E}=∗ (&inat{κ}P) V.
+  &{κ}(vProp_const P) V ={E}=∗ &inat{κ}P V.
 Proof.
   rewrite bor_unfold_idx /idx_bor. iDestruct 1 as (i) "[[? H] Hown]".
   iDestruct "H" as (P') "[#HPP' Hs]". iExists V,  P', i. iFrame "∗%".
@@ -57,7 +57,7 @@ Qed.
 
 Lemma inat_bor_acc_notok E κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&inat{κ}P) V ={E,E∖↑lftN}=∗
+  lft_ctx -∗ &inat{κ}P V ={E,E∖↑lftN}=∗
       (∃ P', ▷(P' ∧ P) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 Proof.
@@ -80,7 +80,7 @@ Qed.
 
 Lemma inat_bor_acc_tok E q κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&inat{κ}P) V -∗ q.[κ] V ={E,E∖↑lftN}=∗ ▷P ∗ (▷P ={E∖↑lftN,E}=∗ q.[κ] V).
+  lft_ctx -∗ &inat{κ}P V -∗ q.[κ] V ={E,E∖↑lftN}=∗ ▷P ∗ (▷P ={E∖↑lftN,E}=∗ q.[κ] V).
 Proof.
   iIntros (?) "#LFT Hb Htok".
   iDestruct "Hb" as (V' P' [κ' s]) "#(% & ? & HPP' & Hs & ?)".
@@ -97,7 +97,7 @@ Proof.
   iFrame. iClear "#". by assert (V' ⊑ V) as <-.
 Qed.
 
-Lemma inat_bor_shorten κ κ' P V : (κ ⊑ κ') V -∗ (&inat{κ'}P) V -∗ (&inat{κ}P) V.
+Lemma inat_bor_shorten κ κ' P V : (κ ⊑ κ') V -∗ &inat{κ'}P V -∗ &inat{κ}P V.
 Proof.
   iIntros "#H⊑ H". iDestruct "H" as (V' P' i) "(? & ? & ?)".
   iExists V', P', i. iFrame "%∗". by iApply lft_incl_trans.

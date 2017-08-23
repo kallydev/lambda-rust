@@ -78,7 +78,7 @@ Qed.
 
 Lemma bor_create E κ (P : vProp _ _) V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ ▷ P V ={E}=∗ (&{κ}P) V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ [†κ] V' ={E}=∗ ▷ P V').
+  lft_ctx -∗ ▷ P V ={E}=∗ &{κ}P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ [†κ] V' ={E}=∗ ▷ P V').
 Proof.
   iIntros (?) "#LFT HP". iMod (raw_bor_create with "LFT HP") as "[HP $]"; [done|].
   rewrite /bor. iExists _. iFrame. iApply lft_incl_refl.

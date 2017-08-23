@@ -224,7 +224,7 @@ Qed.
 (** Indexed borrow *)
 Lemma idx_bor_acc E q κ i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
+  lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
       ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own i V' ∗ q.[κ] V').
 Proof.
   unfold idx_bor. iIntros (HE) "#LFT [#Hle #Hs] Hbor Htok".
@@ -240,7 +240,7 @@ Qed.
 
 Lemma idx_bor_atomic_acc E κ i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V ={E,E∖↑lftN}=∗
+  lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V ={E,E∖↑lftN}=∗
      (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own i V)) ∨
      (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own i V).
 Proof.
@@ -284,10 +284,10 @@ Qed.
 
 Lemma bor_acc_strong E q κ P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}P)V -∗ q.[κ] V ={E}=∗ ∃ κ', (κ ⊑ κ') V ∗ ▷ P V ∗
+  lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ∃ κ', (κ ⊑ κ') V ∗ ▷ P V ∗
     ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
       ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
-      ={E}=∗ (&{κ'}Q)V' ∗ q.[κ] V'.
+      ={E}=∗ &{κ'}Q V' ∗ q.[κ] V'.
 Proof.
   unfold bor, raw_bor. iIntros (HE) "#LFT Hbor Htok".
   iDestruct "Hbor" as (κ'') "(#Hle & Htmp)". iDestruct "Htmp" as (s'') "(Hbor & #Hs)".
@@ -365,12 +365,12 @@ Qed.
 
 Lemma bor_acc_atomic_strong E κ P V:
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ}P)V ={E,E∖↑lftN}=∗
+  lft_ctx -∗ &{κ}P V ={E,E∖↑lftN}=∗
     (∃ P' κ', (κ ⊑ κ') V ∗ ▷ (P' ∧ P V) ∗
        ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
          ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗
          ▷ (P' ∧ Q V')
-         ={E∖↑lftN,E}=∗ (&{κ'}Q)V') ∨
+         ={E∖↑lftN,E}=∗ &{κ'}Q V') ∨
     (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (HE) "#LFT Hbor". rewrite bor_unfold_idx /idx_bor.

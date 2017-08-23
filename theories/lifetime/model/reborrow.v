@@ -216,7 +216,7 @@ Qed.
 
 Lemma idx_bor_unnest E κ κ' i P V :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (&{κ,i}P)V -∗ (&{κ'}idx_bor_own i)V ={E}=∗ (&{κ ⊓ κ'} P)V.
+  lft_ctx -∗ &{κ,i}P V -∗ &{κ'}(idx_bor_own i)V ={E}=∗ &{κ ⊓ κ'}P V.
 Proof.
   iIntros (?) "#LFT #HP Hbor".
   rewrite [(&{κ'}_)%I]/bor. iDestruct "Hbor" as (κ'0) "[#Hκ'κ'0 Hbor]".

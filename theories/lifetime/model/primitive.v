@@ -415,7 +415,7 @@ Proof.
 Qed.
 
 Lemma idx_bor_iff κ i (P P' : vProp _ _) V :
-  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ (&{κ,i}P)V -∗ (&{κ,i}P')V.
+  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &{κ,i}P V -∗ &{κ,i}P' V.
 Proof.
   unfold idx_bor. iIntros "#HPP' [$ HP]". iDestruct "HP" as (P0) "[#HP0P Hs]".
   iExists P0. iFrame. iNext. iAlways. iIntros (V' HV').
@@ -434,19 +434,19 @@ Proof.
 Qed.
 
 Lemma bor_iff κ (P P' : vProp _ _) V :
-  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ (&{κ}P)V -∗ (&{κ}P')V.
+  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &{κ}P V -∗ &{κ}P' V.
 Proof.
   rewrite !bor_unfold_idx. iIntros "#HPP' HP". iDestruct "HP" as (i) "[??]".
   iExists i. iFrame. by iApply (idx_bor_iff with "HPP'").
 Qed.
 
-Lemma bor_shorten κ κ' P V : (κ ⊑ κ') V -∗ (&{κ'}P)V -∗ (&{κ}P)V.
+Lemma bor_shorten κ κ' P V : (κ ⊑ κ') V -∗ &{κ'}P V -∗ &{κ}P V.
 Proof.
   rewrite /bor. iIntros "#Hκκ'". iDestruct 1 as (i) "[#? ?]".
   iExists i. iFrame. by iApply (lft_incl_trans with "Hκκ'").
 Qed.
 
-Lemma idx_bor_shorten κ κ' i P V : (κ ⊑ κ') V -∗ (&{κ',i}P)V -∗ (&{κ,i}P)V.
+Lemma idx_bor_shorten κ κ' i P V : (κ ⊑ κ') V -∗ &{κ',i}P V -∗ &{κ,i}P V.
 Proof.
   rewrite /idx_bor. iIntros "#Hκκ' [#? $]". by iApply (lft_incl_trans with "Hκκ'").
 Qed.

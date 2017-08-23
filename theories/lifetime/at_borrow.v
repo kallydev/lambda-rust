@@ -26,13 +26,13 @@ Section atomic_bors.
   Global Instance at_bor_proper : Proper ((≡) ==> (≡)) (at_bor κ N).
   Proof. solve_proper. Qed.
 
-  Lemma at_bor_iff κ P' V : ▷ □ (P ↔ P') -∗ (&at{κ, N}P)V -∗ (&at{κ, N}P') V.
+  Lemma at_bor_iff κ P' V : ▷ □ (P ↔ P') -∗ &at{κ, N}P V -∗ &at{κ, N}P' V.
   Proof.
     iIntros "#HPP' H". iDestruct "H" as (i V' κ') "#(% & % & ? & HP & ?)".
     iExists i, V', κ'. iFrame "#%". iApply (idx_bor_iff with "[HPP'] HP")=>/=. auto 10.
   Qed.
 
-  Global Instance at_bor_persistent V : PersistentP ((&at{κ, N} P) V) := _.
+  Global Instance at_bor_persistent V : PersistentP (&at{κ, N}P V) := _.
 
   Lemma bor_share E κ V :
     N ⊥ lftN → &{κ}(vProp_const P) V ={E}=∗ &at{κ, N}P V.
@@ -44,7 +44,7 @@ Section atomic_bors.
 
   Lemma at_bor_acc E q κ V :
     ↑lftN ⊆ E → ↑N ⊆ E →
-    lft_ctx -∗ (&at{κ,N}P) V -∗ q.[κ] V ={E,E∖↑N}=∗ ▷P ∗ (▷P ={E∖↑N,E}=∗ q.[κ] V).
+    lft_ctx -∗ &at{κ,N}P V -∗ q.[κ] V ={E,E∖↑N}=∗ ▷P ∗ (▷P ={E∖↑N,E}=∗ q.[κ] V).
   Proof.
     iIntros (??) "#LFT #HP Htok".
     iDestruct "HP" as (i V' κ') "#(% & % & Hκ' & Hidx & Hinv)".
