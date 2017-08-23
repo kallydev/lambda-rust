@@ -1,6 +1,6 @@
 From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
-     borrow_sep reborrow creation.
+     borrow_sep reborrow creation inat_borrow.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type".
 
@@ -14,6 +14,7 @@ Module Export lifetime : lifetime_sig.
   Include reborrow.
   Include accessors.
   Include creation.
+  Include inat_borrow.
 End lifetime.
 
 Notation lft_intersect_list l := (foldr lft_intersect static l).
@@ -216,8 +217,8 @@ Proof.
     iApply lft_intersect_incl_r.
 Qed.
 
-Lemma lft_eternalize E q κ :
-  q.[κ] ={E}=∗ static ⊑ κ.
+Lemma lft_eternalize E q κ V :
+  q.[κ] V ={E}=∗ static ⊑ κ V.
 Proof.
   iIntros "Hκ". iMod (inv_alloc lftN _ (∃ q, q.[κ])%I with "[Hκ]") as "#Hnv".
   { iExists _. done. }
@@ -229,4 +230,10 @@ Proof.
     iDestruct (lft_tok_dead with "Hκ H†") as "[]".
 Qed.
 
+Lemma inat_bor_fake E κ P V :
+  ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ &inat{κ}P V.
+Proof.
+  iIntros (?) "#LFT#H†". iApply (inat_bor_share with "[>]"); try done.
+  by iApply (bor_fake with "LFT H†").
+Qed.
 End derived.

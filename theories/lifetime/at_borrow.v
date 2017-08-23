@@ -3,7 +3,7 @@ From iris.proofmode Require Import tactics.
 From lrust.lifetime Require Export lifetime.
 Set Default Proof Using "Type".
 
-(** Atomic persistent bors  *)
+(** Atomic persistent borrows  *)
 (* JH : at_bor has to depend on the view. Otherwise, we could open
    them at a view which is earlier than the one at which it has been
    created, and the payload could be weakened without synchronizing
@@ -35,9 +35,9 @@ Section atomic_bors.
   Global Instance at_bor_persistent V : PersistentP ((&at{κ, N} P) V) := _.
 
   Lemma bor_share E κ V :
-    ↑lftN ⊆ E → N ⊥ lftN → &{κ}(vProp_const P) V ={E}=∗ &at{κ, N}P V.
+    N ⊥ lftN → &{κ}(vProp_const P) V ={E}=∗ &at{κ, N}P V.
   Proof.
-    iIntros (? HN) "HP". rewrite bor_unfold_idx. iDestruct "HP" as (i) "(#?&Hown)".
+    iIntros (HN) "HP". rewrite bor_unfold_idx. iDestruct "HP" as (i) "(#?&Hown)".
     iExists i, V, κ. iFrame "#%". iMod (inv_alloc with "Hown") as "$".
     iSplitL. done. iApply lft_incl_refl.
   Qed.

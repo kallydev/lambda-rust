@@ -38,12 +38,15 @@ Module Type lifetime_sig.
   Parameter idx_bor :
     ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : vProp View Σ), vProp View Σ.
 
+  Parameter inat_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : iProp Σ), vProp View Σ.
+
   (** Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ) (format "q .[ κ ]", at level 0) : uPred_scope.
   Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): uPred_scope.
 
   Notation "&{ κ }" := (bor κ) (format "&{ κ }") : uPred_scope.
   Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : uPred_scope.
+  Notation "&inat{ κ }" := (inat_bor κ) (format "&inat{ κ }") : uPred_scope.
 
   Infix "⊑" := lft_incl (at level 70) : uPred_scope.
 
@@ -66,13 +69,15 @@ Module Type lifetime_sig.
   Global Declare Instance lft_dead_persistent κ V : PersistentP ([†κ] V).
   Global Declare Instance lft_incl_persistent κ κ' V : PersistentP ((κ ⊑ κ') V).
   Global Declare Instance idx_bor_persistent κ i P V : PersistentP (&{κ, i}P V).
+  Global Declare Instance inat_bor_persistent V : PersistentP (&inat{κ}P V).
 
   Global Declare Instance lft_tok_timeless q κ V : TimelessP (q.[κ] V).
   Global Declare Instance lft_dead_timeless κ V : TimelessP ([†κ] V).
   Global Declare Instance idx_bor_own_timeless i V : TimelessP (idx_bor_own i V).
 
-  Global Instance idx_bor_params : Params (@idx_bor) 6.
-  Global Instance bor_params : Params (@bor) 5.
+  Global Declare Instance idx_bor_params : Params (@idx_bor) 6.
+  Global Declare Instance bor_params : Params (@bor) 5.
+  Global Declare Instance inat_bor_params : Params (@inat_bor) 5.
 
   Global Declare Instance bor_ne κ n : Proper (dist n ==> dist n) (bor κ).
   Global Declare Instance bor_contractive κ : Contractive (bor κ).
@@ -80,6 +85,9 @@ Module Type lifetime_sig.
   Global Declare Instance idx_bor_ne κ i n : Proper (dist n ==> dist n) (idx_bor κ i).
   Global Declare Instance idx_bor_contractive κ i : Contractive (idx_bor κ i).
   Global Declare Instance idx_bor_proper κ i : Proper ((≡) ==> (≡)) (idx_bor κ i).
+  Global Declare Instance inat_bor_ne κ n : Proper (dist n ==> dist n) (inat_bor κ).
+  Global Declare Instance inat_bor_contractive κ : Contractive (inat_bor κ).
+  Global Declare Instance inat_bor_proper : Proper ((≡) ==> (≡)) (inat_bor κ).
 
   Global Declare Instance lft_tok_fractional κ V : Fractional (λ q, q.[κ] V)%I.
   Global Declare Instance lft_tok_as_fractional κ q V :
@@ -120,6 +128,12 @@ Module Type lifetime_sig.
   Parameter idx_bor_unnest : ∀ E κ κ' i P V,
     ↑lftN ⊆ E → lft_ctx -∗ &{κ,i}P V -∗ &{κ'}(idx_bor_own i) V
                 ={E}=∗ (&{κ ⊓ κ'} P)V.
+  Parameter inat_bor_shorten : ∀ κ κ' P V,
+    (κ ⊑ κ') V -∗ (&inat{κ'}P) V -∗ (&inat{κ}P) V.
+
+  Parameter inat_bor_iff : ∀ κ P P' V,
+     ▷ □ (P ↔ P') -∗ (&inat{κ}P) V -∗ (&inat{κ}P') V.
+  Parameter inat_bor_share : ∀ E κ P V, (&{κ}vProp_const P) V ={E}=∗ (&inat{κ}P) V.
 
   Parameter idx_bor_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
     lft_ctx -∗ (&{κ,i}P)V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
@@ -140,6 +154,13 @@ Module Type lifetime_sig.
            ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗
            ▷ (P' ∧ Q V')
            ={E∖↑lftN,E}=∗ (&{κ'}Q)V') ∨
+      (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
+  Parameter inat_bor_acc_tok : ∀ E q κ P V, ↑lftN ⊆ E →
+    lft_ctx -∗ (&inat{κ}P) V -∗ q.[κ] V ={E,E∖↑lftN}=∗
+      ▷P ∗ (▷P ={E∖↑lftN,E}=∗ q.[κ] V).
+  Parameter inat_bor_acc_notok : ∀ E κ P V, ↑lftN ⊆ E →
+    lft_ctx -∗ (&inat{κ}P) V ={E,E∖↑lftN}=∗
+      (∃ P', ▷(P' ∧ P) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 
   (* Because Coq's module system is horrible, we have to repeat

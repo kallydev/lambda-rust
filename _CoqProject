@@ -10,6 +10,7 @@ theories/lifetime/model/accessors.v
 theories/lifetime/model/borrow.v
 theories/lifetime/model/borrow_sep.v
 theories/lifetime/model/reborrow.v
+theories/lifetime/model/inat_borrow.v
 theories/lifetime/infra.v
 theories/lifetime/lifetime_sig.v
 theories/lifetime/lifetime.v
