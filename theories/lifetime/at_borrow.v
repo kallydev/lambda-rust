@@ -4,22 +4,11 @@ From lrust.lifetime Require Export lifetime.
 Set Default Proof Using "Type".
 
 (** Atomic persistent bors  *)
-(* JH : I think at_bor could be made independent of the view: since the
-   payload has to be independent of the view, there is no reason for
-   opening an atomic persistent borrow to happen at a later view than
-   creating it. (This does not cause issues with the inheritance,
-   because opening the borrow would anyway synchronize with then end
-   of the lifetime.) However, this cannot be done with the current
-   interface for indexed borrows.
-
-   TODO : It seems like we could get rid of this silly restriction by
-   adding the following primitive rule to the lifetime logic :
-        (&{κ}P) V ={↑lftN}=∗ ∃ V', ⌜V' ⊑ V⌝ ∗ &{κ}(λ V'', P(V'' ⊔ V')) ∅
-   Then, in at_bor, we will only speak about the borrows at the ∅ View.
-   However, this rule is not particularly pretty, because it cannot be
-   expressed in iGPS without exposing views... Moreover, it would only
-   be used for atomic persistent borrows.
-*)
+(* JH : at_bor has to depend on the view. Otherwise, we could open
+   them at a view which is earlier than the one at which it has been
+   created, and the payload could be weakened without synchronizing
+   with the end of the lifetime (remember that the underlying payload
+   is not necessarily independent of the view for views older than V). *)
 Program Definition at_bor `{invG Σ, lftG View Σ} κ N (P : iProp Σ) : vProp View Σ :=
   λ V,
     (∃ i V', ⌜V' ⊑ V⌝ ∗ ⌜N ⊥ lftN⌝ ∗ &{κ,i}(vProp_const P) V' ∗

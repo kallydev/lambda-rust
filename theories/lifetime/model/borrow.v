@@ -83,9 +83,4 @@ Proof.
   iIntros (?) "#LFT HP". iMod (raw_bor_create with "LFT HP") as "[HP $]"; [done|].
   rewrite /bor. iExists _. iFrame. iApply lft_incl_refl.
 Qed.
-
-(* Lemma bor_change_view E κ (P : vProp _ _) V : *)
-(*   ↑lftN ⊆ E → *)
-(*   lft_ctx -∗ (&{κ}P)V ={E}=∗ ∃ V', ⌜V' ⊑ V⌝ ∗ (&{κ}P)V *)
-
 End borrow.
