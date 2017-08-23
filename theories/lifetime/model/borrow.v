@@ -29,7 +29,7 @@ Proof.
   rewrite {1}lft_inv_alive_unfold;
     iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   rewrite /lft_bor_alive; iDestruct "Halive" as (B) "(HboxB & >HownB & HB)".
-  simple refine (let P' : vProp _ _ := (P ∘ (join V)) ↾ _ in _); [apply _..|].
+  set (P' := vProp_restrict P V).
   iMod (lft_inh_extend _ _ P' with "Hinh")
     as "(Hinh & HIlookup & Hinh_close)"; first solve_ndisj.
   iMod (slice_insert_full _ _ true _ _ P' ∅ with "[HP] HboxB")
@@ -83,4 +83,9 @@ Proof.
   iIntros (?) "#LFT HP". iMod (raw_bor_create with "LFT HP") as "[HP $]"; [done|].
   rewrite /bor. iExists _. iFrame. iApply lft_incl_refl.
 Qed.
+
+(* Lemma bor_change_view E κ (P : vProp _ _) V : *)
+(*   ↑lftN ⊆ E → *)
+(*   lft_ctx -∗ (&{κ}P)V ={E}=∗ ∃ V', ⌜V' ⊑ V⌝ ∗ (&{κ}P)V *)
+
 End borrow.

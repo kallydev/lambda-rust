@@ -98,6 +98,16 @@ Instance vProp_proj_ne {View Σ} n :
   Proper ((dist n) ==> (=) ==> (dist n)) (@vProp_proj View Σ).
 Proof. move=>?? EQ ?? ->. apply EQ. Qed.
 
+Definition obj {View Σ} (P : vProp View Σ) : iProp Σ := (∃ V, P V)%I.
+Instance obj_ne {View Σ} : NonExpansive (@obj View Σ).
+Proof. solve_proper. Qed.
+Instance obj_proper {View Σ} : Proper ((≡) ==> (≡)) (@obj View Σ).
+Proof. solve_proper. Qed.
+
+Program Definition vProp_older {View Σ} (V : View) : vProp View Σ :=
+  λ V', ⌜V ⊑ V'⌝%I.
+Next Obligation. solve_proper. Qed.
+
 Program Definition vProp_const {View Σ} (P : iProp Σ) : vProp View Σ := λ _, P.
 Instance vProp_const_ne {View Σ} : NonExpansive (@vProp_const View Σ).
 Proof. solve_proper. Qed.
@@ -133,6 +143,18 @@ Proof. intros ????. by rewrite /= assoc. Qed.
 Instance vProp_or_comm {View Σ} : Comm (≡) (@vProp_or View Σ).
 Proof. intros ???. by rewrite /= comm. Qed.
 
+Program Definition vProp_and {View Σ} (P Q : vProp View Σ) : vProp View Σ :=
+  λ V, (P V ∧ Q V)%I.
+Next Obligation. solve_proper. Qed.
+Instance vProp_and_ne {View Σ} : NonExpansive2 (@vProp_and View Σ).
+Proof. solve_proper. Qed.
+Instance vProp_and_proper {View Σ} : Proper ((≡) ==> (≡) ==> (≡)) (@vProp_and View Σ).
+Proof. apply ne_proper_2, _. Qed.
+Instance vProp_and_assoc {View Σ} : Assoc (≡) (@vProp_and View Σ).
+Proof. intros ????. by rewrite /= assoc. Qed.
+Instance vProp_and_comm {View Σ} : Comm (≡) (@vProp_and View Σ).
+Proof. intros ???. by rewrite /= comm. Qed.
+
 Program Definition vProp_exist {View Σ} {A} (Φ : A → vProp View Σ) : vProp View Σ :=
   λ V, (∃ x, Φ x V)%I.
 Next Obligation. solve_proper. Qed.
@@ -151,4 +173,12 @@ Proof. solve_proper. Qed.
 Instance vProp_later_proper {View Σ} : Proper ((≡) ==> (≡)) (@vProp_later View Σ).
 Proof. solve_proper. Qed.
 
-Definition obj {View Σ} (P : vProp View Σ) : iProp Σ := (∃ V, P V)%I.
+Program Definition vProp_restrict {View Σ} (P : vProp View Σ) (V : View) : vProp View Σ :=
+  λ V', P (V ⊔ V').
+Next Obligation. solve_proper. Qed.
+Instance vProp_restrict_ne {View Σ} n :
+  Proper ((dist n) ==> (=) ==> (dist n)) (@vProp_restrict View Σ).
+Proof. solve_proper. Qed.
+Instance vProp_restrict_proper {View Σ} :
+  Proper ((≡) ==> (=) ==> (≡)) (@vProp_restrict View Σ).
+Proof. solve_proper. Qed.

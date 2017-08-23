@@ -34,11 +34,11 @@ Proof.
   iDestruct "Hslice" as (P') "[#HPP' Hslice]".
   iDestruct "Hbor" as (V') "[HVV' Hbor]". iDestruct "HVV'" as %HVV'.
   iDestruct (own_bor_auth with "HI Hbor") as %Hκ'.
-  rewrite big_sepS_later big_sepS_elem_of_acc //
-          /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
+  rewrite big_sepS_later big_sepS_elem_of_acc //. rewrite [lft_inv _ κ']/lft_inv.
   iDestruct "Hinv" as "[Hinv Hclose']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
-  { iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
+  { unfold lft_inv_dead.
+    iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
     iMod (raw_bor_fake with "Hdead") as "[Hdead Hbor1]"; first solve_ndisj.
     iMod (raw_bor_fake with "Hdead") as "[Hdead Hbor2]"; first solve_ndisj.
     iMod ("Hclose" with "[-Hbor1 Hbor2]") as "_".
@@ -58,19 +58,19 @@ Proof.
   iAssert (▷ (P' V' ∧ (P V ∗ Q V)))%I with "[HP']" as "HP'".
   { iNext. iSplit; [done|]. iApply "HPP'"; [done|]. by assert (V' ⊑ V) as ->. }
   rewrite upred_and_split. iDestruct "HP'" as (P0 Q0) "(#? & HP & HQ)".
-  simple refine (let P' : vProp _ _ := (λ V'', P (V ⊔ V'') ∧ (P0 ∨ ⌜V ⊑ V''⌝))%I ↾ _ in _);
-    try apply _. solve_proper.
-  simple refine (let Q' : vProp _ _ := (λ V'', Q (V ⊔ V'') ∧ (Q0 ∨ ⌜V ⊑ V''⌝))%I ↾ _ in _);
-    try apply _. solve_proper.
-  iMod (slice_insert_full _ _ _ _ _ P' V' with "[HP] Hbox")
+  set (P1 := vProp_and (vProp_or (vProp_older V) (vProp_const P0))
+                       (vProp_restrict P V)).
+  set (Q1 := vProp_and (vProp_or (vProp_older V) (vProp_const Q0))
+                       (vProp_restrict Q V)).
+  iMod (slice_insert_full _ _ _ _ _ P1 V' with "[HP] Hbox")
     as (γP) "(HγP & #? & Hbox)". solve_ndisj.
-  { rewrite /P' /= semilattice_le_join_l //. iSplit; [by iDestruct "HP" as "[$ _]"|].
-    iLeft. by iDestruct "HP" as "[_ $]". }
+  { rewrite /P1 /= semilattice_le_join_l //. iSplit; [|by iDestruct "HP" as "[$ _]"].
+    iRight. by iDestruct "HP" as "[_ $]". }
   iDestruct "HγP" as %HγP.
-  iMod (slice_insert_full _ _ _ _ _ Q' V' with "[HQ] Hbox")
+  iMod (slice_insert_full _ _ _ _ _ Q1 V' with "[HQ] Hbox")
     as (γQ) "(HγQ & #? & Hbox)". solve_ndisj.
-  { rewrite /Q' /= semilattice_le_join_l //. iSplit; [by iDestruct "HQ" as "[$ _]"|].
-    iLeft. by iDestruct "HQ" as "[_ $]". }
+  { rewrite /Q1 /= semilattice_le_join_l //. iSplit; [|by iDestruct "HQ" as "[$ _]"].
+    iRight. by iDestruct "HQ" as "[_ $]". }
   iDestruct "HγQ" as %HγQ.
   iMod (own_bor_update_2 with "Hown Hbor") as "Hbor".
   { etrans; last etrans.
@@ -88,13 +88,13 @@ Proof.
   iAssert ((&{κ}P)V)%I with "[H◯P]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γP.
     iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
-    iIntros (??). rewrite /P' /= semilattice_le_join_r //.
-    iSplit; [by iIntros "[$ _]"|auto]. }
+    iIntros (??). rewrite /P1 /= semilattice_le_join_r //.
+    iSplit; [by iIntros "[_ $]"|auto]. }
   iAssert ((&{κ}Q)V)%I with "[H◯Q]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γQ.
     iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
-    iIntros (??). rewrite /Q' /= semilattice_le_join_r //.
-    iSplit; [by iIntros "[$ _]"|auto]. }
+    iIntros (??). rewrite /Q1 /= semilattice_le_join_r //.
+    iSplit; [by iIntros "[_ $]"|auto]. }
   iApply "Hclose". iExists A, I. iFrame. rewrite big_sepS_later.
   iApply "Hclose'". iExists Vκ. iSplit; [done|]. iLeft. iFrame "%".
   rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, Pi. iSplitR "Hvs Hinh".
@@ -105,15 +105,15 @@ Proof.
     + by rewrite -(fmap_None bor_filled) -lookup_fmap fmap_insert fmap_delete.
   - iFrame "Hinh". iNext. iApply (lft_vs_cons with "[] Hvs").
     iIntros (V'' ?) "$ (HQ & HP & ?) _". iModIntro. iNext. iRewrite "HPb0".
-    iFrame. rewrite /P' /Q' /= !uPred.and_or_l.
-    iDestruct "HP" as "[HP|[HP %]]"; iDestruct "HQ" as "[HQ|[HQ %]]".
-    + iDestruct "HP" as "[_ HP]". iDestruct "HQ" as "[_ HQ]".
-      assert (V' ⊑ V'') as <- by by etrans. iApply "HP'". iFrame.
-    + iDestruct "HP" as "[HP _]". iApply ("HPP'" $! V'' with "[//]").
-      rewrite semilattice_le_join_r //. iFrame.
-    + iDestruct "HQ" as "[HQ _]". iApply ("HPP'" $! V'' with "[//]").
-      rewrite semilattice_le_join_r //. iFrame.
+    iFrame. rewrite /P1 /Q1 /= !uPred.and_or_r.
+    iDestruct "HP" as "[[% HP]|HP]"; iDestruct "HQ" as "[[% HQ]|HQ]".
     + iApply ("HPP'" $! V'' with "[//]"). rewrite semilattice_le_join_r //. iFrame.
+    + iDestruct "HQ" as "[_ HQ]". iApply ("HPP'" $! V'' with "[//]").
+      rewrite semilattice_le_join_r //. iFrame.
+    + iDestruct "HP" as "[_ HP]". iApply ("HPP'" $! V'' with "[//]").
+      rewrite semilattice_le_join_r //. iFrame.
+    + iDestruct "HP" as "[HP _]". iDestruct "HQ" as "[HQ _]".
+      assert (V' ⊑ V'') as <- by by etrans. iApply "HP'". iFrame.
 Qed.
 
 Lemma bor_combine E κ P Q V :

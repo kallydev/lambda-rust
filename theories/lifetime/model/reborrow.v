@@ -84,10 +84,10 @@ Proof.
     rewrite -insert_delete delete_insert ?lookup_delete //=. auto with iFrame. }
   clear B HB Pb' Pi'.
   rewrite {1}/lft_bor_alive. iDestruct "Hκalive'" as (B) "(Hbox & >HB● & HB)".
-  simple refine (let P' : vProp _ _ :=
-    (λ V', ((⌜V ⊑ V'⌝ ∨ P V0) ∧ P (V0 ⊔ V'))%I) ↾ _ in _); try apply _. solve_proper.
+  set (P' := vProp_and (vProp_or (vProp_older V) (vProp_const (P V0)))
+                       (vProp_restrict P V0)).
   iMod (slice_insert_full _ _ true _ _ P' ∅ with "[HP] Hbox")
-    as (j) "(HBj & #Hjslice & Hbox)"; [done|by iSplit; rewrite ?right_id; auto|].
+    as (j) "(HBj & #Hjslice & Hbox)"; [done|by rewrite /= ?right_id; iSplit; auto|].
   iDestruct "HBj" as %HBj; move: HBj; rewrite lookup_fmap fmap_None=> HBj.
   iMod (own_bor_update with "HB●") as "[HB● Hj]".
   { apply auth_update_alloc,
