@@ -2,14 +2,15 @@ From Coq Require Import Qcanon.
 From iris.proofmode Require Import tactics.
 From iris.base_logic Require Import lib.fractional.
 From iris.algebra Require Import frac.
-From lrust.lifetime Require Export at_borrow.
+From lrust.lifetime Require Export lifetime.
 Set Default Proof Using "Type".
 
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
-Definition frac_bor `{invG Σ, lftG Σ, frac_borG Σ} κ (φ : Qp → iProp Σ) :=
-  (∃ γ κ', κ ⊑ κ' ∗ &at{κ',lftN} (∃ q, φ q ∗ own γ q ∗
-                       (⌜q = 1%Qp⌝ ∨ ∃ q', ⌜(q + q' = 1)%Qp⌝ ∗ q'.[κ'])))%I.
+Program Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
+        (φ : Qp → iProp Σ) : vProp _ _ := λ V,
+  (∃ γ κ', (κ ⊑ κ') V ∗ &inat{κ'} (∃ q, φ q ∗ own γ q ∗
+                   (⌜q = 1%Qp⌝ ∨ ∃ q', ⌜(q + q' = 1)%Qp⌝ ∗ q'.[κ'])))%I.
 Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : uPred_scope.
 
 Section frac_bor.

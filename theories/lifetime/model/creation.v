@@ -28,7 +28,7 @@ Proof.
   { iIntros (i s HBI).
     iDestruct (big_sepM_lookup _ B with "HB") as "HB"=> //.
     destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit| |].
-    { iDestruct (lft_tok_dead with "HB Hκ") as "[]". }
+    { iDestruct (lft_tok_dead with "[HB] Hκ") as "[]". iDestruct "HB" as "[_ $]". }
     iDestruct "HB" as "(% & % & Hcnt)".
     iDestruct (own_cnt_auth with "HI Hcnt") as %?.
     iDestruct (@big_sepS_elem_of with "Hdead") as "Hdead"; [by apply HK|].

@@ -87,11 +87,15 @@ Proof.
   rewrite -(Qp_div_2 q'). iDestruct (lft_tok_split_emp with "Htok") as "[Htok0 Htok]".
   rewrite semilattice_bottom.
   iInv inatN as ">Hown" "Hclose'".
-  iMod (internal_idx_bor_acc with "LFT Hs Hown Htok") as "[HP Hclose'']".
+  iMod (internal_idx_bor_acc with "LFT Hs Hown Htok") as (V'') "(% & HP & Hclose'')".
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
-  iSplitL "HP"; [by iNext; iApply "HPP'"|]. iIntros "HP". iMod "Hclose'''" as "_".
-  iMod ("Hclose''" $! V' with "[//] [HP]") as "[Hown Htok]"; [by iApply "HPP'"|].
+  iSplitL "HP".
+  { iApply "HPP'". by assert (V'' ⊑ V') as ->. }
+  iIntros "HP". iMod "Hclose'''" as "_".
+  iMod ("Hclose''" $! V' with "[//] [HP]") as "[Hown Htok]".
+  { rewrite semilattice_le_join_l //. by iApply "HPP'". }
+  rewrite semilattice_le_join_l //.
   iMod ("Hclose'" with "Hown") as "_". iApply "Hclose"; [done|].
   iFrame. iClear "#". by assert (V' ⊑ V) as <-.
 Qed.

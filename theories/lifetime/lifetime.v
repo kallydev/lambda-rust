@@ -84,6 +84,21 @@ Proof.
   iIntros "!> * % HP". iMod ("Hclose" with "[//] [] HP") as "[$ $]"; auto.
 Qed.
 
+Lemma idx_bor_acc E q κ i P V :
+  ↑lftN ⊆ E →
+  lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
+      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own i V' ∗ q.[κ] V').
+Proof.
+  iIntros (?) "#LFT #Hb Hown Htok".
+  iMod (idx_bor_acc_weaksync with "LFT Hb Hown Htok")
+    as (V') "(HV' & HP & Hclose)". done.
+ iDestruct "HV'" as %HV'. rewrite semilattice_join_idem in HV'.
+ iSplitL "HP"; [by rewrite HV'|]. iModIntro.
+ iIntros (V'') "% HP". iMod ("Hclose" $! V'' with "[//] [HP]") as "[Hown $]".
+ - by rewrite semilattice_le_join_l ?HV'.
+ - by rewrite semilattice_le_join_l ?HV'.
+Qed.
+
 Lemma bor_exists {A} (Φ : A → vProp _ _) `{!Inhabited A} E κ V :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ}(vProp_exist Φ) V ={E}=∗ ∃ x, &{κ}(Φ x) V.

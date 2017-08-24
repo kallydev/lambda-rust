@@ -135,9 +135,11 @@ Module Type lifetime_sig.
      ▷ □ (P ↔ P') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
   Parameter inat_bor_share : ∀ E κ P V, &{κ}(vProp_const P) V ={E}=∗ &inat{κ}P V.
 
-  Parameter idx_bor_acc : ∀ E q κ i P V, ↑lftN ⊆ E →
-    lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
-      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own i V' ∗ q.[κ] V').
+  Parameter idx_bor_acc_weaksync : ∀ E q κ i P Vtok Vbor, ↑lftN ⊆ E →
+    lft_ctx -∗ &{κ,i}P Vtok -∗ idx_bor_own i Vbor -∗ q.[κ] Vtok ={E}=∗
+      ∃ V, ⌜V ⊑ Vbor ⊔ Vtok⌝ ∗ ▷ P V ∗
+        (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ V)
+                  ={E}=∗ idx_bor_own i (Vtok' ⊔ V) ∗ q.[κ] Vtok').
   Parameter idx_bor_atomic_acc : ∀ E κ i P V, ↑lftN ⊆ E →
     lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V ={E,E∖↑lftN}=∗
       (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own i V)) ∨

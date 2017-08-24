@@ -23,7 +23,7 @@ Instance lft_intersect : Meet lft := union.
 
 Inductive bor_state {View} :=
   | Bor_in (V : View)
-  | Bor_open (q : frac) (V : View)
+  | Bor_open (q : frac) (Vtok : View) (V : View)
   | Bor_rebor (κ : lft) (V : View).
 Arguments bor_state : clear implicits.
 
@@ -119,7 +119,7 @@ Section defs.
   Definition bor_cnt (κ : lft) (s : bor_state View) (Vκ : View) : iProp :=
     match s with
     | Bor_in V => ⌜V ⊑ Vκ⌝
-    | Bor_open q V => lft_tok q κ V
+    | Bor_open q Vtok V => ⌜V ⊑ Vκ⌝ ∗ lft_tok q κ Vtok
     | Bor_rebor κ' V => ⌜V ⊑ Vκ⌝ ∗ ⌜κ ⊂ κ'⌝ ∗ own_cnt κ' (◯ 1)
     end%I.
 
