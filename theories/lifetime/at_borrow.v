@@ -9,7 +9,7 @@ Set Default Proof Using "Type".
    created, and the payload could be weakened without synchronizing
    with the end of the lifetime (remember that the underlying payload
    is not necessarily independent of the view for views older than V). *)
-Program Definition at_bor `{invG Σ, lftG View Σ} κ N (P : iProp Σ) : vProp View Σ :=
+Program Definition at_bor `{invG Σ, lftG View Σ} κ N (P : vProp Σ) : vProp View Σ :=
   λ V,
     (∃ i V' κ', ⌜V' ⊑ V⌝ ∗ ⌜N ⊥ lftN⌝ ∗ (κ ⊑ κ') V ∗ &{κ',i}(vProp_const P) V'
                  ∗ inv N (idx_bor_own i V'))%I.

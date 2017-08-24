@@ -22,8 +22,7 @@ Program Definition inat_bor `{invG Σ, lftG View Σ} κ (P : iProp Σ) : vProp V
                  ∗ ▷ □ (P' V' ↔ P) ∗ slice borN (i.2) P'
                  ∗ inv inatN (idx_bor_own i V'))%I.
 Next Obligation. solve_proper. Qed.
-Notation "&inat{ κ }" := (inat_bor κ)
-  (format "&inat{ κ }", at level 20, right associativity) : uPred_scope.
+Notation "&inat{ κ }" := (inat_bor κ) (format "&inat{ κ }") : uPred_scope.
 Instance inat_bor_params : Params (@inat_bor) 5.
 
 Section reborrow.
