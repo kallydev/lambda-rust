@@ -16,16 +16,16 @@ Set Default Proof Using "Type".
 
 Definition inatN : namespace := lftN .@ "inat".
 
-Program Definition inat_bor `{invG Σ, lftG View Σ} κ (P : iProp Σ) : vProp View Σ :=
+Program Definition inat_bor `{invG Σ, lftG View Σ} κ (P : vProp _ _) : vProp _ _ :=
   λ V,
-    (∃ V' (P' : vProp _ _) i, ⌜V' ⊑ V⌝ ∗ (κ ⊑ (i.1)) V
-                 ∗ ▷ □ (P' V' ↔ P) ∗ slice borN (i.2) P'
-                 ∗ inv inatN (idx_bor_own i V'))%I.
+    (∃ (P' : vProp _ _) i, (κ ⊑ (i.1)) V
+                 ∗ ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P'
+                 ∗ inv inatN (∃ V', idx_bor_own i V'))%I.
 Next Obligation. solve_proper. Qed.
 Notation "&inat{ κ }" := (inat_bor κ) (format "&inat{ κ }") : uPred_scope.
 Instance inat_bor_params : Params (@inat_bor) 5.
 
-Section reborrow.
+Section inat.
 Context `{invG Σ, lftG View Σ}.
 
 Global Instance inat_bor_ne κ n : Proper (dist n ==> dist n) (inat_bor κ).
@@ -35,74 +35,73 @@ Proof. solve_contractive. Qed.
 Global Instance inat_bor_proper : Proper ((≡) ==> (≡)) (inat_bor κ).
 Proof. solve_proper. Qed.
 
-Lemma inat_bor_iff κ P P' V : ▷ □ (P ↔ P') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
+Lemma inat_bor_iff κ (P P' : vProp _ _) V :
+  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
 Proof.
-  iIntros "#HPP' H". iDestruct "H" as (V' P0 i) "#(% & ? & HPP0 & ? & ?)".
-  iExists V', P0, i. iFrame "#%". iNext. iIntros "!# **". iSplit; iIntros.
-  - iApply "HPP'". by iApply "HPP0".
-  - iApply "HPP0"=>//. by iApply "HPP'".
+  iIntros "#HPP' H". iDestruct "H" as (P0 i) "#(? & HPP0 & ? & ?)".
+  iExists P0, i. iFrame "#%". iNext. iIntros "!# **". iSplit; iIntros.
+  - iApply ("HPP'" with "[//]"). by iApply "HPP0".
+  - iApply ("HPP0" with "[//]"). by iApply "HPP'".
 Qed.
 
-Global Instance inat_bor_persistent V : PersistentP (&inat{κ}P V) := _.
-
-Lemma inat_bor_share E κ P V :
-  &{κ}(vProp_const P) V ={E}=∗ &inat{κ}P V.
+Lemma inat_bor_share E κ P V : &{κ}P V ={E}=∗ &inat{κ}P V.
 Proof.
   rewrite bor_unfold_idx /idx_bor. iDestruct 1 as (i) "[[? H] Hown]".
-  iDestruct "H" as (P') "[#HPP' Hs]". iExists V,  P', i. iFrame "∗%".
-  iMod (inv_alloc with "Hown") as "$". iModIntro. iSplit. done.
-  iNext. iAlways. by iSplit; iIntros; iApply "HPP'".
+  iDestruct "H" as (P') "[HPP' Hs]". iExists P', i. iFrame "∗%".
+  iApply (inv_alloc with "[Hown]"). by iExists _.
 Qed.
 
 Lemma inat_bor_acc_notok E κ P V :
   ↑lftN ⊆ E →
   lft_ctx -∗ &inat{κ}P V ={E,E∖↑lftN}=∗
-      (∃ P', ▷(P' ∧ P) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
+      (∃ P' Vb, ▷(P' ∧ P Vb) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT Hb".
-  iDestruct "Hb" as (V' P' [κ' s]) "#(% & ? & HPP' & Hs & ?)".
-  iInv inatN as ">Hown" "Hclose".
+  iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
+  iInv inatN as (V') ">Hown" "Hclose".
   iMod (internal_idx_bor_atomic_acc with "LFT Hs Hown") as "[H|[H† Hclose']]".
     solve_ndisj. solve_ndisj.
   - iLeft. iDestruct "H" as (V'') "(% & HP & Hclose')".
     iMod fupd_intro_mask' as "Hclose''"; last iModIntro.
       by auto with ndisj solve_ndisj. (* FIXME : solve_ndisj does not work here. *)
-    iExists (P' V''). iSplitL "HP".
-    { iSplit; [done|]. iApply "HPP'". by assert (V'' ⊑ V') as ->. }
+    iExists (P' V''), (V ⊔ V''). iSplitL "HP".
+    { iSplit; [done|]. iApply "HPP'".
+        by rewrite -semilattice_join_le_l. by rewrite -semilattice_join_le_r. }
     iIntros "HP". iMod "Hclose''" as "_".
-    iMod ("Hclose'" with "HP") as "Hown". by iApply "Hclose".
-  - iRight. iMod "Hclose'" as "Hown". iMod ("Hclose" with "Hown") as "_".
+    iMod ("Hclose'" with "HP") as "Hown". iApply "Hclose". auto.
+  - iRight. iMod "Hclose'" as "Hown". iMod ("Hclose" with "[Hown]") as "_". auto.
     iMod (lft_incl_dead with "[//] H†") as "$". done. iApply fupd_intro_mask'.
     solve_ndisj.
 Qed.
 
-Lemma inat_bor_acc_tok E q κ P V :
+Lemma inat_bor_acc E q κ P Vtok :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &inat{κ}P V -∗ q.[κ] V ={E,E∖↑lftN}=∗ ▷P ∗ (▷P ={E∖↑lftN,E}=∗ q.[κ] V).
+  lft_ctx -∗ &inat{κ}P Vtok -∗ q.[κ] Vtok ={E,E∖↑lftN}=∗ ∃ Vb, ▷ P Vb ∗
+      (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ Vb) ={E∖↑lftN,E}=∗ q.[κ] Vtok').
 Proof.
   iIntros (?) "#LFT Hb Htok".
-  iDestruct "Hb" as (V' P' [κ' s]) "#(% & ? & HPP' & Hs & ?)".
+  iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
   iMod (lft_incl_acc with "[//] Htok") as (q') "[Htok Hclose]". done.
-  rewrite -(Qp_div_2 q'). iDestruct (lft_tok_split_emp with "Htok") as "[Htok0 Htok]".
-  rewrite semilattice_bottom.
-  iInv inatN as ">Hown" "Hclose'".
-  iMod (internal_idx_bor_acc with "LFT Hs Hown Htok") as (V'') "(% & HP & Hclose'')".
+  iInv inatN as (V) ">Hown" "Hclose'".
+  iMod (internal_idx_bor_acc with "LFT Hs Hown Htok") as (V') "(% & HP & Hclose'')".
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
-  iSplitL "HP".
-  { iApply "HPP'". by assert (V'' ⊑ V') as ->. }
-  iIntros "HP". iMod "Hclose'''" as "_".
-  iMod ("Hclose''" $! V' with "[//] [HP]") as "[Hown Htok]".
-  { rewrite semilattice_le_join_l //. by iApply "HPP'". }
-  rewrite semilattice_le_join_l //.
-  iMod ("Hclose'" with "Hown") as "_". iApply "Hclose"; [done|].
-  iFrame. iClear "#". by assert (V' ⊑ V) as <-.
+  iExists (Vtok ⊔ V'). iSplitL "HP".
+  { iApply "HPP'".
+      by rewrite -semilattice_join_le_l. by rewrite -semilattice_join_le_r. }
+  iIntros (Vtok' HVtok') "HP".
+  rewrite (assoc_L join) (semilattice_le_join_l Vtok' Vtok) //.
+  iMod "Hclose'''" as "_".
+  iMod ("Hclose''" with "[//] [HP]") as "[Hown Htok]".
+  { iApply ("HPP'" with "[] HP"). by rewrite -semilattice_join_le_l. }
+  iMod ("Hclose'" with "[Hown]") as "_"; [by auto|].
+  by iApply "Hclose".
 Qed.
 
 Lemma inat_bor_shorten κ κ' P V : (κ ⊑ κ') V -∗ &inat{κ'}P V -∗ &inat{κ}P V.
 Proof.
-  iIntros "#H⊑ H". iDestruct "H" as (V' P' i) "(? & ? & ?)".
-  iExists V', P', i. iFrame "%∗". by iApply lft_incl_trans.
+  iIntros "#H⊑ H". iDestruct "H" as (P' i) "(? & ?)".
+  iExists P', i. iFrame "%∗". by iApply lft_incl_trans.
 Qed.
-End reborrow.
+End inat.
