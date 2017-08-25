@@ -24,7 +24,6 @@ Module Type lifetime_sig.
   Parameter lft : Type.
   Parameter static : lft.
   Global Declare Instance lft_intersect : Meet lft.
-
   Parameter lft_ctx : ∀ `{invG Σ, lftG View Σ}, iProp Σ.
 
   Parameter lft_tok : ∀ {Σ} {View} `{lftG View Σ} (q : Qp) (κ : lft), vProp View Σ.
@@ -38,7 +37,7 @@ Module Type lifetime_sig.
   Parameter idx_bor :
     ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : vProp View Σ), vProp View Σ.
 
-  Parameter inat_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : iProp Σ), vProp View Σ.
+  Parameter inat_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
 
   (** Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ) (format "q .[ κ ]", at level 0) : uPred_scope.
@@ -131,9 +130,9 @@ Module Type lifetime_sig.
   Parameter inat_bor_shorten : ∀ κ κ' P V,
     (κ ⊑ κ') V -∗ &inat{κ'}P V -∗ &inat{κ}P V.
 
-  Parameter inat_bor_iff : ∀ κ P P' V,
-     ▷ □ (P ↔ P') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
-  Parameter inat_bor_share : ∀ E κ P V, &{κ}(vProp_const P) V ={E}=∗ &inat{κ}P V.
+  Parameter inat_bor_iff : ∀ κ (P P' : vProp) V,
+    ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
+  Parameter inat_bor_share : ∀ E κ P V, &{κ}P V ={E}=∗ &inat{κ}P V.
 
   Parameter idx_bor_acc_weaksync : ∀ E q κ i P Vtok Vbor, ↑lftN ⊆ E →
     lft_ctx -∗ &{κ,i}P Vtok -∗ idx_bor_own i Vbor -∗ q.[κ] Vtok ={E}=∗
@@ -157,12 +156,12 @@ Module Type lifetime_sig.
            ▷ (P' ∧ Q V')
            ={E∖↑lftN,E}=∗ &{κ'}Q V') ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
-  Parameter inat_bor_acc_tok : ∀ E q κ P V, ↑lftN ⊆ E →
-    lft_ctx -∗ &inat{κ}P V -∗ q.[κ] V ={E,E∖↑lftN}=∗
-      ▷P ∗ (▷P ={E∖↑lftN,E}=∗ q.[κ] V).
+  Parameter inat_bor_acc : ∀ E q κ P Vtok, ↑lftN ⊆ E →
+    lft_ctx -∗ &inat{κ}P Vtok -∗ q.[κ] Vtok ={E,E∖↑lftN}=∗ ∃ Vb, ▷ P Vb ∗
+      (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ Vb) ={E∖↑lftN,E}=∗ q.[κ] Vtok').
   Parameter inat_bor_acc_notok : ∀ E κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ &inat{κ}P V ={E,E∖↑lftN}=∗
-      (∃ P', ▷(P' ∧ P) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
+      (∃ P' Vb, ▷(P' ∧ P Vb) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
       (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 
   (* Because Coq's module system is horrible, we have to repeat

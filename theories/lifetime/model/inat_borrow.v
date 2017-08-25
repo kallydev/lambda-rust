@@ -34,6 +34,7 @@ Global Instance inat_bor_contractive κ : Contractive (inat_bor κ).
 Proof. solve_contractive. Qed.
 Global Instance inat_bor_proper : Proper ((≡) ==> (≡)) (inat_bor κ).
 Proof. solve_proper. Qed.
+Global Instance inat_bor_persistent V : PersistentP (&inat{κ}P V) := _.
 
 Lemma inat_bor_iff κ (P P' : vProp _ _) V :
   ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &inat{κ}P V -∗ &inat{κ}P' V.

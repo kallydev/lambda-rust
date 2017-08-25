@@ -24,6 +24,7 @@ Section atomic_bors.
   Proof. solve_contractive. Qed.
   Global Instance at_bor_proper : Proper ((≡) ==> (≡)) (at_bor κ N).
   Proof. solve_proper. Qed.
+  Global Instance at_bor_persistent V : PersistentP (&at{κ, N}P V) := _.
 
   Lemma at_bor_iff κ (P' : vProp _ _) V :
     ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &at{κ, N}P V -∗ &at{κ, N}P' V.
@@ -31,8 +32,6 @@ Section atomic_bors.
     iIntros "#HPP' H". iDestruct "H" as (i) "#(% & HP & ?)".
     iExists i. iFrame "#%". iApply (idx_bor_iff with "[HPP'] HP")=>/=. auto.
   Qed.
-
-  Global Instance at_bor_persistent V : PersistentP (&at{κ, N}P V) := _.
 
   Lemma bor_share E κ V :
     N ⊥ lftN → &{κ}P V ={E}=∗ &at{κ, N}P V.
