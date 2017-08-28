@@ -52,30 +52,6 @@ Proof.
   iApply (inv_alloc with "[Hown]"). by iExists _.
 Qed.
 
-Lemma inat_bor_acc_notok E κ P V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &inat{κ}P V ={E,E∖↑lftN}=∗
-      (∃ P' Vb, ▷(P' ∧ P Vb) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
-      (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
-Proof.
-  iIntros (?) "#LFT Hb".
-  iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
-  iInv inatN as (V') ">Hown" "Hclose".
-  iMod (internal_idx_bor_atomic_acc with "LFT Hs Hown") as "[H|[H† Hclose']]".
-    solve_ndisj. solve_ndisj.
-  - iLeft. iDestruct "H" as (V'') "(% & HP & Hclose')".
-    iMod fupd_intro_mask' as "Hclose''"; last iModIntro.
-      by auto with ndisj solve_ndisj. (* FIXME : solve_ndisj does not work here. *)
-    iExists (P' V''), (V ⊔ V''). iSplitL "HP".
-    { iSplit; [done|]. iApply "HPP'".
-        by rewrite -semilattice_join_le_l. by rewrite -semilattice_join_le_r. }
-    iIntros "HP". iMod "Hclose''" as "_".
-    iMod ("Hclose'" with "HP") as "Hown". iApply "Hclose". auto.
-  - iRight. iMod "Hclose'" as "Hown". iMod ("Hclose" with "[Hown]") as "_". auto.
-    iMod (lft_incl_dead with "[//] H†") as "$". done. iApply fupd_intro_mask'.
-    solve_ndisj.
-Qed.
-
 Lemma inat_bor_acc E q κ P Vtok :
   ↑lftN ⊆ E →
   lft_ctx -∗ &inat{κ}P Vtok -∗ q.[κ] Vtok ={E,E∖↑lftN}=∗ ∃ Vb, ▷ P Vb ∗
@@ -85,7 +61,7 @@ Proof.
   iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
   iMod (lft_incl_acc with "[//] Htok") as (q') "[Htok Hclose]". done.
   iInv inatN as (V) ">Hown" "Hclose'".
-  iMod (internal_idx_bor_acc with "LFT Hs Hown Htok") as (V') "(% & HP & Hclose'')".
+  iMod (idx_bor_acc_internal with "LFT Hs Hown Htok") as (V') "(% & HP & Hclose'')".
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
   iExists (Vtok ⊔ V'). iSplitL "HP".

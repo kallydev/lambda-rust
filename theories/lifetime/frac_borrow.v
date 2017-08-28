@@ -57,7 +57,7 @@ Section frac_bor.
       &{κ}(φ 1%Qp) V ={E}=∗ &frac{κ}φ V.
   Proof.
     iIntros (?) "#LFT #Hfrac Hφ". iMod (own_alloc 1%Qp) as (γ) "Hown". done.
-    iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|[H† Hclose]]". done.
+    iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|H]". done.
     - iDestruct "H" as (P' κ') "(#Hκκ' & Hφ & Hclose)".
       iMod ("Hclose" with "[//] [] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [done|iSplitR].
@@ -77,28 +77,9 @@ Section frac_bor.
         - by rewrite (proj2 (Qp_eq (q + mk_Qp q'' _) 1) Hqq''). }
       destruct (Qcle_lt_or_eq 0 q'') as [|<-]; [done|done|]. rewrite Qcplus_0_r in Hqq''.
       rewrite (proj2 (Qp_eq q 1) Hqq''). by assert (V ⊑ V'') as <-.
-    - iMod "Hclose" as "_"; last first.
-      iExists γ, κ, V, φ. iSplitR. by iApply lft_incl_refl. iSplitR. done.
-      iFrame "Hfrac". iSplitR. 2:by iApply inat_bor_fake. iIntros "!>!>!#**".
+    - iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
+        iSplitR. done. iSplitR. 2:by iApply inat_bor_fake. iIntros "!>!>!#**".
       by iApply uPred.iff_refl.
-  Qed.
-
-  Lemma frac_bor_atomic_acc E κ V:
-    ↑lftN ⊆ E →
-    lft_ctx -∗ &frac{κ}φ V
-    ={E,E∖↑lftN}=∗ (∃ q P, ▷ (P ∧ φ q V) ∗ (▷ P ={E∖↑lftN,E}=∗ True))
-                ∨ obj [†κ] ∗ |={E∖↑lftN,E}=> True.
-  Proof.
-    iIntros (?) "#LFT #Hφ".
-    iDestruct "Hφ" as (γ κ' V0 φ') "(Hκκ' & % & #Hφφ' & Hfrac & Hshr)".
-    iMod (inat_bor_acc_notok with "LFT Hshr") as "[H|[H† Hclose]]"; [done| |].
-    - iLeft. iDestruct "H" as (P' Vb) "[H Hclose]". rewrite /= uPred.and_exist_l.
-      iDestruct "H" as (q) "H". iExists q, P'. iFrame "Hclose". iModIntro.
-      iSplit. by iDestruct "H" as "[$ _]". iDestruct "H" as "[_ H]". iNext.
-      iApply "Hφφ'"; [done|]. iDestruct "H" as (??) "(_ & _ & _ & _ & _ & ? & _)".
-      iClear "Hshr". by assert (V0 ⊑ V) as ->.
-    - iRight. iMod "Hclose" as "_". iMod (lft_incl_dead with "Hκκ' H†") as "$". done.
-      iApply fupd_intro_mask'. set_solver.
   Qed.
 
   Lemma frac_bor_acc E q κ V :
@@ -200,14 +181,9 @@ End frac_bor.
 Lemma frac_bor_lft_incl `{invG Σ, lftG View Σ, frac_borG Σ} κ κ' q V:
   lft_ctx -∗ &frac{κ}(λ q', (q * q').[κ']) V -∗ (κ ⊑ κ') V.
 Proof.
-  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iSplitR.
-  - iIntros (q' V' ->) "Hκ'".
-    iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>? Hclose]". done.
-    iExists _. iFrame. iIntros "!> * % Hκ'". by iApply "Hclose".
-  - iIntros "H†'".
-    iMod (frac_bor_atomic_acc with "LFT Hbor") as "[H|[$ $]]". done.
-    iDestruct "H" as (q' P) "[[_ >Hκ'] _]".
-    iDestruct (lft_tok_dead with "Hκ' H†'") as "[]".
+  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q' V' ->) "Hκ'".
+  iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>? Hclose]". done.
+  iExists _. iFrame. iIntros "!> * % Hκ'". by iApply "Hclose".
 Qed.
 
 Typeclasses Opaque frac_bor.

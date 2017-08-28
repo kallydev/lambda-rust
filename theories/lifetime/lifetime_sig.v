@@ -134,15 +134,11 @@ Module Type lifetime_sig.
     ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
   Parameter inat_bor_share : ∀ E κ P V, &{κ}P V ={E}=∗ &inat{κ}P V.
 
-  Parameter idx_bor_acc_weaksync : ∀ E q κ i P Vtok Vbor, ↑lftN ⊆ E →
+  Parameter idx_bor_acc : ∀ E q κ i P Vtok Vbor, ↑lftN ⊆ E →
     lft_ctx -∗ &{κ,i}P Vtok -∗ idx_bor_own i Vbor -∗ q.[κ] Vtok ={E}=∗
       ∃ V, ⌜V ⊑ Vbor ⊔ Vtok⌝ ∗ ▷ P V ∗
         (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ V)
                   ={E}=∗ idx_bor_own i (Vtok' ⊔ V) ∗ q.[κ] Vtok').
-  Parameter idx_bor_atomic_acc : ∀ E κ i P V, ↑lftN ⊆ E →
-    lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V ={E,E∖↑lftN}=∗
-      (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ idx_bor_own i V)) ∨
-      (obj [†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own i V).
   Parameter bor_acc_strong : ∀ E q κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ∃ κ', (κ ⊑ κ') V ∗ ▷ P V ∗
       ∀ (Q : vProp) V', ⌜V ⊑ V'⌝ -∗
@@ -155,14 +151,10 @@ Module Type lifetime_sig.
            ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗
            ▷ (P' ∧ Q V')
            ={E∖↑lftN,E}=∗ &{κ'}Q V') ∨
-      (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
+      (∃ κ', (κ ⊑ κ') V ∗ obj [†κ'] ∗ |={E∖↑lftN,E}=> True).
   Parameter inat_bor_acc : ∀ E q κ P Vtok, ↑lftN ⊆ E →
     lft_ctx -∗ &inat{κ}P Vtok -∗ q.[κ] Vtok ={E,E∖↑lftN}=∗ ∃ Vb, ▷ P Vb ∗
       (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ Vb) ={E∖↑lftN,E}=∗ q.[κ] Vtok').
-  Parameter inat_bor_acc_notok : ∀ E κ P V, ↑lftN ⊆ E →
-    lft_ctx -∗ &inat{κ}P V ={E,E∖↑lftN}=∗
-      (∃ P' Vb, ▷(P' ∧ P Vb) ∗ (▷P' ={E∖↑lftN,E}=∗ True)) ∨
-      (obj [†κ] ∗ |={E∖↑lftN,E}=> True).
 
   (* Because Coq's module system is horrible, we have to repeat
      properties of lft_incl here unless we want to prove them twice
@@ -185,12 +177,10 @@ Module Type lifetime_sig.
      same view, so we keep this weaker version that trade objective dead tokens.
 
      TODO : figure a way to get the right view. *)
-  Parameter lft_incl_dead :
-    ∀ E κ κ' V, ↑lftN ⊆ E → (κ ⊑ κ') V -∗ obj [†κ'] ={E}=∗ obj [†κ].
   Parameter lft_incl_intro : ∀ κ κ' V,
-    □ ((∀ q V', ⌜V ⊑ V'⌝ -∗ q.[κ] V' ={↑lftN}=∗ ∃ q', q'.[κ'] V' ∗
-              (∀ V'', ⌜V' ⊑ V''⌝ -∗ q'.[κ'] V'' ={↑lftN}=∗ q.[κ] V'')) ∗
-       (obj [†κ'] ={↑lftN}=∗ obj [†κ])) -∗ (κ ⊑ κ') V.
+    □ (∀ q V', ⌜V ⊑ V'⌝ -∗ q.[κ] V' ={↑lftN}=∗ ∃ q', q'.[κ'] V' ∗
+              (∀ V'', ⌜V' ⊑ V''⌝ -∗ q'.[κ'] V'' ={↑lftN}=∗ q.[κ] V''))
+      -∗ (κ ⊑ κ') V.
   End properties.
 
   Parameter lftΣ : viewT → gFunctors.

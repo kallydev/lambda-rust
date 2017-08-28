@@ -49,8 +49,7 @@ Section atomic_bors.
     iIntros (??) "#LFT #HP Htok".
     iDestruct "HP" as (i) "#(% & Hidx & Hinv)".
     iInv N as (V) ">Hi" "Hclose".
-    iMod (idx_bor_acc_weaksync with "LFT Hidx Hi Htok")
-      as (V') "(% & HP & Hclose')". solve_ndisj.
+    iMod (idx_bor_acc with "LFT Hidx Hi Htok") as (V') "(% & HP & Hclose')". solve_ndisj.
     iExists V'. iFrame "HP". iModIntro. iIntros (Vtok' HVtok') "HP".
     iMod ("Hclose'" with "[//] HP") as "[Hown $]". iApply "Hclose". auto.
   Qed.

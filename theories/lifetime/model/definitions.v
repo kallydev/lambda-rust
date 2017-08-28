@@ -198,10 +198,9 @@ Section defs.
 
   Program Definition lft_incl (κ κ' : lft) : vProp :=
     λ V,
-      (□ ((∀ q V', ⌜V ⊑ V'⌝ -∗ lft_tok q κ V' ={↑lftN}=∗ ∃ q',
+      (□ (∀ q V', ⌜V ⊑ V'⌝ -∗ lft_tok q κ V' ={↑lftN}=∗ ∃ q',
             lft_tok q' κ' V' ∗
-            (∀ V'', ⌜V' ⊑ V''⌝ -∗ lft_tok q' κ' V'' ={↑lftN}=∗ lft_tok q κ V'')) ∗
-         (obj (lft_dead κ') ={↑lftN}=∗ obj (lft_dead κ))))%I.
+            (∀ V'', ⌜V' ⊑ V''⌝ -∗ lft_tok q' κ' V'' ={↑lftN}=∗ lft_tok q κ V'')))%I.
   Next Obligation. solve_proper. Qed.
 
   Definition bor_idx := (lft * slice_name)%type.

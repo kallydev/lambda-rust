@@ -328,47 +328,37 @@ Lemma lft_incl_acc E κ κ' q V :
   ↑lftN ⊆ E → (κ ⊑ κ') V -∗
   q.[κ] V ={E}=∗ ∃ q', q'.[κ'] V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ q'.[κ'] V' ={E}=∗ q.[κ] V').
 Proof.
-  rewrite /lft_incl. iIntros (?) "#[H _] Hq". iApply fupd_mask_mono; first done.
+  rewrite /lft_incl. iIntros (?) "#H Hq". iApply fupd_mask_mono; first done.
   iMod ("H" with "[//] Hq") as (q') "[Hq' Hclose]". iExists q'. iFrame. iModIntro.
   iIntros (V' HV'). iSpecialize ("Hclose" $! V' with "[//]"). iIntros "Hκ'".
   iApply fupd_mask_mono; first done. by iApply "Hclose".
 Qed.
 
-Lemma lft_incl_dead E κ κ' V : ↑lftN ⊆ E → (κ ⊑ κ') V -∗ obj [†κ'] ={E}=∗ obj [†κ].
-Proof.
-  rewrite /lft_incl.
-  iIntros (?) "#[_ H] Hq". iApply fupd_mask_mono; first done. by iApply "H".
-Qed.
-
 Lemma lft_incl_intro κ κ' V :
-  □ ((∀ q V', ⌜V ⊑ V'⌝ -∗ q.[κ] V' ={↑lftN}=∗ ∃ q', q'.[κ'] V' ∗
-              (∀ V'', ⌜V' ⊑ V''⌝ -∗ q'.[κ'] V'' ={↑lftN}=∗ q.[κ] V'')) ∗
-       (obj [†κ'] ={↑lftN}=∗ obj [†κ])) -∗ (κ ⊑ κ') V.
+  □ (∀ q V', ⌜V ⊑ V'⌝ -∗ q.[κ] V' ={↑lftN}=∗ ∃ q', q'.[κ'] V' ∗
+              (∀ V'', ⌜V' ⊑ V''⌝ -∗ q'.[κ'] V'' ={↑lftN}=∗ q.[κ] V''))
+    -∗ (κ ⊑ κ') V.
 Proof. reflexivity. Qed.
 
 Lemma lft_intersect_incl_l κ κ' V: (κ ⊓ κ' ⊑ κ)%I V.
 Proof.
-  iIntros "!#". iSplitR.
-  - iIntros (q V' ?). rewrite <-lft_tok_sep. iIntros "[H Hf]". iExists q. iFrame.
-    iModIntro. iIntros (V'' ->) "Hf'". rewrite <-lft_tok_sep. by iFrame.
-  - unfold obj. iDestruct 1 as (V') "?". iExists V'. iApply lft_dead_or. auto.
+  iIntros "!# * %". rewrite <-lft_tok_sep. iIntros "[H Hf]". iExists q. iFrame.
+  iModIntro. iIntros (V'' ->) "Hf'". rewrite <-lft_tok_sep. by iFrame.
 Qed.
 
 Lemma lft_intersect_incl_r κ κ' V : (κ ⊓ κ' ⊑ κ')%I V.
 Proof. rewrite comm. apply lft_intersect_incl_l. Qed.
 
 Lemma lft_incl_refl κ V : (κ ⊑ κ)%I V.
-Proof. iIntros "!#"; iSplitR; auto 10 with iFrame. Qed.
+Proof. iIntros "!#"; auto 10 with iFrame. Qed.
 
 Lemma lft_incl_trans κ κ' κ'' V : (κ ⊑ κ') V -∗ (κ' ⊑ κ'') V -∗ (κ ⊑ κ'') V.
 Proof.
-  rewrite /lft_incl. iIntros "#[H1 H1†] #[H2 H2†] !#". iSplitR.
-  - iIntros (q V' ?) "Hκ".
-    iMod ("H1" with "[//] Hκ") as (q') "[Hκ' Hclose]".
-    iMod ("H2" with "[//] Hκ'") as (q'') "[Hκ'' Hclose']".
-    iExists q''. iFrame. iModIntro. iIntros (V'' HV'') "Hκ''".
-    iMod ("Hclose'" with "[//] Hκ''") as "Hκ'". by iApply "Hclose".
-  - iIntros "H†". iMod ("H2†" with "H†") as "H†". by iApply "H1†".
+  rewrite /lft_incl. iIntros "#H1 #H2 !# * % Hκ".
+  iMod ("H1" with "[//] Hκ") as (q') "[Hκ' Hclose]".
+  iMod ("H2" with "[//] Hκ'") as (q'') "[Hκ'' Hclose']".
+  iExists q''. iFrame. iModIntro. iIntros (V'' HV'') "Hκ''".
+  iMod ("Hclose'" with "[//] Hκ''") as "Hκ'". by iApply "Hclose".
 Qed.
 
 Lemma lft_intersect_acc κ κ' q q' V :
@@ -383,16 +373,13 @@ Qed.
 
 Lemma lft_incl_glb κ κ' κ'' V : (κ ⊑ κ') V -∗ (κ ⊑ κ'') V -∗ (κ ⊑ κ' ⊓ κ'') V.
 Proof.
-  rewrite /lft_incl. iIntros "#[H1 H1†] #[H2 H2†]!#". iSplitR.
-  - iIntros (q V' ?) "[Hκ'1 Hκ'2]".
-    iMod ("H1" with "[//] Hκ'1") as (q') "[Hκ' Hclose']".
-    iMod ("H2" with "[//] Hκ'2") as (q'') "[Hκ'' Hclose'']".
-    iDestruct (lft_intersect_acc with "Hκ' Hκ''") as (qq) "[Hqq Hclose]".
-    iExists qq. iFrame. iModIntro. iIntros (V'' HV'') "Hqq".
-    iDestruct ("Hclose" with "[//] Hqq") as "[Hκ' Hκ'']".
-    iMod ("Hclose'" with "[//] Hκ'") as "$". by iApply "Hclose''".
-  - iDestruct 1 as (V') "H†". rewrite -lft_dead_or /obj.
-    iDestruct "H†" as "[H†|H†]". by iApply "H1†"; auto. by iApply "H2†"; auto.
+  rewrite /lft_incl. iIntros "#H1 #H2 !# * % [Hκ'1 Hκ'2]".
+  iMod ("H1" with "[//] Hκ'1") as (q') "[Hκ' Hclose']".
+  iMod ("H2" with "[//] Hκ'2") as (q'') "[Hκ'' Hclose'']".
+  iDestruct (lft_intersect_acc with "Hκ' Hκ''") as (qq) "[Hqq Hclose]".
+  iExists qq. iFrame. iModIntro. iIntros (V'' HV'') "Hqq".
+  iDestruct ("Hclose" with "[//] Hqq") as "[Hκ' Hκ'']".
+  iMod ("Hclose'" with "[//] Hκ'") as "$". by iApply "Hclose''".
 Qed.
 
 Lemma lft_intersect_mono κ1 κ1' κ2 κ2' V :
