@@ -112,7 +112,7 @@ Lemma idx_bor_atomic_acc E q κ i P :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ,i}P -∗ idx_bor_own q i ={E,E∖↑lftN}=∗
               (▷ P ∗ (▷ P ={E∖↑lftN,E}=∗ idx_bor_own q i)) ∨
-              ([†κ] ∗ |={E∖↑lftN,E}=> idx_bor_own q i).
+              (∃ κ', κ ⊑ κ' ∗ [†κ'] ∗ |={E∖↑lftN,E}=> idx_bor_own q i).
 Proof.
   unfold idx_bor, idx_bor_own. iIntros (HE) "#LFT [#Hle #Hs] Hbor".
   iDestruct "Hs" as (P') "[#HPP' Hs]".
@@ -137,11 +137,10 @@ Proof.
     iApply "Hclose''". iLeft. iFrame "%". iExists _, _. iFrame.
     iExists _. iFrame.
     rewrite insert_insert -(fmap_insert _ _ _ Bor_in) insert_id //.
-  - iRight. iMod (lft_dead_in_tok with "HA") as "[HA #H†]". done.
-    iMod ("Hclose'" with "[-Hbor]") as "_".
+  - iRight. iExists (i.1). iMod (lft_dead_in_tok with "HA") as "[HA $]". done.
+    iFrame "Hbor Hle". iMod ("Hclose'" with "[-]") as "_".
     + iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''". eauto.
-    + iMod (lft_incl_dead with "Hle H†"). done. iFrame.
-      iApply fupd_intro_mask'. solve_ndisj.
+    + iApply fupd_intro_mask'. solve_ndisj.
 Qed.
 
 (** Basic borrows  *)
@@ -217,7 +216,7 @@ Lemma bor_acc_atomic_strong E κ P :
   lft_ctx -∗ &{κ} P ={E,E∖↑lftN}=∗
    (∃ κ', κ ⊑ κ' ∗ ▷ P ∗
       ∀ Q, ▷ (▷ Q -∗ [†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E∖↑lftN,E}=∗ &{κ'} Q) ∨
-    ([†κ] ∗ |={E∖↑lftN,E}=> True).
+    (∃ κ', κ ⊑ κ' ∗ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (HE) "#LFT Hbor". rewrite bor_unfold_idx /idx_bor /bor /raw_bor.
   iDestruct "Hbor" as (i) "((#Hle & #Hs) & Hbor)".
@@ -256,10 +255,9 @@ Proof.
     iExists _. iFrame "Hbox H●".
     rewrite big_sepM_insert. by rewrite big_sepM_delete.
       by rewrite -fmap_None -lookup_fmap fmap_delete.
-  - iRight. iMod (lft_dead_in_tok with "HA") as "[HA #H†]". done.
-    iMod ("Hclose'" with "[-Hbor]") as "_".
+  - iRight. iExists (i.1). iMod (lft_dead_in_tok with "HA") as "[HA $]". done.
+    iFrame "Hle". iMod ("Hclose'" with "[-]") as "_".
     + iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''". eauto.
-    + iMod (lft_incl_dead with "Hle H†") as "$". done.
-      iApply fupd_intro_mask'. solve_ndisj.
+    + iApply fupd_intro_mask'. solve_ndisj.
 Qed.
 End accessors.

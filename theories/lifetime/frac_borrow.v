@@ -40,7 +40,7 @@ Section frac_bor.
     ↑lftN ⊆ E → lft_ctx -∗ &{κ}(φ 1%Qp) ={E}=∗ &frac{κ}φ.
   Proof.
     iIntros (?) "#LFT Hφ". iMod (own_alloc 1%Qp) as (γ) "?". done.
-    iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|[H† Hclose]]". done.
+    iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|H]". done.
     - iDestruct "H" as (κ') "(#Hκκ' & Hφ & Hclose)".
       iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
       { iExists γ, κ'. iFrame "#". iApply (bor_share_lftN with "Hφ"); auto. }
@@ -48,22 +48,8 @@ Section frac_bor.
       iIntros "!>Hφ H†!>". iNext. iDestruct "Hφ" as (q') "(Hφ & _ & [%|Hκ])". by subst.
       iDestruct "Hκ" as (q'') "[_ Hκ]".
       iDestruct (lft_tok_dead with "Hκ H†") as "[]".
-    - iMod "Hclose" as "_"; last first.
-      iExists γ, κ. iSplitR. by iApply lft_incl_refl.
-      by iApply at_bor_fake_lftN.
-  Qed.
-
-  Lemma frac_bor_atomic_acc E κ :
-    ↑lftN ⊆ E →
-    lft_ctx -∗ &frac{κ}φ ={E,E∖↑lftN}=∗ (∃ q, ▷ φ q ∗ (▷ φ q ={E∖↑lftN,E}=∗ True))
-                                      ∨ [†κ] ∗ |={E∖↑lftN,E}=> True.
-  Proof.
-    iIntros (?) "#LFT #Hφ". iDestruct "Hφ" as (γ κ') "[Hκκ' Hshr]".
-    iMod (at_bor_acc_lftN with "LFT Hshr") as "[[Hφ Hclose]|[H† Hclose]]"; try done.
-    - iLeft. iDestruct "Hφ" as (q) "(Hφ & Hγ & H)". iExists q. iFrame.
-      iIntros "!>Hφ". iApply "Hclose". iExists q. iFrame.
-    - iRight. iMod "Hclose" as "_". iMod (lft_incl_dead with "Hκκ' H†") as "$". done.
-      iApply fupd_intro_mask. set_solver. done.
+    - iDestruct "H" as (κ') "(#? & ? & >_)". iExists γ, κ'. iSplitR.
+        done. by iApply at_bor_fake_lftN.
   Qed.
 
   Lemma frac_bor_acc' E q κ :
@@ -137,14 +123,9 @@ End frac_bor.
 Lemma frac_bor_lft_incl `{invG Σ, lftG Σ, frac_borG Σ} κ κ' q:
   lft_ctx -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
 Proof.
-  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iSplitR.
-  - iIntros (q') "Hκ'".
-    iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>? Hclose]". done.
-    iExists _. iFrame. iIntros "!>Hκ'". iApply "Hclose". auto.
-  - iIntros "H†'".
-    iMod (frac_bor_atomic_acc with "LFT Hbor") as "[H|[$ $]]". done.
-    iDestruct "H" as (q') "[>Hκ' _]".
-    iDestruct (lft_tok_dead with "Hκ' H†'") as "[]".
+  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q') "Hκ'".
+  iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>? Hclose]". done.
+  iExists _. iFrame. iIntros "!>Hκ'". iApply "Hclose". auto.
 Qed.
 
 Typeclasses Opaque frac_bor.

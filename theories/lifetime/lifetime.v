@@ -30,10 +30,10 @@ Lemma bor_acc_atomic_cons E κ P :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ} P ={E,E∖↑lftN}=∗
     (▷ P ∗ ∀ Q, ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ Q ={E∖↑lftN,E}=∗ &{κ} Q) ∨
-    ([†κ] ∗ |={E∖↑lftN,E}=> True).
+    (∃ κ', κ ⊑ κ' ∗ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
-  iMod (bor_acc_atomic_strong with "LFT HP") as "[H|[??]]"; first done.
+  iMod (bor_acc_atomic_strong with "LFT HP") as "[H|?]"; first done.
   - iLeft. iDestruct "H" as (κ') "(#Hκκ' & $ & Hclose)". iIntros "!>* HPQ HQ".
     iMod ("Hclose" with "[HPQ] HQ") as "Hb".
     + iNext. iIntros "? _". by iApply "HPQ".
@@ -44,10 +44,10 @@ Qed.
 Lemma bor_acc_atomic E κ P :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ}P ={E,E∖↑lftN}=∗
-       (▷ P ∗ (▷ P ={E∖↑lftN,E}=∗ &{κ}P)) ∨ ([†κ] ∗ |={E∖↑lftN,E}=> True).
+       (▷ P ∗ (▷ P ={E∖↑lftN,E}=∗ &{κ}P)) ∨ (∃ κ', κ ⊑ κ' ∗ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
-  iMod (bor_acc_atomic_cons with "LFT HP") as "[[HP Hclose]|[? ?]]"; first done.
+  iMod (bor_acc_atomic_cons with "LFT HP") as "[[HP Hclose]|?]"; first done.
   - iLeft. iIntros "!> {$HP} HP". iMod ("Hclose" with "[] HP"); auto.
   - iRight. by iFrame.
 Qed.
@@ -78,10 +78,11 @@ Lemma bor_exists {A} (Φ : A → iProp Σ) `{!Inhabited A} E κ :
   lft_ctx -∗ &{κ}(∃ x, Φ x) ={E}=∗ ∃ x, &{κ}(Φ x).
 Proof.
   iIntros (?) "#LFT Hb".
-  iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|[H† >_]]"; first done.
+  iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; first done.
   - iDestruct "H" as "[HΦ Hclose]". iDestruct "HΦ" as (x) "HΦ".
     iExists x. iApply ("Hclose" with "[] HΦ"). iIntros "!> ?"; eauto.
-  - iExists inhabitant. by iApply (bor_fake with "LFT").
+  - iDestruct "H" as (κ') "(#? & #? & >_)". iExists inhabitant.
+    iApply bor_shorten. done. by iApply (bor_fake with "LFT").
 Qed.
 
 Lemma bor_or E κ P Q :
@@ -104,10 +105,11 @@ Lemma bor_later E κ P :
   lft_ctx -∗ &{κ}(▷ P) ={E,E∖↑lftN}▷=∗ &{κ}P.
 Proof.
   iIntros (?) "#LFT Hb".
-  iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|[H† Hclose]]"; first done.
+  iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; first done.
   - iDestruct "H" as "[HP  Hclose]". iModIntro. iNext.
     iApply ("Hclose" with "[] HP"). by iIntros "!> $".
-  - iIntros "!> !>". iMod "Hclose" as "_". by iApply (bor_fake with "LFT").
+  - iIntros "!> !>". iDestruct "H" as (κ') "(#? & #? & >_)".
+    iApply bor_shorten. done. by iApply (bor_fake with "LFT").
 Qed.
 
 Lemma bor_later_tok E q κ P :
@@ -119,17 +121,17 @@ Proof.
   iModIntro. iNext. iApply ("Hclose" with "[] HP"). by iIntros "!> $".
 Qed.
 
-Lemma bor_persistent P `{!PersistentP P} E κ :
+Lemma bor_persistent_notok P `{!PersistentP P} E κ :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P ={E}=∗ ▷ P ∨ [†κ].
+  lft_ctx -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ [†κ'].
 Proof.
   iIntros (?) "#LFT Hb".
-  iMod (bor_acc_atomic with "LFT Hb") as "[[#HP Hob]|[#H† Hclose]]"; first done.
+  iMod (bor_acc_atomic with "LFT Hb") as "[[#HP Hob]|H]"; first done.
   - iMod ("Hob" with "HP") as "_". auto.
-  - iMod "Hclose" as "_". auto.
+  - iDestruct "H" as (κ') "(#? & #? & >_)". auto.
 Qed.
 
-Lemma bor_persistent_tok P `{!PersistentP P} E κ q :
+Lemma bor_persistent P `{!PersistentP P} E κ q :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗ q.[κ].
 Proof.
@@ -174,16 +176,17 @@ Proof.
   rewrite ->(bor_unfold_idx _ P).
   iMod (bor_exists with "LFT Hbor") as (i) "Hbor"; [done|].
   iMod (bor_sep with "LFT Hbor") as "[Hidx Hbor]"; [done|].
-  iMod (bor_persistent with "LFT Hidx") as "#[Hidx|H†]"; [done| |].
+  iMod (bor_persistent_notok with "LFT Hidx") as "#[Hidx|H†]"; [done| |].
   - iIntros "!>". iNext. by iApply (idx_bor_unnest with "LFT Hidx Hbor").
-  - iApply (bor_fake with "LFT"); [done|]. rewrite -lft_dead_or. auto.
+  - iDestruct "H†" as (κ'') "[#? #?]".
+    iApply bor_shorten; [|by iApply (bor_fake with "LFT")].
+    iApply lft_incl_trans; [|done]. iApply lft_intersect_incl_r.
 Qed.
 
 Lemma lft_incl_static κ : (κ ⊑ static)%I.
 Proof.
-  iApply lft_incl_intro. iIntros "!#". iSplitR.
-  - iIntros (q) "?". iExists 1%Qp. iSplitR. by iApply lft_tok_static. auto.
-  - iIntros "Hst". by iDestruct (lft_dead_static with "Hst") as "[]".
+  iApply lft_incl_intro. iIntros "!# * $". iExists 1%Qp. iSplitR.
+    by iApply lft_tok_static. auto.
 Qed.
 
 Lemma lft_intersect_list_elem_of_incl κs κ :

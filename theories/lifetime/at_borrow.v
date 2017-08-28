@@ -48,18 +48,20 @@ Section atomic_bors.
   Lemma at_bor_acc E κ :
     ↑lftN ⊆ E → ↑N ⊆ E →
     lft_ctx -∗ &at{κ,N}P ={E,E∖↑N∖↑lftN}=∗ ▷P ∗ (▷P ={E∖↑N∖↑lftN,E}=∗ True) ∨
-               [†κ] ∗ |={E∖↑N∖↑lftN,E}=> True.
+                ∃ κ', κ ⊑ κ' ∗ [†κ'] ∗ |={E∖↑N∖↑lftN,E}=> True.
   Proof.
     iIntros (??) "#LFT #HP". iDestruct "HP" as (i) "#[Hidx [[% Hinv]|[% Hinv]]]".
     - iInv N as ">Hi" "Hclose". iMod (idx_bor_atomic_acc with "LFT Hidx Hi")
-        as "[[HP Hclose']|[H† Hclose']]". solve_ndisj.
+        as "[[HP Hclose']|H]". solve_ndisj.
       + iLeft. iFrame. iIntros "!>HP". iMod ("Hclose'" with "HP"). by iApply "Hclose".
-      + iRight. iFrame. iIntros "!>". iMod "Hclose'". by iApply "Hclose".
+      + iRight. iDestruct "H" as (κ') "(? & ? & >?)". iExists κ'. iFrame.
+        iMod ("Hclose" with "[- //]") as "_". iApply fupd_intro_mask'. solve_ndisj.
     - subst. rewrite difference_twice_L. iInv lftN as (q') ">[Hq'0 Hq'1]" "Hclose".
       iMod ("Hclose" with "[Hq'1]") as "_". by eauto.
-      iMod (idx_bor_atomic_acc with "LFT Hidx Hq'0") as "[[HP Hclose]|[H† Hclose]]". done.
+      iMod (idx_bor_atomic_acc with "LFT Hidx Hq'0") as "[[HP Hclose]|H]". done.
       + iLeft. iFrame. iIntros "!>HP". by iMod ("Hclose" with "HP").
-      + iRight. iFrame. iIntros "!>". by iMod "Hclose".
+      + iRight. iDestruct "H" as (κ') "(? & ? & >_)". iExists κ'. iFrame.
+        iApply fupd_intro_mask'. solve_ndisj.
   Qed.
 
   Lemma at_bor_acc_tok E q κ :
@@ -70,10 +72,12 @@ Section atomic_bors.
     - iInv N as ">Hi" "Hclose".
       iMod (idx_bor_acc with "LFT Hidx Hi Hκ") as "[$ Hclose']". solve_ndisj.
       iIntros "!> H". iMod ("Hclose'" with "H") as "[? $]". by iApply "Hclose".
-    - iMod (at_bor_acc with "LFT []") as "[[$ Hclose]|[H† _]]"; try done.
+    - iMod (at_bor_acc with "LFT []") as "[[$ Hclose]|H]"; try done.
       + iExists i. auto.
       + subst. rewrite difference_twice_L. iIntros "!>HP". by iMod ("Hclose" with "HP").
-      + iDestruct (lft_tok_dead with "Hκ H†") as "[]".
+      + iDestruct "H" as (κ')  "(H & H† & >_)".
+        iMod (lft_incl_acc with "H Hκ") as (?) "[Htok _]". solve_ndisj.
+        iDestruct (lft_tok_dead with "Htok H†") as "[]".
   Qed.
 
   Lemma at_bor_shorten κ κ': κ ⊑ κ' -∗ &at{κ',N}P -∗ &at{κ,N}P.
@@ -100,7 +104,7 @@ End atomic_bors.
 Lemma at_bor_acc_lftN `{invG Σ, lftG Σ} (P : iProp Σ) E κ :
   ↑lftN ⊆ E →
   lft_ctx -∗ &at{κ,lftN}P ={E,E∖↑lftN}=∗ ▷P ∗ (▷P ={E∖↑lftN,E}=∗ True) ∨
-             [†κ] ∗ |={E∖↑lftN,E}=> True.
+             ∃ κ', κ ⊑ κ' ∗ [†κ'] ∗ |={E∖↑lftN,E}=> True.
 Proof. intros. by rewrite (at_bor_acc _ lftN) // difference_twice_L. Qed.
 
 Typeclasses Opaque at_bor.
