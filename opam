@@ -13,4 +13,5 @@ install: [make "install"]
 remove: [ "sh" "-c" "rm -rf '%{lib}%/coq/user-contrib/lrust'" ]
 depends: [
   "coq-iris"
+  "coq-iris_atomic"
 ]
