@@ -12,14 +12,16 @@ Program Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
   (∃ γ κ' V0 (φ' : Qp → vProp View Σ), (κ ⊑ κ') V ∗ ⌜V0 ⊑ V⌝ ∗
     ▷ □ (∀ V' q, ⌜V ⊑ V'⌝ -∗ φ' q V' ↔ φ q V') ∗
     ▷ □ (∀ V' q1 q2, ⌜V0 ⊑ V'⌝ -∗ φ' (q1+q2)%Qp V' ↔ φ' q1 V' ∗ φ' q2 V') ∗
-    &inat{κ'} (λ V', ∃ (q : Qp) (q' q'' : Qc),
-         ⌜0 ≤ q'⌝%Qc ∗ ⌜0 ≤ q''⌝%Qc ∗ ⌜(q + q' + q'' = 1)%Qc⌝ ∗
-         (if decide (0 < q')%Qc is left H return _ then (mk_Qp q' H).[κ'] ∅ else True) ∗
-         let qq' := (if decide (0 < q+q'')%Qc is left H return _
-                     then mk_Qp _ H else 1%Qp) in
-         own γ qq' ∗
-         φ' q V0 ∗
-         if decide (0 < q'')%Qc is left H return _ then φ' (mk_Qp q'' H) V' else True) V)%I.
+    &in_at{κ'} (λ V', ∃ (qfresh : Qp) (qdep qused : Qc),
+         ⌜0 ≤ qdep⌝%Qc ∗ ⌜0 ≤ qused⌝%Qc ∗ ⌜(qfresh + qdep + qused = 1)%Qc⌝ ∗
+         (if decide (0 < qdep)%Qc is left H return _
+          then (mk_Qp qdep H).[κ'] ∅ else True) ∗
+         let qφ := (if decide (0 < qfresh+qused)%Qc is left H return _
+                    then mk_Qp (qfresh+qused) H else 1%Qp (* Dummy, never happens *)) in
+         own γ qφ ∗
+         φ' qfresh V0 ∗
+         if decide (0 < qused)%Qc is left H return _
+         then φ' (mk_Qp qused H) V' else True) V)%I.
 Next Obligation. solve_proper. Qed.
 Next Obligation. solve_proper. Qed.
 Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : uPred_scope.
@@ -62,7 +64,7 @@ Section frac_bor.
       iMod ("Hclose" with "[//] [] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [done|iSplitR].
         - iIntros "!>!>!#*%". by iApply uPred.iff_refl.
-        - iApply (inat_bor_share with "Hφ"); auto. }
+        - iApply (in_at_bor_share with "Hφ"); auto. }
       { iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]).
         rewrite /= -(proj2 (Qp_eq 1 (mk_Qp (1+0) _))) //. iFrame "Hown". auto. }
@@ -78,7 +80,7 @@ Section frac_bor.
       destruct (Qcle_lt_or_eq 0 q'') as [|<-]; [done|done|]. rewrite Qcplus_0_r in Hqq''.
       rewrite (proj2 (Qp_eq q 1) Hqq''). by assert (V ⊑ V'') as <-.
     - iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
-        iSplitR. done. iSplitR. 2:by iApply inat_bor_fake. iIntros "!>!>!#**".
+        iSplitR. done. iSplitR. 2:by iApply in_at_bor_fake. iIntros "!>!>!#**".
       by iApply uPred.iff_refl.
   Qed.
 
@@ -93,7 +95,7 @@ Section frac_bor.
     iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". done.
     rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_emp.
     iDestruct "Hκ" as "[Hκ1 Hκ2]".
-    iMod (inat_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
+    iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "(_ & H & Hclose')"; try done.
     iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Htok' & Hown & Hφ0 & Hφ1)".
     destruct (Qp_lower_bound (qκ'/2) (qφ0/2)) as (qq & qκ'0 & qφ0' & Hqκ' & Hqφ).
     iExists qq.
@@ -130,7 +132,7 @@ Section frac_bor.
     rewrite -Hqκ'. clear dependent qq' qφ0' qtok qφ1 Vb qφ0.
     iIntros "!> * % Hφ". iApply ("Hclose" with "[//] [>-]").
     assert (V ⊑ V') as -> by done. iClear "Hκκ'". clear κ.
-    iMod (inat_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
+    iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "(_ & H & Hclose')"; try done.
     iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Htok' & > Hown & Hφ0 & Hφ1)".
     iClear "Hshr". iCombine "Hown1" "Hown" as "Hown".
     iDestruct (own_valid with "Hown") as %Hval.

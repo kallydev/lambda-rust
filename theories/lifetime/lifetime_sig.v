@@ -37,7 +37,7 @@ Module Type lifetime_sig.
   Parameter idx_bor :
     ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : vProp View Σ), vProp View Σ.
 
-  Parameter inat_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
+  Parameter in_at_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
 
   (** Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ) (format "q .[ κ ]", at level 0) : uPred_scope.
@@ -45,7 +45,7 @@ Module Type lifetime_sig.
 
   Notation "&{ κ }" := (bor κ) (format "&{ κ }") : uPred_scope.
   Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : uPred_scope.
-  Notation "&inat{ κ }" := (inat_bor κ) (format "&inat{ κ }") : uPred_scope.
+  Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : uPred_scope.
 
   Infix "⊑" := lft_incl (at level 70) : uPred_scope.
 
@@ -68,7 +68,7 @@ Module Type lifetime_sig.
   Global Declare Instance lft_dead_persistent κ V : PersistentP ([†κ] V).
   Global Declare Instance lft_incl_persistent κ κ' V : PersistentP ((κ ⊑ κ') V).
   Global Declare Instance idx_bor_persistent κ i P V : PersistentP (&{κ, i}P V).
-  Global Declare Instance inat_bor_persistent V : PersistentP (&inat{κ}P V).
+  Global Declare Instance in_at_bor_persistent V : PersistentP (&in_at{κ}P V).
 
   Global Declare Instance lft_tok_timeless q κ V : TimelessP (q.[κ] V).
   Global Declare Instance lft_dead_timeless κ V : TimelessP ([†κ] V).
@@ -76,7 +76,7 @@ Module Type lifetime_sig.
 
   Global Declare Instance idx_bor_params : Params (@idx_bor) 6.
   Global Declare Instance bor_params : Params (@bor) 5.
-  Global Declare Instance inat_bor_params : Params (@inat_bor) 5.
+  Global Declare Instance in_at_bor_params : Params (@in_at_bor) 5.
 
   Global Declare Instance bor_ne κ n : Proper (dist n ==> dist n) (bor κ).
   Global Declare Instance bor_contractive κ : Contractive (bor κ).
@@ -84,9 +84,9 @@ Module Type lifetime_sig.
   Global Declare Instance idx_bor_ne κ i n : Proper (dist n ==> dist n) (idx_bor κ i).
   Global Declare Instance idx_bor_contractive κ i : Contractive (idx_bor κ i).
   Global Declare Instance idx_bor_proper κ i : Proper ((≡) ==> (≡)) (idx_bor κ i).
-  Global Declare Instance inat_bor_ne κ n : Proper (dist n ==> dist n) (inat_bor κ).
-  Global Declare Instance inat_bor_contractive κ : Contractive (inat_bor κ).
-  Global Declare Instance inat_bor_proper : Proper ((≡) ==> (≡)) (inat_bor κ).
+  Global Declare Instance in_at_bor_ne κ n : Proper (dist n ==> dist n) (in_at_bor κ).
+  Global Declare Instance in_at_bor_contractive κ : Contractive (in_at_bor κ).
+  Global Declare Instance in_at_bor_proper : Proper ((≡) ==> (≡)) (in_at_bor κ).
 
   Global Declare Instance lft_tok_fractional κ V : Fractional (λ q, q.[κ] V)%I.
   Global Declare Instance lft_tok_as_fractional κ q V :
@@ -127,12 +127,12 @@ Module Type lifetime_sig.
   Parameter idx_bor_unnest : ∀ E κ κ' i P V,
     ↑lftN ⊆ E → lft_ctx -∗ &{κ,i}P V -∗ &{κ'}(idx_bor_own i) V
                 ={E}=∗ &{κ ⊓ κ'}P V.
-  Parameter inat_bor_shorten : ∀ κ κ' P V,
-    (κ ⊑ κ') V -∗ &inat{κ'}P V -∗ &inat{κ}P V.
+  Parameter in_at_bor_shorten : ∀ κ κ' P V,
+    (κ ⊑ κ') V -∗ &in_at{κ'}P V -∗ &in_at{κ}P V.
 
-  Parameter inat_bor_iff : ∀ κ (P P' : vProp) V,
-    ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &inat{κ}P V -∗ &inat{κ}P' V.
-  Parameter inat_bor_share : ∀ E κ P V, &{κ}P V ={E}=∗ &inat{κ}P V.
+  Parameter in_at_bor_iff : ∀ κ (P P' : vProp) V,
+    ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &in_at{κ}P V -∗ &in_at{κ}P' V.
+  Parameter in_at_bor_share : ∀ E κ P V, &{κ}P V ={E}=∗ &in_at{κ}P V.
 
   Parameter idx_bor_acc : ∀ E q κ i P Vtok Vbor, ↑lftN ⊆ E →
     lft_ctx -∗ &{κ,i}P Vtok -∗ idx_bor_own i Vbor -∗ q.[κ] Vtok ={E}=∗
@@ -152,9 +152,9 @@ Module Type lifetime_sig.
            ▷ (P' ∧ Q V')
            ={E∖↑lftN,E}=∗ &{κ'}Q V') ∨
       (∃ κ', (κ ⊑ κ') V ∗ obj [†κ'] ∗ |={E∖↑lftN,E}=> True).
-  Parameter inat_bor_acc : ∀ E q κ P Vtok, ↑lftN ⊆ E →
-    lft_ctx -∗ &inat{κ}P Vtok -∗ q.[κ] Vtok ={E,E∖↑lftN}=∗ ∃ Vb, ▷ P Vb ∗
-      (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ Vb) ={E∖↑lftN,E}=∗ q.[κ] Vtok').
+  Parameter in_at_bor_acc : ∀ E q κ P V, ↑lftN ⊆ E →
+    lft_ctx -∗ &in_at{κ}P V -∗ q.[κ] V ={E,E∖↑lftN}=∗ ∃ Vb, ⌜V ⊑ Vb⌝ ∗
+      ▷ P Vb ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P (V' ⊔ Vb) ={E∖↑lftN,E}=∗ q.[κ] V').
 
   (* Because Coq's module system is horrible, we have to repeat
      properties of lft_incl here unless we want to prove them twice
