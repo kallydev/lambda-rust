@@ -144,6 +144,22 @@ Module Type lifetime_sig.
       ∀ (Q : vProp) V', ⌜V ⊑ V'⌝ -∗
          ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' -∗ obj [†κ'] ={∅}=∗ ▷ P V'') -∗ ▷ Q V'
          ={E}=∗ &{κ'}Q V' ∗ q.[κ] V'.
+  (* Atomic accessor for full borrows.
+
+     In the context of view predicated, this accessor is a bit
+     different when compared to the sequentially consistent case.
+     Indeed, first, even if we can change the underlying predicate
+     (i.e., going from P to Q), we must preserve the underlying
+     resource, so that we need to preserve an existentially quantified
+     assertion P'.
+
+     Note that the "consequence" view shift is only executed if the
+     borrow is actually opened afterwards (if the borrow is not
+     opened, then P' still holds and can be used in the
+     inheritance). Hence, we actually get that the consequence view
+     shift happens at a view which is larger than the current view.
+     See the comment in accessors.v for why the consequence VS only
+     gets the dead token under the objective modality. *)
   Parameter bor_acc_atomic_strong : ∀ E κ P V, ↑lftN ⊆ E →
     lft_ctx -∗ &{κ}P V ={E,E∖↑lftN}=∗
       (∃ P' κ', (κ ⊑ κ') V ∗ ▷ (P' ∧ P V) ∗
@@ -171,12 +187,6 @@ Module Type lifetime_sig.
   Parameter lft_incl_acc : ∀ E κ κ' q V,
     ↑lftN ⊆ E → (κ ⊑ κ') V -∗ q.[κ] V ={E}=∗
         ∃ q', q'.[κ'] V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ q'.[κ'] V' ={E}=∗ q.[κ] V').
-  (* TODO JH : I am not able to make the inclusion VS for dead tokens
-     return dead tokens at the same view, even if this should hold
-     morally. Fortunately, it turns out we do never need it to use the
-     same view, so we keep this weaker version that trade objective dead tokens.
-
-     TODO : figure a way to get the right view. *)
   Parameter lft_incl_intro : ∀ κ κ' V,
     □ (∀ q V', ⌜V ⊑ V'⌝ -∗ q.[κ] V' ={↑lftN}=∗ ∃ q', q'.[κ'] V' ∗
               (∀ V'', ⌜V' ⊑ V''⌝ -∗ q'.[κ'] V'' ={↑lftN}=∗ q.[κ] V''))

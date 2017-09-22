@@ -224,17 +224,17 @@ Proof.
 Qed.
 
 
-(* TODO : the dead tokens that we get in the closing VS are under the
-   objective modality. This is because we have to execute the VS at a
-   view which is smaller that all the views of the atomic liftimes of
-   κ. But such a dead token does not necessarily exist.
+(* TODO : the dead tokens that we get in the "consequence" VS are
+   under the objective modality. This is because we have to execute
+   the VS at a view which is smaller that all the views of the atomic
+   liftimes of κ. But such a dead token does not necessarily exist.
 
    Actually, we could make this to work by havng a CMRA that maintain
    a view per lifetime for dead tokens (as opposed to a view per
    atomic lifetimes for alive tokens). But this CMRA would be
    significantly complex, because it would need to maintain the
-   monotonicity of this map wrt static inclusion, and, moreover,
-   the backward direction of lft_dead_or would break. *)
+   monotonicity of this map wrt static inclusion, and, moreover, the
+   backward direction of lft_dead_or would break. *)
 
 Lemma bor_acc_strong E q κ P V :
   ↑lftN ⊆ E →
@@ -356,7 +356,7 @@ Proof.
   { iSplit; [done|]. iApply "HPP'"; [done|]. by assert (Vb ⊑ V) as ->. }
   iMod fupd_intro_mask' as "Hclose"; last iIntros "!>* % HvsQ HQ". solve_ndisj.
   iMod "Hclose" as "_".
-  set (Q' := vProp_and (vProp_or (vProp_older V') (vProp_const (P' Vb)))
+  set (Q' := vProp_and (vProp_or (vProp_newer V') (vProp_const (P' Vb)))
                        (vProp_restrict Q V')).
   iAssert (▷⌜Vb ⊑ Vκ⌝)%I as "#>%".
   { iDestruct (big_sepM_lookup _ _ _ _ EQB with "HB") as "HB". by simpl. }

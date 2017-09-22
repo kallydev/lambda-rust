@@ -58,9 +58,9 @@ Proof.
   iAssert (▷ (P' V' ∧ (P V ∗ Q V)))%I with "[HP']" as "HP'".
   { iNext. iSplit; [done|]. iApply "HPP'"; [done|]. by assert (V' ⊑ V) as ->. }
   rewrite upred_and_split. iDestruct "HP'" as (P0 Q0) "(#? & HP & HQ)".
-  set (P1 := vProp_and (vProp_or (vProp_older V) (vProp_const P0))
+  set (P1 := vProp_and (vProp_or (vProp_newer V) (vProp_const P0))
                        (vProp_restrict P V)).
-  set (Q1 := vProp_and (vProp_or (vProp_older V) (vProp_const Q0))
+  set (Q1 := vProp_and (vProp_or (vProp_newer V) (vProp_const Q0))
                        (vProp_restrict Q V)).
   iMod (slice_insert_full _ _ _ _ _ P1 V' with "[HP] Hbox")
     as (γP) "(HγP & #? & Hbox)". solve_ndisj.

@@ -84,7 +84,7 @@ Proof.
     rewrite -insert_delete delete_insert ?lookup_delete //=. auto with iFrame. }
   clear B HB Pb' Pi'.
   rewrite {1}/lft_bor_alive. iDestruct "Hκalive'" as (B) "(Hbox & >HB● & HB)".
-  set (P' := vProp_and (vProp_or (vProp_older V) (vProp_const (P V0)))
+  set (P' := vProp_and (vProp_or (vProp_newer V) (vProp_const (P V0)))
                        (vProp_restrict P V0)).
   iMod (slice_insert_full _ _ true _ _ P' ∅ with "[HP] Hbox")
     as (j) "(HBj & #Hjslice & Hbox)"; [done|by rewrite /= ?right_id; iSplit; auto|].

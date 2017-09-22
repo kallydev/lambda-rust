@@ -104,7 +104,7 @@ Proof. solve_proper. Qed.
 Instance obj_proper {View Σ} : Proper ((≡) ==> (≡)) (@obj View Σ).
 Proof. solve_proper. Qed.
 
-Program Definition vProp_older {View Σ} (V : View) : vProp View Σ :=
+Program Definition vProp_newer {View Σ} (V : View) : vProp View Σ :=
   λ V', ⌜V ⊑ V'⌝%I.
 Next Obligation. solve_proper. Qed.
 
