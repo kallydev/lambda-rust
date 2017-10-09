@@ -26,10 +26,10 @@ Section box_defs.
   Definition slice_name := gname.
 
   Definition box_own_auth (γ : slice_name) (a : auth _) : iProp Σ :=
-    own γ (a, ∅).
+    own γ (a, ε).
 
   Definition box_own_prop (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
-    own γ (∅, Some (to_agree (Next (iProp_unfold ∘ P : _ -c> _)))).
+    own γ (ε, Some (to_agree (Next (iProp_unfold ∘ P : _ -c> _)))).
 
   Definition slice_inv (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
     (∃ o, box_own_auth γ (● Excl' o) ∗ from_option P True o)%I.

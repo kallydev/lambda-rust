@@ -231,16 +231,14 @@ Proof.
 Qed.
 
 Lemma lft_eternalize E q κ V :
-  q.[κ] V ={E}=∗ static ⊑ κ V.
+  q.[κ] V ={E}=∗ (static ⊑ κ) V.
 Proof.
-  iIntros "Hκ". iMod (inv_alloc lftN _ (∃ q, q.[κ])%I with "[Hκ]") as "#Hnv".
+  iIntros "Hκ". iMod (inv_alloc lftN _ (∃ q, q.[κ] V)%I with "[Hκ]") as "#Hnv".
   { iExists _. done. }
-  iApply lft_incl_intro. iIntros "!> !#". iSplitL.
-  - iIntros (q') "$". iInv lftN as ">Hκ" "Hclose". iDestruct "Hκ" as (q'') "[Hκ1 Hκ2]".
-    iMod ("Hclose" with "[Hκ2]") as "_". { iExists _. done. }
-    iModIntro. iExists _. iFrame. iIntros "_". done.
-  - iIntros "H†". iInv lftN as ">Hκ" "_". iDestruct "Hκ" as (q'') "Hκ".
-    iDestruct (lft_tok_dead with "Hκ H†") as "[]".
+  iApply lft_incl_intro. iIntros "!> !#" (q' V' HVV') "_". setoid_rewrite <-HVV'.
+  iInv lftN as ">Hκ" "Hclose". iDestruct "Hκ" as (q'') "[Hκ1 Hκ2]".
+  iMod ("Hclose" with "[Hκ2]") as "_". { iExists _. done. }
+  iModIntro. iExists _. iFrame. iIntros (V'' HVV'') "?". iApply lft_tok_static.
 Qed.
 
 Lemma in_at_bor_fake E κ P V :

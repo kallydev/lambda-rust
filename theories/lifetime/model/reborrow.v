@@ -13,7 +13,7 @@ Lemma and_extract_ownM σ (P : iProp Σ) :
 Proof.
   uPred.unseal. split=>?? Hv[[σ' Hσ']]. revert Hv. move:Hσ'=>->. exists σ, σ'.
   split; [done|split].
-  - exists ∅. by rewrite right_id.
+  - exists ε. by rewrite right_id.
   - intros ????[σ'' ->]. eapply uPred_mono; [by eapply uPred_closed, cmra_validN_le|].
     rewrite assoc (comm op σ' σ). by exists σ''.
 Qed.

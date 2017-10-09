@@ -14,8 +14,8 @@ Lemma ilft_create A I κ :
       own_alft_auth A' ∗ own_ilft_auth I' ∗ ▷ ([∗ set] κ ∈ dom _ I', lft_inv A' κ).
 Proof.
   iIntros "HA HI Hinv".
-  destruct (decide (is_Some (I !! κ))) as [?%elem_of_dom|HIκ%eq_None_not_Some].
-  { iModIntro. iExists A, I. by iFrame. }
+  destruct (decide (is_Some (I !! κ))) as [?|HIκ%eq_None_not_Some].
+  { iModIntro. iExists A, I. iFrame. iPureIntro. by apply elem_of_dom. }
   iMod (own_alloc (● 0 ⋅ ◯ 0)) as (γcnt) "[Hcnt Hcnt']"; first done.
   iMod (own_alloc ((● ∅ ⋅ ◯ ∅) :auth (gmap slice_name (excl (bor_state View)))))
     as (γbor) "[Hbor Hbor']"; first by apply auth_valid_discrete_2.

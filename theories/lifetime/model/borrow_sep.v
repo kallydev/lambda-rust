@@ -14,14 +14,14 @@ Lemma upred_and_split (P Q1 Q2 : iProp Σ) :
 Proof.
   uPred.unseal. split. intros ? x ?[HP(a1&a2&Hx&HQ1&HQ2)].
   exists (uPred_ownM a1), (uPred_ownM a2). uPred.unseal.
-  eexists ∅, _. rewrite left_id. split; [done|]. split.
+  eexists ε, _. rewrite left_id. split; [done|]. split.
   { intros ? x' ?? Hx'v (a1'&a2'& Hx' &(?&Ha1')&(?&Ha2')).
     rewrite Hx' Ha1' Ha2' assoc [_ ⋅ a2]comm assoc [a2 ⋅ a1]comm.
     eapply dist_le in Hx; last done. rewrite -Hx -assoc.
     eapply uPred_mono, cmra_includedN_l. eapply uPred_holds_ne, HP; try done.
       by eapply cmra_validN_le. }
   exists a1, a2. split; [done|].
-  split; (split; [done|]); exists ∅; by rewrite right_id.
+  split; (split; [done|]); exists ε; by rewrite right_id.
 Qed.
 
 Lemma bor_sep E κ P Q V :
