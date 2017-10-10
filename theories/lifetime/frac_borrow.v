@@ -24,7 +24,7 @@ Program Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
          (* Second part: some tokens have been left in deposit while the
             fractured borrow is accessed. *)
          (if decide (0 < qdep)%Qc is left H return _
-          then (mk_Qp qdep H).[κ'] ∅ else True) ∗
+          then (mk_Qp qdep H).[κ'] ε else True) ∗
          (* Third part: the piece of φ' that is "already used". It can be given
             back when the lifetime ends, but cannot be used when accessing the
             fractured borrow.  *)
@@ -106,7 +106,7 @@ Section frac_bor.
     iIntros (?) "#LFT Hfrac Hκ".
     iDestruct "Hfrac" as (γ κ' V0 φ') "#(Hκκ' & % & Hφ' & Hfrac & Hshr)".
     iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". done.
-    rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_emp.
+    rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_unit.
     iDestruct "Hκ" as "[Hκ1 Hκ2]".
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "(_ & H & Hclose')"; try done.
     iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
@@ -161,14 +161,14 @@ Section frac_bor.
     replace qtok with (qtok - qq + qq)%Qc by ring.
     destruct (decide (0 < qtok - qq + qq)%Qc) as [|[]]; last by apply Qcplus_nonneg_pos.
     assert (∀ H,
-      (mk_Qp (qtok - qq + qq) H).[κ'] ∅ ⊣⊢
-       (if decide (0 < qtok - qq)%Qc is left H return _ then (mk_Qp _ H).[κ'] ∅ else True)
-       ∗ qq.[κ'] ∅) as ->.
+      (mk_Qp (qtok - qq + qq) H).[κ'] ε ⊣⊢
+       (if decide (0 < qtok - qq)%Qc is left H return _ then (mk_Qp _ H).[κ'] ε else True)
+       ∗ qq.[κ'] ε) as ->.
     { intros ?. destruct (decide (0 < qtok - qq)%Qc) as [|EQ%Qcnot_lt_le%Qcle_antisym]=>//.
       - rewrite -lft_tok_fractional. by erewrite (proj2 (Qp_eq _ _)).
       - erewrite (proj2 (Qp_eq _ _)), (left_id _ _)=>//=. by rewrite -EQ Qcplus_0_l. }
     iDestruct "Htok'" as "[Htok1 >Htok2]". iCombine "Htok2" "Hκ2'" as "Htok2".
-    rewrite -Hqκ' [in ((_).[_] _)%I](semilattice_bottom V'). iFrame "Htok2".
+    rewrite -Hqκ' [in ((_).[_] _)%I](semilattice_unit V'). iFrame "Htok2".
     iApply "Hclose'"; [done|]. iExists qφ0, (qtok - qq)%Qc, (qφ1 + qq)%Qc.
     replace (qφ0 + (qtok - qq) + (qφ1 + qq))%Qc with (qφ0 + qtok + qφ1)%Qc by ring.
     iFrame "Htok1 Hφ0 %". iSplit; [|iSplitR "Hown"].

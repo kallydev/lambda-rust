@@ -315,11 +315,11 @@ Qed.
 Global Instance lft_tok_as_fractional κ q V :
   AsFractional (q.[κ] V) (λ q, q.[κ] V)%I q.
 Proof. split. done. apply _. Qed.
-Lemma lft_tok_split_emp q1 q2 κ V : (q1 + q2).[κ] V -∗ q1.[κ] V ∗ q2.[κ] ∅.
+Lemma lft_tok_split_unit q1 q2 κ V : (q1 + q2).[κ] V -∗ q1.[κ] V ∗ q2.[κ] ε.
 Proof.
   rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_mono=>// Λ ?.
   iDestruct 1 as (V') "[% H]".
-  rewrite -(right_id ∅ op V') -pair_op -Cinl_op -op_singleton.
+  rewrite -(right_id _ op V') -pair_op -Cinl_op -op_singleton.
   iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
 Qed.
 

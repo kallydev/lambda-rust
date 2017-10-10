@@ -44,7 +44,7 @@ Proof.
   iMod ("Hvs" $! I Vs with "[//] [//] [HI Halive Hbox Hbor] HP Hκ")
     as "(Hinv & HQ & Hcnt')".
   { rewrite lft_vs_inv_unfold. iFrame. rewrite /lft_bor_dead.
-    iExists ((λ s, match s with Bor_in V => V | _ => ∅ end) <$> B), P.
+    iExists ((λ s, match s with Bor_in V => V | _ => ε end) <$> B), P.
     rewrite -!map_fmap_compose. iFrame. erewrite map_fmap_ext; [done|].
     by move=>i x /HB [?[-> _]]. }
   rewrite lft_vs_inv_unfold; iDestruct "Hinv" as "(?&HI&Halive)".
@@ -112,14 +112,14 @@ Lemma exists_Vs A (K : gset lft) :
 Proof.
   induction (collection_wf K) as [K _ IH]. iIntros "HK".
   destruct (decide (K = ∅)) as [->|].
-  { iExists (λ _, ∅). repeat (iSplit; [by auto|]). by rewrite !big_sepS_empty. }
+  { iExists (λ _, ε). repeat (iSplit; [by auto|]). by rewrite !big_sepS_empty. }
   destruct (minimal_exists_L (⊂) K) as (κ & HκK & Hκmin); first done.
   rewrite big_sepS_delete //. iDestruct "HK" as "[Hinv HK]".
   iDestruct (IH with "HK") as (Vs) "(Hhv0 & Hmono & HK)". set_solver +HκK.
   iDestruct "Hmono" as %Hmono.
   rewrite /lft_inv. iDestruct "Hinv" as (Vκ) "[Hhv Hinv]".
   iDestruct "Hhv" as %Hhv. iDestruct "Hhv0" as %Hhv0.
-  iExists (<[κ := Vκ ⊔ foldr join ∅ (Vs <$> elements (filter (κ ⊂) K))]>Vs).
+  iExists (<[κ := Vκ ⊔ foldr join ε (Vs <$> elements (filter (κ ⊂) K))]>Vs).
   repeat iSplit.
   - iPureIntro. intros κ' Hκ'K Λ HΛ. destruct (decide (κ = κ')) as [<-|].
     + rewrite functions.fn_lookup_insert. specialize (Hhv Λ HΛ).
@@ -131,7 +131,7 @@ Proof.
         - rewrite elem_of_difference elem_of_singleton. split; [done|intros ->].
             by eapply strict_ne.
         - eapply gmultiset_elem_of_subseteq; [done|]. apply Hκκ'. }
-      clear -HFA. induction elements as [|?? IH]=>//=; [apply semilattice_bottom|].
+      clear -HFA. induction elements as [|?? IH]=>//=; [apply semilattice_unit|].
       inversion_clear HFA. apply semilattice_join_lub; auto.
     + rewrite functions.fn_lookup_insert_ne //. apply Hhv0, HΛ.
       rewrite elem_of_difference elem_of_singleton. auto.

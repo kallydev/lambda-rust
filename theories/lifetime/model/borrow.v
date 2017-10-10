@@ -32,14 +32,14 @@ Proof.
   set (P' := vProp_restrict P V).
   iMod (lft_inh_extend _ _ P' with "Hinh")
     as "(Hinh & HIlookup & Hinh_close)"; first solve_ndisj.
-  iMod (slice_insert_full _ _ true _ _ P' ∅ with "[HP] HboxB")
+  iMod (slice_insert_full _ _ true _ _ P' ε with "[HP] HboxB")
     as (γB) "(HBlookup & HsliceB & HboxB)"; first by solve_ndisj.
   { by rewrite /P' /= right_id. }
   rewrite lookup_fmap. iDestruct "HBlookup" as %HBlookup.
   rewrite -(fmap_insert bor_filled _ _ (Bor_in ∅)).
   iMod (own_bor_update with "HownB") as "[HB● HB◯]".
   { eapply auth_update_alloc,
-      (alloc_singleton_local_update _ γB (Excl (Bor_in ∅))); last done.
+      (alloc_singleton_local_update _ γB (Excl (Bor_in ε))); last done.
     rewrite lookup_fmap. case:(B !! γB) HBlookup; done. }
   rewrite -fmap_insert.
   iSpecialize ("Hclose'" with "[Hvs Hinh HboxB HB● HB]").
@@ -48,12 +48,12 @@ Proof.
     iFrame "Hinh". iSplitL "HboxB HB● HB"; last by iApply lft_vs_frame.
     rewrite /lft_bor_alive. iExists _. iFrame "HboxB HB●".
     iApply @big_sepM_insert; first by destruct (B !! γB).
-    simpl. iFrame. iPureIntro. apply semilattice_bottom. }
+    simpl. iFrame. iPureIntro. apply semilattice_unit. }
   iMod ("Hclose" with "[HA HI Hclose']") as "_".
   { iExists _, _.  iFrame. by rewrite big_sepS_later /lft_inv. }
   iSplitL "HB◯ HsliceB".
   + rewrite /bor /raw_bor /idx_bor_own. iModIntro. iExists γB. iSplitL "HB◯".
-    * iExists ∅. iFrame. iPureIntro. apply semilattice_bottom.
+    * iExists ε. iFrame. iPureIntro. apply semilattice_unit.
     * iExists P'. iFrame. iIntros "!>!# **".
       by rewrite /P' /= semilattice_le_join_r // -uPred.iff_refl.
   + clear -HE. iIntros "!> * % H†".

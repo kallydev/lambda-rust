@@ -16,13 +16,15 @@ Instance: Params (@join) 2.
 Infix "⊔" := join (at level 50) : C_scope.
 
 (* This is assuming we use leibniz equality on views. Is that realistic? *)
-Class SemiLattice (A : Type) `{SqSubsetEq A, Join A, Empty A} : Prop := {
+Class SemiLattice (A : Type) `{SqSubsetEq A, Join A, Unit A} : Prop := {
   semilattice_order :> PartialOrder (⊑);
-  semilattice_bottom X : ∅ ⊑ X;
+  semilattice_unit X : ε ⊑ X;
   semilattice_join_le_l X Y : X ⊑ X ⊔ Y;
   semilattice_join_le_r X Y : Y ⊑ X ⊔ Y;
   semilattice_join_lub X Y Z : X ⊑ Z → Y ⊑ Z → X ⊔ Y ⊑ Z
 }.
+Instance semilattice_inhabited `{SemiLattice A} : Inhabited A.
+Proof. exact (populate ε). Qed.
 Instance semilattice_join_assoc `{SemiLattice A} : Assoc (=) join.
 Proof.
   intros ???; apply (anti_symm _); (repeat apply semilattice_join_lub);
@@ -34,12 +36,12 @@ Proof.
   intros ??; apply (anti_symm _); (repeat apply semilattice_join_lub);
     (apply semilattice_join_le_l || apply semilattice_join_le_r).
 Qed.
-Instance semilattice_join_empty_rightid `{SemiLattice A} : RightId (=) ∅ join.
+Instance semilattice_join_empty_rightid `{SemiLattice A} : RightId (=) ε join.
 Proof.
   intros ?; apply (anti_symm _), semilattice_join_le_l.
-  apply semilattice_join_lub, semilattice_bottom=>//.
+  apply semilattice_join_lub, semilattice_unit=>//.
 Qed.
-Instance semilattice_join_empty_lightid `{SemiLattice A} : LeftId (=) ∅ join.
+Instance semilattice_join_empty_lightid `{SemiLattice A} : LeftId (=) ε join.
 Proof. intros ?. by rewrite (comm join) right_id. Qed.
 Instance semilattice_join_proper `{SemiLattice A} :
   Proper ((⊑) ==> (⊑) ==> (⊑)) join.
@@ -64,7 +66,7 @@ Record viewT : Type := {
   view_ty :> Type;
   view_order : SqSubsetEq view_ty;
   view_join : Join view_ty;
-  view_empty : Empty view_ty;
+  view_empty : Unit view_ty;
   view_semilattice : SemiLattice view_ty
 }.
 Existing Instances view_order view_join view_empty view_semilattice.

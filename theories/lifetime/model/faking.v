@@ -34,10 +34,10 @@ Proof.
   iAssert (∀ o, lft_inh κ o (vProp_const True))%I with "[Hinh]" as "Hinh".
   { iIntros (o). rewrite /lft_inh. iExists ∅. rewrite to_gmap_empty.
     iSplitL; [|iApply box_alloc]. rewrite /own_inh. iExists γs. by iFrame. }
-  iAssert (lft_inv_dead κ ∅ ∧ lft_inv_alive κ ∅)%I
+  iAssert (lft_inv_dead κ ε ∧ lft_inv_alive κ ε)%I
     with "[-HA HI Hinv]" as "Hdeadandalive".
   { iSplit.
-    - rewrite /lft_inv_dead. iExists (vProp_const True%I), ∅. iFrame "Hcnt".
+    - rewrite /lft_inv_dead. iExists (vProp_const True%I), ε. iFrame "Hcnt".
       iSplit; [done|]. iSplitL "Hbor"; last by iApply "Hinh". rewrite /lft_bor_dead.
       iExists ∅, (vProp_const True%I). rewrite !fmap_empty.
       iSplitL "Hbor". iExists γs. by iFrame. iApply box_alloc.
@@ -49,11 +49,11 @@ Proof.
         rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
       rewrite lft_vs_unfold. iExists 0. iFrame "Hcnt Hcnt'". auto. }
-  set (A' := union_with (λ x _, Some x) A (to_gmap (false, ∅) (dom _ κ))).
+  set (A' := union_with (λ x _, Some x) A (to_gmap (false, ε) (dom _ κ))).
   iMod (own_update _ _ (● to_alftUR A' ⋅ _) with "HA") as "[HA _]".
   { apply auth_update_alloc.
     assert (to_alftUR A'
-            ≡ to_gmap (Cinr (to_agree ∅)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
+            ≡ to_gmap (Cinr (to_agree ε)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
     { intros Λ. rewrite lookup_op lookup_to_gmap !lookup_fmap lookup_union_with
         lookup_to_gmap.
       destruct (A !! Λ) eqn:EQ.
@@ -79,12 +79,12 @@ Proof.
   - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
     + rewrite lookup_union_with lookup_to_gmap option_guard_True in HAΛ;
         [by destruct (A!!Λ)|by apply gmultiset_elem_of_dom].
-    + unfold lft_inv. iExists ∅. iSplit; last first.
+    + unfold lft_inv. iExists ε. iSplit; last first.
       { destruct Haliveordead.
         * iLeft. by iDestruct "Hdeadandalive" as "[_ $]".
         * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
       iPureIntro=>Λ?. rewrite lookup_union_with lookup_to_gmap option_guard_True;
-        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply semilattice_bottom.
+        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply semilattice_unit.
   - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
     iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
     + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).

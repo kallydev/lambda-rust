@@ -86,21 +86,21 @@ Proof.
   rewrite {1}/lft_bor_alive. iDestruct "Hκalive'" as (B) "(Hbox & >HB● & HB)".
   set (P' := vProp_and (vProp_or (vProp_newer V) (vProp_const (P V0)))
                        (vProp_restrict P V0)).
-  iMod (slice_insert_full _ _ true _ _ P' ∅ with "[HP] Hbox")
+  iMod (slice_insert_full _ _ true _ _ P' ε with "[HP] Hbox")
     as (j) "(HBj & #Hjslice & Hbox)"; [done|by rewrite /= ?right_id; iSplit; auto|].
   iDestruct "HBj" as %HBj; move: HBj; rewrite lookup_fmap fmap_None=> HBj.
   iMod (own_bor_update with "HB●") as "[HB● Hj]".
   { apply auth_update_alloc,
-     (alloc_singleton_local_update _ j (Excl (Bor_in ∅))); last done.
+     (alloc_singleton_local_update _ j (Excl (Bor_in ε))); last done.
     rewrite /to_borUR lookup_fmap. by rewrite HBj. }
   iModIntro. iExists (vProp_sep P' Pb). rewrite /Iinv. iFrame "HI Hκ". iSplitL "Hj".
-  { iExists j. iSplit; [by iExists ∅; auto using semilattice_bottom|].
+  { iExists j. iSplit; [by iExists ε; auto using semilattice_unit|].
     iExists P'. iIntros "{$#} !> !# * %". rewrite /P' /= semilattice_le_join_r;
        [iSplit; [iIntros "[_ $]"|by auto]|by etrans]. }
   iSplitL "Hbox HB● HB".
-  { rewrite /lft_bor_alive. iNext. iExists (<[j:=(Bor_in ∅)]> B).
+  { rewrite /lft_bor_alive. iNext. iExists (<[j:=(Bor_in ε)]> B).
     rewrite /to_borUR !fmap_insert big_sepM_insert //. iFrame.
-    simpl. auto using semilattice_bottom. }
+    simpl. auto using semilattice_unit. }
   clear dependent Iinv I.
   iNext. rewrite lft_vs_unfold. iExists (S n). iFrame "Hn●".
   iIntros (I Vs) "% % Hinv [HP HPb] #Hκ†".
