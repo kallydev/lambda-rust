@@ -84,7 +84,7 @@ Proof.
         * iLeft. by iDestruct "Hdeadandalive" as "[_ $]".
         * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
       iPureIntro=>Λ?. rewrite lookup_union_with lookup_to_gmap option_guard_True;
-        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply semilattice_unit.
+        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply view_unit_le.
   - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
     iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
     + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).

@@ -13,16 +13,16 @@ Instance view_op : Op View := join.
 Lemma view_included (x y : View) : x ≼ y ↔ x ⊑ y.
 Proof.
   split.
-  - move=>[z ->]. apply semilattice_join_le_l.
-  - move=>?. exists y. apply (anti_symm (⊑)), semilattice_join_lub=>//.
-    apply semilattice_join_le_r.
+  - move=>[z ->]. apply view_join_le_l.
+  - move=>?. exists y. apply (anti_symm (⊑)), view_join_lub=>//.
+    apply view_join_le_r.
 Qed.
 
 Definition view_ra_mixin : RAMixin View.
 Proof.
   split; try apply _; try done.
   - intros ????[=->]. eauto.
-  - intros ??[=->]. apply semilattice_join_idem.
+  - intros ??[=->]. apply view_join_idem.
   - intros ????[=->]. eauto.
 Qed.
 
@@ -39,4 +39,4 @@ Lemma view_op_unfold {View : viewT} (x y : View) : (x ⋅ y) = (x ⊔ y).
 Proof. done. Qed.
 
 Lemma view_op_idem {View : viewT} (x : View) : (x ⋅ x) = x.
-Proof. apply semilattice_join_idem. Qed.
+Proof. apply view_join_idem. Qed.

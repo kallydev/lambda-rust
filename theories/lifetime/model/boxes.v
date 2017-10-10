@@ -278,7 +278,7 @@ Proof.
   { by simplify_map_eq. }
   iMod (slice_insert_full _ _ _ _ (vProp_sep Q1 Q2)%I (V1 ⊔ V2) with "[HQ1 HQ2] Hbox")
     as (γ) "(% & #Hslice & Hbox)"; first done.
-  - by iSplitL "HQ1"; [rewrite -semilattice_join_le_l|rewrite -semilattice_join_le_r].
+  - by iSplitL "HQ1"; [rewrite -view_join_le_l|rewrite -view_join_le_r].
   - iExists γ. iFrame "%#". iModIntro. iNext.
     eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
     iNext. iRewrite "Heq1". iRewrite "Heq2". by rewrite assoc.

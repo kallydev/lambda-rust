@@ -94,13 +94,13 @@ Proof.
      (alloc_singleton_local_update _ j (Excl (Bor_in ε))); last done.
     rewrite /to_borUR lookup_fmap. by rewrite HBj. }
   iModIntro. iExists (vProp_sep P' Pb). rewrite /Iinv. iFrame "HI Hκ". iSplitL "Hj".
-  { iExists j. iSplit; [by iExists ε; auto using semilattice_unit|].
-    iExists P'. iIntros "{$#} !> !# * %". rewrite /P' /= semilattice_le_join_r;
+  { iExists j. iSplit; [by iExists ε; auto using view_unit_le|].
+    iExists P'. iIntros "{$#} !> !# * %". rewrite /P' /= view_le_join_r;
        [iSplit; [iIntros "[_ $]"|by auto]|by etrans]. }
   iSplitL "Hbox HB● HB".
   { rewrite /lft_bor_alive. iNext. iExists (<[j:=(Bor_in ε)]> B).
     rewrite /to_borUR !fmap_insert big_sepM_insert //. iFrame.
-    simpl. auto using semilattice_unit. }
+    simpl. auto using view_unit_le. }
   clear dependent Iinv I.
   iNext. rewrite lft_vs_unfold. iExists (S n). iFrame "Hn●".
   iIntros (I Vs) "% % Hinv [HP HPb] #Hκ†".
@@ -122,7 +122,7 @@ Proof.
                  own_bor κ (● to_borUR (<[i:=Bor_in VP]>B')))%I
     with "[> HP Hi HcloseQ HB●]" as (VP) "(% & Hi & HP & HB●)".
   { rewrite /P' /= uPred.and_or_r. iDestruct "HP" as "[[>% HP]|[HP _]]".
-    - iExists (Vs κ'). rewrite semilattice_le_join_r; [|by transitivity V].
+    - iExists (Vs κ'). rewrite view_le_join_r; [|by transitivity V].
       iFrame. iMod (own_bor_update_2 with "HB● Hi") as "[HB● Hi]".
       { eapply auth_update, singleton_local_update,
           (exclusive_local_update _ (Excl (Bor_in (Vs κ')))); last done.

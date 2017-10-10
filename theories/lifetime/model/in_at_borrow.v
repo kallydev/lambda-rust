@@ -64,14 +64,14 @@ Proof.
   iMod (idx_bor_acc_internal with "LFT Hs Hown Htok") as (V0') "(% & HP & Hclose'')".
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
-  iExists (V ⊔ V0'). iSplit. by auto using semilattice_join_le_l. iSplitL "HP".
+  iExists (V ⊔ V0'). iSplit. by auto using view_join_le_l. iSplitL "HP".
   { iApply "HPP'".
-      by rewrite -semilattice_join_le_l. by rewrite -semilattice_join_le_r. }
+      by rewrite -view_join_le_l. by rewrite -view_join_le_r. }
   iIntros (V' HV') "HP".
-  rewrite (assoc_L join) (semilattice_le_join_l V' V) //.
+  rewrite (assoc_L join) (view_le_join_l V' V) //.
   iMod "Hclose'''" as "_".
   iMod ("Hclose''" with "[//] [HP]") as "[Hown Htok]".
-  { iApply ("HPP'" with "[] HP"). by rewrite -semilattice_join_le_l. }
+  { iApply ("HPP'" with "[] HP"). by rewrite -view_join_le_l. }
   iMod ("Hclose'" with "[Hown]") as "_"; [by auto|].
   by iApply "Hclose".
 Qed.

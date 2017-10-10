@@ -16,63 +16,69 @@ Instance: Params (@join) 2.
 Infix "⊔" := join (at level 50) : C_scope.
 
 (* This is assuming we use leibniz equality on views. Is that realistic? *)
-Class SemiLattice (A : Type) `{SqSubsetEq A, Join A, Unit A} : Prop := {
-  semilattice_order :> PartialOrder (⊑);
-  semilattice_unit X : ε ⊑ X;
-  semilattice_join_le_l X Y : X ⊑ X ⊔ Y;
-  semilattice_join_le_r X Y : Y ⊑ X ⊔ Y;
-  semilattice_join_lub X Y Z : X ⊑ Z → Y ⊑ Z → X ⊔ Y ⊑ Z
-}.
-Instance semilattice_inhabited `{SemiLattice A} : Inhabited A.
-Proof. exact (populate ε). Qed.
-Instance semilattice_join_assoc `{SemiLattice A} : Assoc (=) join.
-Proof.
-  intros ???; apply (anti_symm _); (repeat apply semilattice_join_lub);
-    (apply semilattice_join_le_l || apply semilattice_join_le_r ||
-     etrans; (apply semilattice_join_le_l + apply semilattice_join_le_r)).
-Qed.
-Instance semilattice_join_comm `{SemiLattice A} : Comm (=) join.
-Proof.
-  intros ??; apply (anti_symm _); (repeat apply semilattice_join_lub);
-    (apply semilattice_join_le_l || apply semilattice_join_le_r).
-Qed.
-Instance semilattice_join_empty_rightid `{SemiLattice A} : RightId (=) ε join.
-Proof.
-  intros ?; apply (anti_symm _), semilattice_join_le_l.
-  apply semilattice_join_lub, semilattice_unit=>//.
-Qed.
-Instance semilattice_join_empty_lightid `{SemiLattice A} : LeftId (=) ε join.
-Proof. intros ?. by rewrite (comm join) right_id. Qed.
-Instance semilattice_join_proper `{SemiLattice A} :
-  Proper ((⊑) ==> (⊑) ==> (⊑)) join.
-Proof.
-  intros ??????. apply semilattice_join_lub; (etrans; [done|]).
-  apply semilattice_join_le_l. apply semilattice_join_le_r.
-Qed.
-Instance semilattice_join_proper_flip `{SemiLattice A} :
-  Proper (flip (⊑) ==> flip (⊑) ==> flip (⊑)) join.
-Proof. solve_proper. Qed.
-Lemma semilattice_le_join_l `{SemiLattice A} x y : y ⊑ x → x ⊔ y = x.
-Proof.
-  intros. eapply (anti_symm (⊑)). by apply semilattice_join_lub.
-  by apply semilattice_join_le_l.
-Qed.
-Lemma semilattice_le_join_r `{SemiLattice A} x y : x ⊑ y → x ⊔ y = y.
-Proof. intros. rewrite (comm join). by apply semilattice_le_join_l. Qed.
-Lemma semilattice_join_idem `{SemiLattice A} x : x ⊔ x = x.
-Proof. by apply semilattice_le_join_l. Qed.
-
 Record viewT : Type := {
   view_ty :> Type;
   view_order : SqSubsetEq view_ty;
   view_join : Join view_ty;
-  view_empty : Unit view_ty;
-  view_semilattice : SemiLattice view_ty
+  view_unit : Unit view_ty;
+
+  view_partial_order : PartialOrder (⊑);
+  view_unit_le X : ε ⊑ X;
+  view_join_le_l X Y : X ⊑ X ⊔ Y;
+  view_join_le_r X Y : Y ⊑ X ⊔ Y;
+  view_join_lub X Y Z : X ⊑ Z → Y ⊑ Z → X ⊔ Y ⊑ Z
 }.
-Existing Instances view_order view_join view_empty view_semilattice.
+Arguments view_unit_le {_} _.
+Arguments view_join_le_l {_} _ _.
+Arguments view_join_le_r {_} _ _.
+Arguments view_join_lub {_} _ _ _.
+Existing Instances view_order view_join view_unit view_partial_order.
 Implicit Types View : viewT.
 
-Instance view_rewrite_relation View : RewriteRelation (@sqsubseteq View _).
+Section View.
+Context {View}.
+
+Global Instance view_inhabited : Inhabited View.
+Proof. exact (populate ε). Qed.
+Global Instance view_join_assoc : Assoc (@eq View) join.
+Proof.
+  intros ???; apply (anti_symm _); (repeat apply view_join_lub);
+    (apply view_join_le_l || apply view_join_le_r ||
+     etrans; (apply view_join_le_l + apply view_join_le_r)).
+Qed.
+Global Instance view_join_comm : Comm (@eq View) join.
+Proof.
+  intros ??; apply (anti_symm _); (repeat apply view_join_lub);
+    (apply view_join_le_l || apply view_join_le_r).
+Qed.
+Global Instance view_join_empty_rightid : RightId (@eq View) ε join.
+Proof.
+  intros ?; apply (anti_symm _), view_join_le_l.
+  apply view_join_lub, view_unit_le=>//.
+Qed.
+Global Instance view_join_empty_lightid : LeftId (@eq View) ε join.
+Proof. intros ?. by rewrite (comm join) right_id. Qed.
+Global Instance view_join_proper :
+  Proper ((⊑) ==> (⊑) ==> (⊑)) (@join View _).
+Proof.
+  intros ??????. apply view_join_lub; (etrans; [done|]).
+  apply view_join_le_l. apply view_join_le_r.
+Qed.
+Global Instance view_join_proper_flip :
+  Proper (flip (⊑) ==> flip (⊑) ==> flip (⊑)) (@join View _).
+Proof. solve_proper. Qed.
+Lemma view_le_join_l (x y : View) : y ⊑ x → x ⊔ y = x.
+Proof.
+  intros. eapply (anti_symm (⊑)). by apply view_join_lub.
+  by apply view_join_le_l.
+Qed.
+Lemma view_le_join_r (x y : View) : x ⊑ y → x ⊔ y = y.
+Proof. intros. rewrite (comm join). by apply view_le_join_l. Qed.
+Lemma view_join_idem (x : View) : x ⊔ x = x.
+Proof. by apply view_le_join_l. Qed.
+
+Global Instance view_rewrite_relation : RewriteRelation (@sqsubseteq View _).
+End View.
 
 Notation Monotone := (Proper ((⊑) ==> (⊢))).
 

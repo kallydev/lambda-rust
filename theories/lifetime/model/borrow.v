@@ -48,14 +48,14 @@ Proof.
     iFrame "Hinh". iSplitL "HboxB HB● HB"; last by iApply lft_vs_frame.
     rewrite /lft_bor_alive. iExists _. iFrame "HboxB HB●".
     iApply @big_sepM_insert; first by destruct (B !! γB).
-    simpl. iFrame. iPureIntro. apply semilattice_unit. }
+    simpl. iFrame. iPureIntro. apply view_unit_le. }
   iMod ("Hclose" with "[HA HI Hclose']") as "_".
   { iExists _, _.  iFrame. by rewrite big_sepS_later /lft_inv. }
   iSplitL "HB◯ HsliceB".
   + rewrite /bor /raw_bor /idx_bor_own. iModIntro. iExists γB. iSplitL "HB◯".
-    * iExists ε. iFrame. iPureIntro. apply semilattice_unit.
+    * iExists ε. iFrame. iPureIntro. apply view_unit_le.
     * iExists P'. iFrame. iIntros "!>!# **".
-      by rewrite /P' /= semilattice_le_join_r // -uPred.iff_refl.
+      by rewrite /P' /= view_le_join_r // -uPred.iff_refl.
   + clear -HE. iIntros "!> * % H†".
     iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
     iDestruct ("HIlookup" with "HI") as %Hκ.
@@ -72,7 +72,7 @@ Proof.
       iFrame "%". iRight. iFrame "%". rewrite /lft_inv_dead. iExists Pinh', Vinh.
       by iFrame.
     * rewrite /P' /=. assert (V ⊔ Vinh ⊑ V') as ->; last done.
-      apply semilattice_join_lub; [done|]. transitivity V''; last done.
+      apply view_join_lub; [done|]. transitivity V''; last done.
       transitivity Vκ; first done. specialize (HVκ Λ). rewrite EQAΛ /= in HVκ. auto.
 Qed.
 

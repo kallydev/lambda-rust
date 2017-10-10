@@ -124,30 +124,30 @@ Proof.
   - iPureIntro. intros κ' Hκ'K Λ HΛ. destruct (decide (κ = κ')) as [<-|].
     + rewrite functions.fn_lookup_insert. specialize (Hhv Λ HΛ).
       destruct (A !! Λ) as [[b VΛ]|] eqn:EQVΛ=>//=.
-      apply semilattice_join_lub; [done|].
+      apply view_join_lub; [done|].
       assert (HFA : Forall (λ κ', Vs κ' ⊑ VΛ) (elements (filter (κ ⊂) K))).
       { apply set_Forall_elements. intros κ'. rewrite elem_of_filter=>-[Hκκ' Hκ'K'].
         specialize (λ H, Hhv0 κ' H Λ). rewrite EQVΛ in Hhv0. apply Hhv0.
         - rewrite elem_of_difference elem_of_singleton. split; [done|intros ->].
             by eapply strict_ne.
         - eapply gmultiset_elem_of_subseteq; [done|]. apply Hκκ'. }
-      clear -HFA. induction elements as [|?? IH]=>//=; [apply semilattice_unit|].
-      inversion_clear HFA. apply semilattice_join_lub; auto.
+      clear -HFA. induction elements as [|?? IH]=>//=; [apply view_unit_le|].
+      inversion_clear HFA. apply view_join_lub; auto.
     + rewrite functions.fn_lookup_insert_ne //. apply Hhv0, HΛ.
       rewrite elem_of_difference elem_of_singleton. auto.
   - iPureIntro. intros κ1 κ2 Hκ1 Hκ2 Hκ1κ2.
     destruct (decide (κ1 = κ)) as [->|], (decide (κ2 = κ)) as [->|];
       rewrite ?functions.fn_lookup_insert ?functions.fn_lookup_insert_ne //.
     + destruct (Hκmin κ2) as [_ []]=>//. apply strict_spec_alt. auto.
-    + etrans; [|apply semilattice_join_le_r].
+    + etrans; [|apply view_join_le_r].
       assert (Hκ1K : κ1 ∈ elements (filter (κ ⊂) K)).
       { apply elem_of_elements. rewrite elem_of_filter.
         split; [|done]. apply strict_spec_alt. auto. }
-      clear -Hκ1K. induction Hκ1K; [by apply semilattice_join_le_l|].
-      etrans; [done|apply semilattice_join_le_r].
+      clear -Hκ1K. induction Hκ1K; [by apply view_join_le_l|].
+      etrans; [done|apply view_join_le_r].
     + apply Hmono=>//; rewrite elem_of_difference elem_of_singleton; auto.
   - rewrite (big_sepS_delete _ K) //. iSplitL "Hinv".
-    + by rewrite functions.fn_lookup_insert -semilattice_join_le_l.
+    + by rewrite functions.fn_lookup_insert -view_join_le_l.
     + iApply (@big_sepS_impl with "[$HK]"). iAlways. iIntros (κ').
       rewrite elem_of_difference elem_of_singleton. iIntros ([??]) "H".
         rewrite functions.fn_lookup_insert_ne //.

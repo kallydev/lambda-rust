@@ -89,10 +89,10 @@ Lemma idx_bor_acc_sync E q κ i P V :
 Proof.
   iIntros (?) "#LFT #Hb Hown Htok".
   iMod (idx_bor_acc with "LFT Hb Hown Htok") as (V') "(HV' & HP & Hclose)". done.
- iDestruct "HV'" as %HV'. rewrite semilattice_join_idem in HV'.
+ iDestruct "HV'" as %HV'. rewrite view_join_idem in HV'.
  iSplitL "HP"; [by rewrite HV'|]. iModIntro.
  iIntros (V'') "% HP". iMod ("Hclose" $! V'' with "[//] [HP]") as "[Hown $]";
-                         rewrite semilattice_le_join_l ?HV' //.
+                         rewrite view_le_join_l ?HV' //.
 Qed.
 
 Lemma bor_exists {A} (Φ : A → vProp _ _) `{!Inhabited A} E κ V :

@@ -142,7 +142,7 @@ Section frac_bor.
         + destruct (Qcle_lt_or_eq 0 qtok) as [|<-]=>//.
           erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) qq)). iFrame.
           simpl. apply Qcplus_0_l.
-      - destruct (decide (0 < qφ1)%Qc); [|done]. by rewrite -semilattice_join_le_r. }
+      - destruct (decide (0 < qφ1)%Qc); [|done]. by rewrite -view_join_le_r. }
     rewrite -Hqκ'. clear dependent qφ0' qtok qφ1 Vb qφ0.
     iIntros "!> * % Hφ". iApply ("Hclose" with "[//] [>-]").
     assert (V ⊑ V') as -> by done. iClear "Hκκ'". clear κ.
@@ -168,7 +168,7 @@ Section frac_bor.
       - rewrite -lft_tok_fractional. by erewrite (proj2 (Qp_eq _ _)).
       - erewrite (proj2 (Qp_eq _ _)), (left_id _ _)=>//=. by rewrite -EQ Qcplus_0_l. }
     iDestruct "Htok'" as "[Htok1 >Htok2]". iCombine "Htok2" "Hκ2'" as "Htok2".
-    rewrite -Hqκ' [in ((_).[_] _)%I](semilattice_unit V'). iFrame "Htok2".
+    rewrite -Hqκ' [in ((_).[_] _)%I](view_unit_le V'). iFrame "Htok2".
     iApply "Hclose'"; [done|]. iExists qφ0, (qtok - qq)%Qc, (qφ1 + qq)%Qc.
     replace (qφ0 + (qtok - qq) + (qφ1 + qq))%Qc with (qφ0 + qtok + qφ1)%Qc by ring.
     iFrame "Htok1 Hφ0 %". iSplit; [|iSplitR "Hown"].
@@ -176,11 +176,11 @@ Section frac_bor.
     - destruct (decide (0 < qφ1 + qq))%Qc as [|[]]; last by apply Qcplus_nonneg_pos.
       destruct (decide (0 < qφ1)%Qc) as [|<-%Qcnot_lt_le%Qcle_antisym]=>//.
       + erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) _)).
-        * iApply "Hfrac"; [iPureIntro; rewrite -semilattice_join_le_l; by etrans|].
-          iSplitL "Hφ"; [rewrite -semilattice_join_le_l; by iApply "Hφ'"|].
-          by rewrite -semilattice_join_le_r.
+        * iApply "Hfrac"; [iPureIntro; rewrite -view_join_le_l; by etrans|].
+          iSplitL "Hφ"; [rewrite -view_join_le_l; by iApply "Hφ'"|].
+          by rewrite -view_join_le_r.
         * simpl. ring.
-      + rewrite -semilattice_join_le_l. erewrite (proj2 (Qp_eq (mk_Qp _ _) qq)).
+      + rewrite -view_join_le_l. erewrite (proj2 (Qp_eq (mk_Qp _ _) qq)).
           by iApply "Hφ'". simpl; ring.
     - destruct decide as [|[]].
       + erewrite ->(proj2 (Qp_eq _ _)). iFrame. simpl. ring.
