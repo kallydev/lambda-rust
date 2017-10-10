@@ -68,7 +68,7 @@ Proof.
   { iApply "HPP'".
       by rewrite -view_join_le_l. by rewrite -view_join_le_r. }
   iIntros (V' HV') "HP".
-  rewrite (assoc_L join) (view_le_join_l V' V) //.
+  rewrite (assoc (⊔)) (view_le_join_l V' V) //.
   iMod "Hclose'''" as "_".
   iMod ("Hclose''" with "[//] [HP]") as "[Hown Htok]".
   { iApply ("HPP'" with "[] HP"). by rewrite -view_join_le_l. }

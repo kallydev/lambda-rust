@@ -4,11 +4,11 @@ Set Default Proof Using "Type".
 Section view.
 Context (View : viewT).
 
-Canonical Structure ViewC := leibnizC View.
+Canonical Structure ViewC := discreteC View.
 
 Instance view_valid : Valid View := λ _, True.
 Instance view_pcore : PCore View := Some.
-Instance view_op : Op View := join.
+Instance view_op : Op View := (⊔).
 
 Lemma view_included (x y : View) : x ≼ y ↔ x ⊑ y.
 Proof.
@@ -35,8 +35,8 @@ Global Instance view_cmra_total : CMRATotal ViewR.
 Proof. intros ?. eauto. Qed.
 End view.
 
-Lemma view_op_unfold {View : viewT} (x y : View) : (x ⋅ y) = (x ⊔ y).
+Lemma view_op_unfold {View : viewT} (x y : View) : x ⋅ y = x ⊔ y.
 Proof. done. Qed.
 
-Lemma view_op_idem {View : viewT} (x : View) : (x ⋅ x) = x.
+Lemma view_op_idem {View : viewT} (x : View) : x ⋅ x ≡ x.
 Proof. apply view_join_idem. Qed.

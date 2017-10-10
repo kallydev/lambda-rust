@@ -14,15 +14,21 @@ Infix "⊓" := meet (at level 40) : C_scope.
 Class Join A := join: A → A → A.
 Instance: Params (@join) 2.
 Infix "⊔" := join (at level 50) : C_scope.
+Notation "(⊔)" := join (only parsing) : C_scope.
 
 (* This is assuming we use leibniz equality on views. Is that realistic? *)
 Record viewT : Type := {
   view_ty :> Type;
-  view_order : SqSubsetEq view_ty;
+  view_equiv : Equiv view_ty;
+  view_le : SqSubsetEq view_ty;
   view_join : Join view_ty;
   view_unit : Unit view_ty;
 
-  view_partial_order : PartialOrder (⊑);
+  view_le_proper : Proper ((≡) ==> (≡) ==> iff) (⊑);
+  view_join_proper : Proper ((≡) ==> (≡) ==> (≡)) (⊔);
+  view_equiv_equivalence : Equivalence (≡);
+  view_pre_order : PreOrder (⊑);
+  view_le_antisym : AntiSymm (≡) (⊑);
   view_unit_le X : ε ⊑ X;
   view_join_le_l X Y : X ⊑ X ⊔ Y;
   view_join_le_r X Y : Y ⊑ X ⊔ Y;
@@ -32,7 +38,9 @@ Arguments view_unit_le {_} _.
 Arguments view_join_le_l {_} _ _.
 Arguments view_join_le_r {_} _ _.
 Arguments view_join_lub {_} _ _ _.
-Existing Instances view_order view_join view_unit view_partial_order.
+Existing Instances view_equiv view_le view_join view_unit view_le_proper
+                   view_le_antisym view_join_proper view_equiv_equivalence
+                   view_pre_order.
 Implicit Types View : viewT.
 
 Section View.
@@ -40,41 +48,41 @@ Context {View}.
 
 Global Instance view_inhabited : Inhabited View.
 Proof. exact (populate ε). Qed.
-Global Instance view_join_assoc : Assoc (@eq View) join.
+Global Instance view_join_assoc : @Assoc View (≡) (⊔).
 Proof.
   intros ???; apply (anti_symm _); (repeat apply view_join_lub);
     (apply view_join_le_l || apply view_join_le_r ||
      etrans; (apply view_join_le_l + apply view_join_le_r)).
 Qed.
-Global Instance view_join_comm : Comm (@eq View) join.
+Global Instance view_join_comm : @Comm View View (≡) (⊔).
 Proof.
   intros ??; apply (anti_symm _); (repeat apply view_join_lub);
     (apply view_join_le_l || apply view_join_le_r).
 Qed.
-Global Instance view_join_empty_rightid : RightId (@eq View) ε join.
+Global Instance view_join_empty_rightid : @RightId View (≡) ε (⊔).
 Proof.
   intros ?; apply (anti_symm _), view_join_le_l.
   apply view_join_lub, view_unit_le=>//.
 Qed.
-Global Instance view_join_empty_lightid : LeftId (@eq View) ε join.
-Proof. intros ?. by rewrite (comm join) right_id. Qed.
-Global Instance view_join_proper :
+Global Instance view_join_empty_lightid : @LeftId View (≡) ε (⊔).
+Proof. intros ?. by rewrite (comm (⊔)) right_id. Qed.
+Global Instance view_join_mono :
   Proper ((⊑) ==> (⊑) ==> (⊑)) (@join View _).
 Proof.
   intros ??????. apply view_join_lub; (etrans; [done|]).
   apply view_join_le_l. apply view_join_le_r.
 Qed.
-Global Instance view_join_proper_flip :
+Global Instance view_join_mono_flip :
   Proper (flip (⊑) ==> flip (⊑) ==> flip (⊑)) (@join View _).
 Proof. solve_proper. Qed.
-Lemma view_le_join_l (x y : View) : y ⊑ x → x ⊔ y = x.
+Lemma view_le_join_l (x y : View) : y ⊑ x → x ⊔ y ≡ x.
 Proof.
   intros. eapply (anti_symm (⊑)). by apply view_join_lub.
   by apply view_join_le_l.
 Qed.
-Lemma view_le_join_r (x y : View) : x ⊑ y → x ⊔ y = y.
-Proof. intros. rewrite (comm join). by apply view_le_join_l. Qed.
-Lemma view_join_idem (x : View) : x ⊔ x = x.
+Lemma view_le_join_r (x y : View) : x ⊑ y → x ⊔ y ≡ y.
+Proof. intros. rewrite (comm (⊔)). by apply view_le_join_l. Qed.
+Lemma view_join_idem (x : View) : x ⊔ x ≡ x.
 Proof. by apply view_le_join_l. Qed.
 
 Global Instance view_rewrite_relation : RewriteRelation (@sqsubseteq View _).
@@ -100,11 +108,18 @@ Instance vProp_mono' {View Σ} (P : vProp View Σ) :
   Proper (flip (⊑) ==> flip (⊢)) P.
 Proof. solve_proper. Qed.
 Instance vProp_proj_proper {View Σ} :
-  Proper ((≡) ==> (=) ==> (≡)) (@vProp_proj View Σ).
-Proof. move=>?? EQ ?? ->. apply EQ. Qed.
+  Proper ((≡) ==> (≡) ==> (≡)) (@vProp_proj View Σ).
+Proof.
+  move=>?? EQ ?? ?. setoid_rewrite (EQ _).
+  by apply (anti_symm _); apply vProp_mono; setoid_subst.
+Qed.
+(* This instance uses (=) for the equivalence over views. It is
+   important not to use (≡) here, because otherwise this instance gets
+   picked before vProp_proj_proper in typeclass search, which is not
+   desired. *)
 Instance vProp_proj_ne {View Σ} n :
   Proper ((dist n) ==> (=) ==> (dist n)) (@vProp_proj View Σ).
-Proof. move=>?? EQ ?? ->. apply EQ. Qed.
+Proof. move=>?? EQ ?? ->. by setoid_rewrite (EQ _). Qed.
 
 Definition obj {View Σ} (P : vProp View Σ) : iProp Σ := (∃ V, P V)%I.
 Instance obj_ne {View Σ} : NonExpansive (@obj View Σ).

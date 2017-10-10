@@ -106,8 +106,8 @@ Proof.
         as %[(s & HA' & [Hs|Hs]%Some_included)%singleton_included _]%auth_valid_discrete_2.
       - setoid_subst. rewrite lookup_fmap /to_lft_stateR in HA'.
         destruct (A'!!Λ) as [[[] V']|]=>/=.
-        + apply (inj Some), (inj Cinl), (inj2 pair), proj2, leibniz_equiv in HA'=>//.
-          auto with subst.
+        + apply (inj Some), (inj Cinl), (inj2 pair), proj2 in HA'=>//.
+          iPureIntro. by rewrite -HA'.
         + apply (inj Some) in HA'. inversion HA'.
         + inversion HA'.
       - rewrite lookup_fmap in HA'. destruct (A'!!Λ) as [[]|]; [|by inversion HA'].
@@ -202,8 +202,7 @@ Proof.
     solve_ndisj. solve_ndisj.
   iExists (V ⊔ Vtok). iSplitR; [by iPureIntro; f_equiv|]. iModIntro. iSplitL "HP".
   - iNext. iApply "HPP'". iPureIntro. apply view_join_le_r. by rewrite -view_join_le_l.
-  - iIntros (Vtok' ?) "HP".
-    rewrite (comm_L _ V) (assoc_L join) (view_le_join_l Vtok') //.
+  - iIntros (Vtok' ?) "HP". rewrite (comm _ V Vtok) (assoc (⊔)) (view_le_join_l Vtok') //.
     iMod ("Hclose'" with "[//] [HP]") as "[$ Htok]".
     + iApply "HPP'"; [|done]. by rewrite -view_join_le_l.
     + by iApply "Hclose".

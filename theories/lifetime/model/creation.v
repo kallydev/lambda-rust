@@ -119,7 +119,7 @@ Proof.
   iDestruct "Hmono" as %Hmono.
   rewrite /lft_inv. iDestruct "Hinv" as (Vκ) "[Hhv Hinv]".
   iDestruct "Hhv" as %Hhv. iDestruct "Hhv0" as %Hhv0.
-  iExists (<[κ := Vκ ⊔ foldr join ε (Vs <$> elements (filter (κ ⊂) K))]>Vs).
+  iExists (<[κ := Vκ ⊔ foldr (⊔) ε (Vs <$> elements (filter (κ ⊂) K))]>Vs).
   repeat iSplit.
   - iPureIntro. intros κ' Hκ'K Λ HΛ. destruct (decide (κ = κ')) as [<-|].
     + rewrite functions.fn_lookup_insert. specialize (Hhv Λ HΛ).
@@ -189,12 +189,17 @@ Proof.
   setoid_subst. revert Hs.
   case Eqs : (to_alftUR A !! Λ)=>[[[]| |]|];
     (try by inversion 1); intros EQ%(inj Some); try by inversion EQ.
+  apply (reflexive_eq (R := (≡))) in Eqs.
   apply (inj Cinl), (inj2 pair) in EQ. destruct EQ. setoid_subst.
-  assert (EQAΛ : A !! Λ = Some (true, V'0)).
-  { rewrite lookup_fmap in Eqs. revert Eqs. by case: (A!!Λ)=>[[[]?]|]; intros [=->]. }
+  assert (EQAΛ : A !! Λ ≡ Some (true, V'0)).
+  { rewrite lookup_fmap in Eqs. revert Eqs.
+    case: (A!!Λ)=>[[[]?]|]; (try by inversion 1); intros EQ%(inj Some).
+    by apply (inj Cinl), (inj2 pair) in EQ; do 2 f_equiv; naive_solver.
+    by inversion EQ. }
   iDestruct (exists_Vs with "Hinv") as (Vs) "(>% & >% & Hinv)".
   iMod (own_update_2 with "HA HΛ") as "[HA HΛ]".
-  { by eapply auth_update, singleton_local_update,
+  { destruct (equiv_Some_inv_r' _ _ Eqs) as (? & ? & ?).
+    by eapply auth_update, singleton_local_update,
        (exclusive_local_update _ (Cinr (to_agree (Vs {[Λ]})))). }
   iDestruct "HΛ" as "#HΛ". iModIntro; iNext.
   pose (K' := filter (λ κ, lft_alive_in A κ ∧ Λ ∉ κ) (dom (gset lft) I)).
@@ -229,7 +234,9 @@ Proof.
   { iModIntro. iExists Λ, _. iIntros "{$HΛ} !%".
     rewrite elem_of_singleton. split; [done|]. etrans; [|done].
     assert (Hhv : lft_has_view A {[Λ]} (Vs {[Λ]})) by auto.
-    move: (Hhv Λ). rewrite EQAΛ elem_of_singleton /=. auto. }
+    move: (Hhv Λ). rewrite elem_of_singleton.
+    edestruct (equiv_Some_inv_r' _ _ EQAΛ) as ([] & EQ & [_ ->]%(inj2 pair)).
+    rewrite EQ /=. auto. }
   set (A' := <[Λ:=(false, Vs {[Λ]})]>A).
   assert (Hhv : ∀ κ, κ ∈ dom (gset _) I → lft_has_view A' κ (Vs κ)).
   { intros κ Hκ Λ' HΛ'. assert (Hhv : lft_has_view A κ (Vs κ)) by auto.

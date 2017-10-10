@@ -43,18 +43,19 @@ Qed.
 
 Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * View)) Λ bV :
   own_alft_auth A -∗
-    own alft_name (◯ {[Λ := to_lft_stateR bV]}) -∗ ⌜A !! Λ = Some bV⌝.
+    own alft_name (◯ {[Λ := to_lft_stateR bV]}) -∗ ⌜A !! Λ ≡ Some bV⌝.
 Proof.
   iIntros "HA HΛ".
   iDestruct (own_valid_2 with "HA HΛ") as %[HA _]%auth_valid_discrete_2.
   iPureIntro. move: HA=> /singleton_included [qs []].
   rewrite lookup_fmap fmap_Some_equiv=> -[bV' [-> ->]] /Some_included [EQ|/csum_included].
-  - destruct bV as [[]?], bV' as [[]?]; inversion_clear EQ. naive_solver.
-    do 2 f_equiv. by apply leibniz_equiv, (inj to_agree).
+  - destruct bV as [[]?], bV' as [[]?]; (try by inversion EQ); do 2 f_equiv.
+    + apply (inj Cinl), (inj2 pair) in EQ. naive_solver.
+    + by apply (inj Cinr), (inj to_agree) in EQ.
   - destruct bV as [[]?], bV' as [[]?];
     intros [[=]|[(?&?&[=<-]&[=<-]&Hincl)|(?&?&[=<-]&[=<-]&Hincl)]].
     + move:Hincl=>/prod_included [/frac_included /Qcanon.Qclt_not_eq ? _] //.
-    + move:Hincl=>/to_agree_included /leibniz_equiv_iff -> //.
+    + move:Hincl=>/to_agree_included -> //.
 Qed.
 
 Lemma own_bor_auth I κ x : own_ilft_auth I -∗ own_bor κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
@@ -300,12 +301,25 @@ Lemma lft_dead_static V : [† static] V -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ V') "[% H']". set_solver. Qed.
 
 (* Fractional and AsFractional instances *)
+
+Instance iiii : ∀ (K : Type) (M : Type → Type) (H : FMap M) (H0 : ∀ A : Type, Lookup K A (M A))
+       (H1 : ∀ A : Type, Empty (M A)) (H2 : ∀ A : Type, PartialAlter K A (M A))
+       (H3 : OMap M) (H4 : Merge M) (H5 : ∀ A : Type, FinMapToList K A (M A))
+       (EqDecision0 : EqDecision K),
+       FinMap K M
+       → ∀ (A : Type) (H7 : Equiv A) (k : K),
+         @Proper (A → M A) (equiv ==> equiv) (singletonM k).
+apply @singleton_proper. Qed.
+
+
 Global Instance lft_tok_fractional κ V : Fractional (λ q, q.[κ] V)%I.
 Proof.
   intros p q. rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_proper=>Λ ?.
   iSplit.
   - iIntros "H". iDestruct "H" as (V') "[% H]".
-    rewrite -(view_op_idem V') -pair_op -Cinl_op -op_singleton.
+    (* FIXME : the Proper instance for singleton cannot be found automatically here. *)
+    rewrite (singleton_proper Λ _ (Cinl (_, V' ⋅ V'))); last first.
+    { by rewrite view_op_idem. } rewrite -pair_op -Cinl_op -op_singleton.
     iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
   - iIntros "[Hp Hq]".
     iDestruct "Hp" as (Vp') "[% Hp]". iDestruct "Hq" as (Vq') "[% Hq]".
@@ -319,7 +333,9 @@ Lemma lft_tok_split_unit q1 q2 κ V : (q1 + q2).[κ] V -∗ q1.[κ] V ∗ q2.[κ
 Proof.
   rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_mono=>// Λ ?.
   iDestruct 1 as (V') "[% H]".
-  rewrite -(right_id _ op V') -pair_op -Cinl_op -op_singleton.
+  (* FIXME : idem *)
+  rewrite (singleton_proper Λ _ (Cinl (_, V' ⋅ ε))); last first.
+  { by rewrite right_id. } rewrite  -pair_op -Cinl_op -op_singleton.
   iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
 Qed.
 

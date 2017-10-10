@@ -62,8 +62,9 @@ Proof.
     iDestruct (big_sepS_elem_of_acc _ _ κ with "Hinv") as "[Hinv Hclose']"; [done|].
     rewrite /lft_dead; iDestruct "H†" as (Λ V'') "[[%%] #H†]".
     iDestruct (own_alft_auth_agree A Λ (false, V'') with "HA H†") as %EQAΛ.
-    rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>HVκ [[_ >%]|[Hinv >%]]]".
-    { unfold lft_alive_in in *. apply (f_equal (fmap fst)) in EQAΛ. naive_solver. }
+    rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>HVκ [[_ >EQ]|[Hinv >%]]]".
+    { unfold lft_alive_in. iDestruct "EQ" as %EQ. specialize (EQ Λ).
+      rewrite <-leibniz_equiv_iff, EQAΛ in EQ. naive_solver. }
     iDestruct "HVκ" as %HVκ.
     rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & >Hcnt & Hinh)".
     iMod ("Hinh_close" $! Vinh Pinh with "Hinh") as (Pinh') "(? & HP & ?)".
@@ -73,7 +74,9 @@ Proof.
       by iFrame.
     * rewrite /P' /=. assert (V ⊔ Vinh ⊑ V') as ->; last done.
       apply view_join_lub; [done|]. transitivity V''; last done.
-      transitivity Vκ; first done. specialize (HVκ Λ). rewrite EQAΛ /= in HVκ. auto.
+      transitivity Vκ; first done. specialize (HVκ Λ).
+      destruct (A !! Λ) as [[]|]; try by inversion EQAΛ.
+      apply (inj Some), (inj2 pair) in EQAΛ. destruct EQAΛ. setoid_subst. auto.
 Qed.
 
 Lemma bor_create E κ (P : vProp _ _) V :

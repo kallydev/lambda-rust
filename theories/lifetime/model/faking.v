@@ -124,7 +124,8 @@ Proof.
   iDestruct (@big_sepS_elem_of_acc with "Hinv") as "[Hinv Hclose']"; [done|].
   assert (Inhabited View) by (exact (populate V)).
   rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>%[[_ >HA']|[Hinv >%]]]".
-  { iDestruct "HA'" as %HA'. specialize (HA' Λ). rewrite EQAΛ in HA'. naive_solver. }
+  { iDestruct "HA'" as %HA'. specialize (HA' Λ).
+    rewrite <-leibniz_equiv_iff, ->EQAΛ in HA'. naive_solver. }
   rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
   iMod (raw_bor_fake _ _ P with "Hdead") as "[Hdead Hbor]"; first solve_ndisj.
   iFrame. iApply "Hclose". iExists A', I'. iFrame. iNext. iApply "Hclose'".
