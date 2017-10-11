@@ -29,6 +29,7 @@ theories/lang/lib/lock.v
 theories/lang/lib/arc.v
 theories/lang/lib/btree/atomic.v
 theories/lang/lib/btree/btree.v
+theories/lang/lib/tests.v
 theories/typing/base.v
 theories/typing/type.v
 theories/typing/util.v
