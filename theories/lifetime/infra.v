@@ -16,7 +16,6 @@ Instance: Params (@join) 2.
 Infix "⊔" := join (at level 50) : C_scope.
 Notation "(⊔)" := join (only parsing) : C_scope.
 
-(* This is assuming we use leibniz equality on views. Is that realistic? *)
 Record viewT : Type := {
   view_ty :> Type;
   view_equiv : Equiv view_ty;
