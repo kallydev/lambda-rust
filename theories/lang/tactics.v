@@ -148,6 +148,8 @@ Definition atomic (e: expr) : bool :=
     bool_decide (is_Some (to_val e1) ∧ is_Some (to_val e2))
   | CAS e0 e1 e2 =>
     bool_decide (is_Some (to_val e0) ∧ is_Some (to_val e1) ∧ is_Some (to_val e2))
+  | BinOp op e1 e2 =>
+    bool_decide (is_Some (to_val e1) ∧ is_Some (to_val e2))
   | _ => false
   end.
 Lemma atomic_correct e : atomic e → language.atomic (to_expr e).

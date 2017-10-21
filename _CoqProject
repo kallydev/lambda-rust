@@ -27,8 +27,13 @@ theories/lang/lib/new_delete.v
 theories/lang/lib/spawn.v
 theories/lang/lib/lock.v
 theories/lang/lib/arc.v
+theories/lang/lib/btree/base.v
+theories/lang/lib/btree/history.v
 theories/lang/lib/btree/atomic.v
 theories/lang/lib/btree/btree.v
+theories/lang/lib/btree/skiplist_code.v
+theories/lang/lib/btree/skiplist_inv.v
+theories/lang/lib/btree/skiplist.v
 theories/lang/lib/tests.v
 theories/typing/base.v
 theories/typing/type.v
