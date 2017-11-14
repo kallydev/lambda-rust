@@ -1,7 +1,6 @@
-From iris.base_logic Require Import big_op.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import list.
-From iris.base_logic Require Import fractional.
+From iris.bi Require Import fractional.
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
@@ -141,7 +140,7 @@ Section sum.
         { rewrite nth_overflow // nth_overflow; first by iApply type_incl_refl.
           by erewrite <-Forall2_length. }
         edestruct @Forall2_lookup_l as (ty2 & Hl2 & _); [done..|].
-        iDestruct (big_sepL_lookup with "Htyl") as "Hty".
+        iDestruct (bi.big_sepL_lookup with "Htyl") as "Hty".
         { rewrite lookup_zip_with. erewrite Hl1. simpl.
           rewrite Hl2 /=. done. }
         rewrite (nth_lookup_Some tyl2 _ _ ty2) //. }
@@ -231,9 +230,9 @@ Section sum.
     iIntros (????) "[]".
   Qed.
 
-  Definition emp := sum [].
+  Definition emp_type := sum [].
 
-  Global Instance emp_empty : Empty type := emp.
+  Global Instance emp_type_empty : Empty type := emp_type.
 End sum.
 
 (* Σ is commonly used for the current functor. So it cannot be defined

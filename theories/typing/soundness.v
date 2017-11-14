@@ -1,5 +1,4 @@
 From iris.algebra Require Import frac.
-From iris.base_logic Require Import big_op.
 From iris.base_logic.lib Require Import na_invariants.
 From iris.proofmode Require Import tactics.
 From lrust.lang Require Import races adequacy proofmode notation.
@@ -40,8 +39,8 @@ Section type_soundness.
     iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
     iApply (Hmain _ [] [] $! tid with "LFT [] Htl [] []").
-    { by rewrite /elctx_interp big_sepL_nil. }
-    { by rewrite /llctx_interp big_sepL_nil. }
+    { by rewrite /elctx_interp bi.big_sepL_nil. }
+    { by rewrite /llctx_interp bi.big_sepL_nil. }
     { by rewrite tctx_interp_nil. }
     clear Hrtc Hmain main. iIntros (main) "(Htl & _ & Hmain & _)".
     iDestruct "Hmain" as (?) "[EQ Hmain]".

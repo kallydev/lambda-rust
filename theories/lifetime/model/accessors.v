@@ -1,7 +1,6 @@
 From lrust.lifetime Require Export primitive.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.base_logic Require Import big_op.
 From iris.base_logic.lib Require Import boxes.
 Set Default Proof Using "Type".
 
@@ -29,7 +28,7 @@ Proof.
     by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_open q))). }
   rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
   iExists _. iFrame "∗".
-  rewrite -insert_delete big_sepM_insert ?lookup_delete // big_sepM_delete /=; last done.
+  rewrite -insert_delete bi.big_sepM_insert ?lookup_delete // bi.big_sepM_delete /=; last done.
   iDestruct "HB" as "[_ $]". auto.
 Qed.
 
@@ -50,9 +49,9 @@ Proof.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
     by apply (exclusive_local_update _ (1%Qp, to_agree Bor_in)). }
   rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
-  rewrite big_sepM_delete //. simpl. iDestruct "HB" as "[>$ HB]".
+  rewrite bi.big_sepM_delete //. simpl. iDestruct "HB" as "[>$ HB]".
   iExists _. iFrame "Hbox Hown".
-  rewrite -insert_delete big_sepM_insert ?lookup_delete //. simpl. by iFrame.
+  rewrite -insert_delete bi.big_sepM_insert ?lookup_delete //. simpl. by iFrame.
 Qed.
 
 Lemma add_vs Pb Pb' P Q Pi κ :
@@ -76,7 +75,7 @@ Proof.
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". solve_ndisj.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI [Hbor]") as %Hκ'. by unfold idx_bor_own.
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite bi.big_sepS_later bi.big_sepS_elem_of_acc ?elem_of_dom //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in lft_inv_alive_unfold.
   iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >%]] Hclose'']".
   - iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
@@ -84,12 +83,12 @@ Proof.
       solve_ndisj.
     iDestruct ("HPP'" with "HP'") as "$".
     iMod ("Hclose'" with "[-Hf Hclose]") as "_".
-    { iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
+    { iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
       iLeft. iFrame "%". iExists _, _. iFrame. }
     iIntros "!>HP'". iDestruct ("HPP'" with "HP'") as "HP". clear -HE.
     iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
     iDestruct (own_bor_auth with "HI Hf") as %Hκ'.
-    rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+    rewrite bi.big_sepS_later bi.big_sepS_elem_of_acc ?elem_of_dom //
             /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in /lft_bor_dead.
     iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >Hdead_in]] Hclose'']".
     + rewrite lft_inv_alive_unfold.
@@ -97,7 +96,7 @@ Proof.
       iMod (bor_close_internal with "Hs Halive Hf HP") as "(Halive & $ & Htok)".
         solve_ndisj.
       iMod ("Hclose'" with "[-Htok Hclose]") as "_"; last by iApply "Hclose".
-      iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
+      iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
       iLeft. iFrame "%". iExists _, _. iFrame.
     + iDestruct "Hinv" as (?) "[Hinv _]". iDestruct "Hinv" as (B ?) "[>Hinv _]".
       iDestruct (own_bor_valid_2 with "Hinv Hf")
@@ -118,7 +117,7 @@ Proof.
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI Hbor") as %Hκ'.
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite bi.big_sepS_later bi.big_sepS_elem_of_acc ?elem_of_dom //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in lft_inv_alive_unfold.
   iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >%]] Hclose'']".
   - iLeft. iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
@@ -133,13 +132,13 @@ Proof.
     iDestruct ("HPP'" with "HP'") as "HP".
     iMod "Hclose" as "_". iMod (slice_fill _ _ true with "Hs HP Hbox") as "Hbox".
       solve_ndisj. by rewrite lookup_insert. iFrame.
-    iApply "Hclose'". iExists _, _. iFrame. rewrite big_sepS_later.
+    iApply "Hclose'". iExists _, _. iFrame. rewrite bi.big_sepS_later.
     iApply "Hclose''". iLeft. iFrame "%". iExists _, _. iFrame.
     iExists _. iFrame.
     rewrite insert_insert -(fmap_insert _ _ _ Bor_in) insert_id //.
   - iRight. iMod (lft_dead_in_tok with "HA") as "[HA #H†]". done.
     iMod ("Hclose'" with "[-Hbor]") as "_".
-    + iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''". eauto.
+    + iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''". eauto.
     + iMod (lft_incl_dead with "Hle H†"). done. iFrame.
       iApply fupd_intro_mask'. solve_ndisj.
 Qed.
@@ -157,7 +156,7 @@ Proof.
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". solve_ndisj.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI [Hbor]") as %Hκ'. by unfold idx_bor_own.
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite bi.big_sepS_later bi.big_sepS_elem_of_acc ?elem_of_dom //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in lft_inv_alive_unfold.
   iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >%]] Hclose'']".
   - iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
@@ -165,12 +164,12 @@ Proof.
       as "(Halive & Hbor & HP')". solve_ndisj.
     iDestruct ("HPP'" with "HP'") as "$".
     iMod ("Hclose'" with "[-Hbor Hclose]") as "_".
-    { iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
+    { iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
       iLeft. iFrame "%". iExists _, _. iFrame. }
     iExists κ''. iFrame "#". iIntros "!>* HvsQ HQ". clear -HE.
     iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
     iDestruct (own_bor_auth with "HI Hbor") as %Hκ'.
-    rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+    rewrite bi.big_sepS_later bi.big_sepS_elem_of_acc ?elem_of_dom //
             /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in /lft_bor_dead.
     iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >Hdead_in]] Hclose'']".
     + rewrite lft_inv_alive_unfold /lft_bor_alive.
@@ -195,14 +194,14 @@ Proof.
         as "(Halive & Hbor & Htok)". solve_ndisj.
       { rewrite -!fmap_delete -fmap_insert -(fmap_insert _ _ _ (Bor_open q'))
                 /lft_bor_alive. iExists _. iFrame "Hbox Hown".
-        rewrite big_sepM_insert. by rewrite big_sepM_delete.
+        rewrite bi.big_sepM_insert. by rewrite bi.big_sepM_delete.
         by rewrite -fmap_None -lookup_fmap fmap_delete. }
       iMod ("Hclose'" with "[-Hbor Htok Hclose]") as "_".
-      { iExists _, _. iFrame. rewrite big_sepS_later /lft_bor_alive. iApply "Hclose''".
+      { iExists _, _. iFrame. rewrite bi.big_sepS_later /lft_bor_alive. iApply "Hclose''".
         iLeft. iFrame "%". iExists _, _. iFrame. }
       iMod ("Hclose" with "Htok") as "$". iExists κ''. iModIntro.
       iSplit; first by iApply lft_incl_refl. iExists j. iFrame.
-      iExists Q. rewrite -uPred.iff_refl. eauto.
+      iExists Q. rewrite -bi.iff_refl. eauto.
     + iDestruct "Hinv" as (?) "[Hinv _]". iDestruct "Hinv" as (B ?) "[>Hinv _]".
       iDestruct (own_bor_valid_2 with "Hinv Hbor")
         as %[(_ & <- & INCL%option_included)%singleton_included _]%auth_valid_discrete_2.
@@ -224,7 +223,7 @@ Proof.
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI [Hbor]") as %Hκ'. by unfold idx_bor_own.
-  rewrite big_sepS_later big_sepS_elem_of_acc ?elem_of_dom //
+  rewrite bi.big_sepS_later bi.big_sepS_elem_of_acc ?elem_of_dom //
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in lft_inv_alive_unfold.
   iDestruct "Hinv" as "[[[Hinv >%]|[Hinv >%]] Hclose'']".
   - iLeft. iExists (i.1). iFrame "#".
@@ -249,16 +248,16 @@ Proof.
     rewrite own_bor_op. iDestruct "Hown" as "[H● H◯]".
     iMod ("Hclose'" with "[- H◯]"); last first.
     { iModIntro. iExists (i.1). iSplit; first by iApply lft_incl_refl.
-      iExists j. iFrame. iExists Q. rewrite -uPred.iff_refl. auto. }
-    iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
+      iExists j. iFrame. iExists Q. rewrite -bi.iff_refl. auto. }
+    iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
     iLeft. iFrame "%". iExists _, _. iFrame. iNext.
     rewrite -!fmap_delete -fmap_insert -(fmap_insert _ _ _ Bor_in).
     iExists _. iFrame "Hbox H●".
-    rewrite big_sepM_insert. by rewrite big_sepM_delete.
+    rewrite bi.big_sepM_insert. by rewrite bi.big_sepM_delete.
       by rewrite -fmap_None -lookup_fmap fmap_delete.
   - iRight. iMod (lft_dead_in_tok with "HA") as "[HA #H†]". done.
     iMod ("Hclose'" with "[-Hbor]") as "_".
-    + iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''". eauto.
+    + iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''". eauto.
     + iMod (lft_incl_dead with "Hle H†") as "$". done.
       iApply fupd_intro_mask'. solve_ndisj.
 Qed.

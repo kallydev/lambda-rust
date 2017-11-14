@@ -46,8 +46,8 @@ Lemma tac_wp_eq_loc `{lrustG Σ} K Δ Δ' E i1 i2 l1 l2 q1 q2 v1 v2 Φ :
   envs_entails Δ' (WP fill K (Lit (bool_decide (l1 = l2))) @ E {{ Φ }}) →
   envs_entails Δ (WP fill K (BinOp EqOp (Lit (LitLoc l1)) (Lit (LitLoc l2))) @ E {{ Φ }}).
 Proof.
-  rewrite /envs_entails=> ? /envs_lookup_sound'. rewrite sep_elim_l=> ?.
-  move /envs_lookup_sound'; rewrite sep_elim_l=> ? HΔ. rewrite -wp_bind.
+  rewrite /envs_entails=> ? /envs_lookup_sound /=. rewrite sep_elim_l=> ?.
+  move /envs_lookup_sound; rewrite sep_elim_l=> ? HΔ. rewrite -wp_bind.
   rewrite into_laterN_env_sound /=. eapply wp_eq_loc; eauto using later_mono.
 Qed.
 
@@ -93,7 +93,7 @@ Section heap.
 Context `{lrustG Σ}.
 Implicit Types P Q : iProp Σ.
 Implicit Types Φ : val → iProp Σ.
-Implicit Types Δ : envs (iResUR Σ).
+Implicit Types Δ : envs (uPredI (iResUR Σ)).
 
 Lemma tac_wp_alloc K Δ Δ' E j1 j2 n Φ :
   0 < n →
@@ -106,10 +106,10 @@ Lemma tac_wp_alloc K Δ Δ' E j1 j2 n Φ :
 Proof.
   rewrite /envs_entails=> ?? HΔ. rewrite -wp_bind.
   eapply wand_apply; first exact:wp_alloc.
-  rewrite -and_sep_l. apply and_intro; first auto with I.
+  rewrite -persistent_and_sep. apply and_intro; first auto with I.
   rewrite into_laterN_env_sound; apply later_mono, forall_intro=> l.
   apply forall_intro=>sz. apply wand_intro_l. rewrite -assoc.
-  apply pure_elim_sep_l=> Hn. apply wand_elim_r'.
+  rewrite sep_and. apply pure_elim_l=> Hn. apply wand_elim_r'.
   destruct (HΔ l sz) as (Δ''&?&HΔ'); first done.
   rewrite envs_app_sound //; simpl. by rewrite right_id HΔ'.
 Qed.
@@ -128,7 +128,7 @@ Proof.
   rewrite /envs_entails; intros -> ?? <- ? <- -> HΔ. rewrite -wp_bind.
   eapply wand_apply; first exact:wp_free; simpl.
   rewrite into_laterN_env_sound -!later_sep; apply later_mono.
-  do 2 (rewrite envs_lookup_sound' //). by rewrite HΔ wand_True -assoc.
+  do 2 (rewrite envs_lookup_sound //). by rewrite HΔ True_emp emp_wand -assoc.
 Qed.
 
 Lemma tac_wp_read K Δ Δ' E i l q v o Φ :

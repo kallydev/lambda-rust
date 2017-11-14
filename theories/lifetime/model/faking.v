@@ -1,6 +1,5 @@
 From lrust.lifetime Require Export primitive.
 From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.base_logic Require Import big_op.
 From iris.base_logic.lib Require Import boxes.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type".
@@ -45,7 +44,7 @@ Proof.
       iSplitL "Hbor". iExists γs. by iFrame. iApply box_alloc.
     - rewrite lft_inv_alive_unfold. iExists True%I, True%I. iSplitL "Hbor".
       { rewrite /lft_bor_alive. iExists ∅.
-        rewrite /to_borUR !fmap_empty big_sepM_empty.
+        rewrite /to_borUR !fmap_empty bi.big_sepM_empty.
         iSplitR; [iApply box_alloc|]. iSplit=>//.
         rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
@@ -58,12 +57,12 @@ Proof.
     iModIntro. iExists (<[Λ:=false]>A), (<[κ:=γs]> I).
     iSplit; first rewrite lookup_insert; eauto.
     rewrite /own_ilft_auth /own_alft_auth /to_ilftUR /to_alftUR !fmap_insert.
-    iFrame "HA HI". rewrite dom_insert_L big_sepS_insert ?not_elem_of_dom //.
+    iFrame "HA HI". rewrite dom_insert_L bi.big_sepS_insert ?not_elem_of_dom //.
     iSplitR "Hinv".
     { rewrite /lft_inv. iNext. iRight. iSplit.
       { by iDestruct "Hdeadandalive" as "[? _]". }
       iPureIntro. exists Λ. rewrite lookup_insert; auto. }
-    iNext. iApply (@big_sepS_impl with "[$Hinv]").
+    iNext. iApply (@bi.big_sepS_impl with "[$Hinv]").
     rewrite /lft_inv. iIntros "!#"; iIntros (κ' ?%elem_of_dom)
       "[[HA HA']|[HA HA']]"; iDestruct "HA'" as %HA.
     + iLeft. iFrame "HA". iPureIntro. by apply lft_alive_in_insert.
@@ -72,7 +71,7 @@ Proof.
     iSplit; first rewrite lookup_insert; eauto.
     rewrite /own_ilft_auth /to_ilftUR fmap_insert. iFrame "HA HI".
     rewrite dom_insert_L.
-    iApply @big_sepS_insert; first by apply not_elem_of_dom.
+    iApply @bi.big_sepS_insert; first by apply not_elem_of_dom.
     iFrame "Hinv". iNext. rewrite /lft_inv. destruct Haliveordead.
     + iLeft. by iDestruct "Hdeadandalive" as "[_ $]".
     + iRight. by iDestruct "Hdeadandalive" as "[$ _]".
@@ -89,7 +88,7 @@ Proof.
     by do 2 eapply lookup_to_gmap_None. }
   rewrite /bor /raw_bor /idx_bor_own /=. iModIntro. iSplitR "H◯".
   - iExists ({[γ]} ∪ B), (P ∗ Pinh)%I. rewrite !to_gmap_union_singleton. by iFrame.
-  - iExists γ. iFrame. iExists P. rewrite -uPred.iff_refl. eauto.
+  - iExists γ. iFrame. iExists P. rewrite -bi.iff_refl. eauto.
 Qed.
 
 Lemma raw_bor_fake' E κ P :
@@ -100,7 +99,7 @@ Proof.
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
   iDestruct "Hκ" as %Hκ. rewrite /lft_dead. iDestruct "H†" as (Λ) "[% #H†]".
   iDestruct (own_alft_auth_agree A' Λ false with "HA H†") as %EQAΛ.
-  iDestruct (@big_sepS_elem_of_acc with "Hinv")
+  iDestruct (@bi.big_sepS_elem_of_acc with "Hinv")
     as "[Hinv Hclose']"; first by apply elem_of_dom.
   rewrite {1}/lft_inv; iDestruct "Hinv" as "[[_ >%]|[Hinv >%]]".
   { unfold lft_alive_in in *; naive_solver. }

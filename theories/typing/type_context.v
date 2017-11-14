@@ -1,5 +1,4 @@
 From iris.proofmode Require Import tactics.
-From iris.base_logic Require Import big_op.
 From lrust.typing Require Import type lft_contexts.
 Set Default Proof Using "Type".
 
@@ -124,7 +123,7 @@ Section type_context.
 
   Lemma tctx_interp_app tid T1 T2 :
     tctx_interp tid (T1 ++ T2) ≡ (tctx_interp tid T1 ∗ tctx_interp tid T2)%I.
-  Proof. rewrite /tctx_interp big_sepL_app //. Qed.
+  Proof. rewrite /tctx_interp bi.big_sepL_app //. Qed.
 
   Definition tctx_interp_nil tid :
     tctx_interp tid [] = True%I := eq_refl _.
@@ -179,13 +178,13 @@ Section type_context.
 
   Lemma contains_tctx_incl E L T1 T2 : T1 ⊆+ T2 → tctx_incl E L T2 T1.
   Proof.
-    rewrite /tctx_incl. iIntros (Hc ??) "_ _ $ H". by iApply big_sepL_submseteq.
+    rewrite /tctx_incl. iIntros (Hc ??) "_ _ $ H". by iApply bi.big_sepL_submseteq.
   Qed.
 
   Global Instance tctx_incl_app E L :
     Proper (tctx_incl E L ==> tctx_incl E L ==> tctx_incl E L) app.
   Proof.
-    intros ?? Hincl1 ?? Hincl2 ??. rewrite /tctx_interp !big_sepL_app.
+    intros ?? Hincl1 ?? Hincl2 ??. rewrite /tctx_interp !bi.big_sepL_app.
     iIntros "#LFT #HE HL [H1 H2]".
     iMod (Hincl1 with "LFT HE HL H1") as "(HL & $)".
     iApply (Hincl2 with "LFT HE HL H2").
@@ -219,7 +218,7 @@ Section type_context.
   Proof.
     iIntros (Hst ??) "#LFT #HE HL [H _]".
     iDestruct "H" as (v) "[% H]". iDestruct (Hst with "HL HE") as "#(_ & Ho & _)". 
-    iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%". by iApply "Ho".
+    iFrame "HL". iApply bi.big_sepL_singleton. iExists _. iFrame "%". by iApply "Ho".
   Qed.
 
   (* Extracting from a type context. *)
