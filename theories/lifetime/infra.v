@@ -1,21 +1,5 @@
 From iris.base_logic.lib Require Export iprop.
 
-Class SqSubsetEq A := sqsubseteq: relation A.
-Instance: Params (@sqsubseteq) 2.
-Infix "⊑" := sqsubseteq (at level 70) : C_scope.
-Notation "(⊑)" := sqsubseteq (only parsing) : C_scope.
-Notation "( x ⊑)" := (sqsubseteq x) (only parsing) : C_scope.
-Notation "(⊑ y )" := (λ x, sqsubseteq x y) (only parsing) : C_scope.
-
-Class Meet A := meet: A → A → A.
-Instance: Params (@meet) 2.
-Infix "⊓" := meet (at level 40) : C_scope.
-
-Class Join A := join: A → A → A.
-Instance: Params (@join) 2.
-Infix "⊔" := join (at level 50) : C_scope.
-Notation "(⊔)" := join (only parsing) : C_scope.
-
 Record viewT : Type := {
   view_ty :> Type;
   view_equiv : Equiv view_ty;
@@ -100,7 +84,7 @@ Coercion vProp_proj : vProp >-> Funclass.
 
 Lemma vProp_equivI {View Σ} (P Q : vProp View Σ) :
   equiv (A:=iProp Σ) (P ≡ Q)%I (∀ V, P V ≡ Q V)%I.
-Proof. by rewrite uPred.sig_equivI uPred.ofe_funC_equivI. Qed.
+Proof. by rewrite -bi.sig_equivI bi.ofe_fun_equivI. Qed.
 
 Instance vProp_mono {View Σ} (P : vProp View Σ) : Monotone P := proj2_sig P.
 Instance vProp_mono' {View Σ} (P : vProp View Σ) :

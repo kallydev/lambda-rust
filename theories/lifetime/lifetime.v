@@ -101,7 +101,7 @@ Lemma bor_exists {A} (Φ : A → vProp _ _) `{!Inhabited A} E κ V :
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; [done| |].
-  - iDestruct "H" as (P') "[HΦ Hclose]". rewrite uPred.and_exist_l.
+  - iDestruct "H" as (P') "[HΦ Hclose]". rewrite bi.and_exist_l.
     iDestruct "HΦ" as (x) "HΦ". iExists x.
     iApply ("Hclose" with "[//] [] HΦ"). iIntros "!> * % ?". simpl. eauto.
   - iExists inhabitant. iDestruct "H" as (κ') "(#? & #? & >_)".
@@ -114,7 +114,7 @@ Lemma bor_or E κ P Q V :
 Proof.
   iIntros (?) "#LFT H".
   assert (vProp_or P Q ≡ vProp_exist (λ b, if b is true then P else Q)) as ->.
-  { intros ?. rewrite /= uPred.or_alt. by f_equiv=>-[]. }
+  { intros ?. rewrite /= bi.or_alt. by f_equiv=>-[]. }
   (* The (A:=...) is needed due to Coq bug #5458 *)
   iMod (bor_exists (A:=bool) with "LFT H") as ([]) "H"; auto.
 Qed.
@@ -149,18 +149,18 @@ Proof.
   iModIntro. iNext. iApply ("Hclose" with "[//] [] HP"). by iIntros "!> * % $".
 Qed.
 
-Lemma bor_persistent_notok (P : vProp _ _) `{!∀ V, PersistentP (P V)} E κ V :
+Lemma bor_persistent_notok (P : vProp _ _) `{!∀ V, Persistent (P V)} E κ V :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ}P V ={E}=∗ ▷ P V ∨ ∃ κ', (κ ⊑ κ') V ∗ obj [†κ'].
 Proof.
   iIntros (?) "#LFT Hb".
-  iMod (bor_acc_atomic with "LFT Hb") as "[H|H]"; [done| |].
+  iMod (bor_acc_atomic with "LFT Hb") as "[H| H]"; [done| |].
   - iLeft. iDestruct "H" as (P') "[HP Hob]". iDestruct "HP" as "[HP $]".
     iMod ("Hob" with "HP") as "_". auto.
   - iDestruct "H" as (?) "(? & ? & >_)". auto.
 Qed.
 
-Lemma bor_persistent (P : vProp _ _) `{!∀ V, PersistentP (P V)} E κ q V :
+Lemma bor_persistent (P : vProp _ _) `{!∀ V, Persistent (P V)} E κ q V :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ▷ P V ∗ q.[κ] V.
 Proof.

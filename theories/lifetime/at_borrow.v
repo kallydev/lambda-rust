@@ -11,9 +11,9 @@ Set Default Proof Using "Type".
    is not necessarily independent of the view for views older than V). *)
 Program Definition at_bor `{invG Σ, lftG View Σ} κ N (P : vProp _ _) : vProp _ _ :=
   λ V,
-    (∃ i, ⌜N ⊥ lftN⌝ ∗ &{κ,i}P V ∗ inv N (∃ V', idx_bor_own i V'))%I.
+    (∃ i, ⌜N ## lftN⌝ ∗ &{κ,i}P V ∗ inv N (∃ V', idx_bor_own i V'))%I.
 Next Obligation. solve_proper. Qed.
-Notation "&at{ κ , N }" := (at_bor κ N) (format "&at{ κ , N }") : uPred_scope.
+Notation "&at{ κ , N }" := (at_bor κ N) (format "&at{ κ , N }") : bi_scope.
 
 Section atomic_bors.
   Context `{invG Σ, lftG View Σ} (P : vProp View Σ) (N : namespace).
@@ -24,7 +24,7 @@ Section atomic_bors.
   Proof. solve_contractive. Qed.
   Global Instance at_bor_proper : Proper ((≡) ==> (≡)) (at_bor κ N).
   Proof. solve_proper. Qed.
-  Global Instance at_bor_persistent V : PersistentP (&at{κ, N}P V) := _.
+  Global Instance at_bor_persistent V : Persistent (&at{κ, N}P V) := _.
 
   Lemma at_bor_iff κ (P' : vProp _ _) V :
     ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &at{κ, N}P V -∗ &at{κ, N}P' V.
@@ -34,7 +34,7 @@ Section atomic_bors.
   Qed.
 
   Lemma bor_share E κ V :
-    N ⊥ lftN → &{κ}P V ={E}=∗ &at{κ, N}P V.
+    N ## lftN → &{κ}P V ={E}=∗ &at{κ, N}P V.
   Proof.
     iIntros (HN) "HP". rewrite bor_unfold_idx. iDestruct "HP" as (i) "(#?&Hown)".
     iExists i. iFrame "#%". iApply (inv_alloc with "[Hown]"). by iExists V.
@@ -61,7 +61,7 @@ Section atomic_bors.
   Qed.
 
   Lemma at_bor_fake E κ V :
-    ↑lftN ⊆ E → N ⊥ lftN → lft_ctx -∗ obj [†κ] ={E}=∗ &at{κ,N}P V.
+    ↑lftN ⊆ E → N ## lftN → lft_ctx -∗ obj [†κ] ={E}=∗ &at{κ,N}P V.
   Proof.
     iIntros (??) "#LFT#H†". iApply (bor_share with "[>]"); try done.
     by iApply (bor_fake with "LFT H†").

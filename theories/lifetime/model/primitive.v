@@ -1,7 +1,6 @@
 From lrust.lifetime.model Require Export definitions boxes view_cmra.
-From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.base_logic Require Import big_op.
-From iris.base_logic.lib Require Import fractional.
+From iris.algebra Require Import csum auth frac gmap agree gset proofmode_classes.
+From iris.bi Require Import big_op fractional.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type".
 Import uPred.
@@ -74,11 +73,12 @@ Proof.
   move: Hγs; rewrite /= op_singleton singleton_valid=> /agree_op_invL' <-.
   iExists γs. iSplit. done. rewrite own_op; iFrame.
 Qed.
-Global Instance own_bor_into_op κ x x1 x2 :
-  IsOp x x1 x2 → IntoAnd false (own_bor κ x) (own_bor κ x1) (own_bor κ x2).
-Proof.
-  rewrite /IsOp /IntoAnd=>->. by rewrite -own_bor_op.
-Qed.
+Global Instance own_bor_into_sep κ x x1 x2 :
+  IsOp x x1 x2 → IntoSep (own_bor  κ x) (own_bor κ x1) (own_bor κ x2).
+Proof. rewrite /IsOp /IntoSep=>->. by rewrite own_bor_op. Qed.
+Global Instance own_bor_into_and κ x x1 x2 p :
+  IsOp x x1 x2 → IntoAnd p (own_bor  κ x) (own_bor κ x1) (own_bor κ x2).
+Proof. rewrite /IsOp /IntoAnd=>->. by rewrite own_bor_op sep_and. Qed.
 Lemma own_bor_valid κ x : own_bor κ x -∗ ✓ x.
 Proof. iDestruct 1 as (γs) "[#? Hx]". by iApply own_valid. Qed.
 Lemma own_bor_valid_2 κ x y : own_bor κ x -∗ own_bor κ y -∗ ✓ (x ⋅ y).
@@ -108,10 +108,13 @@ Proof.
   move: Hγs; rewrite /= op_singleton singleton_valid=> /agree_op_invL'=> <-.
   iExists γs. iSplit; first done. rewrite own_op; iFrame.
 Qed.
-Global Instance own_cnt_into_op κ x x1 x2 :
-  IsOp x x1 x2 → IntoAnd false (own_cnt κ x) (own_cnt κ x1) (own_cnt κ x2).
+Global Instance own_cnt_into_sep κ x x1 x2 :
+  IsOp x x1 x2 → IntoSep (own_cnt κ x) (own_cnt κ x1) (own_cnt κ x2).
+Proof. rewrite /IsOp /IntoSep=> /leibniz_equiv_iff->. by rewrite -own_cnt_op. Qed.
+Global Instance own_cnt_into_and κ x x1 x2 p :
+  IsOp x x1 x2 → IntoAnd p (own_cnt κ x) (own_cnt κ x1) (own_cnt κ x2).
 Proof.
-  rewrite /IsOp /IntoAnd=> /leibniz_equiv_iff->. by rewrite -own_cnt_op.
+  rewrite /IsOp /IntoAnd=> /leibniz_equiv_iff->. by rewrite own_cnt_op sep_and.
 Qed.
 Lemma own_cnt_valid κ x : own_cnt κ x -∗ ✓ x.
 Proof. iDestruct 1 as (γs) "[#? Hx]". by iApply own_valid. Qed.
@@ -142,10 +145,13 @@ Proof.
   move: Hγs; rewrite /= op_singleton singleton_valid=> /agree_op_invL' <-.
   iExists γs. iSplit. done. rewrite own_op; iFrame.
 Qed.
-Global Instance own_inh_into_op κ x x1 x2 :
-  IsOp x x1 x2 → IntoAnd false (own_inh κ x) (own_inh κ x1) (own_inh κ x2).
+Global Instance own_inh_into_sep κ x x1 x2 :
+  IsOp x x1 x2 → IntoSep (own_inh κ x) (own_inh κ x1) (own_inh κ x2).
+Proof. rewrite /IsOp /IntoSep=> /leibniz_equiv_iff->. by rewrite -own_inh_op. Qed.
+Global Instance own_inh_into_and κ x x1 x2 p :
+  IsOp x x1 x2 → IntoAnd p (own_inh κ x) (own_inh κ x1) (own_inh κ x2).
 Proof.
-  rewrite /IsOp /IntoAnd=> /leibniz_equiv_iff->. by rewrite -own_inh_op.
+  rewrite /IsOp /IntoAnd=> /leibniz_equiv_iff->. by rewrite own_inh_op sep_and.
 Qed.
 Lemma own_inh_valid κ x : own_inh κ x -∗ ✓ x.
 Proof. iDestruct 1 as (γs) "[#? Hx]". by iApply own_valid. Qed.
@@ -289,7 +295,7 @@ Qed.
 Lemma lft_tok_dead q κ V : q.[κ] V -∗ obj [† κ] -∗ False.
 Proof.
   rewrite /lft_tok /lft_dead /obj /=. iIntros "H"; iDestruct 1 as (V0 Λ' V') "[[%%] H']".
-  iDestruct (big_sepMS_elem_of _ _ Λ' with "H") as "H"=> //.
+  iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
   iDestruct "H" as (V'') "[% H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
@@ -301,24 +307,13 @@ Lemma lft_dead_static V : [† static] V -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ V') "[% H']". set_solver. Qed.
 
 (* Fractional and AsFractional instances *)
-
-Instance iiii : ∀ (K : Type) (M : Type → Type) (H : FMap M) (H0 : ∀ A : Type, Lookup K A (M A))
-       (H1 : ∀ A : Type, Empty (M A)) (H2 : ∀ A : Type, PartialAlter K A (M A))
-       (H3 : OMap M) (H4 : Merge M) (H5 : ∀ A : Type, FinMapToList K A (M A))
-       (EqDecision0 : EqDecision K),
-       FinMap K M
-       → ∀ (A : Type) (H7 : Equiv A) (k : K),
-         @Proper (A → M A) (equiv ==> equiv) (singletonM k).
-apply @singleton_proper. Qed.
-
-
 Global Instance lft_tok_fractional κ V : Fractional (λ q, q.[κ] V)%I.
 Proof.
   intros p q. rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_proper=>Λ ?.
   iSplit.
-  - iIntros "H". iDestruct "H" as (V') "[% H]".
+  - iIntros "H". iDestruct "H" as (V') "[% H] ".
     (* FIXME : the Proper instance for singleton cannot be found automatically here. *)
-    rewrite (singleton_proper Λ _ (Cinl (_, V' ⋅ V'))); last first.
+    rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, V' ⋅ V'))); last first.
     { by rewrite view_op_idem. } rewrite -pair_op -Cinl_op -op_singleton.
     iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
   - iIntros "[Hp Hq]".
@@ -334,7 +329,7 @@ Proof.
   rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_mono=>// Λ ?.
   iDestruct 1 as (V') "[% H]".
   (* FIXME : idem *)
-  rewrite (singleton_proper Λ _ (Cinl (_, V' ⋅ ε))); last first.
+  rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, V' ⋅ ε))); last first.
   { by rewrite right_id. } rewrite  -pair_op -Cinl_op -op_singleton.
   iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
 Qed.
@@ -358,7 +353,8 @@ Proof. reflexivity. Qed.
 
 Lemma lft_intersect_incl_l κ κ' V: (κ ⊓ κ' ⊑ κ)%I V.
 Proof.
-  iIntros "!# * %". rewrite <-lft_tok_sep. iIntros "[H Hf]". iExists q. iFrame.
+  unfold lft_incl. iIntros "!# * %".
+  rewrite <-lft_tok_sep. iIntros "[H Hf]". iExists q. iFrame.
   iModIntro. iIntros (V'' ->) "Hf'". rewrite <-lft_tok_sep. by iFrame.
 Qed.
 
@@ -366,7 +362,7 @@ Lemma lft_intersect_incl_r κ κ' V : (κ ⊓ κ' ⊑ κ')%I V.
 Proof. rewrite comm. apply lft_intersect_incl_l. Qed.
 
 Lemma lft_incl_refl κ V : (κ ⊑ κ)%I V.
-Proof. iIntros "!#"; auto 10 with iFrame. Qed.
+Proof. unfold lft_incl. iIntros "!#"; auto 10 with iFrame. Qed.
 
 Lemma lft_incl_trans κ κ' κ'' V : (κ ⊑ κ') V -∗ (κ' ⊑ κ'') V -∗ (κ ⊑ κ'') V.
 Proof.
@@ -531,7 +527,7 @@ Proof.
   iIntros (I Vs HVVs HVs). rewrite {1}lft_vs_inv_unfold.
   iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
   iAssert ⌜κ ∈ dom (gset _) I⌝%I as "%".
-  { rewrite /lft_bor_dead. iDestruct "Hdead" as (??) "[? _]".
+  { rewrite /lft_bor_dead. iDestruct "Hdead" as (??) "[Hdead _]".
     iApply (own_bor_auth with "Hinv Hdead"). }
   iMod ("Hcons" with "[] Hdead HPb Hκ†") as "[Hdead HPb]"; [by auto|].
   iApply ("Hvs" $! I Vs with "[//] [//] [Hdead Hinv Hκs] HPb Hκ†").

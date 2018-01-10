@@ -1,5 +1,5 @@
 From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.base_logic Require Import big_op.
+From iris.bi Require Import big_op.
 From lrust.lifetime.model Require Import boxes view_cmra.
 From lrust.lifetime Require Export lifetime_sig.
 Set Default Proof Using "Type".
@@ -233,13 +233,13 @@ Instance: Params (@raw_bor) 5.
 Instance bor_params : Params (@bor) 5.
 
 Notation "q .[ κ ]" := (lft_tok q κ)
-    (format "q .[ κ ]", at level 0) : uPred_scope.
-Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): uPred_scope.
+    (format "q .[ κ ]", at level 0) : bi_scope.
+Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): bi_scope.
 
-Notation "&{ κ }" := (bor κ) (format "&{ κ }") : uPred_scope.
-Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : uPred_scope.
+Notation "&{ κ }" := (bor κ) (format "&{ κ }") : bi_scope.
+Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : bi_scope.
 
-Infix "⊑" := lft_incl (at level 70) : uPred_scope.
+Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
 (* TODO: Making all these things opaque is rather annoying, we should
    find a way to avoid it, or *at least*, to avoid having to manually unfold
@@ -374,22 +374,22 @@ Global Instance bor_proper κ : Proper ((≡) ==> (≡)) (bor κ).
 Proof. apply (ne_proper _). Qed.
 
 (*** PersistentP and TimelessP and instances  *)
-Global Instance lft_tok_timeless q κ V : TimelessP (q.[κ] V).
+Global Instance lft_tok_timeless q κ V : Timeless (q.[κ] V).
 Proof. rewrite /lft_tok. apply _. Qed.
 
-Global Instance lft_dead_persistent κ V : PersistentP ([†κ] V).
+Global Instance lft_dead_persistent κ V : Persistent ([†κ] V).
 Proof. rewrite /lft_dead. apply _. Qed.
-Global Instance lft_dead_timeless κ : TimelessP ([†κ] V).
+Global Instance lft_dead_timeless κ : Timeless ([†κ] V).
 Proof. rewrite /lft_dead. apply _. Qed.
 
-Global Instance lft_incl_persistent κ κ' V : PersistentP ((κ ⊑ κ') V).
+Global Instance lft_incl_persistent κ κ' V : Persistent ((κ ⊑ κ') V).
 Proof. rewrite /lft_incl. apply _. Qed.
 
-Global Instance idx_bor_persistent κ i P V : PersistentP (&{κ,i}P V).
+Global Instance idx_bor_persistent κ i P V : Persistent (&{κ,i}P V).
 Proof. rewrite /idx_bor. apply _. Qed.
-Global Instance idx_bor_own_timeless i V : TimelessP (idx_bor_own i V).
+Global Instance idx_bor_own_timeless i V : Timeless (idx_bor_own i V).
 Proof. rewrite /idx_bor_own. apply _. Qed.
 
-Global Instance lft_ctx_persistent : PersistentP lft_ctx.
+Global Instance lft_ctx_persistent : Persistent lft_ctx.
 Proof. rewrite /lft_ctx. apply _. Qed.
 End basic_properties.

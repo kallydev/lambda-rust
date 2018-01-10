@@ -1,6 +1,6 @@
 From iris.base_logic.lib Require Export invariants.
 From iris.algebra Require Import auth gmap agree.
-From iris.base_logic Require Import big_op.
+From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
 From lrust.lifetime Require Import lifetime_sig.
 From lrust.lifetime.model Require Import view_cmra.
@@ -55,9 +55,12 @@ Context `{invG Σ, boxG View Σ} (N : namespace).
 Implicit Types P Q : vProp View Σ.
 
 Global Instance box_own_prop_ne γ : NonExpansive (box_own_prop γ).
-Proof. solve_proper. Qed.
+Proof. unfold box_own_prop. intros ????. (do 5 f_equiv)=>? /=. by do 2 f_equiv. Qed.
 Global Instance box_own_prop_contractive γ : Contractive (box_own_prop γ).
-Proof. solve_contractive. Qed.
+Proof.
+  unfold box_own_prop. intros ????.
+  do 4 f_equiv. f_contractive=>? /=. by do 2 f_equiv.
+Qed.
 
 Global Instance box_own_auth_proper γ : Proper ((≡) ==> (≡)) (box_own_auth γ).
 Proof. solve_proper. Qed.
@@ -72,7 +75,7 @@ Proof. solve_contractive. Qed.
 Global Instance slice_proper γ : Proper ((≡) ==> (≡)) (slice N γ).
 Proof. apply ne_proper, _. Qed.
 
-Global Instance slice_persistent γ P : PersistentP (slice N γ P).
+Global Instance slice_persistent γ P : Persistent (slice N γ P).
 Proof. apply _. Qed.
 
 Global Instance box_contractive f : Contractive (box N f).
@@ -102,7 +105,7 @@ Lemma box_own_agree γ Q1 Q2 :
 Proof.
   rewrite /box_own_prop -own_op own_valid prod_validI /= and_elim_r.
   rewrite option_validI /= agree_validI agree_equivI later_equivI /=.
-  iIntros "#HQ". iNext. rewrite vProp_equivI ofe_funC_equivI.
+  iIntros "#HQ". iNext. rewrite vProp_equivI ofe_fun_equivI.
   iIntros (x). iSpecialize ("HQ" $! x). by rewrite iProp_unfold_equivI.
 Qed.
 
@@ -243,7 +246,7 @@ Proof.
     iFrame "HγΦ Hinv". by iApply "HΦ". }
   iModIntro; iSplitL "HΦ".
   - rewrite later_forall (forall_elim V) internal_eq_iff later_iff
-            big_opM_commute. by iApply "HeqP".
+            big_sepM_later. by iApply "HeqP".
   - iExists Φ; iSplit; [|by rewrite big_opM_fmap].
     iNext. iIntros (V'). iRewrite ("HeqP" $! V'). by rewrite big_opM_fmap.
 Qed.
@@ -273,14 +276,14 @@ Lemma slice_combine E q f P Q1 Q2 γ1 γ2 V1 V2 :
     ▷?q box N (<[γ := Some (V1 ⊔ V2)]>(delete γ2 (delete γ1 f))) P.
 Proof.
   iIntros (????) "#Hslice1 #Hslice2 Hbox".
-  iMod (slice_delete_full with "Hslice1 Hbox") as (P1) "(HQ1 & Heq1 & Hbox)"; try done.
-  iMod (slice_delete_full with "Hslice2 Hbox") as (P2) "(HQ2 & Heq2 & Hbox)"; first done.
+  iMod (slice_delete_full with "Hslice1 Hbox") as (P1) "(HQ1 & #Heq1 & Hbox)"; try done.
+  iMod (slice_delete_full with "Hslice2 Hbox") as (P2) "(HQ2 & #Heq2 & Hbox)"; first done.
   { by simplify_map_eq. }
   iMod (slice_insert_full _ _ _ _ (vProp_sep Q1 Q2)%I (V1 ⊔ V2) with "[HQ1 HQ2] Hbox")
     as (γ) "(% & #Hslice & Hbox)"; first done.
   - by iSplitL "HQ1"; [rewrite -view_join_le_l|rewrite -view_join_le_r].
   - iExists γ. iFrame "%#". iModIntro. iNext.
-    eapply internal_eq_rewrite_contractive; [by apply _| |by eauto].
+    iApply (internal_eq_rewrite_contractive with "[]"); [|done].
     iNext. iRewrite "Heq1". iRewrite "Heq2". by rewrite assoc.
 Qed.
 End box.

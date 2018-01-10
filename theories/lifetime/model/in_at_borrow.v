@@ -22,7 +22,7 @@ Program Definition in_at_bor `{invG Σ, lftG View Σ} κ (P : vProp _ _) : vProp
                  ∗ ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P'
                  ∗ inv in_atN (∃ V', idx_bor_own i V'))%I.
 Next Obligation. solve_proper. Qed.
-Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : uPred_scope.
+Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
 Instance in_at_bor_params : Params (@in_at_bor) 5.
 
 Section in_at.
@@ -34,7 +34,7 @@ Global Instance in_at_bor_contractive κ : Contractive (in_at_bor κ).
 Proof. solve_contractive. Qed.
 Global Instance in_at_bor_proper : Proper ((≡) ==> (≡)) (in_at_bor κ).
 Proof. solve_proper. Qed.
-Global Instance in_at_bor_persistent V : PersistentP (&in_at{κ}P V) := _.
+Global Instance in_at_bor_persistent V : Persistent (&in_at{κ}P V) := _.
 
 Lemma in_at_bor_iff κ (P P' : vProp _ _) V :
   ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &in_at{κ}P V -∗ &in_at{κ}P' V.
@@ -65,8 +65,7 @@ Proof.
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
   iExists (V ⊔ V0'). iSplit. by auto using view_join_le_l. iSplitL "HP".
-  { iApply "HPP'".
-      by rewrite -view_join_le_l. by rewrite -view_join_le_r. }
+  { iApply "HPP'". by rewrite -view_join_le_l. by rewrite -view_join_le_r. }
   iIntros (V' HV') "HP".
   rewrite (assoc (⊔)) (view_le_join_l V' V) //.
   iMod "Hclose'''" as "_".

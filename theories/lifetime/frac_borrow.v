@@ -1,6 +1,6 @@
 From Coq Require Import Qcanon.
 From iris.proofmode Require Import tactics.
-From iris.base_logic Require Import lib.fractional.
+From iris.bi Require Import fractional.
 From iris.algebra Require Import frac.
 From lrust.lifetime Require Export lifetime.
 Set Default Proof Using "Type".
@@ -10,7 +10,7 @@ Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 Program Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
         (φ : Qp → vProp View Σ) : vProp _ _ := λ V,
   (* First, we close up to a bunch of things: iff, lifetime inclusion and view
-     inclusion. We also existentially bind γ, the ghost name f receipts. *)
+     inclusion. We also existentially bind γ, the ghost name of receipts. *)
   (∃ γ κ' V0 (φ' : Qp → vProp View Σ), (κ ⊑ κ') V ∗ ⌜V0 ⊑ V⌝ ∗
     ▷ □ (∀ V' q, ⌜V ⊑ V'⌝ -∗ φ' q V' ↔ φ q V') ∗
     ▷ □ (∀ V' q1 q2, ⌜V0 ⊑ V'⌝ -∗ φ' (q1+q2)%Qp V' ↔ φ' q1 V' ∗ φ' q2 V') ∗
@@ -37,7 +37,7 @@ Program Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
           else True (* Dummy, never happens *))) V)%I.
 Next Obligation. solve_proper. Qed.
 Next Obligation. solve_proper. Qed.
-Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : uPred_scope.
+Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : bi_scope.
 
 Section frac_bor.
   Context `{invG Σ, lftG View Σ, frac_borG Σ} (φ : Qp → vProp View Σ).
@@ -63,7 +63,7 @@ Section frac_bor.
     - iApply ("Hφ0φ" with "[//]"). by iApply "Hφφ'".
   Qed.
 
-  Global Instance frac_bor_persistent κ V : PersistentP (&frac{κ}φ V) := _.
+  Global Instance frac_bor_persistent κ V : Persistent (&frac{κ}φ V) := _.
 
   (* TODO: fractional typeclass for vProps ? *)
   Lemma bor_fracture E κ V :
@@ -76,7 +76,7 @@ Section frac_bor.
     - iDestruct "H" as (P' κ') "(#Hκκ' & Hφ & Hclose)".
       iMod ("Hclose" with "[//] [] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [done|iSplitR].
-        - iIntros "!>!>!#*%". by iApply uPred.iff_refl.
+        - iIntros "!>!>!#*%". by iApply bi.iff_refl.
         - iApply (in_at_bor_share with "Hφ"); auto. }
       { iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]).
@@ -94,7 +94,7 @@ Section frac_bor.
       rewrite (proj2 (Qp_eq q 1) Hsum). by assert (V ⊑ V'') as <-.
     - iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
         iSplitR. done. iSplitR. 2:by iApply in_at_bor_fake. iIntros "!>!>!#**".
-      by iApply uPred.iff_refl.
+      by iApply bi.iff_refl.
   Qed.
 
   Lemma frac_bor_acc E q κ V :

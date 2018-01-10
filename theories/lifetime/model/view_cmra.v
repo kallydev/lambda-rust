@@ -28,10 +28,10 @@ Qed.
 
 Canonical Structure ViewR := discreteR View view_ra_mixin.
 
-Global Instance view_cmra_discrete : CMRADiscrete ViewR.
+Global Instance view_cmra_discrete : CmraDiscrete ViewR.
 Proof. apply discrete_cmra_discrete. Qed.
 
-Global Instance view_cmra_total : CMRATotal ViewR.
+Global Instance view_cmra_total : CmraTotal ViewR.
 Proof. intros ?. eauto. Qed.
 End view.
 

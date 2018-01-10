@@ -1,7 +1,7 @@
 From iris.algebra Require Import frac.
 From stdpp Require Export gmultiset strings.
 From iris.base_logic.lib Require Export invariants.
-From iris.base_logic.lib Require Import fractional.
+From iris.bi Require Import fractional.
 From lrust.lifetime Require Export infra.
 Set Default Proof Using "Type".
 
@@ -40,14 +40,14 @@ Module Type lifetime_sig.
   Parameter in_at_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
 
   (** Notation *)
-  Notation "q .[ κ ]" := (lft_tok q κ) (format "q .[ κ ]", at level 0) : uPred_scope.
-  Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): uPred_scope.
+  Notation "q .[ κ ]" := (lft_tok q κ) (format "q .[ κ ]", at level 0) : bi_scope.
+  Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): bi_scope.
 
-  Notation "&{ κ }" := (bor κ) (format "&{ κ }") : uPred_scope.
-  Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : uPred_scope.
-  Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : uPred_scope.
+  Notation "&{ κ }" := (bor κ) (format "&{ κ }") : bi_scope.
+  Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : bi_scope.
+  Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
 
-  Infix "⊑" := lft_incl (at level 70) : uPred_scope.
+  Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
   Section properties.
   Context `{invG Σ, lftG View Σ}.
@@ -64,15 +64,15 @@ Module Type lifetime_sig.
   Global Declare Instance lft_intersect_left_id : LeftId eq static lft_intersect.
   Global Declare Instance lft_intersect_right_id : RightId eq static lft_intersect.
 
-  Global Declare Instance lft_ctx_persistent : PersistentP lft_ctx.
-  Global Declare Instance lft_dead_persistent κ V : PersistentP ([†κ] V).
-  Global Declare Instance lft_incl_persistent κ κ' V : PersistentP ((κ ⊑ κ') V).
-  Global Declare Instance idx_bor_persistent κ i P V : PersistentP (&{κ, i}P V).
-  Global Declare Instance in_at_bor_persistent V : PersistentP (&in_at{κ}P V).
+  Global Declare Instance lft_ctx_persistent : Persistent lft_ctx.
+  Global Declare Instance lft_dead_persistent κ V : Persistent ([†κ] V).
+  Global Declare Instance lft_incl_persistent κ κ' V : Persistent ((κ ⊑ κ') V).
+  Global Declare Instance idx_bor_persistent κ i P V : Persistent (&{κ, i}P V).
+  Global Declare Instance in_at_bor_persistent V : Persistent (&in_at{κ}P V).
 
-  Global Declare Instance lft_tok_timeless q κ V : TimelessP (q.[κ] V).
-  Global Declare Instance lft_dead_timeless κ V : TimelessP ([†κ] V).
-  Global Declare Instance idx_bor_own_timeless i V : TimelessP (idx_bor_own i V).
+  Global Declare Instance lft_tok_timeless q κ V : Timeless (q.[κ] V).
+  Global Declare Instance lft_dead_timeless κ V : Timeless ([†κ] V).
+  Global Declare Instance idx_bor_own_timeless i V : Timeless (idx_bor_own i V).
 
   Global Declare Instance idx_bor_params : Params (@idx_bor) 6.
   Global Declare Instance bor_params : Params (@bor) 5.
