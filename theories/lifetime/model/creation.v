@@ -3,10 +3,10 @@ From lrust.lifetime Require Import faking.
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type".
+Set Default Proof Using "Type*".
 
 Section creation.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG View Σ, LatBottom View}.
 Implicit Types κ : lft.
 
 Lemma lft_kill (I : gmap lft lft_names) (K K' : gset lft) (κ : lft) (Vs : lft → View) :
@@ -17,34 +17,33 @@ Lemma lft_kill (I : gmap lft lft_names) (K K' : gset lft) (κ : lft) (Vs : lft �
     ([∗ set] κ' ∈ K', lft_inv_alive κ' (Vs κ')))%I in
   (∀ κ', κ' ∈ dom (gset _) I → κ ⊂ κ' → κ' ∈ K) →
   (∀ κ', κ' ∈ dom (gset _) I → κ' ⊂ κ → κ' ∈ K') →
-  Iinv -∗ lft_inv_alive κ (Vs κ) -∗ obj [†κ]
+  Iinv -∗ lft_inv_alive κ (Vs κ) -∗ (∃ V, [†κ] V)
   ={↑borN ∪ ↑inhN}=∗ Iinv ∗ lft_inv_dead κ (Vs κ).
 Proof.
   iIntros (HVs Iinv HK HK') "(HI & Hdead & Halive) Hlalive Hκ".
   rewrite lft_inv_alive_unfold;
     iDestruct "Hlalive" as (P Q) "(Hbor & Hvs & Hinh)".
-  rewrite /lft_bor_alive; iDestruct "Hbor" as (B) "(Hbox & Hbor & HB)".
+  rewrite /lft_bor_alive; iDestruct "Hbor" as (B) "[[Hbox Hbor] HB]".
   iAssert ⌜∀ i s, B !! i = Some s → ∃ V, s = Bor_in V ∧ V ⊑ (Vs κ)⌝%I with "[#]" as %HB.
-  { iIntros (i s HBI).
-    iDestruct (bi.big_sepM_lookup _ B with "HB") as "HB"=> //.
-    destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit| |].
-    { iDestruct (lft_tok_dead with "[HB] Hκ") as "[]". iDestruct "HB" as "[_ $]". }
-    iDestruct "HB" as "(% & % & Hcnt)".
-    iDestruct (own_cnt_auth with "HI Hcnt") as %?.
+  { iIntros (i s HBI). rewrite (bi.big_sepM_lookup _ B) //.
+    destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit|
+      iDestruct (lft_tok_dead with "[HB] [Hκ]") as "[]";
+        [iDestruct "HB" as "[_ $]"|by rewrite /monPred_ex /tc_opaque]| ].
+    iDestruct "HB" as "(% & % & Hcnt)". iDestruct (own_cnt_auth with "HI Hcnt") as %?.
     iDestruct (@bi.big_sepS_elem_of with "Hdead") as "Hdead"; [by apply HK|].
     rewrite /lft_inv_dead; iDestruct "Hdead" as (R Vinh) "(_ & _ & Hcnt' & _)".
     iDestruct (own_cnt_valid_2 with "Hcnt' Hcnt")
       as %[?%nat_included _]%auth_valid_discrete_2; omega. }
   iMod (box_empty with "Hbox") as "[HP Hbox]"=>//; first set_solver.
   { intros i s. by rewrite lookup_fmap fmap_Some=>-[? [/HB [?[-> ?]] ->]] /=. }
-  rewrite lft_vs_unfold; iDestruct "Hvs" as (n) "[Hcnt Hvs]".
+  rewrite lft_vs_unfold; iDestruct "Hvs" as (Vκ n) "(% & Hcnt & Hvs)".
   iDestruct (bi.big_sepS_filter_acc (⊂ κ) _ _ (dom _ I) with "Halive")
     as "[Halive Halive']"; [by eauto|].
   iApply fupd_trans. iApply fupd_mask_mono; first by apply union_subseteq_l.
   iMod ("Hvs" $! I Vs with "[//] [//] [HI Halive Hbox Hbor] HP Hκ")
     as "(Hinv & HQ & Hcnt')".
   { rewrite lft_vs_inv_unfold. iFrame. rewrite /lft_bor_dead.
-    iExists ((λ s, match s with Bor_in V => V | _ => ε end) <$> B), P.
+    iExists ((λ s, match s with Bor_in V => V | _ => bot end) <$> B), P.
     rewrite -!map_fmap_compose. iFrame. erewrite map_fmap_ext; [done|].
     by move=>i x /HB [?[-> _]]. }
   rewrite lft_vs_inv_unfold; iDestruct "Hinv" as "(?&HI&Halive)".
@@ -62,7 +61,7 @@ Lemma lfts_kill A (I : gmap lft lft_names) (K K' : gset lft) (Vs : lft → View)
   K ## K' → dom (gset _) I = K' ∪ K  →
   (∀ κ κ', κ ∈ K → κ' ∈ dom (gset _) I → κ ⊆ κ' → κ' ∈ K) →
   Iinv K' -∗ ([∗ set] κ ∈ K,
-     obj [†κ] ∗ lft_inv_alive κ (Vs κ) ∗ ⌜@lft_alive_in View A κ⌝ ∨
+     (∃ V, [†κ] V) ∗ lft_inv_alive κ (Vs κ) ∗ ⌜@lft_alive_in View A κ⌝ ∨
      lft_inv_dead κ (Vs κ) ∗ ⌜lft_dead_in A κ⌝)
     ={↑borN ∪ ↑inhN}=∗ Iinv K' ∗ [∗ set] κ ∈ K, lft_inv_dead κ (Vs κ).
 Proof.
@@ -112,7 +111,7 @@ Lemma exists_Vs A (K : gset lft) :
 Proof.
   induction (collection_wf K) as [K _ IH]. iIntros "HK".
   destruct (decide (K = ∅)) as [->|].
-  { iExists (λ _, ε). repeat (iSplit; [by auto|]). by rewrite !bi.big_sepS_empty. }
+  { iExists (λ _, inhabitant). repeat (iSplit; [by auto|]). by rewrite !bi.big_sepS_empty. }
   destruct (minimal_exists_L (⊂) K) as (κ & HκK & Hκmin); first done.
   rewrite bi.big_sepS_delete //. iDestruct "HK" as "[Hinv HK]".
   iDestruct (IH with "HK") as (Vs) "(Hhv0 & Hmono & HK)". set_solver +HκK.
@@ -123,50 +122,47 @@ Proof.
   repeat iSplit.
   - iPureIntro. intros κ' Hκ'K Λ HΛ. destruct (decide (κ = κ')) as [<-|].
     + rewrite functions.fn_lookup_insert. specialize (Hhv Λ HΛ).
-      destruct (A !! Λ) as [[b VΛ]|] eqn:EQVΛ=>//=.
-      apply view_join_lub; [done|].
+      destruct (A !! Λ) as [[b VΛ]|] eqn:EQVΛ=>//=. apply lat_join_lub; [done|].
       assert (HFA : Forall (λ κ', Vs κ' ⊑ VΛ) (elements (filter (κ ⊂) K))).
       { apply set_Forall_elements. intros κ'. rewrite elem_of_filter=>-[Hκκ' Hκ'K'].
         specialize (λ H, Hhv0 κ' H Λ). rewrite EQVΛ in Hhv0. apply Hhv0.
         - rewrite elem_of_difference elem_of_singleton. split; [done|intros ->].
             by eapply strict_ne.
         - eapply gmultiset_elem_of_subseteq; [done|]. apply Hκκ'. }
-      clear -HFA. induction elements as [|?? IH]=>//=; [apply view_unit_le|].
-      inversion_clear HFA. apply view_join_lub; auto.
+      clear -HFA. clear IH. induction elements as [|?? IH]=>//=;
+         [|inversion_clear HFA]; solve_lat.
     + rewrite functions.fn_lookup_insert_ne //. apply Hhv0, HΛ.
       rewrite elem_of_difference elem_of_singleton. auto.
   - iPureIntro. intros κ1 κ2 Hκ1 Hκ2 Hκ1κ2.
     destruct (decide (κ1 = κ)) as [->|], (decide (κ2 = κ)) as [->|];
       rewrite ?functions.fn_lookup_insert ?functions.fn_lookup_insert_ne //.
     + destruct (Hκmin κ2) as [_ []]=>//. apply strict_spec_alt. auto.
-    + etrans; [|apply view_join_le_r].
+    + rewrite -lat_join_sqsubseteq_r.
       assert (Hκ1K : κ1 ∈ elements (filter (κ ⊂) K)).
       { apply elem_of_elements. rewrite elem_of_filter.
         split; [|done]. apply strict_spec_alt. auto. }
-      clear -Hκ1K. induction Hκ1K; [by apply view_join_le_l|].
-      etrans; [done|apply view_join_le_r].
+      clear -Hκ1K. induction Hκ1K; solve_lat.
     + apply Hmono=>//; rewrite elem_of_difference elem_of_singleton; auto.
   - rewrite (bi.big_sepS_delete _ K) //. iSplitL "Hinv".
-    + by rewrite functions.fn_lookup_insert -view_join_le_l.
+    + by rewrite functions.fn_lookup_insert -lat_join_sqsubseteq_l.
     + iApply (@bi.big_sepS_impl with "[$HK]"). iAlways. iIntros (κ').
       rewrite elem_of_difference elem_of_singleton. iIntros ([??]) "H".
         rewrite functions.fn_lookup_insert_ne //.
 Qed.
 
-Lemma lft_create E V :
-  ↑lftN ⊆ E →
-  lft_ctx ={E}=∗ ∃ κ, 1.[κ] V ∗ □ (∀ V', ⌜V ⊑ V'⌝ -∗ 1.[κ] V' ={↑lftN,∅}▷=∗ [†κ] V').
+Lemma lft_create E :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
 Proof.
   iIntros (?) "#LFT".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   destruct (exist_fresh (dom (gset _) A)) as [Λ HΛ%not_elem_of_dom].
   iMod (own_update with "HA") as "[HA HΛ]".
-  { apply auth_update_alloc, (alloc_singleton_local_update _ Λ (Cinl (1%Qp, V)))=>//.
-    by rewrite lookup_fmap HΛ. }
+  { apply auth_update_alloc, (alloc_singleton_local_update _ Λ
+           (Cinl (1%Qp, to_latT bot)))=>//. by rewrite lookup_fmap HΛ. }
   iMod ("Hclose" with "[HA HI Hinv]") as "_".
   { iNext. rewrite /lfts_inv /own_alft_auth.
-    iExists (<[Λ:=(true, V)]>A), I. rewrite /to_alftUR fmap_insert; iFrame.
-    iApply (@bi.big_sepS_impl with "[$Hinv]").
+    iExists (<[Λ:=(true, bot)]>A), I. rewrite /to_alftUR fmap_insert; iFrame.
+    rewrite bi.big_sepS_impl. iApply "Hinv".
     iAlways. rewrite /lft_inv. iIntros (κ ?) "H". iDestruct "H" as (Vκ) "[Hhv H]".
     iDestruct "Hhv" as %Hhv. iExists Vκ. iSplit.
     - iPureIntro. intros Λ' HΛ'. specialize (Hhv Λ' HΛ').
@@ -175,17 +171,21 @@ Proof.
       + iLeft. iFrame "Hκ". iPureIntro. by apply lft_alive_in_insert.
       + iRight. iFrame "Hκ". iPureIntro. by apply lft_dead_in_insert. }
   iModIntro; iExists {[ Λ ]}. iSplitL.
-  { rewrite /= bi.big_sepMS_singleton. auto. }
-  clear I A HΛ. iAlways. iIntros (V' _) "HΛ".
-  iApply (step_fupd_mask_mono (↑lftN) _ _ (↑lftN∖↑mgmtN));  [set_solver..|].
+  { rewrite /lft_tok bi.big_sepMS_singleton. iExists _. iFrame. 
+    iDestruct (monPred_in_intro True%I with "[//]") as (V) "[H _]".
+    by rewrite -(lat_bottom_sqsubseteq V). }
+  clear I A HΛ. iIntros "!# HΛ".
+  iApply (step_fupd_mask_mono (PROP:=vProp _ _) (↑lftN) _ _ (↑lftN∖↑mgmtN));
+    [set_solver..|].
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ {[Λ]} with "HA HI Hinv") as "H". clear A I.
   iDestruct "H" as (A I) "(% & HA & HI & Hinv)".
-  rewrite /lft_tok /= bi.big_sepMS_singleton. iDestruct "HΛ" as (V'0) "[% HΛ]".
+  rewrite /lft_tok /= bi.big_sepMS_singleton. iDestruct "HΛ" as (V'0) "[#HV'0 HΛ]".
   iDestruct (own_valid_2 with "HA HΛ")
     as %[[s [Hs Hincl%Some_included]]%singleton_included Hv]%auth_valid_discrete_2.
   destruct Hincl; last first.
-  { destruct (exclusive_included (Cinl (1%Qp, V'0)) s)=>//. move: (Hv Λ). by rewrite Hs. }
+  { destruct (exclusive_included (Cinl (1%Qp, to_latT V'0)) s)=>//.
+    move: (Hv Λ). by rewrite Hs. }
   setoid_subst. revert Hs.
   case Eqs : (to_alftUR A !! Λ)=>[[[]| |]|];
     (try by inversion 1); intros EQ%(inj Some); try by inversion EQ.
@@ -200,7 +200,7 @@ Proof.
   iMod (own_update_2 with "HA HΛ") as "[HA HΛ]".
   { destruct (equiv_Some_inv_r' _ _ Eqs) as (? & ? & ?).
     by eapply auth_update, singleton_local_update,
-       (exclusive_local_update _ (Cinr (to_agree (Vs {[Λ]})))). }
+       (exclusive_local_update _ (Cinr (to_agree (to_latT (Vs {[Λ]}))))). }
   iDestruct "HΛ" as "#HΛ". iModIntro; iNext.
   pose (K' := filter (λ κ, lft_alive_in A κ ∧ Λ ∉ κ) (dom (gset lft) I)).
   destruct (proj1 (subseteq_disjoint_union_L K' (dom (gset lft) I))) as (K&HI&HK).
@@ -215,28 +215,29 @@ Proof.
       + edestruct HK=>//. set_solver + Hal HΛκ HκK HI.
     - move=>-[[[[??]?]|?][?|?]]//. by destruct (lft_alive_and_dead_in A κ). }
   rewrite HI !bi.big_sepS_union //. iDestruct "Hinv" as "[HinvD HinvK]".
-  iApply fupd_trans. iApply (fupd_mask_mono (↑borN ∪ ↑inhN));
-                       first by apply union_least; solve_ndisj.
+  iApply (fupd_trans (PROP:=vProp _ _)).
+  iApply (fupd_mask_mono (PROP:=vProp _ _) (↑borN ∪ ↑inhN));
+    [by apply union_least; solve_ndisj|].
   iMod (lfts_kill A I K K' Vs with "[$HI HinvD] [HinvK]") as "[[HI HinvD] HinvK]"=>//.
   { intros κ κ' Hκ Hκ' Hκκ'. assert (κ ∈ dom (gset _) I) by set_solver +HI Hκ. auto. }
   { move=> κ κ'. rewrite !elem_of_K=>-[?[Hd|?]] ??; split=>//.
     - left. destruct Hd as (Λ'&?&?). exists Λ'. split; [|done].
       by eapply gmultiset_elem_of_subseteq.
     - right. by eapply gmultiset_elem_of_subseteq. }
-  { iApply (@bi.big_sepS_impl with "[$HinvD]"); iIntros "!#".
-    iIntros (κ [[? _]_]%elem_of_filter) "[[$ _]|[_ %]]".
+  { rewrite bi.big_sepS_impl. iApply "HinvD".
+    iIntros "!#" (κ [[? _]_]%elem_of_filter) "[[$ _]|[_ %]]".
     by edestruct @lft_alive_and_dead_in. }
-  { iApply (@bi.big_sepS_impl with "[$HinvK]"); iIntros "!#".
-    iIntros (κ [_ Hκ]%elem_of_K) "[[H %]|H]"; [iLeft|iRight]; iFrame "H %".
-    rewrite /lft_dead /obj /=. iExists _, _, _. iIntros "{$HΛ} !%". split; [|done].
+  { rewrite bi.big_sepS_impl. iApply "HinvK".
+    iIntros "!#" (κ [_ Hκ]%elem_of_K) "[[H %]|H]"; [iLeft|iRight]; iFrame "H %".
+    rewrite /lft_dead /=. iExists _, _, _. iIntros "{$HΛ} !%". split; [|done].
     case Hκ=>// Hd. by destruct (lft_alive_and_dead_in A κ). }
   iModIntro. iMod ("Hclose" with "[-]") as "_"; last first.
-  { iModIntro. iExists Λ, _. iIntros "{$HΛ} !%".
-    rewrite elem_of_singleton. split; [done|]. etrans; [|done].
+  { iModIntro. rewrite /lft_dead. iExists Λ, _. iIntros "{$HΛ}".
+    rewrite elem_of_singleton. iSplit; [done|].
     assert (Hhv : lft_has_view A {[Λ]} (Vs {[Λ]})) by auto.
-    move: (Hhv Λ). rewrite elem_of_singleton.
-    edestruct (equiv_Some_inv_r' _ _ EQAΛ) as ([] & EQ & [_ ->]%(inj2 pair)).
-    rewrite EQ /=. auto. }
+    move: (Hhv Λ). rewrite elem_of_singleton. revert EQAΛ.
+    case: (A!!Λ)=>[[??]|]; [|intros EQ; by inversion EQ]. simpl.
+    intros [_ ->]%(inj Some)%(inj2 pair)=>/(_ eq_refl) <- //. }
   set (A' := <[Λ:=(false, Vs {[Λ]})]>A).
   assert (Hhv : ∀ κ, κ ∈ dom (gset _) I → lft_has_view A' κ (Vs κ)).
   { intros κ Hκ Λ' HΛ'. assert (Hhv : lft_has_view A κ (Vs κ)) by auto.
@@ -245,13 +246,12 @@ Proof.
     assert ({[Λ]} ⊆ κ) by by apply gmultiset_elem_of_singleton_subseteq. auto. }
   iNext. iExists A', I. rewrite /own_alft_auth /to_alftUR fmap_insert. iFrame "HA HI".
   rewrite HI !bi.big_sepS_union //. iSplitL "HinvD".
-  - iApply (@bi.big_sepS_impl with "[$HinvD]"); iIntros "!#".
-    iIntros (κ [[??]?]%elem_of_filter) "Halive".
+  - rewrite bi.big_sepS_impl. iApply "HinvD".
+    iIntros "!#" (κ [[??]?]%elem_of_filter) "Halive".
     rewrite /lft_inv. iExists (Vs κ). iSplitR; [by auto|].
     iLeft. iFrame "Halive". iPureIntro. by apply lft_alive_in_insert_false.
-  - iApply (@bi.big_sepS_impl with "[$HinvK]"); iIntros "!#".
-    iIntros (κ [? HκK]%elem_of_K) "Hdead".
-    rewrite /lft_inv. iExists (Vs κ). iSplitR; [by auto|].
+  - rewrite bi.big_sepS_impl /lft_inv. iApply "HinvK".
+    iIntros "!#" (κ [? HκK]%elem_of_K) "Hdead". iExists (Vs κ). iSplitR; [by auto|].
     iRight. iFrame. iPureIntro. destruct HκK.
       by apply lft_dead_in_insert_false. by apply lft_dead_in_insert_false'.
 Qed.

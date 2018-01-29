@@ -9,10 +9,8 @@ Set Default Proof Using "Type".
    created, and the payload could be weakened without synchronizing
    with the end of the lifetime (remember that the underlying payload
    is not necessarily independent of the view for views older than V). *)
-Program Definition at_bor `{invG Σ, lftG View Σ} κ N (P : vProp _ _) : vProp _ _ :=
-  λ V,
-    (∃ i, ⌜N ## lftN⌝ ∗ &{κ,i}P V ∗ inv N (∃ V', idx_bor_own i V'))%I.
-Next Obligation. solve_proper. Qed.
+Definition at_bor `{invG Σ, lftG View Σ} κ N (P : vProp _ _) : vProp _ _ :=
+  (∃ i, ⌜N ## lftN⌝ ∗ &{κ,i}P ∗ ⎡inv N (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&at{ κ , N }" := (at_bor κ N) (format "&at{ κ , N }") : bi_scope.
 
 Section atomic_bors.
@@ -24,44 +22,49 @@ Section atomic_bors.
   Proof. solve_contractive. Qed.
   Global Instance at_bor_proper : Proper ((≡) ==> (≡)) (at_bor κ N).
   Proof. solve_proper. Qed.
-  Global Instance at_bor_persistent V : Persistent (&at{κ, N}P V) := _.
+  Global Instance at_bor_persistent : Persistent (&at{κ, N}P) := _.
 
-  Lemma at_bor_iff κ (P' : vProp _ _) V :
-    ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &at{κ, N}P V -∗ &at{κ, N}P' V.
+  Lemma at_bor_iff κ (P' : vProp _ _) :
+    ▷ □ (P ↔ P') -∗ &at{κ, N}P -∗ &at{κ, N}P'.
   Proof.
     iIntros "#HPP' H". iDestruct "H" as (i) "#(% & HP & ?)".
     iExists i. iFrame "#%". iApply (idx_bor_iff with "[HPP'] HP")=>/=. auto.
   Qed.
 
-  Lemma bor_share E κ V :
-    N ## lftN → &{κ}P V ={E}=∗ &at{κ, N}P V.
+  Lemma bor_share E κ : N ## lftN → &{κ}P ={E}=∗ &at{κ, N}P.
   Proof.
     iIntros (HN) "HP". rewrite bor_unfold_idx. iDestruct "HP" as (i) "(#?&Hown)".
-    iExists i. iFrame "#%". iApply (inv_alloc with "[Hown]"). by iExists V.
+    iExists i. iFrame "#%". iMod (inv_alloc with "[Hown]") as "$"; [|done]. iNext.
+    iDestruct (monPred_in_intro with "Hown") as (V) "[_ Hown]". by iExists _.
   Qed.
 
-  Lemma at_bor_acc E q κ Vtok :
+  Lemma at_bor_acc E q κ :
     ↑lftN ⊆ E → ↑N ⊆ E →
-    lft_ctx -∗ &at{κ,N}P Vtok -∗ q.[κ] Vtok ={E,E∖↑N}=∗
-      ∃ Vb, ▷ P Vb ∗
-         (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ Vb) ={E∖↑N,E}=∗ q.[κ] Vtok').
+    ⎡lft_ctx⎤ -∗ &at{κ,N}P -∗ q.[κ] ={E,E∖↑N}=∗
+      ∃ Vb, (monPred_in Vb → ▷ P) ∗ ((monPred_in Vb → ▷ P) ={E∖↑N,E}=∗ q.[κ]).
   Proof.
-    iIntros (??) "#LFT #HP Htok".
-    iDestruct "HP" as (i) "#(% & Hidx & Hinv)".
-    iInv N as (V) ">Hi" "Hclose".
-    iMod (idx_bor_acc with "LFT Hidx Hi Htok") as (V') "(% & HP & Hclose')". solve_ndisj.
-    iExists V'. iFrame "HP". iModIntro. iIntros (Vtok' HVtok') "HP".
-    iMod ("Hclose'" with "[//] HP") as "[Hown $]". iApply "Hclose". auto.
+    iIntros (??) "#LFT #HP Htok". iDestruct "HP" as (i) "#(% & Hidx & Hinv)".
+    iInv N as (V) ">Hi" "Hclose". iCombine "Hidx Htok" as "HH".
+    iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & #Hidx' & Htok)".
+    iMod (idx_bor_acc with "LFT Hidx' Hi Htok") as (V'') "(% & HP & Hclose')".
+    solve_ndisj. iExists V''. iModIntro. iSplitL "HP"; iIntros "H".
+    - iApply monPred_in_elim. iFrame. by iNext.
+    - iCombine "HV' H" as "HH".
+      iDestruct (monPred_in_intro with "HH") as (V''') "(#HV''' & % & HP)".
+      iMod ("Hclose'" $! V''' with "[//] [HP]") as "[Hown Htok]".
+      { iApply ("HP" $! _ with "[] []"); solve_lat. }
+      iMod ("Hclose" with "[Hown]") as "_"; [by iNext; iExists _|].
+      iModIntro. iApply monPred_in_elim. auto.
   Qed.
 
-  Lemma at_bor_shorten κ κ' V : (κ ⊑ κ') V -∗ &at{κ',N}P V -∗ &at{κ,N}P V.
+  Lemma at_bor_shorten κ κ' : κ ⊑ κ' -∗ &at{κ',N}P -∗ &at{κ,N}P.
   Proof.
     iIntros "#H⊑ H". iDestruct "H" as (i) "(% & ? & ?)".
     iExists i. iFrame "%∗". by iApply idx_bor_shorten.
   Qed.
 
-  Lemma at_bor_fake E κ V :
-    ↑lftN ⊆ E → N ## lftN → lft_ctx -∗ obj [†κ] ={E}=∗ &at{κ,N}P V.
+  Lemma at_bor_fake `{LatBottom View} E κ :
+    ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ monPred_ex [†κ] ={E}=∗ &at{κ,N}P.
   Proof.
     iIntros (??) "#LFT#H†". iApply (bor_share with "[>]"); try done.
     by iApply (bor_fake with "LFT H†").

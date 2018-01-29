@@ -2,10 +2,10 @@ From lrust.lifetime.model Require Export primitive.
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type".
+Set Default Proof Using "Type*".
 
 Section faking.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG View Σ, LatBottom View bot}.
 Implicit Types κ : lft.
 
 Lemma ilft_create A I κ :
@@ -31,28 +31,27 @@ Proof.
   { rewrite /own_cnt. iExists γs. by iFrame. }
   iAssert (own_cnt κ (◯ 0)) with "[Hcnt']" as "Hcnt'".
   { rewrite /own_cnt. iExists γs. by iFrame. }
-  iAssert (∀ o, lft_inh κ o (vProp_const True))%I with "[Hinh]" as "Hinh".
+  iAssert (∀ o, lft_inh κ o True)%I with "[Hinh]" as "Hinh".
   { iIntros (o). rewrite /lft_inh. iExists ∅. rewrite to_gmap_empty.
     iSplitL; [|iApply box_alloc]. rewrite /own_inh. iExists γs. by iFrame. }
-  iAssert (lft_inv_dead κ ε ∧ lft_inv_alive κ ε)%I
+  iAssert (lft_inv_dead κ bot ∧ lft_inv_alive κ bot)%I
     with "[-HA HI Hinv]" as "Hdeadandalive".
   { iSplit.
-    - rewrite /lft_inv_dead. iExists (vProp_const True%I), ε. iFrame "Hcnt".
+    - rewrite /lft_inv_dead. iExists True%I, bot. iFrame "Hcnt".
       iSplit; [done|]. iSplitL "Hbor"; last by iApply "Hinh". rewrite /lft_bor_dead.
-      iExists ∅, (vProp_const True%I). rewrite !fmap_empty.
+      iExists ∅, True%I. rewrite !fmap_empty.
       iSplitL "Hbor". iExists γs. by iFrame. iApply box_alloc.
-    - rewrite lft_inv_alive_unfold.
-      iExists (vProp_const True%I), (vProp_const True%I). iSplitL "Hbor".
+    - rewrite lft_inv_alive_unfold. iExists True%I, True%I. iSplitL "Hbor".
       { rewrite /lft_bor_alive. iExists ∅.
-        rewrite /to_borUR !fmap_empty. iSplitR; [iApply box_alloc|]. iSplit=>//.
-        rewrite /own_bor. iExists γs. by iFrame. }
+        rewrite /to_borUR !fmap_empty bi.big_sepM_empty monPred_at_emp (right_id ).
+        iSplitR; [iApply box_alloc|]. rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
-      rewrite lft_vs_unfold. iExists 0. iFrame "Hcnt Hcnt'". auto. }
-  set (A' := union_with (λ x _, Some x) A (to_gmap (false, ε) (dom _ κ))).
+      rewrite lft_vs_unfold. iExists bot, 0. iSplit=>//. iFrame "Hcnt Hcnt'". auto. }
+  set (A' := union_with (λ x _, Some x) A (to_gmap (false, bot) (dom _ κ))).
   iMod (own_update _ _ (● to_alftUR A' ⋅ _) with "HA") as "[HA _]".
   { apply auth_update_alloc.
     assert (to_alftUR A'
-            ≡ to_gmap (Cinr (to_agree ε)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
+      ≡ to_gmap (Cinr (to_agree $ to_latT bot)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
     { intros Λ. rewrite lookup_op lookup_to_gmap !lookup_fmap lookup_union_with
         lookup_to_gmap.
       destruct (A !! Λ) eqn:EQ.
@@ -78,12 +77,12 @@ Proof.
   - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
     + rewrite lookup_union_with lookup_to_gmap option_guard_True in HAΛ;
         [by destruct (A!!Λ)|by apply gmultiset_elem_of_dom].
-    + unfold lft_inv. iExists ε. iSplit; last first.
+    + unfold lft_inv. iExists bot. iSplit; last first.
       { destruct Haliveordead.
         * iLeft. by iDestruct "Hdeadandalive" as "[_ $]".
         * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
       iPureIntro=>Λ?. rewrite lookup_union_with lookup_to_gmap option_guard_True;
-        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply view_unit_le.
+        [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply lat_bottom_sqsubseteq.
   - iApply (@bi.big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
     iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
     + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).
@@ -97,42 +96,46 @@ Proof.
         by destruct (A !! Λ), (to_gmap _ _ !! Λ).
 Qed.
 
-Lemma raw_bor_fake E κ P V :
-  ↑borN ⊆ E → ▷ lft_bor_dead κ ={E}=∗ ▷ lft_bor_dead κ ∗ raw_bor κ P V.
+Lemma raw_bor_fake E κ P :
+  ↑borN ⊆ E → ▷ ⎡lft_bor_dead κ⎤ ={E}=∗ ▷ ⎡lft_bor_dead κ⎤ ∗ raw_bor κ P.
 Proof.
   iIntros (?). rewrite /lft_bor_dead. iDestruct 1 as (B Pinh) "[>HB● Hbox]".
-  iMod (slice_insert_empty _ _ true _ P with "Hbox") as (γ) "(HB & #Hslice & Hbox)".
+  iMod (slice_insert_empty _ _ true _ P with "[Hbox]") as (γ) "(HB & #Hslice & Hbox)".
+  { by iNext. }
   iDestruct "HB" as %HB. iMod (own_bor_update with "HB●") as "[HB● H◯]".
   { eapply auth_update_alloc,
-      (alloc_singleton_local_update _ γ (Excl (Bor_in V))); last done.
+      (alloc_singleton_local_update _ γ (Excl (Bor_in bot))); last done.
     move:HB. rewrite !lookup_fmap. by destruct (B !! γ). }
   rewrite /bor /raw_bor /idx_bor_own /=. iModIntro. iSplitR "H◯".
-  - iExists (<[γ:=V]> B), (vProp_sep P Pinh). rewrite !fmap_insert. by iFrame.
-  - iExists γ. iSplitL; first by auto. iExists P. iIntros "{$Hslice} !> !# **".
-    by rewrite -bi.iff_refl.
+  - iExists (<[γ:=bot]> B), (P ∗ Pinh)%I. rewrite !fmap_insert. by iFrame.
+  - iExists γ. iSplitL.
+    + iDestruct (monPred_in_intro True%I with "[//]") as (V) "[? _]".
+      iExists bot. iFrame. by rewrite [bot]lat_bottom_sqsubseteq.
+    + iExists P. iIntros "{$Hslice} !> !# **". by rewrite -bi.iff_refl.
 Qed.
 
-Lemma raw_bor_fake' E κ P V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ obj [†κ] ={E}=∗ raw_bor κ P V.
+Lemma raw_bor_fake' E κ P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ monPred_ex [†κ] ={E}=∗ raw_bor κ P.
 Proof.
   iIntros (?) "#LFT H†". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
-  iDestruct "Hκ" as %Hκ. rewrite /lft_dead. iDestruct "H†" as (V0 Λ V'') "[[%%] #H†]".
+  iDestruct "Hκ" as %Hκ. rewrite /lft_dead /monPred_ex /tc_opaque.
+  iDestruct "H†" as (V0 Λ V'') "(% & % & #H†)".
   iDestruct (own_alft_auth_agree A' Λ (false, V'') with "HA H†") as %EQAΛ.
-  iDestruct (@bi.big_sepS_elem_of_acc with "Hinv") as "[Hinv Hclose']"; [done|].
-  assert (Inhabited View) by (exact (populate V)).
+  rewrite bi.big_sepS_elem_of_acc; [|done]. iDestruct "Hinv" as "[Hinv Hclose']".
   rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>%[[_ >HA']|[Hinv >%]]]".
   { iDestruct "HA'" as %HA'. specialize (HA' Λ).
     rewrite <-leibniz_equiv_iff, ->EQAΛ in HA'. naive_solver. }
   rewrite /lft_inv_dead; iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
-  iMod (raw_bor_fake _ _ P with "Hdead") as "[Hdead Hbor]"; first solve_ndisj.
-  iFrame. iApply "Hclose". iExists A', I'. iFrame. iNext. iApply "Hclose'".
-  rewrite /lft_inv /lft_inv_dead. iExists Vκ. iFrame "%". iRight. iFrame. eauto.
+  iMod (raw_bor_fake _ _ P with "[Hdead]") as "[Hdead Hbor]"; first solve_ndisj.
+  { by iNext. }
+  iFrame. iMod ("Hclose" with "[-]"); [|done]. iExists A', I'. iFrame. iNext.
+  iApply "Hclose'". rewrite /lft_inv /lft_inv_dead. iExists Vκ.
+  iFrame "%". iRight. iFrame "∗%". iExists _, _. by iSplit.
 Qed.
 
-Lemma bor_fake E κ P V :
-  ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ &{κ}P V.
+Lemma bor_fake E κ P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ monPred_ex [†κ] ={E}=∗ &{κ}P.
 Proof.
   iIntros (?) "#LFT H†". iMod (raw_bor_fake' with "LFT H†"); first done.
   iModIntro. unfold bor. iExists κ. iFrame. iApply lft_incl_refl.

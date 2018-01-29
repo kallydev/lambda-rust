@@ -7,36 +7,34 @@ Set Default Proof Using "Type".
 
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
-Program Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
-        (φ : Qp → vProp View Σ) : vProp _ _ := λ V,
+Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
+        (φ : Qp → vProp View Σ) : vProp _ _ :=
   (* First, we close up to a bunch of things: iff, lifetime inclusion and view
      inclusion. We also existentially bind γ, the ghost name of receipts. *)
-  (∃ γ κ' V0 (φ' : Qp → vProp View Σ), (κ ⊑ κ') V ∗ ⌜V0 ⊑ V⌝ ∗
-    ▷ □ (∀ V' q, ⌜V ⊑ V'⌝ -∗ φ' q V' ↔ φ q V') ∗
-    ▷ □ (∀ V' q1 q2, ⌜V0 ⊑ V'⌝ -∗ φ' (q1+q2)%Qp V' ↔ φ' q1 V' ∗ φ' q2 V') ∗
+  (∃ γ κ' V0 (φ' : Qp → vProp View Σ), κ ⊑ κ' ∗ monPred_in V0 ∗
+    ▷ □ (∀ q, φ' q ↔ φ q) ∗
+    ▷ □ ⎡(∀ q1 q2, φ' (q1+q2)%Qp ↔ φ' q1 ∗ φ' q2) V0⎤  ∗
 
     (* Then we use an (internal) atomic persistent borrow. *)
-    &in_at{κ'} (λ V', ∃ (qfresh : Qp) (qdep qused : Qc),
+    &in_at{κ'} (∃ (qfresh : Qp) (qdep qused : Qc),
          (* We divide the 1 fraction into 3 parts... *)
          ⌜0 ≤ qdep⌝%Qc ∗ ⌜0 ≤ qused⌝%Qc ∗ ⌜(qfresh + qdep + qused = 1)%Qc⌝ ∗
          (* First part: the piece of φ' which is still fresh. *)
-         φ' qfresh V0 ∗
+         ⎡φ' qfresh V0⎤ ∗
          (* Second part: some tokens have been left in deposit while the
             fractured borrow is accessed. *)
          (if decide (0 < qdep)%Qc is left H return _
-          then (mk_Qp qdep H).[κ'] ε else True) ∗
+          then ⎡(mk_Qp qdep H).[κ'] V0⎤ else True) ∗
          (* Third part: the piece of φ' that is "already used". It can be given
             back when the lifetime ends, but cannot be used when accessing the
             fractured borrow.  *)
          (if decide (0 < qused)%Qc is left H return _
-          then φ' (mk_Qp qused H) V' else True) ∗
+          then φ' (mk_Qp qused H) else True) ∗
          (* We keep a set of "receipts", to prove that we will always have
             enough fractions of the lifetime in deposit. *)
          (if decide (0 < qfresh+qused)%Qc is left H return _
-          then own γ (mk_Qp (qfresh+qused) H)
-          else True (* Dummy, never happens *))) V)%I.
-Next Obligation. solve_proper. Qed.
-Next Obligation. solve_proper. Qed.
+          then ⎡own γ (mk_Qp (qfresh+qused) H)⎤
+          else True (* Dummy, never happens *))))%I.
 Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : bi_scope.
 
 Section frac_bor.
@@ -53,85 +51,92 @@ Section frac_bor.
     Proper (pointwise_relation _ (≡) ==> (≡)) (frac_bor κ).
   Proof. solve_proper. Qed.
 
-  Lemma frac_bor_iff κ (φ' : Qp → vProp _ _) V :
-    ▷ □ (∀ V' q, ⌜V ⊑ V'⌝ -∗ φ q V' ↔ φ' q V') -∗ &frac{κ}φ V -∗ &frac{κ}φ' V.
+  Lemma frac_bor_iff κ (φ' : Qp → vProp _ _) :
+    ▷ □ (∀ q, φ q ↔ φ' q) -∗ &frac{κ}φ -∗ &frac{κ}φ'.
   Proof.
     iIntros "#Hφφ' H". iDestruct "H" as (γ κ' V0 φ0) "(? & ? & #Hφ0φ & ?)".
-    iExists γ, κ', V0, φ0. iFrame. iNext. iAlways. iIntros (V' q HV').
+    iExists γ, κ', V0, φ0. iFrame. iNext. iAlways. iIntros (q).
     iSplit; iIntros "H".
-    - iApply ("Hφφ'" with "[//]"). by iApply "Hφ0φ".
-    - iApply ("Hφ0φ" with "[//]"). by iApply "Hφφ'".
+    - iApply "Hφφ'". by iApply "Hφ0φ".
+    - iApply "Hφ0φ". by iApply "Hφφ'".
   Qed.
 
-  Global Instance frac_bor_persistent κ V : Persistent (&frac{κ}φ V) := _.
+  Global Instance frac_bor_persistent κ : Persistent (&frac{κ}φ) := _.
 
   (* TODO: fractional typeclass for vProps ? *)
-  Lemma bor_fracture E κ V :
-    ↑lftN ⊆ E → lft_ctx -∗
-      ▷ □ (∀ V' q1 q2, ⌜V ⊑ V'⌝ -∗ φ (q1+q2)%Qp V' ↔ φ q1 V' ∗ φ q2 V') -∗
-      &{κ}(φ 1%Qp) V ={E}=∗ &frac{κ}φ V.
+  Lemma bor_fracture `{LatBottom View} E κ :
+    ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
+      ▷ □ (∀ q1 q2, φ (q1+q2)%Qp ↔ φ q1 ∗ φ q2) -∗ &{κ}(φ 1%Qp) ={E}=∗ &frac{κ}φ.
   Proof.
     iIntros (?) "#LFT #Hfrac Hφ". iMod (own_alloc 1%Qp) as (γ) "Hown". done.
     iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|H]". done.
-    - iDestruct "H" as (P' κ') "(#Hκκ' & Hφ & Hclose)".
-      iMod ("Hclose" with "[//] [] [-]") as "Hφ"; last first.
-      { iExists γ, κ', V, φ. iFrame "#". iSplitR; [done|iSplitR].
-        - iIntros "!>!>!#*%". by iApply bi.iff_refl.
-        - iApply (in_at_bor_share with "Hφ"); auto. }
+    - iDestruct "H" as (P' κ') "(#Hκκ' & Hφ & Hclose)". iCombine "Hfrac Hφ" as "HH".
+      iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hfrac' & Hφ)".
+      iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
+      { iExists γ, κ', V, φ. iFrame "#". iSplitR; [|iSplitR].
+        - iIntros "!>!>!#*". by iApply bi.iff_refl.
+        - iModIntro. iNext. iAlways. by rewrite !bi.affinely_persistently_elim.
+        - by iApply (in_at_bor_share with "[Hφ]"). }
       { iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]).
-        rewrite /= -(proj2 (Qp_eq 1 (mk_Qp (1+0) _))) //. iFrame "Hown". auto. }
-      iIntros "!> * % Hφ H† !>". iNext.
-      iDestruct "Hφ" as (q q' q'') "(% & % & Hsum & Hφ1 & Htok & Hφ2 & _)".
-      destruct (decide (0 < q')%Qc).
-      { iDestruct (lft_tok_dead with "Htok H†") as "[]". }
-      destruct (Qcle_lt_or_eq 0 q') as [|<-]; [done|done|]. rewrite Qcplus_0_r.
-      iDestruct "Hsum" as %Hsum. destruct (decide (0 < q'')%Qc).
-      { iDestruct ("Hfrac" with "[//] [Hφ1 Hφ2]") as "H".
-        - iSplitL "Hφ1"; [|done]. by assert (V ⊑ V'') as <-.
+        rewrite /= -(proj2 (Qp_eq 1 (mk_Qp (1+0) _))) //. iFrame "Hown". by iNext. }
+      iIntros "!> Hφ H† !>". iNext.
+      iDestruct "Hφ" as (q q' q'' ?? Hsum) "(Hφ1 & Htok & Hφ2 & _)".
+      destruct (decide (0 < q')%Qc);
+      [iDestruct (as_valid_1 (PROP:=uPredI _) _ _ (@lft_tok_dead Σ View _)
+         with "Htok [H†]") as "?"; [rewrite /monPred_ex /tc_opaque; iFrame|done]|].
+      destruct (Qcle_lt_or_eq 0 q') as [|<-]; [done|done|].
+      rewrite Qcplus_0_r in Hsum. destruct (decide (0 < q'')%Qc).
+      { iDestruct ("Hfrac" with "[Hφ1 Hφ2]") as "H".
+        - iSplitL "Hφ1"; [|done]. iApply monPred_in_elim. auto.
         - by rewrite (proj2 (Qp_eq (q + mk_Qp q'' _) 1) Hsum). }
       destruct (Qcle_lt_or_eq 0 q'') as [|<-]; [done|done|]. rewrite Qcplus_0_r in Hsum.
-      rewrite (proj2 (Qp_eq q 1) Hsum). by assert (V ⊑ V'') as <-.
-    - iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
-        iSplitR. done. iSplitR. 2:by iApply in_at_bor_fake. iIntros "!>!>!#**".
-      by iApply bi.iff_refl.
+      rewrite (proj2 (Qp_eq q 1) Hsum). iApply monPred_in_elim. auto.
+    - iDestruct (monPred_in_intro with "Hfrac") as (V) "[HV Hfrac']".
+      iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
+      iSplitR; [|iSplitR].
+      + iIntros "!> !> !# *". by iApply bi.iff_refl.
+      + iModIntro. iNext. iAlways. by rewrite !bi.affinely_persistently_elim.
+      + by iApply in_at_bor_fake.
   Qed.
 
-  Lemma frac_bor_acc E q κ V :
+  Lemma frac_bor_acc `{LatBottom View} E q κ :
     ↑lftN ⊆ E →
-    lft_ctx -∗ &frac{κ}φ V -∗ q.[κ] V ={E}=∗ ∃ q', ▷ φ q' V ∗
-         (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ φ q' V' ={E}=∗ q.[κ] V').
+    ⎡lft_ctx⎤ -∗ &frac{κ}φ -∗ q.[κ] ={E}=∗ ∃ q', ▷ φ q' ∗ (▷ φ q' ={E}=∗ q.[κ]).
   Proof.
     assert (Inhabited Qc) by exact (populate 0%Qc).
     iIntros (?) "#LFT Hfrac Hκ".
-    iDestruct "Hfrac" as (γ κ' V0 φ') "#(Hκκ' & % & Hφ' & Hfrac & Hshr)".
+    iDestruct "Hfrac" as (γ κ' V0 φ') "#(Hκκ' & HV0 & Hφ' & Hfrac & Hshr)".
     iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". done.
     rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_unit.
     iDestruct "Hκ" as "[Hκ1 Hκ2]".
-    iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "(_ & H & Hclose')"; try done.
+    iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
+    iCombine "H HV0" as "HH".
+    iDestruct (monPred_in_intro with "HH") as (V) "(#HV & H & %)".
+    iSpecialize ("H" $! (Vb ⊔ V) with "[%] [%]"); [solve_lat..|].
     iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
     destruct (Qp_lower_bound (qκ'/2) (qφ0/2)) as (qq & qκ'0 & qφ0' & Hqκ' & Hqφ).
     iExists qq.
-    iAssert (▷ φ qq V ∗ ▷ φ' (qφ0' + qφ0 / 2) V0)%Qp%I with "[Hφ0]" as "[$ Hqφ]".
+    iAssert (▷ φ qq ∗ ⎡▷ φ' (qφ0' + qφ0 / 2) V0⎤)%Qp%I with "[Hφ0]" as "[$ Hqφ]".
     { iNext. rewrite -{1}(Qp_div_2 qφ0) {1}Hqφ -assoc_L.
-      iDestruct ("Hfrac" $! V0 with "[//] Hφ0") as "[Hφ0 $]". iApply "Hφ'"; [done|].
-      iClear "Hshr". by assert (V0 ⊑ V) as ->. }
-    iAssert (▷ own γ qq ∗
+      iDestruct ("Hfrac" with "Hφ0") as "[Hφ0 $]". iApply "Hφ'".
+      iApply monPred_in_elim. by iFrame. }
+    iAssert (▷ ⎡own γ qq⎤ ∗
              ▷ if decide (0 < qφ0' + qφ0 / 2 + qφ1)%Qc is left H
-             then own γ (mk_Qp _ H) else True)%I with "[Hown]" as "[>Hown1 Hown2]".
+             then ⎡own γ (mk_Qp _ H)⎤ else True)%I with "[Hown]" as "[>Hown1 Hown2]".
     { destruct (decide (0 < qφ0 + qφ1)%Qc) as [|[]]; last by apply Qcplus_pos_nonneg.
       destruct decide as [|[]]; first last.
       { assert (0 < / 2)%Qc by reflexivity.
         auto using Qcplus_pos_nonneg, Qcplus_pos_pos, Qcmult_pos_pos. }
-      iNext. rewrite -own_op. erewrite (proj2 (Qp_eq _ _))=>//=.
-      apply Qp_eq in Hqφ. simpl in Hqφ.
-      rewrite !Qcplus_assoc -Hqφ (Qcplus_diag (qφ0/2)) Qcmult_div_r //. }
-    rewrite Hqκ'. iDestruct "Hκ2" as "[Hκ2 Hκ2']".
-    iMod ("Hclose'" with "[//] [-Hown1 Hclose Hκ2']") as "Hκ1".
-    { iExists (qφ0' + qφ0 / 2)%Qp, (qtok + qq)%Qc, qφ1. iFrame.
-      iSplit; [|iSplit; [|iSplit; [|iSplitR "Hφ1"]]].
+      iNext. rewrite -bi_embed_sep -own_op frac_op' monPred_at_embed.
+      rewrite [(_ + _)%Qp](_ : _ = {| Qp_car := qφ0 + qφ1 |}) //.
+      apply Qp_eq. apply Qp_eq in Hqφ. simpl in Hqφ.
+      rewrite /= !Qcplus_assoc -Hqφ (Qcplus_diag (qφ0/2)) Qcmult_div_r //. }
+    iSpecialize ("Hκ2" $! V0). rewrite Hqκ'. iDestruct "Hκ2" as "[Hκ2 Hκ2']".
+    iMod ("Hclose'" with "[-Hown1 Hclose Hκ2']") as "Hκ1".
+    { iIntros "#HVb". iExists (qφ0' + qφ0 / 2)%Qp, (qtok + qq)%Qc, qφ1. iFrame.
+      iSplit; [|iSplit; [done|iSplit; [|iSplitR "Hφ1"]]].
       - iPureIntro. apply Qcplus_nonneg_nonneg, Qclt_le_weak=>//.
-      - done.
       - iPureIntro. simpl.
         replace (qφ0' + qφ0 / 2%Z + (qtok + qq))%Qc
           with (qq + qφ0' + qφ0 / 2%Z + qtok)%Qc by ring.
@@ -142,15 +147,19 @@ Section frac_bor.
         + destruct (Qcle_lt_or_eq 0 qtok) as [|<-]=>//.
           erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) qq)). iFrame.
           simpl. apply Qcplus_0_l.
-      - destruct (decide (0 < qφ1)%Qc); [|done]. by rewrite -view_join_le_r. }
-    rewrite -Hqκ'. clear dependent qφ0' qtok qφ1 Vb qφ0.
-    iIntros "!> * % Hφ". iApply ("Hclose" with "[//] [>-]").
-    assert (V ⊑ V') as -> by done. iClear "Hκκ'". clear κ.
-    iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "(_ & H & Hclose')"; try done.
+      - destruct (decide (0 < qφ1)%Qc); [|done]. iCombine "HV HVb" as "HH".
+        iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
+        iNext. iApply monPred_in_elim. iFrame "HVV Hφ1". }
+    rewrite -Hqκ'. iClear "Hκκ' HV". clear dependent qφ0' qtok qφ1 Vb qφ0 V.
+    iIntros "!> Hφ". iApply ("Hclose" with "[>-]"). clear κ.
+    iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; [done|].
+    iCombine "H HV0" as "HH".
+    iDestruct (monPred_in_intro with "HH") as (V) "(#HV & H & %)".
+    iSpecialize ("H" $! (Vb ⊔ V) with "[%] [%]"); [solve_lat..|].
     iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
     destruct (decide (0 < qφ0 + qφ1)%Qc) as [|[]]; last by auto using Qcplus_pos_nonneg.
-    iClear "Hshr". iDestruct "Hown" as ">Hown". iCombine "Hown1" "Hown" as "Hown".
-    iDestruct (own_valid with "Hown") as %Hval.
+    iClear "Hshr". rewrite monPred_at_embed. iDestruct "Hown" as ">Hown".
+    iCombine "Hown1" "Hown" as "Hown". iDestruct (own_valid with "Hown") as %Hval.
     assert (qq + qφ0 + qφ1 ≤ 1)%Qc. {
       destruct (decide (0 < qφ0 + qφ1)%Qc) as [|[]]; [|by apply Qcplus_pos_nonneg].
       by rewrite -Qcplus_assoc. }
@@ -161,45 +170,48 @@ Section frac_bor.
     replace qtok with (qtok - qq + qq)%Qc by ring.
     destruct (decide (0 < qtok - qq + qq)%Qc) as [|[]]; last by apply Qcplus_nonneg_pos.
     assert (∀ H,
-      (mk_Qp (qtok - qq + qq) H).[κ'] ε ⊣⊢
-       (if decide (0 < qtok - qq)%Qc is left H return _ then (mk_Qp _ H).[κ'] ε else True)
-       ∗ qq.[κ'] ε) as ->.
+      (mk_Qp (qtok - qq + qq) H).[κ'] V0 ⊣⊢
+       (if decide (0 < qtok - qq)%Qc is left H return _ then (mk_Qp _ H).[κ'] V0 else True)
+       ∗ qq.[κ'] V0) as ->.
     { intros ?. destruct (decide (0 < qtok - qq)%Qc) as [|EQ%Qcnot_lt_le%Qcle_antisym]=>//.
-      - rewrite -lft_tok_fractional. by erewrite (proj2 (Qp_eq _ _)).
+      - rewrite -monPred_at_sep -lft_tok_fractional. by erewrite (proj2 (Qp_eq _ _)).
       - erewrite (proj2 (Qp_eq _ _)), (left_id _ _)=>//=. by rewrite -EQ Qcplus_0_l. }
     iDestruct "Htok'" as "[Htok1 >Htok2]". iCombine "Htok2" "Hκ2'" as "Htok2".
-    rewrite -Hqκ' [in ((_).[_] _)%I](view_unit_le V'). iFrame "Htok2".
-    iApply "Hclose'"; [done|]. iExists qφ0, (qtok - qq)%Qc, (qφ1 + qq)%Qc.
+    rewrite -monPred_at_sep -lft_tok_fractional -Hqκ'.
+    iDestruct (monPred_in_elim with "[$HV0 $Htok2]") as "$".
+    iApply "Hclose'". iIntros "#HVb". iExists qφ0, (qtok - qq)%Qc, (qφ1 + qq)%Qc.
     replace (qφ0 + (qtok - qq) + (qφ1 + qq))%Qc with (qφ0 + qtok + qφ1)%Qc by ring.
-    iFrame "Htok1 Hφ0 %". iSplit; [|iSplitR "Hown"].
+    iNext. iFrame "Hφ0 %". iSplit; [|iSplitL "Htok1"; [|iSplitR "Hown"]].
     - iPureIntro. apply Qcplus_nonneg_nonneg, Qclt_le_weak=>//.
+    - by destruct (decide (0 < qtok - qq))%Qc.
     - destruct (decide (0 < qφ1 + qq))%Qc as [|[]]; last by apply Qcplus_nonneg_pos.
       destruct (decide (0 < qφ1)%Qc) as [|<-%Qcnot_lt_le%Qcle_antisym]=>//.
       + erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) _)).
-        * iApply "Hfrac"; [iPureIntro; rewrite -view_join_le_l; by etrans|].
-          iSplitL "Hφ"; [rewrite -view_join_le_l; by iApply "Hφ'"|].
-          by rewrite -view_join_le_r.
+        * rewrite !bi.affinely_persistently_elim.
+          iDestruct (monPred_in_elim with "[$HV0 $Hfrac]") as "Hfrac'".
+          iApply "Hfrac'". iSplitL "Hφ"; [by iApply "Hφ'"|]. iCombine "HV HVb" as "HH".
+          iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
+          iApply monPred_in_elim. iFrame "HVV Hφ1".
         * simpl. ring.
-      + rewrite -view_join_le_l. erewrite (proj2 (Qp_eq (mk_Qp _ _) qq)).
-          by iApply "Hφ'". simpl; ring.
+      + erewrite (proj2 (Qp_eq (mk_Qp _ _) qq)). by iApply "Hφ'". simpl; ring.
     - destruct decide as [|[]].
       + erewrite ->(proj2 (Qp_eq _ _)). iFrame. simpl. ring.
       + auto using Qcplus_pos_pos, Qcplus_nonneg_pos.
   Qed.
 
-  Lemma frac_bor_shorten κ κ' V : (κ ⊑ κ') V -∗ &frac{κ'}φ V -∗ &frac{κ}φ V.
+  Lemma frac_bor_shorten κ κ' : κ ⊑ κ' -∗ &frac{κ'}φ -∗ &frac{κ}φ.
   Proof.
     iIntros "Hκκ' H". iDestruct "H" as (γ κ0 V0 φ') "[H ?]".
     iExists γ, κ0, V0, φ'. iFrame. by iApply (lft_incl_trans with "Hκκ'").
   Qed.
 End frac_bor.
 
-Lemma frac_bor_lft_incl `{invG Σ, lftG View Σ, frac_borG Σ} κ κ' q V:
-  lft_ctx -∗ &frac{κ}(λ q', (q * q').[κ']) V -∗ (κ ⊑ κ') V.
+Lemma frac_bor_lft_incl `{invG Σ, lftG View Σ, frac_borG Σ, LatBottom View} κ κ' q:
+  ⎡lft_ctx⎤ -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
 Proof.
-  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q' V' ->) "Hκ'".
-  iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>? Hclose]". done.
-  iExists _. iFrame. iIntros "!> * % Hκ'". by iApply "Hclose".
+  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q') "Hκ'".
+  iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>Htok Hclose]". done.
+  iExists _. iIntros "{$Htok} !> Hκ'". by iApply "Hclose".
 Qed.
 
 Typeclasses Opaque frac_bor.

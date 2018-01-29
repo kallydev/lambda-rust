@@ -16,12 +16,10 @@ Set Default Proof Using "Type".
 
 Definition in_atN : namespace := lftN .@ "in_at".
 
-Program Definition in_at_bor `{invG Σ, lftG View Σ} κ (P : vProp _ _) : vProp _ _ :=
-  λ V,
-    (∃ (P' : vProp _ _) i, (κ ⊑ (i.1)) V
-                 ∗ ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P' V' ↔ P V') ∗ slice borN (i.2) P'
-                 ∗ inv in_atN (∃ V', idx_bor_own i V'))%I.
-Next Obligation. solve_proper. Qed.
+Definition in_at_bor `{invG Σ, lftG View Σ} κ (P : vProp _ _) : vProp _ _ :=
+    (∃ (P' : vProp _ _) i, (κ ⊑ (i.1))
+                 ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
+                 ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
 Instance in_at_bor_params : Params (@in_at_bor) 5.
 
@@ -34,48 +32,51 @@ Global Instance in_at_bor_contractive κ : Contractive (in_at_bor κ).
 Proof. solve_contractive. Qed.
 Global Instance in_at_bor_proper : Proper ((≡) ==> (≡)) (in_at_bor κ).
 Proof. solve_proper. Qed.
-Global Instance in_at_bor_persistent V : Persistent (&in_at{κ}P V) := _.
+Global Instance in_at_bor_persistent : Persistent (&in_at{κ}P) := _.
 
-Lemma in_at_bor_iff κ (P P' : vProp _ _) V :
-  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ &in_at{κ}P V -∗ &in_at{κ}P' V.
+Lemma in_at_bor_iff κ (P P' : vProp _ _) :
+  ▷ □ (P ↔ P') -∗ &in_at{κ}P -∗ &in_at{κ}P'.
 Proof.
   iIntros "#HPP' H". iDestruct "H" as (P0 i) "#(? & HPP0 & ? & ?)".
   iExists P0, i. iFrame "#%". iNext. iIntros "!# **". iSplit; iIntros.
-  - iApply ("HPP'" with "[//]"). by iApply "HPP0".
-  - iApply ("HPP0" with "[//]"). by iApply "HPP'".
+  { iApply "HPP'". by iApply "HPP0". }  { iApply "HPP0". by iApply "HPP'". }
 Qed.
 
-Lemma in_at_bor_share E κ P V : &{κ}P V ={E}=∗ &in_at{κ}P V.
+Lemma in_at_bor_share E κ P : &{κ}P ={E}=∗ &in_at{κ}P.
 Proof.
   rewrite bor_unfold_idx /idx_bor. iDestruct 1 as (i) "[[? H] Hown]".
   iDestruct "H" as (P') "[HPP' Hs]". iExists P', i. iFrame "∗%".
-  iApply (inv_alloc with "[Hown]"). by iExists _.
+  iMod (inv_alloc with "[Hown]") as "$"; [|done]. iNext.
+  iDestruct (monPred_ex_intro with "Hown") as "Hown".
+  by rewrite /monPred_ex /tc_opaque.
 Qed.
 
-Lemma in_at_bor_acc E q κ P V :
+Lemma in_at_bor_acc E q κ P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &in_at{κ}P V -∗ q.[κ] V ={E,E∖↑lftN}=∗ ∃ Vb, ⌜V ⊑ Vb⌝ ∗
-    ▷ P Vb ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P (V' ⊔ Vb) ={E∖↑lftN,E}=∗ q.[κ] V').
+  ⎡lft_ctx⎤ -∗ &in_at{κ}P -∗ q.[κ] ={E,E∖↑lftN}=∗ ∃ Vb,
+    (monPred_in Vb → ▷ P) ∗ ((monPred_in Vb → ▷ P) ={E∖↑lftN,E}=∗ q.[κ]).
 Proof.
-  iIntros (?) "#LFT Hb Htok".
-  iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
+  iIntros (?) "#LFT Hb Htok". iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
   iMod (lft_incl_acc with "[//] Htok") as (q') "[Htok Hclose]". done.
-  iInv in_atN as (V0) ">Hown" "Hclose'".
-  iMod (idx_bor_acc_internal with "LFT Hs Hown Htok") as (V0') "(% & HP & Hclose'')".
+  iInv in_atN as (V0) ">Hown" "Hclose'". simpl.
+  iDestruct (monPred_in_intro with "Htok") as (V) "[#HV Htok]".
+  iMod (idx_bor_acc_internal with "LFT Hs Hown Htok") as (Vb) "(% & HP & Hclose'')".
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
-  iExists (V ⊔ V0'). iSplit. by auto using view_join_le_l. iSplitL "HP".
-  { iApply "HPP'". by rewrite -view_join_le_l. by rewrite -view_join_le_r. }
-  iIntros (V' HV') "HP".
-  rewrite (assoc (⊔)) (view_le_join_l V' V) //.
-  iMod "Hclose'''" as "_".
-  iMod ("Hclose''" with "[//] [HP]") as "[Hown Htok]".
-  { iApply ("HPP'" with "[] HP"). by rewrite -view_join_le_l. }
-  iMod ("Hclose'" with "[Hown]") as "_"; [by auto|].
-  by iApply "Hclose".
+  iExists Vb. iSplitL "HP".
+  { iIntros "HVb". iApply "HPP'". iApply monPred_in_elim.
+    rewrite monPred_at_later. iFrame. }
+  iIntros "HP". iMod "Hclose'''" as "_".
+  iAssert ((monPred_in Vb → ▷ P') ∗ monPred_in V)%I with "[HP]" as "HH".
+  { iIntros "{$HV} ?". iApply "HPP'". by iApply "HP". }
+  iDestruct (monPred_in_intro with "HH") as (V') "(HV' & HP & %)".
+  iMod ("Hclose''" $! V' with "[//] [HP]") as "[Hown Htok]";
+    [by iApply ("HP" $! (V' ⊔ Vb) with "[%] [%]"); solve_lat|].
+  iMod ("Hclose'" with "[Hown]") as "_"; [by iExists _; iFrame|].
+  iApply "Hclose". iApply (monPred_in_elim _ V'). auto.
 Qed.
 
-Lemma in_at_bor_shorten κ κ' P V : (κ ⊑ κ') V -∗ &in_at{κ'}P V -∗ &in_at{κ}P V.
+Lemma in_at_bor_shorten κ κ' P : (κ ⊑ κ') -∗ &in_at{κ'}P -∗ &in_at{κ}P.
 Proof.
   iIntros "#H⊑ H". iDestruct "H" as (P' i) "(? & ?)".
   iExists P', i. iFrame "%∗". by iApply lft_incl_trans.

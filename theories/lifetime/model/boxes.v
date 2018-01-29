@@ -2,19 +2,19 @@ From iris.base_logic.lib Require Export invariants.
 From iris.algebra Require Import auth gmap agree.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
+From gpfsl.lang Require Import lattice_cmra.
 From lrust.lifetime Require Import lifetime_sig.
-From lrust.lifetime.model Require Import view_cmra.
 Set Default Proof Using "Type".
 Import uPred.
 
 (** The CMRAs we need. *)
-Class boxG (View : viewT) Σ :=
+Class boxG (View : latticeT) Σ :=
   boxG_inG :> inG Σ (prodR
-    (authR (optionUR (exclR (optionC (ViewC View)))))
+    (authR (optionUR (exclR (optionC (latC View)))))
     (optionR (agreeR (laterC (View -c> iPreProp Σ))))).
 
-Definition boxΣ (View : viewT) : gFunctors := #[
-   GFunctor (authR (optionUR (exclR (optionC (ViewC View)))) *
+Definition boxΣ (View : latticeT) : gFunctors := #[
+   GFunctor (authR (optionUR (exclR (optionC (latC View)))) *
    optionRF (agreeRF (▶ (View -c> ∙))) ) ].
 
 Instance subG_stsΣ View Σ : subG (boxΣ View) Σ → boxG View Σ.
@@ -32,16 +32,16 @@ Section box_defs.
     own γ (ε, Some (to_agree (Next (iProp_unfold ∘ P : _ -c> _)))).
 
   Definition slice_inv (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
-    (∃ o, box_own_auth γ (● Excl' o) ∗ from_option P True o)%I.
+    (∃ o, box_own_auth γ (● Excl' o) ∗ from_option (P ∘ of_latT) True o)%I.
 
   Definition slice (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
     (box_own_prop γ P ∗ inv N (slice_inv γ P))%I.
 
   Definition box (f : gmap slice_name (option View)) (P : vProp View Σ) : iProp Σ :=
     (∃ Φ : slice_name → vProp View Σ,
-      ▷ (∀ V, P V ≡ [∗ map] γ ↦ _ ∈ f, Φ γ V) ∗
-      [∗ map] γ ↦ o ∈ f, box_own_auth γ (◯ Excl' o) ∗ box_own_prop γ (Φ γ) ∗
-                         inv N (slice_inv γ (Φ γ)))%I.
+      ▷ (P ≡ [∗ map] γ ↦ _ ∈ f, Φ γ) ∗
+      [∗ map] γ ↦ o ∈ f, box_own_auth γ (◯ Excl' (to_latT <$> o)) ∗
+                         box_own_prop γ (Φ γ) ∗ inv N (slice_inv γ (Φ γ)))%I.
 End box_defs.
 
 Instance: Params (@box_own_prop) 4.
@@ -105,19 +105,18 @@ Lemma box_own_agree γ Q1 Q2 :
 Proof.
   rewrite /box_own_prop -own_op own_valid prod_validI /= and_elim_r.
   rewrite option_validI /= agree_validI agree_equivI later_equivI /=.
-  iIntros "#HQ". iNext. rewrite vProp_equivI ofe_fun_equivI.
-  iIntros (x). iSpecialize ("HQ" $! x). by rewrite iProp_unfold_equivI.
+  iIntros "#HQ". iApply (monPred_equivI (PROP := uPredI _) (I := view_bi_index _)).
+  iIntros (V). iApply iProp_unfold_equivI. rewrite ofe_fun_equivI. iNext. iApply "HQ".
 Qed.
 
-Lemma box_alloc : box N ∅ (vProp_const True%I).
+Lemma box_alloc : box N ∅ True%I.
 Proof.
-  iIntros; iExists (λ _, vProp_const True%I); iSplit; last done.
-  iNext. iIntros (V). by rewrite big_opM_empty.
+  iIntros. iExists (λ _, True%I); iSplit; last done. by rewrite big_sepM_empty.
 Qed.
 
 Lemma slice_insert_empty E q f Q P :
   ▷?q box N f P ={E}=∗ ∃ γ, ⌜f !! γ = None⌝ ∗
-    slice N γ Q ∗ ▷?q box N (<[γ:=None]> f) (vProp_sep Q P).
+    slice N γ Q ∗ ▷?q box N (<[γ:=None]> f) (Q ∗ P).
 Proof.
   iDestruct 1 as (Φ) "[#HeqP Hf]".
   iMod (own_alloc_strong (● Excl' None ⋅ ◯ Excl' None,
@@ -129,25 +128,21 @@ Proof.
   { iNext. iExists None; eauto. }
   iModIntro; iExists γ; repeat iSplit; auto.
   iNext. iExists (<[γ:=Q]> Φ); iSplit.
-  - iNext. iIntros (V). rewrite vProp_sep_unfold. iRewrite ("HeqP" $! V).
-    rewrite -big_sepM_fn_insert' //. iPureIntro. do 3 f_equiv.
-    rewrite /functions.fn_insert /insert /=. by destruct decide.
-  - rewrite (big_opM_fn_insert (λ _ _ P',  _ ∗ _ _ P' ∗ _ _ (_ _ P')))%I //.
-    iFrame; eauto.
+  - iNext. iRewrite "HeqP". rewrite -big_sepM_fn_insert' //.
+  - rewrite (big_sepM_fn_insert (λ _ _ P',  _ ∗ _ _ P' ∗ _ _ (_ _ P')))%I //.
+    iFrame. auto.
 Qed.
 
 Lemma slice_delete_empty q f P Q γ :
   f !! γ = Some None →
   slice N γ Q -∗ ▷?q box N f P -∗ ∃ P',
-    ▷?q ▷ (P ≡ vProp_sep Q P') ∗ ▷?q box N (delete γ f) P'.
+    ▷?q ▷ (P ≡ (Q ∗ P')) ∗ ▷?q box N (delete γ f) P'.
 Proof.
   iIntros (?) "#[HγQ _] H". iDestruct "H" as (Φ) "[#HeqP Hf]".
   iDestruct (big_opM_delete _ f _ None with "Hf") as "[[_ [HΦ _]] Hf]"; [done|].
-  set (P' := (λ V, [∗ map] γ'↦_ ∈ delete γ f, Φ γ' V)%I).
-  assert (HMon : Monotone P') by solve_proper. iExists (P' ↾ HMon). iNext. iSplitR "Hf".
+  set (P' := ([∗ map] γ'↦_ ∈ delete γ f, Φ γ')%I). iExists P'. iNext. iSplitR "Hf".
   - iDestruct (box_own_agree γ Q (Φ γ) with "[#]") as "HeqQ"; first by eauto. iNext.
-    rewrite !vProp_equivI. iIntros (V). iRewrite ("HeqP" $! V).
-    rewrite vProp_sep_unfold big_opM_delete //. iRewrite ("HeqQ" $! V). auto.
+    iRewrite "HeqP". iRewrite "HeqQ". rewrite big_opM_delete //.
   - iExists Φ; eauto.
 Qed.
 
@@ -160,10 +155,10 @@ Proof.
   iInv N as (o') "[>Hγ _]" "Hclose".
   iDestruct (big_opM_delete _ f _ None with "Hf")
     as "[[>Hγ' #[HγΦ Hinv']] ?]"; first done.
-  iMod (box_own_auth_update γ o' None (Some V) with "[$Hγ $Hγ']") as "[Hγ Hγ']".
-  iMod ("Hclose" with "[Hγ HQ]") as "_"; [iNext; iExists (Some V); by iFrame|].
+  iMod (box_own_auth_update γ o' None (Some $ to_latT V) with "[$Hγ $Hγ']") as "[Hγ Hγ']".
+  iMod ("Hclose" with "[Hγ HQ]") as "_"; [iNext; iExists (Some $ to_latT V); by iFrame|].
   iModIntro; iNext; iExists Φ; iSplit.
-  - iNext. iIntros (V'). by rewrite big_opM_insert_override.
+  - by rewrite big_opM_insert_override.
   - rewrite -insert_delete big_opM_insert ?lookup_delete //. auto with iFrame.
 Qed.
 
@@ -175,19 +170,19 @@ Proof.
   iIntros (??) "#[HγQ Hinv] H"; iDestruct "H" as (Φ) "[#HeqP Hf]".
   iInv N as (o) "[>Hγ HQ]" "Hclose".
   iDestruct (big_opM_delete _ f with "Hf") as "[[>Hγ' #[HγΦ Hinv']] ?]"; [done|].
-  iDestruct (box_own_auth_agree γ o (Some V) with "[-]") as %EQ; [by iFrame|].
+  iDestruct (box_own_auth_agree γ o (Some $ to_latT V) with "[-]") as %EQ; [by iFrame|].
   inversion_clear EQ. setoid_subst. iFrame "HQ".
   iMod (box_own_auth_update γ with "[$Hγ $Hγ']") as "[Hγ Hγ']".
   iMod ("Hclose" with "[Hγ]") as "_"; [iNext; iExists None; by repeat iSplit|].
   iModIntro; iNext; iExists Φ; iSplit.
-  - iNext. iIntros (V'). by rewrite big_opM_insert_override.
+  - by rewrite big_opM_insert_override.
   - rewrite -insert_delete big_opM_insert ?lookup_delete //. auto with iFrame.
 Qed.
 
 Lemma slice_insert_full E q f P Q V :
   ↑N ⊆ E →
   ▷ Q V -∗ ▷?q box N f P ={E}=∗ ∃ γ, ⌜f !! γ = None⌝ ∗
-    slice N γ Q ∗ ▷?q box N (<[γ:=Some V]> f) (vProp_sep Q P).
+    slice N γ Q ∗ ▷?q box N (<[γ:=Some V]> f) (Q ∗ P).
 Proof.
   iIntros (?) "HQ Hbox".
   iMod (slice_insert_empty with "Hbox") as (γ) "(% & #Hslice & Hbox)".
@@ -199,7 +194,7 @@ Lemma slice_delete_full E q f P Q γ V :
   ↑N ⊆ E →
   f !! γ = Some (Some V) →
   slice N γ Q -∗ ▷?q box N f P ={E}=∗
-  ∃ P', ▷ Q V ∗ ▷?q ▷ (P ≡ (vProp_sep Q P')) ∗ ▷?q box N (delete γ f) P'.
+  ∃ P', ▷ Q V ∗ ▷?q ▷ (P ≡ (Q ∗ P')) ∗ ▷?q box N (delete γ f) P'.
 Proof.
   iIntros (??) "#Hslice Hbox".
   iMod (slice_empty with "Hslice Hbox") as "[$ Hbox]"; try done.
@@ -214,15 +209,16 @@ Lemma box_fill E f P V :
 Proof.
   iIntros (?) "H HP"; iDestruct "H" as (Φ) "[#HeqP Hf]".
   iExists Φ; iSplitR.
-  { iModIntro. iNext. iIntros (V'). iRewrite ("HeqP" $! V'). by rewrite big_opM_fmap. }
-  rewrite later_forall (forall_elim V) internal_eq_iff later_iff big_sepM_later.
-  iDestruct ("HeqP" with "HP") as "HP". iCombine "Hf" "HP" as "Hf".
-  rewrite -big_opM_opM big_opM_fmap; iApply (fupd_big_sepM _ _ f).
+  { iModIntro. iNext. iRewrite "HeqP". by rewrite big_opM_fmap. }
+  iAssert ([∗ map] γ↦_ ∈ f, ▷ Φ γ V)%I with "[HP]" as "HP'".
+  { rewrite -big_sepM_later -monPred_at_big_sepM. iNext. by iRewrite "HeqP" in "HP". }
+  iCombine "Hf" "HP'" as "Hf".
+  rewrite -big_sepM_sepM big_opM_fmap; iApply (fupd_big_sepM _ _ f).
   iApply (@big_sepM_impl with "[$Hf]").
   iAlways; iIntros (γ b' ?) "[(Hγ' & #$ & #$) HΦ]".
   iInv N as (b) "[>Hγ _]" "Hclose".
   iMod (box_own_auth_update γ with "[Hγ Hγ']") as "[Hγ $]"; first by iFrame.
-  iApply "Hclose". iNext; iExists (Some V). by iFrame.
+  iApply "Hclose". iNext; iExists (Some $ to_latT V). by iFrame.
 Qed.
 
 Lemma box_empty E f P V :
@@ -245,10 +241,9 @@ Proof.
     iMod ("Hclose" with "[Hγ]") as "_"; [unfold slice_inv; by auto with iFrame|].
     iFrame "HγΦ Hinv". by iApply "HΦ". }
   iModIntro; iSplitL "HΦ".
-  - rewrite later_forall (forall_elim V) internal_eq_iff later_iff
-            big_sepM_later. by iApply "HeqP".
+  - rewrite -big_sepM_later -monPred_at_big_sepM. iNext. by iRewrite "HeqP".
   - iExists Φ; iSplit; [|by rewrite big_opM_fmap].
-    iNext. iIntros (V'). iRewrite ("HeqP" $! V'). by rewrite big_opM_fmap.
+    iNext. iRewrite "HeqP". by rewrite big_opM_fmap.
 Qed.
 
 Lemma slice_iff E q f P Q Q' γ o :
@@ -262,29 +257,28 @@ Proof.
     iDestruct ("HQQ'" with "HQ") as "HQ'".
     iMod (slice_insert_full with "HQ' Hb") as (γ') "(% & #Hs' & Hb)"; try done.
     iExists γ', _. iFrame "∗#%". iIntros "!>". do 2 iNext. iAlways. iIntros (V).
-    rewrite vProp_equivI. iRewrite ("Heq" $! V). by iSplit; iIntros "[? $]"; iApply "HQQ'".
+    iRewrite "Heq". by iSplit; iIntros "[? $]"; iApply "HQQ'".
   - iDestruct (slice_delete_empty with "Hs Hb") as (P') "(#Heq & Hb)"; [done|].
     iMod (slice_insert_empty with "Hb") as (γ') "(% & #Hs' & Hb)"; try done.
     iExists γ', _. iFrame "∗#%". iIntros "!>". do 2 iNext. iAlways. iIntros (V).
-    rewrite vProp_equivI. iRewrite ("Heq" $! V). by iSplit; iIntros "[? $]"; iApply "HQQ'".
+    iRewrite "Heq". by iSplit; iIntros "[? $]"; iApply "HQQ'".
 Qed.
 
 Lemma slice_combine E q f P Q1 Q2 γ1 γ2 V1 V2 :
   ↑N ⊆ E → γ1 ≠ γ2 → f !! γ1 = Some (Some V1) → f !! γ2 = Some (Some V2) →
   slice N γ1 Q1 -∗ slice N γ2 Q2 -∗ ▷?q box N f P ={E}=∗ ∃ γ,
-    ⌜delete γ2 (delete γ1 f) !! γ = None⌝ ∗ slice N γ (vProp_sep Q1 Q2) ∗
+    ⌜delete γ2 (delete γ1 f) !! γ = None⌝ ∗ slice N γ (Q1 ∗ Q2) ∗
     ▷?q box N (<[γ := Some (V1 ⊔ V2)]>(delete γ2 (delete γ1 f))) P.
 Proof.
   iIntros (????) "#Hslice1 #Hslice2 Hbox".
   iMod (slice_delete_full with "Hslice1 Hbox") as (P1) "(HQ1 & #Heq1 & Hbox)"; try done.
   iMod (slice_delete_full with "Hslice2 Hbox") as (P2) "(HQ2 & #Heq2 & Hbox)"; first done.
   { by simplify_map_eq. }
-  iMod (slice_insert_full _ _ _ _ (vProp_sep Q1 Q2)%I (V1 ⊔ V2) with "[HQ1 HQ2] Hbox")
+  iMod (slice_insert_full _ _ _ _ (Q1 ∗ Q2)%I (V1 ⊔ V2) with "[$HQ1 $HQ2] Hbox")
     as (γ) "(% & #Hslice & Hbox)"; first done.
-  - by iSplitL "HQ1"; [rewrite -view_join_le_l|rewrite -view_join_le_r].
-  - iExists γ. iFrame "%#". iModIntro. iNext.
-    iApply (internal_eq_rewrite_contractive with "[]"); [|done].
-    iNext. iRewrite "Heq1". iRewrite "Heq2". by rewrite assoc.
+  iExists γ. iFrame "%#". iModIntro. iNext.
+  iApply (internal_eq_rewrite_contractive with "[]"); [|done].
+  iNext. iRewrite "Heq1". iRewrite "Heq2". by rewrite assoc.
 Qed.
 End box.
 

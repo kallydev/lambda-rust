@@ -1,7 +1,9 @@
+From promising Require Export base.
 From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
      borrow_sep reborrow creation in_at_borrow.
 From iris.proofmode Require Import tactics.
+
 Set Default Proof Using "Type".
 
 Module Export lifetime : lifetime_sig.
@@ -27,167 +29,155 @@ Section derived.
 Context `{invG Σ, lftG View Σ}.
 Implicit Types κ : lft.
 
-Lemma bor_acc_atomic_cons E κ P V :
+Lemma bor_acc_atomic_cons E κ P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P V ={E,E∖↑lftN}=∗
-    (∃ P', ▷ (P' ∧ P V) ∗
-             ∀ (Q : vProp _ _) V', ⌜V ⊑ V'⌝ -∗
-               ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' ={∅}=∗ ▷ P V'') -∗
-               ▷ (P' ∧ Q V') ={E∖↑lftN,E}=∗ &{κ}Q V') ∨
-    (∃ κ', (κ ⊑ κ') V ∗ obj [†κ'] ∗ |={E∖↑lftN,E}=> True).
+  ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
+    (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ ∀ (Q : vProp _ _),
+            ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ (⎡P'⎤ ∧ Q) ={E∖↑lftN,E}=∗ &{κ}Q) ∨
+    (∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
   iMod (bor_acc_atomic_strong with "LFT HP") as "[H|H]"; [done| |auto].
   iLeft. iDestruct "H" as (P' κ') "(#Hκκ' & H & Hclose)". iExists P'.
-  iIntros "{$H} !>* % HPQ HQ".
-  iMod ("Hclose" $! Q with "[//] [HPQ] HQ") as "Hb".
-  - iNext. iIntros (?) "% ? _". by iApply "HPQ".
-  - iApply (bor_shorten with "[Hκκ'] Hb"). by assert (V ⊑  V') as ->.
+  iIntros "{$H} !> % HPQ HQ". iMod ("Hclose" with "[HPQ] HQ") as "Hb".
+  - iNext. iIntros "? _". by iApply "HPQ".
+  - iApply (bor_shorten with "Hκκ' Hb").
 Qed.
 
-Lemma bor_acc_atomic E κ P V :
+Lemma bor_acc_atomic E κ P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P V ={E,E∖↑lftN}=∗
-       (∃ P', ▷ (P' ∧ P V) ∗ (▷ P' ={E∖↑lftN,E}=∗ &{κ}P V )) ∨
-       (∃ κ', (κ ⊑ κ') V ∗ obj [†κ'] ∗ |={E∖↑lftN,E}=> True).
+  ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
+       (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ (▷ ⎡P'⎤ ={E∖↑lftN,E}=∗ &{κ}P)) ∨
+       (∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
   iMod (bor_acc_atomic_cons with "LFT HP") as "[H|H]"; [done| |auto].
-  iDestruct "H" as (P') "[HP Hclose]". iLeft. iExists (P' ∧ P V)%I. iSplitL "HP".
-  - iModIntro. iSplit; [done|]. iDestruct "HP" as "[_ $]".
-  - iIntros "!> HP". iMod ("Hclose" with "[] [] HP"); auto.
+  iDestruct "H" as (P') "[HP Hclose]".
+  iDestruct (monPred_in_intro with "HP") as (V) "[#HV HP]".
+  iLeft. iExists (P' ∧ P V)%I. iSplitL "HP".
+  - iModIntro. iSplit; [by iNext|]. iApply monPred_in_elim. iFrame "HV".
+    iDestruct "HP" as "[_ HP]". by iNext.
+  - iIntros "!> HP". iMod ("Hclose" with "[] [HP]") as "$"; [by iIntros "!> $"| |done].
+    iSplit. iDestruct "HP" as "[$ _]". iApply monPred_in_elim. iSplit; [done|].
+    iNext. iDestruct "HP" as "[_ $]".
 Qed.
 
-Lemma bor_acc_cons E q κ P V :
+Lemma bor_acc_cons E q κ P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ▷ P V ∗
-    ∀ (Q : vProp _ _) V',
-      ⌜V ⊑ V'⌝ -∗ ▷ (∀ V'', ⌜V' ⊑ V''⌝ -∗ ▷ Q V'' ={∅}=∗ ▷ P V'') -∗
-       ▷ Q V' ={E}=∗ &{κ}Q V' ∗ q.[κ] V'.
+  ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗
+    ∀ (Q : vProp _ _), ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ}Q ∗ q.[κ].
 Proof.
   iIntros (?) "#LFT HP Htok".
   iMod (bor_acc_strong with "LFT HP Htok") as (κ') "(#Hκκ' & $ & Hclose)"; first done.
-  iIntros "!>* % HPQ HQ". iMod ("Hclose" with "[//] [HPQ] HQ") as "[Hb $]".
-  - iNext. iIntros "* % ? _". by iApply "HPQ".
-  - iApply (bor_shorten with "[Hκκ'] Hb"). by assert (V ⊑  V') as ->.
+  iIntros "!> * HPQ HQ". iMod ("Hclose" with "[HPQ] HQ") as "[Hb $]".
+  - iNext. iIntros "? _". by iApply "HPQ".
+  - iApply (bor_shorten with "Hκκ' Hb").
 Qed.
 
-Lemma bor_acc E q κ P V :
+Lemma bor_acc E q κ P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ▷ P V
-       ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ &{κ}P V' ∗ q.[κ] V').
+  ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗ (▷ P ={E}=∗ &{κ}P ∗ q.[κ]).
 Proof.
   iIntros (?) "#LFT HP Htok".
   iMod (bor_acc_cons with "LFT HP Htok") as "($ & Hclose)"; [done|].
-  iIntros "!> * % HP". iMod ("Hclose" with "[//] [] HP") as "[$ $]"; auto.
+  iIntros "!> HP". iMod ("Hclose" with "[] HP") as "[$ $]"; auto.
 Qed.
 
-Lemma idx_bor_acc_sync E q κ i P V :
+Lemma idx_bor_acc_sync E q κ i P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ,i}P V -∗ idx_bor_own i V -∗ q.[κ] V ={E}=∗
-      ▷ P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ ▷ P V' ={E}=∗ idx_bor_own i V' ∗ q.[κ] V').
+  ⎡lft_ctx⎤ -∗ &{κ,i}P -∗ idx_bor_own i -∗ q.[κ] ={E}=∗
+      ▷ P ∗ (▷ P ={E}=∗ idx_bor_own i ∗ q.[κ]).
 Proof.
-  iIntros (?) "#LFT #Hb Hown Htok".
-  iMod (idx_bor_acc with "LFT Hb Hown Htok") as (V') "(HV' & HP & Hclose)". done.
- iDestruct "HV'" as %HV'. rewrite ->view_join_idem in HV'.
- iSplitL "HP"; [by rewrite HV'|]. iModIntro.
- iIntros (V'') "% HP". iMod ("Hclose" $! V'' with "[//] [HP]") as "[Hown $]";
-                         rewrite view_le_join_l ?HV' //.
+  iIntros (?) "#LFT Hb Hown Htok". iCombine "Hb Hown Htok" as "HH".
+  iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hb & Hown & Htok)".
+  iMod (idx_bor_acc with "LFT Hb Hown Htok") as (V' HV') "(HP & Hclose)". done.
+  revert HV'. rewrite lat_join_idem=>HV'. iSplitL "HP". iModIntro.
+  - iApply monPred_in_elim. rewrite monPred_at_later HV'. by iFrame.
+  - iIntros "!> HP". iCombine "HV HP" as"HH".
+    iDestruct (monPred_in_intro with "HH") as (V'') "(#HV'' & % & HP)".
+    iMod ("Hclose" $! V'' with "[//] [$HP]") as "[Hown Htok]".
+    iApply monPred_in_elim. iFrame "HV''". by iFrame.
 Qed.
 
-Lemma bor_exists {A} (Φ : A → vProp _ _) `{!Inhabited A} E κ V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}(vProp_exist Φ) V ={E}=∗ ∃ x, &{κ}(Φ x) V.
+Lemma bor_exists `{LatBottom View, !Inhabited A} (Φ : A → vProp _ _) E κ :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(∃ x, Φ x) ={E}=∗ ∃ x, &{κ}(Φ x).
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; [done| |].
   - iDestruct "H" as (P') "[HΦ Hclose]". rewrite bi.and_exist_l.
     iDestruct "HΦ" as (x) "HΦ". iExists x.
-    iApply ("Hclose" with "[//] [] HΦ"). iIntros "!> * % ?". simpl. eauto.
+    iApply ("Hclose" with "[] HΦ"). iIntros "!> ?". eauto.
   - iExists inhabitant. iDestruct "H" as (κ') "(#? & #? & >_)".
     by iApply bor_shorten; [|iApply bor_fake].
 Qed.
 
-Lemma bor_or E κ P Q V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}(vProp_or P Q) V ={E}=∗ &{κ}P V ∨ &{κ}Q V.
+Lemma bor_or `{LatBottom View} E κ P Q :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(P ∨ Q) ={E}=∗ &{κ}P ∨ &{κ}Q.
 Proof.
-  iIntros (?) "#LFT H".
-  assert (vProp_or P Q ≡ vProp_exist (λ b, if b is true then P else Q)) as ->.
-  { intros ?. rewrite /= bi.or_alt. by f_equiv=>-[]. }
+  iIntros (?) "#LFT H". rewrite bi.or_alt.
   (* The (A:=...) is needed due to Coq bug #5458 *)
   iMod (bor_exists (A:=bool) with "LFT H") as ([]) "H"; auto.
 Qed.
 
-Lemma bor_iff_proper κ (P P' : vProp _ _) V :
-  ▷ □ (∀ V', ⌜V ⊑ V'⌝ -∗ P V' ↔ P' V') -∗ □ (&{κ}P V ↔ &{κ}P' V).
+Lemma bor_iff_proper κ (P P' : vProp _ _) :
+  ▷ □ (P ↔ P') -∗ □ (&{κ}P ↔ &{κ}P').
 Proof.
   iIntros "#HP !#". iSplit; iIntros "?"; iApply bor_iff; try done.
-  iNext. iIntros "!# * %". iSplit; iIntros "?"; iApply "HP"; done.
+  iNext. iIntros "!#". iSplit; iIntros "?"; iApply "HP"; done.
 Qed.
 
-Lemma bor_later E κ P V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}(vProp_later P) V ={E,E∖↑lftN}▷=∗ &{κ}P V.
+Lemma bor_later `{LatBottom View} E κ P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(▷ P) ={E,E∖↑lftN}▷=∗ &{κ}P.
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; first done.
   - iDestruct "H" as (P') "[HP  Hclose]". iModIntro. iNext.
-    iApply ("Hclose" with "[//] [] [HP]"); [by iIntros "!> * % $"|].
+    iApply ("Hclose" with "[] [HP]"); [by iIntros "!> $"|].
     iSplit. iDestruct "HP" as "[$ _]". iDestruct "HP" as "[_ $]".
   - iIntros "!> !>". iDestruct "H" as (κ') "(#? & #? & >_)".
     by iApply bor_shorten; [|iApply bor_fake].
 Qed.
 
-Lemma bor_later_tok E q κ P V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}(vProp_later P) V -∗ q.[κ] V
-  ={E}▷=∗ &{κ}P V ∗ q.[κ] V.
+Lemma bor_later_tok E q κ P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(▷ P) -∗ q.[κ] ={E}▷=∗ &{κ}P ∗ q.[κ].
 Proof.
   iIntros (?) "#LFT Hb Htok".
   iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose]"; first done.
-  iModIntro. iNext. iApply ("Hclose" with "[//] [] HP"). by iIntros "!> * % $".
+  iModIntro. iNext. iApply ("Hclose" with "[] HP"). by iIntros "!> $".
 Qed.
 
-Lemma bor_persistent_notok (P : vProp _ _) `{!∀ V, Persistent (P V)} E κ V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P V ={E}=∗ ▷ P V ∨ ∃ κ', (κ ⊑ κ') V ∗ obj [†κ'].
+Lemma bor_persistent_notok (P : vProp _ _) `{!Persistent P} E κ :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'].
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic with "LFT Hb") as "[H| H]"; [done| |].
   - iLeft. iDestruct "H" as (P') "[HP Hob]". iDestruct "HP" as "[HP $]".
-    iMod ("Hob" with "HP") as "_". auto.
+    by iMod ("Hob" with "HP") as "_".
   - iDestruct "H" as (?) "(? & ? & >_)". auto.
 Qed.
 
-Lemma bor_persistent (P : vProp _ _) `{!∀ V, Persistent (P V)} E κ q V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ}P V -∗ q.[κ] V ={E}=∗ ▷ P V ∗ q.[κ] V.
+Lemma bor_persistent (P : vProp _ _) `{!Persistent P} E κ q :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗ q.[κ].
 Proof.
   iIntros (?) "#LFT Hb Htok".
-  iMod (bor_acc with "LFT Hb Htok") as "[#HP Hob]"; first done.
-  by iMod ("Hob" with "[//] HP") as "[_ $]".
+  iMod (bor_acc with "LFT Hb Htok") as "[#HP Hob]"; [done|].
+  by iMod ("Hob" with "HP") as "[_ $]".
 Qed.
 
-Lemma later_bor_static E (P : vProp _ _) V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ ▷ P V ={E}=∗ &{static}P V.
-Proof.
-  iIntros (?) "#LFT HP". iMod (bor_create with "LFT HP") as "[$ _]"; done.
-Qed.
+Lemma later_bor_static `{LatBottom View} E (P : vProp _ _) :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{static}P.
+Proof. iIntros (?) "#LFT HP". by iMod (bor_create with "LFT HP") as "[$ _]". Qed.
 
-Lemma bor_static_later E P V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{static}P V ={E}=∗ ▷ P V.
+Lemma bor_static_later E P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{static}P ={E}=∗ ▷ P.
 Proof.
-  iIntros (?) "LFT HP". iMod (bor_acc _ 1%Qp with "LFT HP []") as "[$ _]"; try done.
+  iIntros (?) "LFT HP". iMod (bor_acc _ 1%Qp with "LFT HP []") as "[$ _]"=>//.
   iApply lft_tok_static.
 Qed.
 
-Lemma rebor E κ κ' P V :
+Lemma rebor `{LatBottom View} E κ κ' P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ (κ' ⊑ κ) V -∗ &{κ}P V
-  ={E}=∗ &{κ'}P V ∗ (∀ V', ⌜V ⊑ V'⌝ -∗ [†κ'] V' ={E}=∗ &{κ}P V').
+  ⎡lft_ctx⎤ -∗ κ' ⊑ κ -∗ &{κ}P ={E}=∗ &{κ'}P ∗ ([†κ'] ={E}=∗ &{κ}P).
 Proof.
   iIntros (?) "#LFT #Hκ'κ Hbor". setoid_rewrite ->(bor_unfold_idx κ).
   iDestruct "Hbor" as (i) "[#Hbor Hidx]".
@@ -195,17 +185,14 @@ Proof.
   iMod (idx_bor_unnest with "LFT Hbor Hidx") as "Hbor'"; first done.
   iDestruct (bor_shorten with "[] Hbor'") as "$".
   { iApply lft_incl_glb. done. iApply lft_incl_refl. }
-  iIntros "!> * % H†". iMod ("Hinh" with "[//] H†") as ">Hidx".
-  iExists _. iFrame. by assert (V ⊑ V') as ->.
+  iIntros "!> H†". iMod ("Hinh" with "H†") as ">Hidx". auto.
 Qed.
 
-Lemma bor_unnest E κ κ' P V :
-  ↑lftN ⊆ E →
-  lft_ctx -∗ &{κ'}(&{κ}P) V ={E}▷=∗ &{κ ⊓ κ'}P V.
+Lemma bor_unnest `{LatBottom View} E κ κ' P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ'}(&{κ}P) ={E}▷=∗ &{κ ⊓ κ'}P.
 Proof.
-  iIntros (?) "#LFT Hbor".
-  rewrite ->(bor_unfold_idx _ P).
-  iMod (bor_exists with "LFT Hbor") as (i) "Hbor"; [done|].
+  iIntros (?) "#LFT Hbor". rewrite ->(bor_unfold_idx _ P).
+  iMod (bor_exists (A:=bor_idx) with "LFT Hbor") as (i) "Hbor"; [done|].
   iMod (bor_sep with "LFT Hbor") as "[Hidx Hbor]"; [done|].
   iMod (bor_persistent_notok with "LFT Hidx") as "#[Hidx|H†]"; [done| |].
   - iIntros "!>". iNext. by iApply (idx_bor_unnest with "LFT Hidx Hbor").
@@ -214,35 +201,36 @@ Proof.
     iApply lft_incl_trans; [|done]. iApply lft_intersect_incl_r.
 Qed.
 
-Lemma lft_incl_static κ V : (κ ⊑ static)%I V.
+Lemma lft_incl_static κ : (κ ⊑ static)%I.
 Proof.
-  iApply lft_incl_intro. iIntros "!#".
-  iIntros (q V' ?) "?". iExists 1%Qp. iSplitR. by iApply lft_tok_static. iModIntro.
-    by iIntros (? ->) "_ !>".
+  iApply lft_incl_intro. iIntros "!#" (q) "$". iExists 1%Qp. iSplitR; [|auto].
+    by iApply lft_tok_static.
 Qed.
 
-Lemma lft_intersect_list_elem_of_incl κs κ V :
-  κ ∈ κs → (lft_intersect_list κs ⊑ κ)%I V.
+Lemma lft_intersect_list_elem_of_incl κs κ :
+  κ ∈ κs → (lft_intersect_list κs ⊑ κ)%I.
 Proof.
   induction 1 as [|???? IH].
   - iApply lft_intersect_incl_l.
-  - iApply lft_incl_trans; last iApply IH. (* FIXME: Why does "done" not do this? Looks like "assumption" to me. *)
+  - iApply lft_incl_trans; last iApply IH.
+    (* FIXME: Why does "done" not do this? Looks like "assumption" to me. *)
     iApply lft_intersect_incl_r.
 Qed.
 
-Lemma lft_eternalize E q κ V :
-  q.[κ] V ={E}=∗ (static ⊑ κ) V.
+Lemma lft_eternalize E q κ : q.[κ] ={E}=∗ static ⊑ κ.
 Proof.
-  iIntros "Hκ". iMod (inv_alloc lftN _ (∃ q, q.[κ] V)%I with "[Hκ]") as "#Hnv".
-  { iExists _. done. }
-  iApply lft_incl_intro. iIntros "!> !#" (q' V' HVV') "_". setoid_rewrite <-HVV'.
+  iIntros "Hκ". iDestruct (monPred_in_intro with "Hκ") as (V) "[#HV Hκ]".
+  iMod (inv_alloc lftN _ (∃ q, q.[κ] V)%I with "[Hκ]") as "#Hnv".
+  { iExists _. by iNext. }
+  iApply lft_incl_intro. iIntros "!> !#" (q') "_".
   iInv lftN as ">Hκ" "Hclose". iDestruct "Hκ" as (q'') "[Hκ1 Hκ2]".
-  iMod ("Hclose" with "[Hκ2]") as "_". { iExists _. done. }
-  iModIntro. iExists _. iFrame. iIntros (V'' HVV'') "?". iApply lft_tok_static.
+  iMod ("Hclose" with "[Hκ2]") as "_". { iExists _. by iNext. }
+  iModIntro. iExists _. iSplitL; [by iApply monPred_in_elim; auto|]. 
+  iIntros "_". iApply lft_tok_static.
 Qed.
 
-Lemma in_at_bor_fake E κ P V :
-  ↑lftN ⊆ E → lft_ctx -∗ obj [†κ] ={E}=∗ &in_at{κ}P V.
+Lemma in_at_bor_fake `{LatBottom View} E κ P :
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ monPred_ex [†κ] ={E}=∗ &in_at{κ}P.
 Proof.
   iIntros (?) "#LFT#H†". iApply (in_at_bor_share with "[>]"); try done.
   by iApply (bor_fake with "LFT H†").

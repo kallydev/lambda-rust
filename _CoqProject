@@ -1,6 +1,5 @@
 -Q theories lrust
 -arg -w -arg -notation-overridden,-redundant-canonical-projection,-projection-no-head-constant,-several-object-files
-theories/lifetime/model/view_cmra.v
 theories/lifetime/model/boxes.v
 theories/lifetime/model/definitions.v
 theories/lifetime/model/faking.v
@@ -11,7 +10,6 @@ theories/lifetime/model/borrow.v
 theories/lifetime/model/borrow_sep.v
 theories/lifetime/model/reborrow.v
 theories/lifetime/model/in_at_borrow.v
-theories/lifetime/infra.v
 theories/lifetime/lifetime_sig.v
 theories/lifetime/lifetime.v
 theories/lifetime/at_borrow.v
