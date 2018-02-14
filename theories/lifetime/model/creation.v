@@ -28,7 +28,7 @@ Proof.
   { iIntros (i s HBI). rewrite (bi.big_sepM_lookup _ B) //.
     destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit|
       iDestruct (lft_tok_dead with "[HB] [Hκ]") as "[]";
-        [iDestruct "HB" as "[_ $]"|by rewrite /monPred_ex /tc_opaque]| ].
+        [iDestruct "HB" as "[_ $]"|by rewrite /monPred_relatively /=]| ].
     iDestruct "HB" as "(% & % & Hcnt)". iDestruct (own_cnt_auth with "HI Hcnt") as %?.
     iDestruct (@bi.big_sepS_elem_of with "Hdead") as "Hdead"; [by apply HK|].
     rewrite /lft_inv_dead; iDestruct "Hdead" as (R Vinh) "(_ & _ & Hcnt' & _)".
@@ -175,7 +175,7 @@ Proof.
     iDestruct (monPred_in_intro True%I with "[//]") as (V) "[H _]".
     by rewrite -(lat_bottom_sqsubseteq V). }
   clear I A HΛ. iIntros "!# HΛ".
-  iApply (step_fupd_mask_mono (PROP:=vProp _ _) (↑lftN) _ _ (↑lftN∖↑mgmtN));
+  iApply (step_fupd_mask_mono (↑lftN) _ _ (↑lftN∖↑mgmtN));
     [set_solver..|].
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ {[Λ]} with "HA HI Hinv") as "H". clear A I.
@@ -215,8 +215,7 @@ Proof.
       + edestruct HK=>//. set_solver + Hal HΛκ HκK HI.
     - move=>-[[[[??]?]|?][?|?]]//. by destruct (lft_alive_and_dead_in A κ). }
   rewrite HI !bi.big_sepS_union //. iDestruct "Hinv" as "[HinvD HinvK]".
-  iApply (fupd_trans (PROP:=vProp _ _)).
-  iApply (fupd_mask_mono (PROP:=vProp _ _) (↑borN ∪ ↑inhN));
+  iApply fupd_trans. iApply (fupd_mask_mono (↑borN ∪ ↑inhN));
     [by apply union_least; solve_ndisj|].
   iMod (lfts_kill A I K K' Vs with "[$HI HinvD] [HinvK]") as "[[HI HinvD] HinvK]"=>//.
   { intros κ κ' Hκ Hκ' Hκκ'. assert (κ ∈ dom (gset _) I) by set_solver +HI Hκ. auto. }

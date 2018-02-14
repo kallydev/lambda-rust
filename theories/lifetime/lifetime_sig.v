@@ -104,9 +104,9 @@ Module Type lifetime_sig.
   (** Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2, q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
   Parameter lft_tok_split_unit :
-    ∀ `{LatBottom View} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ monPred_all q2.[κ].
+    ∀ `{LatBottom View} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ ∀ᵢ q2.[κ].
   Parameter lft_dead_or : ∀ κ1 κ2, [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
-  Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ ▲ [† κ] -∗ False.
+  Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ ∃ᵢ [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q, (q.[static])%I.
   Parameter lft_dead_static : [† static] -∗ False.
 
@@ -115,7 +115,7 @@ Module Type lifetime_sig.
   Parameter bor_create : ∀ `{LatBottom View} E κ (P : vProp),
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ `{LatBottom View} E κ P,
-    ↑lftN  ⊆ E → ⎡lft_ctx⎤ -∗ ▲[†κ] ={E}=∗ &{κ}P.
+    ↑lftN  ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ[†κ] ={E}=∗ &{κ}P.
 
   Parameter bor_iff : ∀ κ (P P' : vProp), ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
   Parameter bor_shorten : ∀ κ κ' P, κ ⊑ κ' -∗ &{κ'}P -∗ &{κ}P.
@@ -145,7 +145,7 @@ Module Type lifetime_sig.
                   ={E}=∗ idx_bor_own i (Vtok' ⊔ V) ∗ q.[κ] Vtok').
   Parameter bor_acc_strong : ∀ E q κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', (κ ⊑ κ') ∗ ▷ P ∗
-      ∀ (Q : vProp), ▷ (▷ Q -∗ ▲[†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+      ∀ (Q : vProp), ▷ (▷ Q -∗ ∃ᵢ[†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
   (* Atomic accessor for full borrows.
 
      In the context of view predicated, this accessor is a bit
@@ -166,10 +166,10 @@ Module Type lifetime_sig.
     ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
          ∀ (Q : vProp),
-           ▷ (▷ Q -∗ ▲[†κ'] ={∅}=∗ ▷ P) -∗
+           ▷ (▷ Q -∗ ∃ᵢ[†κ'] ={∅}=∗ ▷ P) -∗
            ▷ (⎡P'⎤ ∧ Q)
            ={E∖↑lftN,E}=∗ &{κ'}Q) ∨
-      (∃ κ', (κ ⊑ κ') ∗ ▲[†κ'] ∗ |={E∖↑lftN,E}=> True).
+      (∃ κ', (κ ⊑ κ') ∗ ∃ᵢ[†κ'] ∗ |={E∖↑lftN,E}=> True).
   Parameter in_at_bor_acc : ∀ E q κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &in_at{κ}P -∗ q.[κ] ={E,E∖↑lftN}=∗ ∃ Vb,
       (monPred_in Vb → ▷ P) ∗ ((monPred_in Vb → ▷ P) ={E∖↑lftN,E}=∗ q.[κ]).

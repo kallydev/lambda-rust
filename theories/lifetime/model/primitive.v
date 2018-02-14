@@ -294,10 +294,10 @@ Proof.
   rewrite -sep_or_r -pure_or. do 2 f_equiv. set_solver.
 Qed.
 
-Lemma lft_tok_dead q κ : q.[κ] -∗ monPred_ex [† κ] -∗ False.
+Lemma lft_tok_dead q κ : q.[κ] -∗ ∃ᵢ [† κ] -∗ False.
 Proof.
   (* FIXME : this proof should be doable in vProp.
-     Missing : proof rules for monPred_ex. *)
+     Missing : proof rules for ∃ᵢ. *)
   rewrite /lft_tok /lft_dead /=. iStartProof (iProp _). iIntros (V) "H %%".
   iDestruct 1 as (V0 Λ' V') "(% & % & H')". rewrite monPred_at_big_sepMS.
   iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
@@ -332,9 +332,9 @@ Global Instance lft_tok_as_fractional κ q :
   AsFractional (q.[κ]) (λ q, q.[κ])%I q.
 Proof. split. done. apply _. Qed.
 Lemma lft_tok_split_unit `{LatBottom View bot} q1 q2 κ :
-  (q1 + q2).[κ] -∗ q1.[κ] ∗ monPred_all q2.[κ].
+  (q1 + q2).[κ] -∗ q1.[κ] ∗ ∀ᵢ q2.[κ].
 Proof.
-  rewrite /lft_tok. rewrite -monPred_all_big_sepMS_entails -big_sepMS_sepMS.
+  rewrite /lft_tok. rewrite -monPred_absolutely_big_sepMS_entails -big_sepMS_sepMS.
   apply big_sepMS_mono=>// Λ ?. iStartProof (iProp _). iDestruct 1 as (V) "[#? H]".
   rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, to_latT V ⋅ to_latT bot))); last first.
   { rewrite lat_op_join' right_id //. } rewrite -pair_op -Cinl_op -op_singleton.
@@ -346,9 +346,9 @@ Lemma lft_incl_acc E κ κ' q :
   ↑lftN ⊆ E → κ ⊑ κ' -∗ q.[κ] ={E}=∗ ∃ q', q'.[κ'] ∗ (q'.[κ'] ={E}=∗ q.[κ]).
 Proof.
   rewrite /lft_incl. iIntros (?) "#H Hq".
-  iApply (fupd_mask_mono (PROP:=vProp _ _)); first done.
+  iApply fupd_mask_mono; first done.
   iMod ("H" with "Hq") as (q') "[Hq' Hclose]". iExists q'. iFrame. iModIntro.
-  iIntros "Hκ'". iApply (fupd_mask_mono (PROP:=vProp _ _)); first done. by iApply "Hclose".
+  iIntros "Hκ'". iApply fupd_mask_mono; first done. by iApply "Hclose".
 Qed.
 
 Lemma lft_incl_intro κ κ' :
@@ -514,7 +514,7 @@ Proof.
 Qed.
 
 Lemma lft_vs_cons κ (Pb Pb' : vProp _ _) Pi :
-  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ monPred_ex [†κ] ={↑borN}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
+  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ ∃ᵢ [†κ] ={↑borN}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
   lft_vs κ Pb Pi -∗ lft_vs κ Pb' Pi.
 Proof.
   iIntros "Hcons Hvs". rewrite !lft_vs_unfold.
@@ -528,7 +528,7 @@ Proof.
   { rewrite /lft_bor_dead -bi_embed_pure. iDestruct "Hdead" as (??) "[Hdead _]".
     iApply (own_bor_auth with "Hinv Hdead"). }
   iMod ("Hcons" $! (Vs κ) with "[//] [$Hdead] [HPb //] [Hκ†]") as "[Hdead HPb]".
-  - by rewrite /monPred_ex /tc_opaque monPred_at_embed.
+  - by rewrite /monPred_absolutely /= monPred_at_embed.
   - iMod ("Hvs" $! I Vs with "[%] [//] [Hdead Hinv Hκs] HPb Hκ†") as "$".
     + by etrans.
     + rewrite lft_vs_inv_unfold. by iFrame.

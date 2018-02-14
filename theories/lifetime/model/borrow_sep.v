@@ -63,7 +63,7 @@ Proof.
     as (Pb0) "(HP' & #HPb0 & Hbox)"; [solve_ndisj| |].
   { rewrite lookup_fmap EQB //. }
   iAssert (▷ (⎡P' V'⎤ ∧ (P ∗ Q)))%I with "[HP']" as "HP'".
-  { iNext. iSplit; [done|]. iApply "HPP'". iApply monPred_in_elim. auto. }
+  { iNext. iSplit; [done|]. iApply "HPP'". by iApply monPred_in_elim. }
   rewrite monPred_and_split. iDestruct "HP'" as (P0 Q0) "(#HP' & HP & HQ)".
   iCombine "HP HQ HV' HPP'" as "HH". iClear "HPP'".
   iDestruct (monPred_in_intro with "HH") as (V) "(#HV & HP & HQ & % & #HPP')".
@@ -181,7 +181,7 @@ Proof.
     iExists γ. iSplit.
     - iExists _. simpl. iFrame. iCombine "HV1 HV2" as "HV12".
       iDestruct (monPred_in_intro with "HV12") as (V12) "(HV12' & % & %)".
-      iApply (monPred_in_elim _ V12). iSplit; solve_lat.
+      iApply (monPred_in_elim _ V12). done. rewrite monPred_at_in. solve_lat.
     - iExists _. iFrame. iNext. iAlways.
       by iSplit; iIntros "[HP HQ]"; iSplitL "HP"; (iApply "HPP'" || iApply "HQQ'"). }
   iMod ("Hclose" with "[-]"); [|done]. iExists A, I. iFrame. rewrite bi.big_sepS_later.

@@ -48,13 +48,13 @@ Section atomic_bors.
     iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & #Hidx' & Htok)".
     iMod (idx_bor_acc with "LFT Hidx' Hi Htok") as (V'') "(% & HP & Hclose')".
     solve_ndisj. iExists V''. iModIntro. iSplitL "HP"; iIntros "H".
-    - iApply monPred_in_elim. iFrame. by iNext.
+    - iApply (monPred_in_elim with "H"). by iNext.
     - iCombine "HV' H" as "HH".
       iDestruct (monPred_in_intro with "HH") as (V''') "(#HV''' & % & HP)".
       iMod ("Hclose'" $! V''' with "[//] [HP]") as "[Hown Htok]".
       { iApply ("HP" $! _ with "[] []"); solve_lat. }
       iMod ("Hclose" with "[Hown]") as "_"; [by iNext; iExists _|].
-      iModIntro. iApply monPred_in_elim. auto.
+      iModIntro. by iApply monPred_in_elim.
   Qed.
 
   Lemma at_bor_shorten κ κ' : κ ⊑ κ' -∗ &at{κ',N}P -∗ &at{κ,N}P.
@@ -64,7 +64,7 @@ Section atomic_bors.
   Qed.
 
   Lemma at_bor_fake `{LatBottom View} E κ :
-    ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ monPred_ex [†κ] ={E}=∗ &at{κ,N}P.
+    ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &at{κ,N}P.
   Proof.
     iIntros (??) "#LFT#H†". iApply (bor_share with "[>]"); try done.
     by iApply (bor_fake with "LFT H†").

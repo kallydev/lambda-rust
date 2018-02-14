@@ -153,7 +153,7 @@ Proof.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
     iDestruct (lft_tok_dead with "Htok [H†]") as "[]".
-    by rewrite /monPred_ex /tc_opaque. }
+    by rewrite /monPred_relatively /=. }
   rewrite [in _ Vκ]lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iMod (bor_open_internal with "Hs Halive Hbor Htok") as (V) "(% & Halive & Hf & HP)".
@@ -210,12 +210,12 @@ Qed.
 
 (** Basic borrows  *)
 Lemma add_vs (Pb Pb' P Q Pi : vProp _ _) κ :
-  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ monPred_ex [†κ] ={∅}=∗ ▷ P) -∗
+  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ ∃ᵢ [†κ] ={∅}=∗ ▷ P) -∗
   lft_vs κ (Q ∗ Pb') Pi.
 Proof.
   iIntros "#HEQ Hvs HvsQ". iApply (lft_vs_cons with "[-Hvs] Hvs").
   iIntros "$ [HQ HPb'] #H†".
-  iApply (fupd_mask_mono (PROP:=vProp _ _)); [|iMod ("HvsQ" with "HQ H†") as "HP"].
+  iApply fupd_mask_mono; [|iMod ("HvsQ" with "HQ H†") as "HP"].
     set_solver.
   iModIntro. iNext. iRewrite "HEQ". iFrame.
 Qed.
@@ -235,7 +235,7 @@ Qed.
 Lemma bor_acc_strong E q κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P ∗
-    ∀ Q, ▷ (▷ Q -∗ monPred_ex [†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+    ∀ Q, ▷ (▷ Q -∗ ∃ᵢ [†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
 Proof.
   unfold bor, raw_bor. iIntros (HE) "#LFT Hbor Htok".
   iDestruct "Hbor" as (κ'') "(#Hle & Htmp)". iDestruct "Htmp" as (s'') "(Hbor & #Hs)".
@@ -250,7 +250,7 @@ Proof.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
     iDestruct (lft_tok_dead with "Htok [H†]") as "[]".
-    by rewrite /monPred_ex /tc_opaque. }
+    by rewrite /monPred_relatively /=. }
   rewrite [in _ Vκ]lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iCombine "Hbor Htok" as "HborHtok".
@@ -258,7 +258,7 @@ Proof.
   iMod (bor_open_internal with "Hs Halive Hbor Htok")
     as (V0 HVV0) "(Halive & Hbor & HP')". solve_ndisj.
   iAssert (▷ P)%I with "[HP']" as "$".
-  { iNext. iApply "HPP'". iApply monPred_in_elim. iFrame "HV HP'". }
+  { iNext. iApply "HPP'". iApply monPred_in_elim. done. iFrame. }
   iMod ("Hclose'" with "[-Hbor Hclose]") as "_".
   { iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
     iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame. }
@@ -290,7 +290,7 @@ Proof.
       rewrite -fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap fmap_delete //. }
   iDestruct "Hown" as "[Hown Hbor]".
-  iAssert (▷ (▷ Q -∗ monPred_ex [†κ''] ={∅}=∗ ▷ P'))%I with "[HvsQ]" as "HvsQ".
+  iAssert (▷ (▷ Q -∗ ∃ᵢ [†κ''] ={∅}=∗ ▷ P'))%I with "[HvsQ]" as "HvsQ".
   { iNext. iIntros "HQ H†". iApply "HPP'". iApply ("HvsQ" with "HQ H†"). }
   iCombine "HV HQ HvsQ" as "HH".
   iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & % & HQ & HvsQ)".
@@ -313,10 +313,10 @@ Proof.
       + eauto using ame_lft_alive_in.
     - iApply (@bi.big_sepS_impl (uPredI _) with "[$Hclose'']"). iIntros "!# % % ?".
         by iApply ame_lft_inv. }
-  iDestruct (monPred_in_elim with "[$HV' $Htok]") as "Htok".
+  iDestruct (monPred_in_elim with "HV' Htok") as "Htok".
   iMod ("Hclose" with "Htok") as "$". iExists κ''. iModIntro.
   iSplit; first by iApply lft_incl_refl. iExists j.
-  iDestruct (monPred_in_elim with "[$Hbor]") as "$".
+  iDestruct (monPred_in_elim with "[] Hbor") as "$".
   { rewrite (_ : V' ⊔ V0 ⊑ V') //. solve_lat. }
   iExists _. iFrame "Hs'". by rewrite -bi.iff_refl.
 Qed.
@@ -326,10 +326,10 @@ Lemma bor_acc_atomic_strong E κ P:
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
        ∀ (Q : vProp _ _),
-         ▷ (▷ Q -∗ monPred_ex [†κ'] ={∅}=∗ ▷ P) -∗
+         ▷ (▷ Q -∗ ∃ᵢ [†κ'] ={∅}=∗ ▷ P) -∗
          ▷ (⎡P'⎤ ∧ Q)
          ={E∖↑lftN,E}=∗ &{κ'}Q) ∨
-    (∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'] ∗ |={E∖↑lftN,E}=> True).
+    (∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (HE) "#LFT Hbor". rewrite bor_unfold_idx /idx_bor.
   iDestruct "Hbor" as (i) "((#Hle & #Hs) & Hbor)".
@@ -345,8 +345,8 @@ Proof.
     iMod ("Hclose'" with "[-Hbor]") as "_".
     - iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
       iExists _. iFrame "%". iRight. by iFrame.
-    - iExists (i.1). rewrite /monPred_ex /tc_opaque. iFrame "#". rewrite bi.True_emp.
-      iApply (fupd_intro_mask' (PROP:=monPredSI _ _)). solve_ndisj. }
+    - iExists (i.1). rewrite /monPred_relatively /=. iFrame "#".
+      rewrite bi.True_emp. iApply fupd_intro_mask'. solve_ndisj. }
   iLeft. unfold lft_bor_alive, idx_bor_own. iDestruct "Hbor" as (Vb) "[#HVb Hbor]".
   iExists (P' Vb), (i.1). iFrame "#". rewrite [in _ Vκ]lft_inv_alive_unfold /lft_bor_alive.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
@@ -355,10 +355,10 @@ Proof.
       as %[EQB%to_borUR_included _]%auth_valid_discrete_2.
   iMod (slice_delete_full _ _ true with "Hs Hbox") as (Pb') "(HP' & EQ & Hbox)".
     solve_ndisj. by rewrite lookup_fmap EQB.
-  iApply (fupd_frame_l (PROP:=vProp _ _)). iSplitL "HP'".
-  { iNext. iSplit; [done|]. iApply "HPP'". iApply monPred_in_elim. auto. }
-  iMod (fupd_intro_mask' (PROP:=vProp _ _)) as "Hclose";
-    [|iModIntro; iIntros (Q) "HvsQ HQ"]. solve_ndisj.
+  iApply fupd_frame_l. iSplitL "HP'".
+  { iNext. iSplit; [done|]. iApply "HPP'". by iApply monPred_in_elim. }
+  iMod fupd_intro_mask' as "Hclose"; [|iModIntro; iIntros (Q) "HvsQ HQ"].
+    solve_ndisj.
   iMod "Hclose" as "_".
   iAssert (▷⌜Vb ⊑ Vκ⌝)%I as "#>%".
   { rewrite monPred_at_big_sepM.

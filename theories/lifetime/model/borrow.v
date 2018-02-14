@@ -74,7 +74,7 @@ Proof.
     * specialize (HVκ Λ). destruct (A !! Λ) as [[]|]; try by inversion EQAΛ.
       apply (inj Some), (inj2 pair) in EQAΛ. destruct EQAΛ. setoid_subst.
       rewrite (_:Vinh ⊑ V'); [|solve_lat]. iModIntro. iNext.
-      by iApply (monPred_in_elim with "[$HV' $HP]").
+      by iApply (monPred_in_elim with "HV' HP").
 Qed.
 
 Lemma bor_create E κ (P : vProp _ _) :

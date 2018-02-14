@@ -75,7 +75,8 @@ Section frac_bor.
       iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [|iSplitR].
         - iIntros "!>!>!#*". by iApply bi.iff_refl.
-        - iModIntro. iNext. iAlways. by rewrite !bi.affinely_persistently_elim.
+        - iModIntro. iNext. iAlways. iIntros (??).
+          rewrite !bi.affinely_persistently_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
       { iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]).
@@ -84,19 +85,20 @@ Section frac_bor.
       iDestruct "Hφ" as (q q' q'' ?? Hsum) "(Hφ1 & Htok & Hφ2 & _)".
       destruct (decide (0 < q')%Qc);
       [iDestruct (as_valid_1 (PROP:=uPredI _) _ _ (@lft_tok_dead Σ View _)
-         with "Htok [H†]") as "?"; [rewrite /monPred_ex /tc_opaque; iFrame|done]|].
+         with "Htok [H†]") as "?"; [rewrite /monPred_relatively /=; iFrame|done]|].
       destruct (Qcle_lt_or_eq 0 q') as [|<-]; [done|done|].
       rewrite Qcplus_0_r in Hsum. destruct (decide (0 < q'')%Qc).
       { iDestruct ("Hfrac" with "[Hφ1 Hφ2]") as "H".
-        - iSplitL "Hφ1"; [|done]. iApply monPred_in_elim. auto.
+        - iSplitL "Hφ1"; [|done]. by iApply monPred_in_elim.
         - by rewrite (proj2 (Qp_eq (q + mk_Qp q'' _) 1) Hsum). }
       destruct (Qcle_lt_or_eq 0 q'') as [|<-]; [done|done|]. rewrite Qcplus_0_r in Hsum.
-      rewrite (proj2 (Qp_eq q 1) Hsum). iApply monPred_in_elim. auto.
+      rewrite (proj2 (Qp_eq q 1) Hsum). by iApply monPred_in_elim.
     - iDestruct (monPred_in_intro with "Hfrac") as (V) "[HV Hfrac']".
       iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
       iSplitR; [|iSplitR].
       + iIntros "!> !> !# *". by iApply bi.iff_refl.
-      + iModIntro. iNext. iAlways. by rewrite !bi.affinely_persistently_elim.
+      + iModIntro. iNext. iAlways. iIntros (??).
+        rewrite !bi.affinely_persistently_elim. iApply ("Hfrac'" $! _ _).
       + by iApply in_at_bor_fake.
   Qed.
 
@@ -120,7 +122,7 @@ Section frac_bor.
     iAssert (▷ φ qq ∗ ⎡▷ φ' (qφ0' + qφ0 / 2) V0⎤)%Qp%I with "[Hφ0]" as "[$ Hqφ]".
     { iNext. rewrite -{1}(Qp_div_2 qφ0) {1}Hqφ -assoc_L.
       iDestruct ("Hfrac" with "Hφ0") as "[Hφ0 $]". iApply "Hφ'".
-      iApply monPred_in_elim. by iFrame. }
+      by iApply (monPred_in_elim with "HV0"). }
     iAssert (▷ ⎡own γ qq⎤ ∗
              ▷ if decide (0 < qφ0' + qφ0 / 2 + qφ1)%Qc is left H
              then ⎡own γ (mk_Qp _ H)⎤ else True)%I with "[Hown]" as "[>Hown1 Hown2]".
@@ -149,7 +151,7 @@ Section frac_bor.
           simpl. apply Qcplus_0_l.
       - destruct (decide (0 < qφ1)%Qc); [|done]. iCombine "HV HVb" as "HH".
         iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
-        iNext. iApply monPred_in_elim. iFrame "HVV Hφ1". }
+        iNext. iApply (monPred_in_elim with "HVV"). iFrame. }
     rewrite -Hqκ'. iClear "Hκκ' HV". clear dependent qφ0' qtok qφ1 Vb qφ0 V.
     iIntros "!> Hφ". iApply ("Hclose" with "[>-]"). clear κ.
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; [done|].
@@ -178,7 +180,7 @@ Section frac_bor.
       - erewrite (proj2 (Qp_eq _ _)), (left_id _ _)=>//=. by rewrite -EQ Qcplus_0_l. }
     iDestruct "Htok'" as "[Htok1 >Htok2]". iCombine "Htok2" "Hκ2'" as "Htok2".
     rewrite -monPred_at_sep -lft_tok_fractional -Hqκ'.
-    iDestruct (monPred_in_elim with "[$HV0 $Htok2]") as "$".
+    iDestruct (monPred_in_elim with "HV0 Htok2") as "$".
     iApply "Hclose'". iIntros "#HVb". iExists qφ0, (qtok - qq)%Qc, (qφ1 + qq)%Qc.
     replace (qφ0 + (qtok - qq) + (qφ1 + qq))%Qc with (qφ0 + qtok + qφ1)%Qc by ring.
     iNext. iFrame "Hφ0 %". iSplit; [|iSplitL "Htok1"; [|iSplitR "Hown"]].
@@ -188,10 +190,10 @@ Section frac_bor.
       destruct (decide (0 < qφ1)%Qc) as [|<-%Qcnot_lt_le%Qcle_antisym]=>//.
       + erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) _)).
         * rewrite !bi.affinely_persistently_elim.
-          iDestruct (monPred_in_elim with "[$HV0 $Hfrac]") as "Hfrac'".
+          iDestruct (monPred_in_elim with "HV0 Hfrac") as "Hfrac'".
           iApply "Hfrac'". iSplitL "Hφ"; [by iApply "Hφ'"|]. iCombine "HV HVb" as "HH".
           iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
-          iApply monPred_in_elim. iFrame "HVV Hφ1".
+          iApply (monPred_in_elim with "HVV"). iFrame.
         * simpl. ring.
       + erewrite (proj2 (Qp_eq (mk_Qp _ _) qq)). by iApply "Hφ'". simpl; ring.
     - destruct decide as [|[]].

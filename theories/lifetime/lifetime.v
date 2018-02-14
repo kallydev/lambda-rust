@@ -34,7 +34,7 @@ Lemma bor_acc_atomic_cons E κ P :
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ ∀ (Q : vProp _ _),
             ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ (⎡P'⎤ ∧ Q) ={E∖↑lftN,E}=∗ &{κ}Q) ∨
-    (∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'] ∗ |={E∖↑lftN,E}=> True).
+    (∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
   iMod (bor_acc_atomic_strong with "LFT HP") as "[H|H]"; [done| |auto].
@@ -48,17 +48,17 @@ Lemma bor_acc_atomic E κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
        (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ (▷ ⎡P'⎤ ={E∖↑lftN,E}=∗ &{κ}P)) ∨
-       (∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'] ∗ |={E∖↑lftN,E}=> True).
+       (∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
   iMod (bor_acc_atomic_cons with "LFT HP") as "[H|H]"; [done| |auto].
   iDestruct "H" as (P') "[HP Hclose]".
   iDestruct (monPred_in_intro with "HP") as (V) "[#HV HP]".
   iLeft. iExists (P' ∧ P V)%I. iSplitL "HP".
-  - iModIntro. iSplit; [by iNext|]. iApply monPred_in_elim. iFrame "HV".
+  - iModIntro. iSplit; [by iNext|]. iApply monPred_in_elim. done.
     iDestruct "HP" as "[_ HP]". by iNext.
   - iIntros "!> HP". iMod ("Hclose" with "[] [HP]") as "$"; [by iIntros "!> $"| |done].
-    iSplit. iDestruct "HP" as "[$ _]". iApply monPred_in_elim. iSplit; [done|].
+    iSplit. iDestruct "HP" as "[$ _]". iApply monPred_in_elim. done.
     iNext. iDestruct "HP" as "[_ $]".
 Qed.
 
@@ -92,11 +92,11 @@ Proof.
   iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hb & Hown & Htok)".
   iMod (idx_bor_acc with "LFT Hb Hown Htok") as (V' HV') "(HP & Hclose)". done.
   revert HV'. rewrite lat_join_idem=>HV'. iSplitL "HP". iModIntro.
-  - iApply monPred_in_elim. rewrite monPred_at_later HV'. by iFrame.
+  - iApply monPred_in_elim; [|by iNext]. by rewrite HV'.
   - iIntros "!> HP". iCombine "HV HP" as"HH".
     iDestruct (monPred_in_intro with "HH") as (V'') "(#HV'' & % & HP)".
     iMod ("Hclose" $! V'' with "[//] [$HP]") as "[Hown Htok]".
-    iApply monPred_in_elim. iFrame "HV''". by iFrame.
+    iApply monPred_in_elim. done. by iFrame.
 Qed.
 
 Lemma bor_exists `{LatBottom View, !Inhabited A} (Φ : A → vProp _ _) E κ :
@@ -147,7 +147,7 @@ Proof.
 Qed.
 
 Lemma bor_persistent_notok (P : vProp _ _) `{!Persistent P} E κ :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ monPred_ex [†κ'].
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'].
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic with "LFT Hb") as "[H| H]"; [done| |].
@@ -230,7 +230,7 @@ Proof.
 Qed.
 
 Lemma in_at_bor_fake `{LatBottom View} E κ P :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ monPred_ex [†κ] ={E}=∗ &in_at{κ}P.
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &in_at{κ}P.
 Proof.
   iIntros (?) "#LFT#H†". iApply (in_at_bor_share with "[>]"); try done.
   by iApply (bor_fake with "LFT H†").

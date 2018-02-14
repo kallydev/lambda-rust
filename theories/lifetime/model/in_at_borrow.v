@@ -47,8 +47,8 @@ Proof.
   rewrite bor_unfold_idx /idx_bor. iDestruct 1 as (i) "[[? H] Hown]".
   iDestruct "H" as (P') "[HPP' Hs]". iExists P', i. iFrame "∗%".
   iMod (inv_alloc with "[Hown]") as "$"; [|done]. iNext.
-  iDestruct (monPred_ex_intro with "Hown") as "Hown".
-  by rewrite /monPred_ex /tc_opaque.
+  iDestruct (monPred_relatively_intro with "Hown") as "Hown".
+  by rewrite /monPred_relatively /=.
 Qed.
 
 Lemma in_at_bor_acc E q κ P :
@@ -64,16 +64,16 @@ Proof.
     solve_ndisj. solve_ndisj.
   iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
   iExists Vb. iSplitL "HP".
-  { iIntros "HVb". iApply "HPP'". iApply monPred_in_elim.
-    rewrite monPred_at_later. iFrame. }
+  { iIntros "HVb". iApply "HPP'". iApply (monPred_in_elim with "HVb").
+    by rewrite monPred_at_later. }
   iIntros "HP". iMod "Hclose'''" as "_".
   iAssert ((monPred_in Vb → ▷ P') ∗ monPred_in V)%I with "[HP]" as "HH".
   { iIntros "{$HV} ?". iApply "HPP'". by iApply "HP". }
-  iDestruct (monPred_in_intro with "HH") as (V') "(HV' & HP & %)".
+  iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & HP & %)".
   iMod ("Hclose''" $! V' with "[//] [HP]") as "[Hown Htok]";
     [by iApply ("HP" $! (V' ⊔ Vb) with "[%] [%]"); solve_lat|].
   iMod ("Hclose'" with "[Hown]") as "_"; [by iExists _; iFrame|].
-  iApply "Hclose". iApply (monPred_in_elim _ V'). auto.
+  iApply "Hclose". by iApply (monPred_in_elim _ V').
 Qed.
 
 Lemma in_at_bor_shorten κ κ' P : (κ ⊑ κ') -∗ &in_at{κ'}P -∗ &in_at{κ}P.

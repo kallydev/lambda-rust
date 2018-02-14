@@ -105,8 +105,8 @@ Lemma box_own_agree γ Q1 Q2 :
 Proof.
   rewrite /box_own_prop -own_op own_valid prod_validI /= and_elim_r.
   rewrite option_validI /= agree_validI agree_equivI later_equivI /=.
-  iIntros "#HQ". iApply (monPred_equivI (PROP := uPredI _) (I := view_bi_index _)).
-  iIntros (V). iApply iProp_unfold_equivI. rewrite ofe_fun_equivI. iNext. iApply "HQ".
+  iIntros "#HQ". iApply monPred_equivI. iIntros (V).
+  iApply iProp_unfold_equivI. rewrite ofe_fun_equivI. iNext. iApply "HQ".
 Qed.
 
 Lemma box_alloc : box N ∅ True%I.

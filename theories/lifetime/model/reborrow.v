@@ -176,7 +176,7 @@ Proof.
   iMod (slice_empty _ _ true with "Hs' Hbox") as "[Hidx Hbox]".
     solve_ndisj. by rewrite lookup_fmap EQB.
   iAssert (▷ ⌜κ ∈ dom (gset lft) I⌝)%I with "[#]" as ">%".
-  { iNext. iDestruct (monPred_in_elim with "[$HV' $Hidx]") as "Hidx".
+  { iNext. iDestruct (monPred_in_elim with "HV' Hidx") as "Hidx".
     iDestruct "HP'" as "[HP' _]". rewrite /idx_bor_own.
     iDestruct ("HP'" with "Hidx") as (?) "[_ Hown]".
     rewrite -bi_embed_pure. iApply (own_bor_auth with "HI Hown"). }
@@ -202,7 +202,7 @@ Proof.
     iIntros (??) "$ %% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.
-  { iModIntro. iApply monPred_in_elim. by iFrame. }
+  { iApply monPred_in_elim. done. by iFrame. }
   iExists _, _. iFrame. rewrite (bi.big_sepS_delete _ (dom _ _) κ') //.
   iDestruct ("Hclose'" with "Hinvκ") as "$".
   rewrite /lft_inv. iExists Vκ. iSplit; [done|].
