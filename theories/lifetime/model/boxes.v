@@ -2,18 +2,20 @@ From iris.base_logic.lib Require Export invariants.
 From iris.algebra Require Import auth gmap agree.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
-From gpfsl.lang Require Import lattice_cmra.
 From lrust.lifetime Require Import lifetime_sig.
+From gpfsl.lang Require Import lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
 
+Implicit Types View : latticeT.
+
 (** The CMRAs we need. *)
-Class boxG (View : latticeT) Σ :=
+Class boxG View Σ :=
   boxG_inG :> inG Σ (prodR
     (authR (optionUR (exclR (optionC (latC View)))))
     (optionR (agreeR (laterC (View -c> iPreProp Σ))))).
 
-Definition boxΣ (View : latticeT) : gFunctors := #[
+Definition boxΣ View : gFunctors := #[
    GFunctor (authR (optionUR (exclR (optionC (latC View)))) *
    optionRF (agreeRF (▶ (View -c> ∙))) ) ].
 
@@ -22,23 +24,25 @@ Proof. solve_inG. Qed.
 
 Section box_defs.
   Context `{invG Σ, boxG View Σ} (N : namespace).
+  Notation iProp := (iProp Σ).
+  Notation monPred := (monPred (lat_bi_index View) (uPredSI (iResUR Σ))).
 
   Definition slice_name := gname.
 
-  Definition box_own_auth (γ : slice_name) (a : auth _) : iProp Σ :=
+  Definition box_own_auth (γ : slice_name) (a : auth _) : iProp :=
     own γ (a, ε).
 
-  Definition box_own_prop (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
+  Definition box_own_prop (γ : slice_name) (P : monPred) : iProp :=
     own γ (ε, Some (to_agree (Next (iProp_unfold ∘ P : _ -c> _)))).
 
-  Definition slice_inv (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
+  Definition slice_inv (γ : slice_name) (P : monPred) : iProp :=
     (∃ o, box_own_auth γ (● Excl' o) ∗ from_option (P ∘ of_latT) True o)%I.
 
-  Definition slice (γ : slice_name) (P : vProp View Σ) : iProp Σ :=
+  Definition slice (γ : slice_name) (P : monPred) : iProp :=
     (box_own_prop γ P ∗ inv N (slice_inv γ P))%I.
 
-  Definition box (f : gmap slice_name (option View)) (P : vProp View Σ) : iProp Σ :=
-    (∃ Φ : slice_name → vProp View Σ,
+  Definition box (f : gmap slice_name (option View)) (P : monPred) : iProp :=
+    (∃ Φ : slice_name → monPred,
       ▷ (P ≡ [∗ map] γ ↦ _ ∈ f, Φ γ) ∗
       [∗ map] γ ↦ o ∈ f, box_own_auth γ (◯ Excl' (to_latT <$> o)) ∗
                          box_own_prop γ (Φ γ) ∗ inv N (slice_inv γ (Φ γ)))%I.
@@ -52,7 +56,9 @@ Instance: Params (@box) 6.
 
 Section box.
 Context `{invG Σ, boxG View Σ} (N : namespace).
-Implicit Types P Q : vProp View Σ.
+
+Notation monPred := (monPred (lat_bi_index View) (uPredSI (iResUR Σ))).
+Implicit Types P Q : monPred.
 
 Global Instance box_own_prop_ne γ : NonExpansive (box_own_prop γ).
 Proof. unfold box_own_prop. intros ????. (do 5 f_equiv)=>? /=. by do 2 f_equiv. Qed.

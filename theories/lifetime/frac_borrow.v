@@ -8,10 +8,10 @@ Set Default Proof Using "Type".
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
 Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
-        (φ : Qp → vProp View Σ) : vProp _ _ :=
+        (φ : Qp → monPred _ _) : monPred _ _ :=
   (* First, we close up to a bunch of things: iff, lifetime inclusion and view
      inclusion. We also existentially bind γ, the ghost name of receipts. *)
-  (∃ γ κ' V0 (φ' : Qp → vProp View Σ), κ ⊑ κ' ∗ monPred_in V0 ∗
+  (∃ γ κ' V0 (φ' : Qp → monPred _ _), κ ⊑ κ' ∗ monPred_in V0 ∗
     ▷ □ (∀ q, φ' q ↔ φ q) ∗
     ▷ □ ⎡(∀ q1 q2, φ' (q1+q2)%Qp ↔ φ' q1 ∗ φ' q2) V0⎤  ∗
 
@@ -38,7 +38,7 @@ Definition frac_bor `{invG Σ, lftG View Σ, frac_borG Σ} κ
 Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : bi_scope.
 
 Section frac_bor.
-  Context `{invG Σ, lftG View Σ, frac_borG Σ} (φ : Qp → vProp View Σ).
+  Context `{invG Σ, lftG View Σ, frac_borG Σ}.
   Implicit Types E : coPset.
 
   Global Instance frac_bor_contractive κ n :
@@ -51,7 +51,7 @@ Section frac_bor.
     Proper (pointwise_relation _ (≡) ==> (≡)) (frac_bor κ).
   Proof. solve_proper. Qed.
 
-  Lemma frac_bor_iff κ (φ' : Qp → vProp _ _) :
+  Lemma frac_bor_iff κ φ φ' :
     ▷ □ (∀ q, φ q ↔ φ' q) -∗ &frac{κ}φ -∗ &frac{κ}φ'.
   Proof.
     iIntros "#Hφφ' H". iDestruct "H" as (γ κ' V0 φ0) "(? & ? & #Hφ0φ & ?)".
@@ -61,10 +61,9 @@ Section frac_bor.
     - iApply "Hφ0φ". by iApply "Hφφ'".
   Qed.
 
-  Global Instance frac_bor_persistent κ : Persistent (&frac{κ}φ) := _.
+  Global Instance frac_bor_persistent φ κ : Persistent (&frac{κ}φ) := _.
 
-  (* TODO: fractional typeclass for vProps ? *)
-  Lemma bor_fracture `{LatBottom View} E κ :
+  Lemma bor_fracture' `{LatBottom View} φ E κ :
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
       ▷ □ (∀ q1 q2, φ (q1+q2)%Qp ↔ φ q1 ∗ φ q2) -∗ &{κ}(φ 1%Qp) ={E}=∗ &frac{κ}φ.
   Proof.
@@ -101,8 +100,14 @@ Section frac_bor.
         rewrite !bi.affinely_persistently_elim. iApply ("Hfrac'" $! _ _).
       + by iApply in_at_bor_fake.
   Qed.
+  Lemma bor_fracture `{LatBottom View} P φ `{!AsFractional P φ 1} E κ :
+    ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ &frac{κ}φ.
+  Proof.
+    iIntros (?) "#? ?". rewrite [P]as_fractional. iApply bor_fracture'=>//.
+    iIntros "!> !# %%". by rewrite fractional -bi.iff_refl.
+  Qed.
 
-  Lemma frac_bor_acc `{LatBottom View} E q κ :
+  Lemma frac_bor_acc `{LatBottom View} φ E q κ :
     ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &frac{κ}φ -∗ q.[κ] ={E}=∗ ∃ q', ▷ φ q' ∗ (▷ φ q' ={E}=∗ q.[κ]).
   Proof.
@@ -201,19 +206,19 @@ Section frac_bor.
       + auto using Qcplus_pos_pos, Qcplus_nonneg_pos.
   Qed.
 
-  Lemma frac_bor_shorten κ κ' : κ ⊑ κ' -∗ &frac{κ'}φ -∗ &frac{κ}φ.
+  Lemma frac_bor_shorten φ κ κ' : κ ⊑ κ' -∗ &frac{κ'}φ -∗ &frac{κ}φ.
   Proof.
     iIntros "Hκκ' H". iDestruct "H" as (γ κ0 V0 φ') "[H ?]".
     iExists γ, κ0, V0, φ'. iFrame. by iApply (lft_incl_trans with "Hκκ'").
   Qed.
-End frac_bor.
 
-Lemma frac_bor_lft_incl `{invG Σ, lftG View Σ, frac_borG Σ, LatBottom View} κ κ' q:
-  ⎡lft_ctx⎤ -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
-Proof.
-  iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q') "Hκ'".
-  iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>Htok Hclose]". done.
-  iExists _. iIntros "{$Htok} !> Hκ'". by iApply "Hclose".
-Qed.
+  Lemma frac_bor_lft_incl `{LatBottom View} κ κ' q:
+    ⎡lft_ctx⎤ -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
+  Proof.
+    iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q') "Hκ'".
+    iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>Htok Hclose]". done.
+    iExists _. iIntros "{$Htok} !> Hκ'". by iApply "Hclose".
+  Qed.
+End frac_bor.
 
 Typeclasses Opaque frac_bor.

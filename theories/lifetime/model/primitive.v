@@ -1,7 +1,6 @@
 From iris.algebra Require Import csum auth frac gmap agree gset proofmode_classes.
 From iris.bi Require Import big_op fractional.
 From iris.proofmode Require Import tactics.
-From gpfsl.lang Require Import lattice_cmra.
 From lrust.lifetime.model Require Export definitions boxes.
 Set Default Proof Using "Type".
 Import uPred.
@@ -55,8 +54,7 @@ Proof.
   - destruct bV as [[]?], bV' as [[]?];
     intros [[=]|[(?&?&[=<-]&[=<-]&Hincl)|(?&?&[=<-]&[=<-]&Hincl)]].
     + move:Hincl=>/prod_included [/frac_included /Qcanon.Qclt_not_eq ? _] //.
-    + move:Hincl=>/to_agree_included /(inj lattice_cmra.to_latT)=>HJ.
-      by repeat f_equiv.
+    + move:Hincl=>/to_agree_included /(inj to_latT)=>HJ. by repeat f_equiv.
 Qed.
 
 Lemma own_bor_auth I κ x : own_ilft_auth I -∗ own_bor κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
@@ -305,7 +303,7 @@ Proof.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
-Lemma lft_tok_static q : q.[static]%I.
+Lemma lft_tok_static q : (q.[static])%I.
 Proof. by rewrite /lft_tok /= big_sepMS_empty. Qed.
 
 Lemma lft_dead_static : [† static] -∗ False.
@@ -405,7 +403,7 @@ Proof.
 Qed.
 
 (** Basic rules about borrows *)
-Lemma raw_bor_iff i (P P' : vProp _ _) :
+Lemma raw_bor_iff i P P' :
   ▷ □ (P ↔ P') -∗ raw_bor i P -∗ raw_bor i P'.
 Proof.
   iIntros "#HPP' HP". unfold raw_bor. iDestruct "HP" as (s) "[HiP HP]".
@@ -414,7 +412,7 @@ Proof.
     by iApply "HPP'"; iApply "Hiff". by iApply "Hiff"; iApply "HPP'".
 Qed.
 
-Lemma idx_bor_iff κ i (P P' : vProp _ _) : ▷ □ (P ↔ P') -∗ &{κ,i}P -∗ &{κ,i}P'.
+Lemma idx_bor_iff κ i P P' : ▷ □ (P ↔ P') -∗ &{κ,i}P -∗ &{κ,i}P'.
 Proof.
   unfold idx_bor. iIntros "#HPP' [$ HP]". iDestruct "HP" as (P0) "[#HP0P Hs]".
   iExists P0. iFrame. iNext. iAlways. iSplit; iIntros.
@@ -429,7 +427,7 @@ Proof.
   - iDestruct 1 as ([κ' s]) "[[??]?]". iExists κ'. iFrame. iExists s. by iFrame.
 Qed.
 
-Lemma bor_iff κ (P P' : vProp _ _) : ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
+Lemma bor_iff κ P P' : ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
 Proof.
   rewrite !bor_unfold_idx. iIntros "#HPP' HP". iDestruct "HP" as (i) "[??]".
   iExists i. iFrame. by iApply (idx_bor_iff with "HPP'").
@@ -513,7 +511,7 @@ Proof.
   iApply ("Hvs" $! I'' Vs with "[//] [//] Hinv HPb H†").
 Qed.
 
-Lemma lft_vs_cons κ (Pb Pb' : vProp _ _) Pi :
+Lemma lft_vs_cons κ Pb Pb' Pi :
   (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ ∃ᵢ [†κ] ={↑borN}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
   lft_vs κ Pb Pi -∗ lft_vs κ Pb' Pi.
 Proof.

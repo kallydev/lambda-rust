@@ -84,16 +84,16 @@ Definition to_borUR {View} : gmap slice_name (bor_state View) → borUR View :=
   fmap Excl.
 
 Section defs.
-  Context `{invG Σ, lftG View Σ}.
+  Context {Σ View} `{invG Σ, lftG View Σ}.
 
-  Local Notation vProp := (vProp View Σ).
-  Local Notation iProp := (iProp Σ).
+  Notation iProp := (iProp Σ).
+  Notation monPred := (monPredSI (lat_bi_index View) (uPredSI (iResUR Σ))).
 
-  Definition lft_tok (q : Qp) (κ : lft) : vProp :=
+  Definition lft_tok (q : Qp) (κ : lft) : monPred :=
     ([∗ mset] Λ ∈ κ, ∃ V, monPred_in V ∗
      ⎡own alft_name (◯ {[ Λ := Cinl (q, to_latT V) ]})⎤)%I.
 
-  Definition lft_dead (κ : lft) : vProp :=
+  Definition lft_dead (κ : lft) : monPred :=
     (∃ Λ V, ⌜Λ ∈ κ⌝ ∗ monPred_in V ∗
              ⎡own alft_name (◯ {[ Λ := Cinr (to_agree $ to_latT V) ]})⎤)%I.
 
@@ -117,24 +117,24 @@ Section defs.
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (inh_name γs) x)%I.
 
-  Definition bor_cnt (κ : lft) (s : bor_state View) : vProp :=
+  Definition bor_cnt (κ : lft) (s : bor_state View) : monPred :=
     match s with
     | Bor_in V => monPred_in V
     | Bor_open q Vtok V => monPred_in V ∗ ⎡lft_tok q κ Vtok⎤
-    | Bor_rebor κ' V => monPred_in V ∗ ⌜κ ⊂ κ'⌝ ∗ ⎡own_cnt κ' (◯ 1)⎤
+    | Bor_rebor κ' V => monPred_in V ∗ ⌜κ ⊂ κ'⌝ ∗ ⎡own_cnt κ' (◯ 1)%nat⎤
     end%I.
 
-  Definition lft_bor_alive (κ : lft) (Pi : vProp) : vProp :=
+  Definition lft_bor_alive (κ : lft) (Pi : monPred) : monPred :=
     (∃ B : gmap slice_name (bor_state View),
       ⎡box borN (bor_filled <$> B) Pi ∗ own_bor κ (● to_borUR B)⎤ ∗
       [∗ map] s ∈ B, bor_cnt κ s)%I.
 
   Definition lft_bor_dead (κ : lft) : iProp :=
-    (∃ (B: gmap slice_name View) (Pb : vProp),
+    (∃ (B: gmap slice_name View) (Pb : monPred),
        own_bor κ (● ((λ V, Excl (Bor_in V)) <$> B)) ∗
        box borN (const None <$> B) Pb)%I.
 
-   Definition lft_inh (κ : lft) (s : option View) (Pi : vProp) : iProp :=
+   Definition lft_inh (κ : lft) (s : option View) (Pi : monPred) : iProp :=
      (∃ E : gset slice_name,
        own_inh κ (● GSet E) ∗
        box inhN (to_gmap s E) Pi)%I.
@@ -145,8 +145,8 @@ Section defs.
        own_ilft_auth I ∗
        [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ (Vs κ'))%I.
 
-   Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → vProp)
-              (Pb Pi : vProp) : vProp :=
+   Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → monPred)
+              (Pb Pi : monPred) : monPred :=
      (∃ Vκ n, monPred_in Vκ ∗
         ⎡own_cnt κ (● n) ∗
          ∀ (I : gmap lft lft_names) (Vs : lft → View),
@@ -156,22 +156,23 @@ Section defs.
              ={↑borN}=∗
            lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤)%I.
 
-  Definition lft_inv_alive_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → vProp) : vProp :=
+   Definition lft_inv_alive_go (κ : lft)
+              (lft_inv_alive : ∀ κ', κ' ⊂ κ → monPred) : monPred :=
     (∃ Pb Pi,
       lft_bor_alive κ Pb ∗
       lft_vs_go κ lft_inv_alive Pb Pi ∗
       ⎡lft_inh κ None Pi⎤)%I.
 
-  Definition lft_inv_alive (κ : lft) : vProp :=
+  Definition lft_inv_alive (κ : lft) : monPred :=
     Fix_F _ lft_inv_alive_go (gmultiset_wf κ).
   Definition lft_vs_inv (κ : lft) (Vs : lft → View) (I : gmap lft lft_names) : iProp :=
     lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') Vs I.
-  Definition lft_vs (κ : lft) (Pb Pi : vProp) : vProp :=
+  Definition lft_vs (κ : lft) (Pb Pi : monPred) : monPred :=
     lft_vs_go κ (λ κ' _, lft_inv_alive κ') Pb Pi.
 
-  Definition lft_inv_dead (κ : lft) : vProp :=
+  Definition lft_inv_dead (κ : lft) : monPred :=
     (∃ Pi V, monPred_in V ∗
-      ⎡lft_bor_dead κ ∗ own_cnt κ (● 0) ∗ lft_inh κ (Some V) Pi⎤)%I.
+      ⎡lft_bor_dead κ ∗ own_cnt κ (● 0)%nat ∗ lft_inh κ (Some V) Pi⎤)%I.
 
   Definition lft_has_view (A : gmap atomic_lft (bool * View)) (κ : lft) (Vκ : View) :=
     ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑) ∘ snd) False (A !! Λ).
@@ -193,23 +194,23 @@ Section defs.
 
   Definition lft_ctx : iProp := inv mgmtN lfts_inv.
 
-  Definition lft_incl (κ κ' : lft) : vProp :=
+  Definition lft_incl (κ κ' : lft) : monPred :=
     (□ (∀ q, lft_tok q κ ={↑lftN}=∗ ∃ q',
        lft_tok q' κ' ∗ (lft_tok q' κ' ={↑lftN}=∗ lft_tok q κ)))%I.
 
   Definition bor_idx := (lft * slice_name)%type.
 
-  Definition idx_bor_own (i : bor_idx) : vProp :=
+  Definition idx_bor_own (i : bor_idx) : monPred :=
     (∃ V, monPred_in V ∗ ⎡own_bor (i.1) (◯ {[ i.2 := Excl (Bor_in $ to_latT V) ]})⎤)%I.
 
-  Definition idx_bor (κ : lft) (i : bor_idx) (P : vProp) : vProp :=
-    (lft_incl κ (i.1) ∗ ∃ (P' : vProp), ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤)%I.
+  Definition idx_bor (κ : lft) (i : bor_idx) (P : monPred) : monPred :=
+    (lft_incl κ (i.1) ∗ ∃ (P' : monPred), ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤)%I.
 
-  Definition raw_bor (κ : lft) (P : vProp) : vProp :=
+  Definition raw_bor (κ : lft) (P : monPred) : monPred :=
     (∃ s : slice_name, idx_bor_own (κ, s) ∗
-       ∃ (P' : vProp), ▷ □ (P' ↔ P) ∗ ⎡slice borN s P'⎤)%I.
+       ∃ (P' : monPred), ▷ □ (P' ↔ P) ∗ ⎡slice borN s P'⎤)%I.
 
-  Definition bor (κ : lft) (P : vProp) : vProp :=
+  Definition bor (κ : lft) (P : monPred) : monPred :=
     (∃ κ', lft_incl κ κ' ∗ raw_bor κ' P)%I.
 End defs.
 
@@ -239,11 +240,11 @@ Section basic_properties.
 Context `{invG Σ, lftG View Σ}.
 Implicit Types κ : lft.
 
-Local Notation vProp := (vProp View Σ).
-Local Notation iProp := (iProp Σ).
+Notation iProp := (iProp Σ).
+Notation monPred := (monPred (lat_bi_index View) (uPredSI (iResUR Σ))).
 
 (* Unfolding lemmas *)
-Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → vProp) Vs I n :
+Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Vs I n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   lft_vs_inv_go κ f Vs I ≡{n}≡ lft_vs_inv_go κ f' Vs I.
 Proof.
@@ -251,7 +252,7 @@ Proof.
   apply forall_ne=> Hκ. by rewrite Hf.
 Qed.
 
-Lemma lft_vs_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → vProp) Pb Pb' Pi Pi' n :
+Lemma lft_vs_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Pb Pb' Pi Pi' n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   Pb ≡{n}≡ Pb' → Pi ≡{n}≡ Pi' →
   lft_vs_go κ f Pb Pi ≡{n}≡ lft_vs_go κ f' Pb' Pi'.
@@ -261,7 +262,7 @@ Proof.
   - do 4 f_equiv=>//; [by apply lft_vs_inv_go_ne|]. by repeat f_equiv.
 Qed.
 
-Lemma lft_inv_alive_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → vProp) n :
+Lemma lft_inv_alive_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   lft_inv_alive_go κ f ≡{n}≡ lft_inv_alive_go κ f'.
 Proof.

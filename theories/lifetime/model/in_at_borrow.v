@@ -16,10 +16,10 @@ Set Default Proof Using "Type".
 
 Definition in_atN : namespace := lftN .@ "in_at".
 
-Definition in_at_bor `{invG Σ, lftG View Σ} κ (P : vProp _ _) : vProp _ _ :=
-    (∃ (P' : vProp _ _) i, (κ ⊑ (i.1))
-                 ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
-                 ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
+Definition in_at_bor {Σ View} `{invG Σ, lftG View Σ} κ P :=
+    (∃ P' i, (κ ⊑ (i.1))
+               ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
+               ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
 Instance in_at_bor_params : Params (@in_at_bor) 5.
 
@@ -34,7 +34,7 @@ Global Instance in_at_bor_proper : Proper ((≡) ==> (≡)) (in_at_bor κ).
 Proof. solve_proper. Qed.
 Global Instance in_at_bor_persistent : Persistent (&in_at{κ}P) := _.
 
-Lemma in_at_bor_iff κ (P P' : vProp _ _) :
+Lemma in_at_bor_iff κ P P' :
   ▷ □ (P ↔ P') -∗ &in_at{κ}P -∗ &in_at{κ}P'.
 Proof.
   iIntros "#HPP' H". iDestruct "H" as (P0 i) "#(? & HPP0 & ? & ?)".

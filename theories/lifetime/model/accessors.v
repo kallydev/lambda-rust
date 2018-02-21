@@ -209,7 +209,7 @@ Proof.
 Qed.
 
 (** Basic borrows  *)
-Lemma add_vs (Pb Pb' P Q Pi : vProp _ _) κ :
+Lemma add_vs Pb Pb' P Q Pi κ :
   ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ ∃ᵢ [†κ] ={∅}=∗ ▷ P) -∗
   lft_vs κ (Q ∗ Pb') Pi.
 Proof.
@@ -325,7 +325,7 @@ Lemma bor_acc_atomic_strong E κ P:
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
-       ∀ (Q : vProp _ _),
+       ∀ Q,
          ▷ (▷ Q -∗ ∃ᵢ [†κ'] ={∅}=∗ ▷ P) -∗
          ▷ (⎡P'⎤ ∧ Q)
          ={E∖↑lftN,E}=∗ &{κ'}Q) ∨

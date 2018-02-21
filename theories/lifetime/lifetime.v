@@ -32,7 +32,7 @@ Implicit Types κ : lft.
 Lemma bor_acc_atomic_cons E κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
-    (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ ∀ (Q : vProp _ _),
+    (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ ∀ Q,
             ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ (⎡P'⎤ ∧ Q) ={E∖↑lftN,E}=∗ &{κ}Q) ∨
     (∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
@@ -65,7 +65,7 @@ Qed.
 Lemma bor_acc_cons E q κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗
-    ∀ (Q : vProp _ _), ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ}Q ∗ q.[κ].
+    ∀ Q, ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ}Q ∗ q.[κ].
 Proof.
   iIntros (?) "#LFT HP Htok".
   iMod (bor_acc_strong with "LFT HP Htok") as (κ') "(#Hκκ' & $ & Hclose)"; first done.
@@ -99,7 +99,7 @@ Proof.
     iApply monPred_in_elim. done. by iFrame.
 Qed.
 
-Lemma bor_exists `{LatBottom View, !Inhabited A} (Φ : A → vProp _ _) E κ :
+Lemma bor_exists `{LatBottom View, !Inhabited A} (Φ : A → monPred _ _) E κ :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(∃ x, Φ x) ={E}=∗ ∃ x, &{κ}(Φ x).
 Proof.
   iIntros (?) "#LFT Hb".
@@ -119,7 +119,7 @@ Proof.
   iMod (bor_exists (A:=bool) with "LFT H") as ([]) "H"; auto.
 Qed.
 
-Lemma bor_iff_proper κ (P P' : vProp _ _) :
+Lemma bor_iff_proper κ P P' :
   ▷ □ (P ↔ P') -∗ □ (&{κ}P ↔ &{κ}P').
 Proof.
   iIntros "#HP !#". iSplit; iIntros "?"; iApply bor_iff; try done.
@@ -146,7 +146,7 @@ Proof.
   iModIntro. iNext. iApply ("Hclose" with "[] HP"). by iIntros "!> $".
 Qed.
 
-Lemma bor_persistent_notok (P : vProp _ _) `{!Persistent P} E κ :
+Lemma bor_persistent_notok P `{!Persistent P} E κ :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'].
 Proof.
   iIntros (?) "#LFT Hb".
@@ -156,7 +156,7 @@ Proof.
   - iDestruct "H" as (?) "(? & ? & >_)". auto.
 Qed.
 
-Lemma bor_persistent (P : vProp _ _) `{!Persistent P} E κ q :
+Lemma bor_persistent P `{!Persistent P} E κ q :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗ q.[κ].
 Proof.
   iIntros (?) "#LFT Hb Htok".
@@ -164,7 +164,7 @@ Proof.
   by iMod ("Hob" with "HP") as "[_ $]".
 Qed.
 
-Lemma later_bor_static `{LatBottom View} E (P : vProp _ _) :
+Lemma later_bor_static `{LatBottom View} E P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{static}P.
 Proof. iIntros (?) "#LFT HP". by iMod (bor_create with "LFT HP") as "[$ _]". Qed.
 
@@ -225,7 +225,7 @@ Proof.
   iApply lft_incl_intro. iIntros "!> !#" (q') "_".
   iInv lftN as ">Hκ" "Hclose". iDestruct "Hκ" as (q'') "[Hκ1 Hκ2]".
   iMod ("Hclose" with "[Hκ2]") as "_". { iExists _. by iNext. }
-  iModIntro. iExists _. iSplitL; [by iApply monPred_in_elim; auto|]. 
+  iModIntro. iExists _. iSplitL; [by iApply monPred_in_elim; auto|].
   iIntros "_". iApply lft_tok_static.
 Qed.
 

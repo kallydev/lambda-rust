@@ -2,21 +2,13 @@ From stdpp Require Export gmultiset strings.
 From iris.algebra Require Import frac.
 From iris.base_logic.lib Require Export invariants.
 From iris.bi Require Import fractional.
-From iris.bi Require Export monpred.
 From promising Require Import base.
-From gpfsl Require Import vprop.
+From gpfsl Require Export vprop.
 Set Default Proof Using "Type".
 
 Definition lftN : namespace := nroot .@ "lft".
 
 Implicit Types View : latticeT.
-Canonical Structure view_bi_index View :=
-  {| bi_index_type := View |}.
-Instance view_bi_index_bot View (bot : View) :
-  LatBottom bot → BiIndexBottom bot.
-Proof. done. Qed.
-
-Notation vProp View Σ := (monPredSI (view_bi_index View) (uPredSI (iResUR Σ))).
 
 Module Type lifetime_sig.
   (** CMRAs needed by the lifetime logic  *)
@@ -33,20 +25,26 @@ Module Type lifetime_sig.
   Parameter lft : Type.
   Parameter static : lft.
   Global Declare Instance lft_intersect : Meet lft.
+
+  Section defs.
+  Context {Σ : gFunctors} {View : latticeT}.
+  Notation monPred := (monPredSI (lat_bi_index View) (uPredSI (iResUR Σ))).
+
   Parameter lft_ctx : ∀ `{invG Σ, lftG View Σ}, iProp Σ.
 
-  Parameter lft_tok : ∀ {Σ} {View} `{lftG View Σ} (q : Qp) (κ : lft), vProp View Σ.
-  Parameter lft_dead : ∀ {Σ} {View} `{lftG View Σ} (κ : lft), vProp View Σ.
+  Parameter lft_tok : ∀ `{lftG View Σ} (q : Qp) (κ : lft), monPred.
+  Parameter lft_dead : ∀ `{lftG View Σ} (κ : lft), monPred.
 
-  Parameter lft_incl : ∀ `{invG Σ, lftG View Σ} (κ κ' : lft), vProp View Σ.
-  Parameter bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
+  Parameter lft_incl : ∀ `{invG Σ, lftG View Σ} (κ κ' : lft), monPred.
+  Parameter bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : monPred), monPred.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ {Σ} {View} `{lftG View Σ} (i : bor_idx), vProp View Σ.
+  Parameter idx_bor_own : ∀ `{lftG View Σ} (i : bor_idx), monPred.
   Parameter idx_bor :
-    ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : vProp View Σ), vProp View Σ.
+    ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
 
-  Parameter in_at_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : vProp View Σ), vProp View Σ.
+  Parameter in_at_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : monPred), monPred.
+  End defs.
 
   (** Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ) (format "q .[ κ ]", at level 0) : bi_scope.
@@ -60,7 +58,6 @@ Module Type lifetime_sig.
 
   Section properties.
   Context `{invG Σ, lftG View Σ}.
-  Notation vProp := (vProp View Σ).
 
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -112,12 +109,12 @@ Module Type lifetime_sig.
 
   Parameter lft_create : ∀ `{LatBottom View} E, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
-  Parameter bor_create : ∀ `{LatBottom View} E κ (P : vProp),
+  Parameter bor_create : ∀ `{LatBottom View} E κ P,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ `{LatBottom View} E κ P,
     ↑lftN  ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ[†κ] ={E}=∗ &{κ}P.
 
-  Parameter bor_iff : ∀ κ (P P' : vProp), ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
+  Parameter bor_iff : ∀ κ P P', ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
   Parameter bor_shorten : ∀ κ κ' P, κ ⊑ κ' -∗ &{κ'}P -∗ &{κ}P.
 
   Parameter bor_sep : ∀ `{LatBottom View} E κ P Q, ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
@@ -128,13 +125,13 @@ Module Type lifetime_sig.
   Parameter bor_unfold_idx : ∀ κ P, (&{κ}P)%I ⊣⊢ ∃ i, (&{κ,i}P)%I ∗ (idx_bor_own i).
 
   Parameter idx_bor_shorten : ∀ κ κ' i P, κ ⊑ κ' -∗ &{κ',i}P -∗ &{κ,i}P.
-  Parameter idx_bor_iff : ∀ κ i (P P' : vProp), ▷ □ (P ↔ P') -∗ &{κ,i}P -∗ &{κ,i}P'.
+  Parameter idx_bor_iff : ∀ κ i P P', ▷ □ (P ↔ P') -∗ &{κ,i}P -∗ &{κ,i}P'.
 
   Parameter idx_bor_unnest : ∀ `{LatBottom View} E κ κ' i P,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ,i}P -∗ &{κ'}(idx_bor_own i) ={E}=∗ &{κ ⊓ κ'}P.
   Parameter in_at_bor_shorten : ∀ κ κ' P, κ ⊑ κ' -∗ &in_at{κ'}P -∗ &in_at{κ}P.
 
-  Parameter in_at_bor_iff : ∀ κ (P P' : vProp),
+  Parameter in_at_bor_iff : ∀ κ P P',
     ▷ □ (P ↔ P') -∗ &in_at{κ}P -∗ &in_at{κ}P'.
   Parameter in_at_bor_share : ∀ E κ P, &{κ}P ={E}=∗ &in_at{κ}P.
 
@@ -145,7 +142,7 @@ Module Type lifetime_sig.
                   ={E}=∗ idx_bor_own i (Vtok' ⊔ V) ∗ q.[κ] Vtok').
   Parameter bor_acc_strong : ∀ E q κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', (κ ⊑ κ') ∗ ▷ P ∗
-      ∀ (Q : vProp), ▷ (▷ Q -∗ ∃ᵢ[†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+      ∀ Q, ▷ (▷ Q -∗ ∃ᵢ[†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
   (* Atomic accessor for full borrows.
 
      In the context of view predicated, this accessor is a bit
@@ -165,7 +162,7 @@ Module Type lifetime_sig.
   Parameter bor_acc_atomic_strong : ∀ E κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
-         ∀ (Q : vProp),
+         ∀ Q,
            ▷ (▷ Q -∗ ∃ᵢ[†κ'] ={∅}=∗ ▷ P) -∗
            ▷ (⎡P'⎤ ∧ Q)
            ={E∖↑lftN,E}=∗ &{κ'}Q) ∨

@@ -37,7 +37,7 @@ Implicit Types κ : lft.
    κ ≠ κ'.  Still, it is probably more instructing to require
    κ ⊂ κ' in this lemma (as opposed to just κ ⊆ κ'), and it
    should not increase the burden on the user. *)
-Lemma raw_bor_unnest Vκ' V V' E A I Pb Pi P κ i (Q : vProp _ _) κ' :
+Lemma raw_bor_unnest Vκ' V V' E A I Pb Pi P κ i Q κ' :
   ↑borN ⊆ E → V' ⊑ Vκ' → V' ⊑ V →
   let Iinv := (own_ilft_auth I ∗ ▷ lft_inv A κ)%I in
   κ ⊂ κ' →

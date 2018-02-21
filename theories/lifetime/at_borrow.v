@@ -9,36 +9,36 @@ Set Default Proof Using "Type".
    created, and the payload could be weakened without synchronizing
    with the end of the lifetime (remember that the underlying payload
    is not necessarily independent of the view for views older than V). *)
-Definition at_bor `{invG Σ, lftG View Σ} κ N (P : vProp _ _) : vProp _ _ :=
+Definition at_bor `{invG Σ, lftG View Σ} κ N (P : monPred _ _) : monPred _ _ :=
   (∃ i, ⌜N ## lftN⌝ ∗ &{κ,i}P ∗ ⎡inv N (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&at{ κ , N }" := (at_bor κ N) (format "&at{ κ , N }") : bi_scope.
 
 Section atomic_bors.
-  Context `{invG Σ, lftG View Σ} (P : vProp View Σ) (N : namespace).
+  Context `{invG Σ, lftG View Σ}.
 
-  Global Instance at_bor_ne κ n : Proper (dist n ==> dist n) (at_bor κ N).
+  Global Instance at_bor_ne κ n N : Proper (dist n ==> dist n) (at_bor κ N).
   Proof. solve_proper. Qed.
-  Global Instance at_bor_contractive κ : Contractive (at_bor κ N).
+  Global Instance at_bor_contractive κ N : Contractive (at_bor κ N).
   Proof. solve_contractive. Qed.
-  Global Instance at_bor_proper : Proper ((≡) ==> (≡)) (at_bor κ N).
+  Global Instance at_bor_proper N : Proper ((≡) ==> (≡)) (at_bor κ N).
   Proof. solve_proper. Qed.
-  Global Instance at_bor_persistent : Persistent (&at{κ, N}P) := _.
+  Global Instance at_bor_persistent N P : Persistent (&at{κ, N}P) := _.
 
-  Lemma at_bor_iff κ (P' : vProp _ _) :
+  Lemma at_bor_iff N P P' κ :
     ▷ □ (P ↔ P') -∗ &at{κ, N}P -∗ &at{κ, N}P'.
   Proof.
     iIntros "#HPP' H". iDestruct "H" as (i) "#(% & HP & ?)".
     iExists i. iFrame "#%". iApply (idx_bor_iff with "[HPP'] HP")=>/=. auto.
   Qed.
 
-  Lemma bor_share E κ : N ## lftN → &{κ}P ={E}=∗ &at{κ, N}P.
+  Lemma bor_share N P E κ : N ## lftN → &{κ}P ={E}=∗ &at{κ, N}P.
   Proof.
     iIntros (HN) "HP". rewrite bor_unfold_idx. iDestruct "HP" as (i) "(#?&Hown)".
     iExists i. iFrame "#%". iMod (inv_alloc with "[Hown]") as "$"; [|done]. iNext.
     iDestruct (monPred_in_intro with "Hown") as (V) "[_ Hown]". by iExists _.
   Qed.
 
-  Lemma at_bor_acc E q κ :
+  Lemma at_bor_acc N P E q κ :
     ↑lftN ⊆ E → ↑N ⊆ E →
     ⎡lft_ctx⎤ -∗ &at{κ,N}P -∗ q.[κ] ={E,E∖↑N}=∗
       ∃ Vb, (monPred_in Vb → ▷ P) ∗ ((monPred_in Vb → ▷ P) ={E∖↑N,E}=∗ q.[κ]).
@@ -57,13 +57,13 @@ Section atomic_bors.
       iModIntro. by iApply monPred_in_elim.
   Qed.
 
-  Lemma at_bor_shorten κ κ' : κ ⊑ κ' -∗ &at{κ',N}P -∗ &at{κ,N}P.
+  Lemma at_bor_shorten N P κ κ' : κ ⊑ κ' -∗ &at{κ',N}P -∗ &at{κ,N}P.
   Proof.
     iIntros "#H⊑ H". iDestruct "H" as (i) "(% & ? & ?)".
     iExists i. iFrame "%∗". by iApply idx_bor_shorten.
   Qed.
 
-  Lemma at_bor_fake `{LatBottom View} E κ :
+  Lemma at_bor_fake `{LatBottom View} N P E κ :
     ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &at{κ,N}P.
   Proof.
     iIntros (??) "#LFT#H†". iApply (bor_share with "[>]"); try done.

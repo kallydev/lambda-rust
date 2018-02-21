@@ -9,7 +9,7 @@ Section borrow.
 Context `{invG Σ, lftG View Σ, LatBottom View}.
 Implicit Types κ : lft.
 
-Lemma raw_bor_create E κ (P : vProp _ _) :
+Lemma raw_bor_create E κ P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ raw_bor κ P ∗ ([†κ] ={E}=∗ ▷ P).
 Proof.
   iIntros (HE) "#LFT HP". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
@@ -77,7 +77,7 @@ Proof.
       by iApply (monPred_in_elim with "HV' HP").
 Qed.
 
-Lemma bor_create E κ (P : vProp _ _) :
+Lemma bor_create E κ P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
 Proof.
   iIntros (?) "#LFT HP". iMod (raw_bor_create with "LFT HP") as "[HP $]"; [done|].
