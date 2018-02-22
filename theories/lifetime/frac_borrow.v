@@ -150,7 +150,7 @@ Section frac_bor.
         apply Qp_eq in Hqφ. simpl in Hqφ. rewrite -Hqφ Qcplus_diag Qcmult_div_r //.
       - destruct (decide (0 < qtok)%Qc), (decide (0 < qtok + qq)%Qc)=>//.
         + erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) (_ + qq))).
-          rewrite lft_tok_fractional. iFrame. done.
+          rewrite lft_tok_fractional monPred_at_embed. iFrame. done.
         + destruct (Qcle_lt_or_eq 0 qtok) as [|<-]=>//.
           erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) qq)). iFrame.
           simpl. apply Qcplus_0_l.

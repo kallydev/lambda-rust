@@ -92,14 +92,12 @@ Proof.
   rewrite !own_bor_op. iDestruct "Hbor" as "[[H● H◯Q] H◯P]".
   iAssert (&{κ}P)%I with "[H◯P]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γP.
-    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways. iSplit.
-    - iIntros "[_ H]". by iApply "H".
-    - iIntros "H". by iSplit; [iLeft|iIntros "_"]. }
+    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
+    iSplit; [|by auto]. iIntros "[_ H]". by iApply "H". }
   iAssert (&{κ}Q)%I with "[H◯Q]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γQ.
-    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways. iSplit.
-    - iIntros "[_ H]". by iApply "H".
-    - iIntros "H". by iSplit; [iLeft|iIntros "_"]. }
+    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
+    iSplit; [|by auto]. iIntros "[_ H]". by iApply "H". }
   iMod ("Hclose" with "[-]"); [|done]. iExists A, I. iFrame. rewrite bi.big_sepS_later.
   iApply "Hclose'". iExists Vκ. iSplit; [done|]. iLeft. iFrame "%".
   rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, Pi. iSplitR "Hvs Hinh".

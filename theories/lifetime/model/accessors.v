@@ -304,12 +304,11 @@ Proof.
   iMod (extend_lft_view with "Htok HA") as (A') "(Htok & HA' & %)".
   iMod ("Hclose'" with "[-Hbor Htok Hclose]") as "_".
   { iExists _, _. iFrame.
-    rewrite bi.big_sepS_later /lft_bor_alive (bi.big_sepS_delete _ (dom _ I)) //.
-    iSplitR "Hclose''".
+    rewrite bi.big_sepS_later (bi.big_sepS_delete _ (dom _ I)) //. iSplitR "Hclose''".
     - unfold lft_inv. iExists (V' ⊔ Vκ). iSplit; [by eauto using ame_hv_κ|]. iLeft. iSplit.
       + rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, _.
-        iFrame "Halive Hinh". iNext.
-        iApply (as_valid_1 (PROP:=uPredI _) _ _ add_vs with "EQ Hvs"). iFrame.
+        iFrame "Hinh". iSplitL "Halive"; [iDestruct "Halive" as (?) "?"; by iExists _|].
+        iNext. iApply (as_valid_1 (PROP:=uPredI _) _ _ add_vs with "EQ Hvs"). iFrame.
       + eauto using ame_lft_alive_in.
     - iApply (@bi.big_sepS_impl (uPredI _) with "[$Hclose'']"). iIntros "!# % % ?".
         by iApply ame_lft_inv. }
