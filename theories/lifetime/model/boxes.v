@@ -7,25 +7,25 @@ From gpfsl.lang Require Import lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
 
-Implicit Types View : latticeT.
+Implicit Types Lat : latticeT.
 
 (** The CMRAs we need. *)
-Class boxG View Σ :=
+Class boxG Lat Σ :=
   boxG_inG :> inG Σ (prodR
-    (authR (optionUR (exclR (optionC (latC View)))))
-    (optionR (agreeR (laterC (View -c> iPreProp Σ))))).
+    (authR (optionUR (exclR (optionC (latC Lat)))))
+    (optionR (agreeR (laterC (Lat -c> iPreProp Σ))))).
 
-Definition boxΣ View : gFunctors := #[
-   GFunctor (authR (optionUR (exclR (optionC (latC View)))) *
-   optionRF (agreeRF (▶ (View -c> ∙))) ) ].
+Definition boxΣ Lat : gFunctors := #[
+   GFunctor (authR (optionUR (exclR (optionC (latC Lat)))) *
+   optionRF (agreeRF (▶ (Lat -c> ∙))) ) ].
 
-Instance subG_stsΣ View Σ : subG (boxΣ View) Σ → boxG View Σ.
+Instance subG_stsΣ Lat Σ : subG (boxΣ Lat) Σ → boxG Lat Σ.
 Proof. solve_inG. Qed.
 
 Section box_defs.
-  Context `{invG Σ, boxG View Σ} (N : namespace).
+  Context `{invG Σ, boxG Lat Σ} (N : namespace).
   Notation iProp := (iProp Σ).
-  Notation monPred := (monPred (lat_bi_index View) (uPredSI (iResUR Σ))).
+  Notation monPred := (monPred (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 
   Definition slice_name := gname.
 
@@ -41,7 +41,7 @@ Section box_defs.
   Definition slice (γ : slice_name) (P : monPred) : iProp :=
     (box_own_prop γ P ∗ inv N (slice_inv γ P))%I.
 
-  Definition box (f : gmap slice_name (option View)) (P : monPred) : iProp :=
+  Definition box (f : gmap slice_name (option Lat)) (P : monPred) : iProp :=
     (∃ Φ : slice_name → monPred,
       ▷ (P ≡ [∗ map] γ ↦ _ ∈ f, Φ γ) ∗
       [∗ map] γ ↦ o ∈ f, box_own_auth γ (◯ Excl' (to_latT <$> o)) ∗
@@ -55,9 +55,9 @@ Instance: Params (@slice) 6.
 Instance: Params (@box) 6.
 
 Section box.
-Context `{invG Σ, boxG View Σ} (N : namespace).
+Context `{invG Σ, boxG Lat Σ} (N : namespace).
 
-Notation monPred := (monPred (lat_bi_index View) (uPredSI (iResUR Σ))).
+Notation monPred := (monPred (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 Implicit Types P Q : monPred.
 
 Global Instance box_own_prop_ne γ : NonExpansive (box_own_prop γ).

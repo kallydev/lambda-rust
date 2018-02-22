@@ -6,21 +6,21 @@ Set Default Proof Using "Type".
 Import uPred.
 
 Section primitive.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG Lat Σ}.
 Implicit Types κ : lft.
 
-Lemma to_borUR_included (B : gmap slice_name (bor_state View)) i s :
+Lemma to_borUR_included (B : gmap slice_name (bor_state Lat)) i s :
   {[i := Excl s]} ≼ to_borUR B → B !! i = Some s.
 Proof.
   rewrite singleton_included=> -[qs []]. unfold_leibniz.
   rewrite lookup_fmap fmap_Some_equiv=> -[s' [-> ->]] /Excl_included -> //.
 Qed.
 
-Lemma lft_init `{!lftPreG View Σ} E :
-  ↑lftN ⊆ E → (|={E}=> ∃ _ : lftG View Σ, lft_ctx)%I.
+Lemma lft_init `{!lftPreG Lat Σ} E :
+  ↑lftN ⊆ E → (|={E}=> ∃ _ : lftG Lat Σ, lft_ctx)%I.
 Proof.
   iIntros (?). rewrite /lft_ctx.
-  iMod (own_alloc (● ∅ : authR (alftUR View))) as (γa) "Ha"; first done.
+  iMod (own_alloc (● ∅ : authR (alftUR Lat))) as (γa) "Ha"; first done.
   iMod (own_alloc (● ∅ : authR ilftUR)) as (γi) "Hi"; first done.
   set (HlftG := LftG _ _ _ _ γa _ γi _ _ _). iExists HlftG.
   iMod (inv_alloc _ _ lfts_inv with "[Ha Hi]") as "$"; last done.
@@ -40,7 +40,7 @@ Proof.
   destruct (fmap_Some_equiv_1 _ _ _ Hl) as (?&?&?). eauto.
 Qed.
 
-Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * View)) Λ bV :
+Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * Lat)) Λ bV :
   own_alft_auth A -∗
     own alft_name (◯ {[Λ := to_lft_stateR bV]}) -∗ ⌜A !! Λ ≡ Some bV⌝.
 Proof.
@@ -169,7 +169,7 @@ Qed.
 
 (** Alive and dead *)
 Section Amap.
-Context (A : gmap atomic_lft (bool * View)).
+Context (A : gmap atomic_lft (bool * Lat)).
 
 Global Instance lft_alive_in_dec κ : Decision (lft_alive_in A κ).
 Proof.
@@ -294,12 +294,9 @@ Qed.
 
 Lemma lft_tok_dead q κ : q.[κ] -∗ ∃ᵢ [† κ] -∗ False.
 Proof.
-  (* FIXME : this proof should be doable in vProp.
-     Missing : proof rules for ∃ᵢ. *)
-  rewrite /lft_tok /lft_dead /=. iStartProof (iProp _). iIntros (V) "H %%".
-  iDestruct 1 as (V0 Λ' V') "(% & % & H')". rewrite monPred_at_big_sepMS.
+  rewrite /lft_tok /lft_dead /=. iIntros "H". iDestruct 1 as (V0 Λ' V') "(% & % & H')".
   iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
-  iDestruct "H" as (V'') "[% H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
+  iDestruct "H" as (V'') "[_' H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
@@ -319,17 +316,17 @@ Proof.
     rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, to_latT V' ⋅ to_latT V'))); last first.
     { rewrite lat_op_join /= lat_join_idem //. } rewrite -pair_op -Cinl_op -op_singleton.
     iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
-  - iIntros "[Hp Hq]".
-    iDestruct "Hp" as (Vp') "[#? Hp]". iDestruct "Hq" as (Vq') "[#? Hq]". iExists (_ ⊔ _).
-    rewrite -lat_op_join' -pair_op -Cinl_op -op_singleton auth_frag_op own_op. iFrame.
-    (* FIXME : provide a generic lemma for this. *)
-    rewrite -(_ : monPred_in Vp' ∗ monPred_in Vq' -∗ monPred_in (Vp' ⊔ Vq')); [by auto|].
-    iStartProof (uPred _). iIntros (?[??]) "!%". solve_lat.
+  - iIntros "[Hp Hq]". iDestruct "Hp" as (Vp') "[#HVp' p]".
+    iDestruct "Hq" as (Vq') "[#HVq' Hq]". iExists (_ ⊔ _).
+    rewrite -lat_op_join' -pair_op -Cinl_op -op_singleton auth_frag_op own_op.
+    iFrame. iCombine "HVp' HVq'" as "HVpq'".
+    iDestruct (monPred_in_intro with "HVpq'") as (V) "[HV [%%]]".
+    rewrite (_:Vp' ⊔ Vq' ⊑ V) //. solve_lat.
 Qed.
 Global Instance lft_tok_as_fractional κ q :
   AsFractional (q.[κ]) (λ q, q.[κ])%I q.
 Proof. split. done. apply _. Qed.
-Lemma lft_tok_split_unit `{LatBottom View bot} q1 q2 κ :
+Lemma lft_tok_split_unit `{LatBottom Lat bot} q1 q2 κ :
   (q1 + q2).[κ] -∗ q1.[κ] ∗ ∀ᵢ q2.[κ].
 Proof.
   rewrite /lft_tok. rewrite -monPred_absolutely_big_sepMS_entails -big_sepMS_sepMS.

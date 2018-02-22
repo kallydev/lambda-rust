@@ -5,7 +5,7 @@ From iris.bi Require Import big_op.
 Set Default Proof Using "Type".
 
 Section accessors.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG Lat Σ}.
 Implicit Types κ : lft.
 
 (* Internal helper lemmas *)
@@ -55,10 +55,10 @@ Proof.
   iPureIntro. by f_equiv.
 Qed.
 
-Record atomic_map_extension (A A' : gmap atomic_lft (bool * View)) κ V : Prop :=
+Record atomic_map_extension (A A' : gmap atomic_lft (bool * Lat)) κ V : Prop :=
   { ame_lookup_fst Λ : fst <$> A' !! Λ = fst <$> A !! Λ;
     ame_hv κ Vκ : lft_has_view A κ Vκ → lft_has_view A' κ Vκ;
-    ame_hv_κ Vκ : lft_has_view A κ Vκ → @lft_has_view View A' κ (V ⊔ Vκ) }.
+    ame_hv_κ Vκ : lft_has_view A κ Vκ → @lft_has_view Lat A' κ (V ⊔ Vκ) }.
 
 Lemma extend_lft_view A κ q V :
   (q).[κ] V -∗ own_alft_auth A ==∗

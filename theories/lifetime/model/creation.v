@@ -6,10 +6,10 @@ From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 
 Section creation.
-Context `{invG Σ, lftG View Σ, LatBottom View}.
+Context `{invG Σ, lftG Lat Σ, LatBottom Lat}.
 Implicit Types κ : lft.
 
-Lemma lft_kill (I : gmap lft lft_names) (K K' : gset lft) (κ : lft) (Vs : lft → View) :
+Lemma lft_kill (I : gmap lft lft_names) (K K' : gset lft) (κ : lft) (Vs : lft → Lat) :
   (∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
   let Iinv := (
     own_ilft_auth I ∗
@@ -55,13 +55,13 @@ Proof.
   iModIntro. rewrite /lft_inv_dead. iExists Q, (Vs κ). by iFrame.
 Qed.
 
-Lemma lfts_kill A (I : gmap lft lft_names) (K K' : gset lft) (Vs : lft → View) :
+Lemma lfts_kill A (I : gmap lft lft_names) (K K' : gset lft) (Vs : lft → Lat) :
   let Iinv K' := (own_ilft_auth I ∗ [∗ set] κ' ∈ K', lft_inv_alive κ' (Vs κ'))%I in
   (∀ κ κ', κ ∈ K → κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
   K ## K' → dom (gset _) I = K' ∪ K  →
   (∀ κ κ', κ ∈ K → κ' ∈ dom (gset _) I → κ ⊆ κ' → κ' ∈ K) →
   Iinv K' -∗ ([∗ set] κ ∈ K,
-     (∃ V, [†κ] V) ∗ lft_inv_alive κ (Vs κ) ∗ ⌜@lft_alive_in View A κ⌝ ∨
+     (∃ V, [†κ] V) ∗ lft_inv_alive κ (Vs κ) ∗ ⌜@lft_alive_in Lat A κ⌝ ∨
      lft_inv_dead κ (Vs κ) ∗ ⌜lft_dead_in A κ⌝)
     ={↑borN ∪ ↑inhN}=∗ Iinv K' ∗ [∗ set] κ ∈ K, lft_inv_dead κ (Vs κ).
 Proof.

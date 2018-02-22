@@ -18,7 +18,7 @@ Lemma and_extract_own `{inG Σ A} γ σ (P : iProp Σ) :
   own γ σ ∧ P -∗ own γ σ ∗ (own γ σ -∗ P).
 Proof. rewrite own_eq. apply and_extract_ownM. Qed.
 
-Lemma and_extract_own_bor `{lftG View Σ} κ σ (P : iProp Σ) :
+Lemma and_extract_own_bor `{lftG Lat Σ} κ σ (P : iProp Σ) :
   own_bor κ σ ∧ P -∗ own_bor κ σ ∗ (own_bor κ σ -∗ P).
 Proof.
   rewrite /own_bor bi.and_exist_r bi.exist_elim=>// γ.
@@ -30,7 +30,7 @@ Proof.
 Qed.
 
 Section reborrow.
-Context `{invG Σ, lftG View Σ, LatBottom View}.
+Context `{invG Σ, lftG Lat Σ, LatBottom Lat}.
 Implicit Types κ : lft.
 
 (* Notice that taking lft_inv for both κ and κ' already implies
@@ -198,7 +198,7 @@ Proof.
     iExists (delete i' B). rewrite -fmap_delete. iFrame.
     rewrite fmap_delete -insert_delete delete_insert ?lookup_delete //=. }
   { iNext.
-    iApply (as_valid_1 _ (PROP:=uPredI _) _ (@lft_vs_cons Σ _ View _) with "[] Hvs").
+    iApply (as_valid_1 _ (PROP:=uPredI _) _ (@lft_vs_cons Σ _ Lat _) with "[] Hvs").
     iIntros (??) "$ %% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.

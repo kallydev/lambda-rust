@@ -26,7 +26,7 @@ Instance lft_inhabited : Inhabited lft := populate static.
 Canonical lftC := leibnizC lft.
 
 Section derived.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG Lat Σ}.
 Implicit Types κ : lft.
 
 Lemma bor_acc_atomic_cons E κ P :
@@ -99,7 +99,7 @@ Proof.
     iApply monPred_in_elim. done. by iFrame.
 Qed.
 
-Lemma bor_exists `{LatBottom View, !Inhabited A} (Φ : A → monPred _ _) E κ :
+Lemma bor_exists `{LatBottom Lat, !Inhabited A} (Φ : A → monPred _ _) E κ :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(∃ x, Φ x) ={E}=∗ ∃ x, &{κ}(Φ x).
 Proof.
   iIntros (?) "#LFT Hb".
@@ -111,7 +111,7 @@ Proof.
     by iApply bor_shorten; [|iApply bor_fake].
 Qed.
 
-Lemma bor_or `{LatBottom View} E κ P Q :
+Lemma bor_or `{LatBottom Lat} E κ P Q :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(P ∨ Q) ={E}=∗ &{κ}P ∨ &{κ}Q.
 Proof.
   iIntros (?) "#LFT H". rewrite bi.or_alt.
@@ -126,7 +126,7 @@ Proof.
   iNext. iIntros "!#". iSplit; iIntros "?"; iApply "HP"; done.
 Qed.
 
-Lemma bor_later `{LatBottom View} E κ P :
+Lemma bor_later `{LatBottom Lat} E κ P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(▷ P) ={E,E∖↑lftN}▷=∗ &{κ}P.
 Proof.
   iIntros (?) "#LFT Hb".
@@ -164,7 +164,7 @@ Proof.
   by iMod ("Hob" with "HP") as "[_ $]".
 Qed.
 
-Lemma later_bor_static `{LatBottom View} E P :
+Lemma later_bor_static `{LatBottom Lat} E P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{static}P.
 Proof. iIntros (?) "#LFT HP". by iMod (bor_create with "LFT HP") as "[$ _]". Qed.
 
@@ -175,7 +175,7 @@ Proof.
   iApply lft_tok_static.
 Qed.
 
-Lemma rebor `{LatBottom View} E κ κ' P :
+Lemma rebor `{LatBottom Lat} E κ κ' P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ κ' ⊑ κ -∗ &{κ}P ={E}=∗ &{κ'}P ∗ ([†κ'] ={E}=∗ &{κ}P).
 Proof.
@@ -188,7 +188,7 @@ Proof.
   iIntros "!> H†". iMod ("Hinh" with "H†") as ">Hidx". auto.
 Qed.
 
-Lemma bor_unnest `{LatBottom View} E κ κ' P :
+Lemma bor_unnest `{LatBottom Lat} E κ κ' P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ'}(&{κ}P) ={E}▷=∗ &{κ ⊓ κ'}P.
 Proof.
   iIntros (?) "#LFT Hbor". rewrite ->(bor_unfold_idx _ P).
@@ -229,7 +229,7 @@ Proof.
   iIntros "_". iApply lft_tok_static.
 Qed.
 
-Lemma in_at_bor_fake `{LatBottom View} E κ P :
+Lemma in_at_bor_fake `{LatBottom Lat} E κ P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &in_at{κ}P.
 Proof.
   iIntros (?) "#LFT#H†". iApply (in_at_bor_share with "[>]"); try done.

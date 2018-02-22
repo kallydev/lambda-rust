@@ -16,7 +16,7 @@ Set Default Proof Using "Type".
 
 Definition in_atN : namespace := lftN .@ "in_at".
 
-Definition in_at_bor {Σ View} `{invG Σ, lftG View Σ} κ P :=
+Definition in_at_bor {Σ Lat} `{invG Σ, lftG Lat Σ} κ P :=
     (∃ P' i, (κ ⊑ (i.1))
                ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
                ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
@@ -24,7 +24,7 @@ Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
 Instance in_at_bor_params : Params (@in_at_bor) 5.
 
 Section in_at.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG Lat Σ}.
 
 Global Instance in_at_bor_ne κ n : Proper (dist n ==> dist n) (in_at_bor κ).
 Proof. solve_proper. Qed.

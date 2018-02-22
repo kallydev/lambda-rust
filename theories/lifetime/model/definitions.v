@@ -5,7 +5,7 @@ From lrust.lifetime Require Export lifetime_sig.
 From gpfsl.lang Require Export lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
-Implicit Types View : latticeT.
+Implicit Types Lat : latticeT.
 
 Definition borN : namespace := lftN .@ "bor".
 Definition inhN : namespace := lftN .@ "inh".
@@ -22,13 +22,13 @@ End lft_notation.
 Definition static : lft := (∅ : gmultiset _).
 Instance lft_intersect : Meet lft := union.
 
-Inductive bor_state {View} :=
-  | Bor_in (V : View)
-  | Bor_open (q : frac) (Vtok : View) (V : View)
-  | Bor_rebor (κ : lft) (V : View).
+Inductive bor_state {Lat} :=
+  | Bor_in (V : Lat)
+  | Bor_open (q : frac) (Vtok : Lat) (V : Lat)
+  | Bor_rebor (κ : lft) (V : Lat).
 Arguments bor_state : clear implicits.
 
-Canonical Structure bor_stateC View := leibnizC (bor_state View).
+Canonical Structure bor_stateC Lat := leibnizC (bor_state Lat).
 
 Record lft_names := LftNames {
   bor_name : gname;
@@ -37,57 +37,57 @@ Record lft_names := LftNames {
 }.
 Canonical lft_namesC := leibnizC lft_names.
 
-Definition lft_stateR View := csumR (prodR fracR (latR View)) (agreeR (latC View)).
-Definition alftUR View := gmapUR atomic_lft (lft_stateR View).
+Definition lft_stateR Lat := csumR (prodR fracR (latR Lat)) (agreeR (latC Lat)).
+Definition alftUR Lat := gmapUR atomic_lft (lft_stateR Lat).
 Definition ilftUR := gmapUR lft (agreeR lft_namesC).
-Definition borUR View := gmapUR slice_name (exclR (bor_stateC View)).
+Definition borUR Lat := gmapUR slice_name (exclR (bor_stateC Lat)).
 Definition inhUR := gset_disjUR slice_name.
 
-Class lftG View Σ := LftG {
-  lft_box :> boxG View Σ;
-  alft_inG :> inG Σ (authR (alftUR View));
+Class lftG Lat Σ := LftG {
+  lft_box :> boxG Lat Σ;
+  alft_inG :> inG Σ (authR (alftUR Lat));
   alft_name : gname;
   ilft_inG :> inG Σ (authR ilftUR);
   ilft_name : gname;
-  lft_bor_inG :> inG Σ (authR (borUR View));
+  lft_bor_inG :> inG Σ (authR (borUR Lat));
   lft_cnt_inG :> inG Σ (authR natUR);
   lft_inh_inG :> inG Σ (authR inhUR);
 }.
 Definition lftG' := lftG.
 
-Class lftPreG View Σ := LftPreG {
-  lft_preG_box :> boxG View Σ;
-  alft_preG_inG :> inG Σ (authR (alftUR View));
+Class lftPreG Lat Σ := LftPreG {
+  lft_preG_box :> boxG Lat Σ;
+  alft_preG_inG :> inG Σ (authR (alftUR Lat));
   ilft_preG_inG :> inG Σ (authR ilftUR);
-  lft_preG_bor_inG :> inG Σ (authR (borUR View));
+  lft_preG_bor_inG :> inG Σ (authR (borUR Lat));
   lft_preG_cnt_inG :> inG Σ (authR natUR);
   lft_preG_inh_inG :> inG Σ (authR inhUR);
 }.
 Definition lftPreG' := lftPreG.
 
-Definition lftΣ View : gFunctors :=
-  #[ boxΣ View; GFunctor (authR (alftUR View)); GFunctor (authR ilftUR);
-     GFunctor (authR (borUR View)); GFunctor (authR natUR);  GFunctor (authR inhUR) ].
+Definition lftΣ Lat : gFunctors :=
+  #[ boxΣ Lat; GFunctor (authR (alftUR Lat)); GFunctor (authR ilftUR);
+     GFunctor (authR (borUR Lat)); GFunctor (authR natUR);  GFunctor (authR inhUR) ].
 Instance subG_lftPreG :
-  subG (lftΣ View) Σ → lftPreG View Σ.
+  subG (lftΣ Lat) Σ → lftPreG Lat Σ.
 Proof. solve_inG. Qed.
 
-Definition bor_filled {View} (s : bor_state View) : option View :=
+Definition bor_filled {Lat} (s : bor_state Lat) : option Lat :=
   match s with Bor_in V => Some V | _ => None end.
 
-Definition to_lft_stateR {View} (bV : bool * View) : lft_stateR View :=
+Definition to_lft_stateR {Lat} (bV : bool * Lat) : lft_stateR Lat :=
   if bV.1 then Cinl (1%Qp, to_latT bV.2) else Cinr $ to_agree $ to_latT bV.2.
-Definition to_alftUR {View} : gmap atomic_lft (bool * View) → alftUR View :=
+Definition to_alftUR {Lat} : gmap atomic_lft (bool * Lat) → alftUR Lat :=
   fmap to_lft_stateR.
 Definition to_ilftUR : gmap lft lft_names → ilftUR := fmap to_agree.
-Definition to_borUR {View} : gmap slice_name (bor_state View) → borUR View :=
+Definition to_borUR {Lat} : gmap slice_name (bor_state Lat) → borUR Lat :=
   fmap Excl.
 
 Section defs.
-  Context {Σ View} `{invG Σ, lftG View Σ}.
+  Context {Σ Lat} `{invG Σ, lftG Lat Σ}.
 
   Notation iProp := (iProp Σ).
-  Notation monPred := (monPredSI (lat_bi_index View) (uPredSI (iResUR Σ))).
+  Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 
   Definition lft_tok (q : Qp) (κ : lft) : monPred :=
     ([∗ mset] Λ ∈ κ, ∃ V, monPred_in V ∗
@@ -97,12 +97,12 @@ Section defs.
     (∃ Λ V, ⌜Λ ∈ κ⌝ ∗ monPred_in V ∗
              ⎡own alft_name (◯ {[ Λ := Cinr (to_agree $ to_latT V) ]})⎤)%I.
 
-  Definition own_alft_auth (A : gmap atomic_lft (bool * View)) : iProp :=
+  Definition own_alft_auth (A : gmap atomic_lft (bool * Lat)) : iProp :=
     own alft_name (● to_alftUR A).
   Definition own_ilft_auth (I : gmap lft lft_names) : iProp :=
     own ilft_name (● to_ilftUR I).
 
-  Definition own_bor (κ : lft) (x : authR (borUR View)) : iProp :=
+  Definition own_bor (κ : lft) (x : authR (borUR Lat)) : iProp :=
     (∃ γs,
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (bor_name γs) x)%I.
@@ -117,7 +117,7 @@ Section defs.
       own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
       own (inh_name γs) x)%I.
 
-  Definition bor_cnt (κ : lft) (s : bor_state View) : monPred :=
+  Definition bor_cnt (κ : lft) (s : bor_state Lat) : monPred :=
     match s with
     | Bor_in V => monPred_in V
     | Bor_open q Vtok V => monPred_in V ∗ ⎡lft_tok q κ Vtok⎤
@@ -125,22 +125,22 @@ Section defs.
     end%I.
 
   Definition lft_bor_alive (κ : lft) (Pi : monPred) : monPred :=
-    (∃ B : gmap slice_name (bor_state View),
+    (∃ B : gmap slice_name (bor_state Lat),
       ⎡box borN (bor_filled <$> B) Pi ∗ own_bor κ (● to_borUR B)⎤ ∗
       [∗ map] s ∈ B, bor_cnt κ s)%I.
 
   Definition lft_bor_dead (κ : lft) : iProp :=
-    (∃ (B: gmap slice_name View) (Pb : monPred),
+    (∃ (B: gmap slice_name Lat) (Pb : monPred),
        own_bor κ (● ((λ V, Excl (Bor_in V)) <$> B)) ∗
        box borN (const None <$> B) Pb)%I.
 
-   Definition lft_inh (κ : lft) (s : option View) (Pi : monPred) : iProp :=
+   Definition lft_inh (κ : lft) (s : option Lat) (Pi : monPred) : iProp :=
      (∃ E : gset slice_name,
        own_inh κ (● GSet E) ∗
        box inhN (to_gmap s E) Pi)%I.
 
-   Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → View → iProp)
-       (Vs : lft → View) (I : gmap lft lft_names) : iProp :=
+   Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → Lat → iProp)
+       (Vs : lft → Lat) (I : gmap lft lft_names) : iProp :=
      (lft_bor_dead κ ∗
        own_ilft_auth I ∗
        [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ (Vs κ'))%I.
@@ -149,7 +149,7 @@ Section defs.
               (Pb Pi : monPred) : monPred :=
      (∃ Vκ n, monPred_in Vκ ∗
         ⎡own_cnt κ (● n) ∗
-         ∀ (I : gmap lft lft_names) (Vs : lft → View),
+         ∀ (I : gmap lft lft_names) (Vs : lft → Lat),
            ⌜Vκ ⊑ Vs κ⌝ -∗
            ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
            lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V)
@@ -165,7 +165,7 @@ Section defs.
 
   Definition lft_inv_alive (κ : lft) : monPred :=
     Fix_F _ lft_inv_alive_go (gmultiset_wf κ).
-  Definition lft_vs_inv (κ : lft) (Vs : lft → View) (I : gmap lft lft_names) : iProp :=
+  Definition lft_vs_inv (κ : lft) (Vs : lft → Lat) (I : gmap lft lft_names) : iProp :=
     lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') Vs I.
   Definition lft_vs (κ : lft) (Pb Pi : monPred) : monPred :=
     lft_vs_go κ (λ κ' _, lft_inv_alive κ') Pb Pi.
@@ -174,20 +174,20 @@ Section defs.
     (∃ Pi V, monPred_in V ∗
       ⎡lft_bor_dead κ ∗ own_cnt κ (● 0)%nat ∗ lft_inh κ (Some V) Pi⎤)%I.
 
-  Definition lft_has_view (A : gmap atomic_lft (bool * View)) (κ : lft) (Vκ : View) :=
+  Definition lft_has_view (A : gmap atomic_lft (bool * Lat)) (κ : lft) (Vκ : Lat) :=
     ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑) ∘ snd) False (A !! Λ).
-  Definition lft_alive_in (A : gmap atomic_lft (bool * View)) (κ : lft) : Prop :=
+  Definition lft_alive_in (A : gmap atomic_lft (bool * Lat)) (κ : lft) : Prop :=
     ∀ Λ : atomic_lft, Λ ∈ κ → fst <$> A !! Λ = Some true.
-  Definition lft_dead_in (A : gmap atomic_lft (bool * View)) (κ : lft) : Prop :=
+  Definition lft_dead_in (A : gmap atomic_lft (bool * Lat)) (κ : lft) : Prop :=
     ∃ (Λ : atomic_lft), Λ ∈ κ ∧ fst <$> A !! Λ = Some false.
 
-  Definition lft_inv (A : gmap atomic_lft (bool * View)) (κ : lft) : iProp :=
+  Definition lft_inv (A : gmap atomic_lft (bool * Lat)) (κ : lft) : iProp :=
     (∃ Vκ, ⌜lft_has_view A κ Vκ⌝ ∗
        (lft_inv_alive κ Vκ ∗ ⌜lft_alive_in A κ⌝ ∨
         lft_inv_dead κ Vκ ∗ ⌜lft_dead_in A κ⌝))%I.
 
   Definition lfts_inv : iProp :=
-    (∃ (A : gmap atomic_lft (bool * View)) (I : gmap lft lft_names),
+    (∃ (A : gmap atomic_lft (bool * Lat)) (I : gmap lft lft_names),
       own_alft_auth A ∗
       own_ilft_auth I ∗
       [∗ set] κ ∈ dom _ I, lft_inv A κ)%I.
@@ -237,11 +237,11 @@ Typeclasses Opaque lft_tok lft_dead bor_cnt lft_bor_alive lft_bor_dead
   idx_bor_own idx_bor raw_bor bor.
 
 Section basic_properties.
-Context `{invG Σ, lftG View Σ}.
+Context `{invG Σ, lftG Lat Σ}.
 Implicit Types κ : lft.
 
 Notation iProp := (iProp Σ).
-Notation monPred := (monPred (lat_bi_index View) (uPredSI (iResUR Σ))).
+Notation monPred := (monPred (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 
 (* Unfolding lemmas *)
 Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Vs I n :
@@ -286,9 +286,9 @@ Proof.
   rewrite /lft_vs_inv /lft_vs_inv_go. by setoid_rewrite pure_impl_forall.
 Qed.
 Lemma lft_vs_unfold κ Pb Pi :
-  lft_vs κ Pb Pi ⊣⊢ ∃ (Vκ : View) (n : nat), monPred_in Vκ ∗
+  lft_vs κ Pb Pi ⊣⊢ ∃ (Vκ : Lat) (n : nat), monPred_in Vκ ∗
     ⎡own_cnt κ (● n) ∗
-     ∀ (I : gmap lft lft_names) (Vs : lft → View),
+     ∀ (I : gmap lft lft_names) (Vs : lft → Lat),
        ⌜Vκ ⊑ Vs κ⌝ -∗
        ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
        lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V) ={↑borN}=∗

@@ -8,16 +8,16 @@ Set Default Proof Using "Type".
 
 Definition lftN : namespace := nroot .@ "lft".
 
-Implicit Types View : latticeT.
+Implicit Types Lat : latticeT.
 
 Module Type lifetime_sig.
   (** CMRAs needed by the lifetime logic  *)
   (* We can't instantie the module parameters with inductive types, so we
      have aliases here. *)
-  Parameter lftG' : ∀ View, gFunctors → Set.
+  Parameter lftG' : ∀ Lat, gFunctors → Set.
   Global Notation lftG := lftG'.
   Existing Class lftG'.
-  Parameter lftPreG' : ∀ View, gFunctors → Set.
+  Parameter lftPreG' : ∀ Lat, gFunctors → Set.
   Global Notation lftPreG := lftPreG'.
   Existing Class lftPreG'.
 
@@ -27,23 +27,23 @@ Module Type lifetime_sig.
   Global Declare Instance lft_intersect : Meet lft.
 
   Section defs.
-  Context {Σ : gFunctors} {View : latticeT}.
-  Notation monPred := (monPredSI (lat_bi_index View) (uPredSI (iResUR Σ))).
+  Context {Σ : gFunctors} {Lat : latticeT}.
+  Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 
-  Parameter lft_ctx : ∀ `{invG Σ, lftG View Σ}, iProp Σ.
+  Parameter lft_ctx : ∀ `{invG Σ, lftG Lat Σ}, iProp Σ.
 
-  Parameter lft_tok : ∀ `{lftG View Σ} (q : Qp) (κ : lft), monPred.
-  Parameter lft_dead : ∀ `{lftG View Σ} (κ : lft), monPred.
+  Parameter lft_tok : ∀ `{lftG Lat Σ} (q : Qp) (κ : lft), monPred.
+  Parameter lft_dead : ∀ `{lftG Lat Σ} (κ : lft), monPred.
 
-  Parameter lft_incl : ∀ `{invG Σ, lftG View Σ} (κ κ' : lft), monPred.
-  Parameter bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : monPred), monPred.
+  Parameter lft_incl : ∀ `{invG Σ, lftG Lat Σ} (κ κ' : lft), monPred.
+  Parameter bor : ∀ `{invG Σ, lftG Lat Σ} (κ : lft) (P : monPred), monPred.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ `{lftG View Σ} (i : bor_idx), monPred.
+  Parameter idx_bor_own : ∀ `{lftG Lat Σ} (i : bor_idx), monPred.
   Parameter idx_bor :
-    ∀ `{invG Σ, lftG View Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
+    ∀ `{invG Σ, lftG Lat Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
 
-  Parameter in_at_bor : ∀ `{invG Σ, lftG View Σ} (κ : lft) (P : monPred), monPred.
+  Parameter in_at_bor : ∀ `{invG Σ, lftG Lat Σ} (κ : lft) (P : monPred), monPred.
   End defs.
 
   (** Notation *)
@@ -57,7 +57,7 @@ Module Type lifetime_sig.
   Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
   Section properties.
-  Context `{invG Σ, lftG View Σ}.
+  Context `{invG Σ, lftG Lat Σ}.
 
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -101,25 +101,25 @@ Module Type lifetime_sig.
   (** Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2, q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
   Parameter lft_tok_split_unit :
-    ∀ `{LatBottom View} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ ∀ᵢ q2.[κ].
+    ∀ `{LatBottom Lat} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ ∀ᵢ q2.[κ].
   Parameter lft_dead_or : ∀ κ1 κ2, [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
   Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ ∃ᵢ [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q, (q.[static])%I.
   Parameter lft_dead_static : [† static] -∗ False.
 
-  Parameter lft_create : ∀ `{LatBottom View} E, ↑lftN ⊆ E →
+  Parameter lft_create : ∀ `{LatBottom Lat} E, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
-  Parameter bor_create : ∀ `{LatBottom View} E κ P,
+  Parameter bor_create : ∀ `{LatBottom Lat} E κ P,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
-  Parameter bor_fake : ∀ `{LatBottom View} E κ P,
+  Parameter bor_fake : ∀ `{LatBottom Lat} E κ P,
     ↑lftN  ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ[†κ] ={E}=∗ &{κ}P.
 
   Parameter bor_iff : ∀ κ P P', ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
   Parameter bor_shorten : ∀ κ κ' P, κ ⊑ κ' -∗ &{κ'}P -∗ &{κ}P.
 
-  Parameter bor_sep : ∀ `{LatBottom View} E κ P Q, ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
+  Parameter bor_sep : ∀ `{LatBottom Lat} E κ P Q, ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
     &{κ}(P ∗ Q) ={E}=∗ &{κ}P ∗ &{κ}Q.
-  Parameter bor_combine : ∀ `{LatBottom View} E κ P Q,
+  Parameter bor_combine : ∀ `{LatBottom Lat} E κ P Q,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P -∗ &{κ}Q ={E}=∗  &{κ}(P ∗ Q).
 
   Parameter bor_unfold_idx : ∀ κ P, (&{κ}P)%I ⊣⊢ ∃ i, (&{κ,i}P)%I ∗ (idx_bor_own i).
@@ -127,7 +127,7 @@ Module Type lifetime_sig.
   Parameter idx_bor_shorten : ∀ κ κ' i P, κ ⊑ κ' -∗ &{κ',i}P -∗ &{κ,i}P.
   Parameter idx_bor_iff : ∀ κ i P P', ▷ □ (P ↔ P') -∗ &{κ,i}P -∗ &{κ,i}P'.
 
-  Parameter idx_bor_unnest : ∀ `{LatBottom View} E κ κ' i P,
+  Parameter idx_bor_unnest : ∀ `{LatBottom Lat} E κ κ' i P,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ,i}P -∗ &{κ'}(idx_bor_own i) ={E}=∗ &{κ ⊓ κ'}P.
   Parameter in_at_bor_shorten : ∀ κ κ' P, κ ⊑ κ' -∗ &in_at{κ'}P -∗ &in_at{κ}P.
 
@@ -191,8 +191,8 @@ Module Type lifetime_sig.
   End properties.
 
   Parameter lftΣ : latticeT → gFunctors.
-  Global Declare Instance subG_lftPreG View Σ : subG (lftΣ View) Σ → lftPreG View Σ.
+  Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Lat Σ.
 
-  Parameter lft_init : ∀ `{invG Σ, !lftPreG View Σ} E, ↑lftN ⊆ E →
-    True ={E}=∗ ∃ _ : lftG View Σ, lft_ctx.
+  Parameter lft_init : ∀ `{invG Σ, !lftPreG Lat Σ} E, ↑lftN ⊆ E →
+    True ={E}=∗ ∃ _ : lftG Lat Σ, lft_ctx.
 End lifetime_sig.

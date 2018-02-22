@@ -6,7 +6,7 @@ From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 
 Section borrow.
-Context `{invG Σ, lftG View Σ, LatBottom View}.
+Context `{invG Σ, lftG Lat Σ, LatBottom Lat}.
 Implicit Types κ : lft.
 
 Lemma raw_bor_create E κ P :

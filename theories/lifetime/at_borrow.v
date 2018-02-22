@@ -9,12 +9,12 @@ Set Default Proof Using "Type".
    created, and the payload could be weakened without synchronizing
    with the end of the lifetime (remember that the underlying payload
    is not necessarily independent of the view for views older than V). *)
-Definition at_bor `{invG Σ, lftG View Σ} κ N (P : monPred _ _) : monPred _ _ :=
+Definition at_bor `{invG Σ, lftG Lat Σ} κ N (P : monPred _ _) : monPred _ _ :=
   (∃ i, ⌜N ## lftN⌝ ∗ &{κ,i}P ∗ ⎡inv N (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&at{ κ , N }" := (at_bor κ N) (format "&at{ κ , N }") : bi_scope.
 
 Section atomic_bors.
-  Context `{invG Σ, lftG View Σ}.
+  Context `{invG Σ, lftG Lat Σ}.
 
   Global Instance at_bor_ne κ n N : Proper (dist n ==> dist n) (at_bor κ N).
   Proof. solve_proper. Qed.
@@ -63,7 +63,7 @@ Section atomic_bors.
     iExists i. iFrame "%∗". by iApply idx_bor_shorten.
   Qed.
 
-  Lemma at_bor_fake `{LatBottom View} N P E κ :
+  Lemma at_bor_fake `{LatBottom Lat} N P E κ :
     ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &at{κ,N}P.
   Proof.
     iIntros (??) "#LFT#H†". iApply (bor_share with "[>]"); try done.

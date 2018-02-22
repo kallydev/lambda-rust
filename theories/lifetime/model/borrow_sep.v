@@ -29,7 +29,7 @@ Proof.
 Qed.
 
 Section borrow.
-Context `{invG Σ, lftG View Σ, LatBottom View}.
+Context `{invG Σ, lftG Lat Σ, LatBottom Lat}.
 Implicit Types κ : lft.
 
 Lemma bor_sep E κ P Q :
@@ -107,7 +107,7 @@ Proof.
     + by rewrite -fmap_None -lookup_fmap fmap_delete.
     + by rewrite -(fmap_None bor_filled) -lookup_fmap fmap_insert fmap_delete.
   - iFrame "Hinh". iNext.
-    iApply (as_valid_1 _ (PROP:=uPredI _) _ (@lft_vs_cons Σ _ View _) with "[] Hvs").
+    iApply (as_valid_1 _ (PROP:=uPredI _) _ (@lft_vs_cons Σ _ Lat _) with "[] Hvs").
     iIntros (V'' ?) "$ %% (HQ & HP & ?) %% ?". iModIntro. iNext. iRewrite "HPb0".
     iFrame. rewrite !bi.and_or_r. iDestruct "HPP'" as "[_ HPP']".
     iDestruct "HP" as "[[% HP]|HP]"; iDestruct "HQ" as "[[% HQ]|HQ]".
