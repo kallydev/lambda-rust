@@ -303,12 +303,12 @@ Proof.
   { rewrite -(_ : V' ⊑ V' ⊔ V0) //. solve_lat. }
   iMod (extend_lft_view with "Htok HA") as (A') "(Htok & HA' & %)".
   iMod ("Hclose'" with "[-Hbor Htok Hclose]") as "_".
-  { iExists _, _. iFrame.
-    rewrite bi.big_sepS_later (bi.big_sepS_delete _ (dom _ I)) //. iSplitR "Hclose''".
+  { iModIntro. iModIntro. iExists _, _. iFrame.
+    rewrite (bi.big_sepS_delete _ (dom _ I)) //. iSplitR "Hclose''".
     - unfold lft_inv. iExists (V' ⊔ Vκ). iSplit; [by eauto using ame_hv_κ|]. iLeft. iSplit.
       + rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, _.
         iFrame "Hinh". iSplitL "Halive"; [iDestruct "Halive" as (?) "?"; by iExists _|].
-        iNext. iApply (as_valid_1 (PROP:=uPredI _) _ _ add_vs with "EQ Hvs"). iFrame.
+        iApply (add_vs with "EQ Hvs"). iFrame.
       + eauto using ame_lft_alive_in.
     - iApply (@bi.big_sepS_impl (uPredI _) with "[$Hclose'']"). iIntros "!# % % ?".
         by iApply ame_lft_inv. }
@@ -366,13 +366,6 @@ Proof.
   iCombine "HQ HvsQ HPP'" as "HH".
   iDestruct (monPred_in_intro with "HH") as (V) "(#HV & HQ & HvsQ & #HPP'V)".
   set (Q' := ((monPred_in V ∨ ⎡P' Vb⎤) ∧ (monPred_in V → Q))%I).
-  iDestruct (as_valid_1 (PROP := uPredI _)_ _ (add_vs _ _ _ Q' _ _) with
-                 "EQ Hvs [HvsQ]") as "Hvs".
-  { iNext. iIntros "% HVκ' HQ" (Vκ') "-> H†". rewrite bi.and_or_r.
-    iDestruct "HQ" as "[[>% HQ]|[HP' _]]".
-    - iApply "HPP'V". iSpecialize ("HQ" with "[//]").
-      iApply ("HvsQ" $! Vκ' with "[//] [$HQ] H†").
-    - iDestruct "HVκ'" as %?. by iFrame. }
   iMod (slice_insert_full _ _ true _ _ Q' Vb with "[HQ] Hbox")
     as (j) "(% & #Hs' & Hbox)". solve_ndisj.
   { rewrite /Q' /=. iSplit.
@@ -392,6 +385,12 @@ Proof.
     iExists _. iFrame "#". iIntros "!>!#". iSplit; iIntros "H /=".
     - by iApply "H".
     - rewrite /Q'. auto. }
+  iModIntro ⎡_⎤%I. iDestruct (add_vs _ _ _ Q' _ _ with "EQ Hvs [HvsQ]") as "Hvs".
+  { iNext. iIntros "% HVκ' HQ" (Vκ') "-> H†". rewrite bi.and_or_r.
+    iDestruct "HQ" as "[[>% HQ]|[HP' _]]".
+    - iApply "HPP'V". iSpecialize ("HQ" with "[//]").
+      iApply ("HvsQ" $! Vκ' with "[//] [$HQ] H†").
+    - iDestruct "HVκ'" as %?. by iFrame. }
   iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
   iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame. 
   iNext. rewrite -!fmap_delete -fmap_insert -(fmap_insert _ _ _ (Bor_in Vb)).

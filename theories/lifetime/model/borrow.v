@@ -19,7 +19,7 @@ Proof.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { rewrite -fupd_frame_r {1}/lft_inv_dead. iSplitR "HP"; [|by auto].
     iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
-    iMod (raw_bor_fake with "[$Hdead]") as "[Hdead Hbor]"; first solve_ndisj.
+    iMod (raw_bor_fake with "[Hdead]") as "[Hdead Hbor]"; [solve_ndisj|by iNext|].
     iFrame. iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
     rewrite bi.big_sepS_later /lft_inv. iApply "Hclose'". iNext. iExists _.
     iFrame "%". iRight. rewrite /lft_inv_dead. iFrame "∗%". iExists _, _. by iFrame. }

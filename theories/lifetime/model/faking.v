@@ -107,7 +107,7 @@ Proof.
       (alloc_singleton_local_update _ γ (Excl (Bor_in bot))); last done.
     move:HB. rewrite !lookup_fmap. by destruct (B !! γ). }
   rewrite /bor /raw_bor /idx_bor_own /=. iModIntro. iSplitR "H◯".
-  - iExists (<[γ:=bot]> B), (P ∗ Pinh)%I. rewrite !fmap_insert. by iFrame.
+  - iExists (<[γ:=bot]> B), (P ∗ Pinh)%I. rewrite !fmap_insert. iNext. by iFrame.
   - iExists γ. iSplitL.
     + iDestruct (monPred_in_intro True%I with "[//]") as (V) "[? _]".
       iExists bot. iFrame. by rewrite [bot]lat_bottom_sqsubseteq.

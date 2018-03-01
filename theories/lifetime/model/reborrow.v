@@ -160,7 +160,7 @@ Proof.
   rewrite (bi.big_sepS_delete _ _ κ') // [_ A κ']/lft_inv. iDestruct "Hinv" as "[H Hinv]".
   iDestruct "H" as (Vκ) "[>% [[Hinvκ >%]|[Hinvκ >%]]]"; last first.
   { rewrite /lft_inv_dead. iDestruct "Hinvκ" as (Pi V0) "(>% & Hbordead & H)".
-    iMod (raw_bor_fake with "[$Hbordead]") as "[Hbordead $]"; [solve_ndisj|].
+    iMod (raw_bor_fake with "[Hbordead]") as "[Hbordead $]"; [solve_ndisj|by iNext|].
     iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
     rewrite (bi.big_sepS_delete _ (dom _ _) κ') //. iFrame.
     rewrite /lft_inv /lft_inv_dead. iExists _. iFrame "%". iRight. iFrame "%".
@@ -197,8 +197,7 @@ Proof.
   { rewrite /lft_bor_alive (bi.big_sepM_delete _ B i') //. iDestruct "HB" as "[_ HB]".
     iExists (delete i' B). rewrite -fmap_delete. iFrame.
     rewrite fmap_delete -insert_delete delete_insert ?lookup_delete //=. }
-  { iNext.
-    iApply (as_valid_1 _ (PROP:=uPredI _) _ (@lft_vs_cons Σ _ Lat _) with "[] Hvs").
+  { iModIntro. iModIntro. iApply (lft_vs_cons with "[] Hvs").
     iIntros (??) "$ %% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.

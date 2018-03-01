@@ -77,14 +77,14 @@ Section frac_bor.
         - iModIntro. iNext. iAlways. iIntros (??).
           rewrite !bi.affinely_persistently_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
-      { iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
+      { iNext. iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]).
-        rewrite /= -(proj2 (Qp_eq 1 (mk_Qp (1+0) _))) //. iFrame "Hown". by iNext. }
+        rewrite /= -(proj2 (Qp_eq 1 (mk_Qp (1+0) _))) //. iFrame. }
       iIntros "!> Hφ H† !>". iNext.
       iDestruct "Hφ" as (q q' q'' ?? Hsum) "(Hφ1 & Htok & Hφ2 & _)".
-      destruct (decide (0 < q')%Qc);
-      [iDestruct (as_valid_1 (PROP:=uPredI _) _ _ (@lft_tok_dead Σ Lat _)
-         with "Htok [H†]") as "?"; [rewrite /monPred_relatively /=; iFrame|done]|].
+      destruct (decide (0 < q')%Qc).
+      { iExFalso. rewrite -(bi_embed_pure False). iModIntro ⎡_⎤%I.
+        iApply (lft_tok_dead with "Htok [H†]"). iApply "H†". }
       destruct (Qcle_lt_or_eq 0 q') as [|<-]; [done|done|].
       rewrite Qcplus_0_r in Hsum. destruct (decide (0 < q'')%Qc).
       { iDestruct ("Hfrac" with "[Hφ1 Hφ2]") as "H".
@@ -141,7 +141,7 @@ Section frac_bor.
       rewrite /= !Qcplus_assoc -Hqφ (Qcplus_diag (qφ0/2)) Qcmult_div_r //. }
     iSpecialize ("Hκ2" $! V0). rewrite Hqκ'. iDestruct "Hκ2" as "[Hκ2 Hκ2']".
     iMod ("Hclose'" with "[-Hown1 Hclose Hκ2']") as "Hκ1".
-    { iIntros "#HVb". iExists (qφ0' + qφ0 / 2)%Qp, (qtok + qq)%Qc, qφ1. iFrame.
+    { iIntros "#HVb". iExists (qφ0' + qφ0 / 2)%Qp, (qtok + qq)%Qc, qφ1. iNext. iFrame.
       iSplit; [|iSplit; [done|iSplit; [|iSplitR "Hφ1"]]].
       - iPureIntro. apply Qcplus_nonneg_nonneg, Qclt_le_weak=>//.
       - iPureIntro. simpl.
@@ -156,7 +156,7 @@ Section frac_bor.
           simpl. apply Qcplus_0_l.
       - destruct (decide (0 < qφ1)%Qc); [|done]. iCombine "HV HVb" as "HH".
         iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
-        iNext. iApply (monPred_in_elim with "HVV"). iFrame. }
+        iApply (monPred_in_elim with "HVV"). iFrame. }
     rewrite -Hqκ'. iClear "Hκκ' HV". clear dependent qφ0' qtok qφ1 Vb qφ0 V.
     iIntros "!> Hφ". iApply ("Hclose" with "[>-]"). clear κ.
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; [done|].

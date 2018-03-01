@@ -46,7 +46,7 @@ Proof.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { unfold lft_inv_dead.
     iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
-    iMod (raw_bor_fake with "[$Hdead]") as "[Hdead Hbor1]"; first solve_ndisj.
+    iMod (raw_bor_fake with "[Hdead]") as "[Hdead Hbor1]"; [solve_ndisj|by iNext|].
     iMod (raw_bor_fake with "Hdead") as "[Hdead Hbor2]"; first solve_ndisj.
     iMod ("Hclose" with "[-Hbor1 Hbor2]") as "_".
     { iExists A, I. iFrame. rewrite bi.big_sepS_later. iApply "Hclose'".
@@ -98,16 +98,16 @@ Proof.
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γQ.
     iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
     iSplit; [|by auto]. iIntros "[_ H]". by iApply "H". }
-  iMod ("Hclose" with "[-]"); [|done]. iExists A, I. iFrame. rewrite bi.big_sepS_later.
-  iApply "Hclose'". iExists Vκ. iSplit; [done|]. iLeft. iFrame "%".
-  rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, Pi. iSplitR "Hvs Hinh".
+  iMod ("Hclose" with "[-]"); [|done]. iModIntro ⎡_⎤%I. iExists A, I. iFrame.
+  rewrite bi.big_sepS_later. iApply "Hclose'". iExists Vκ. iSplit; [done|].
+  iLeft. iFrame "%". rewrite lft_inv_alive_unfold /lft_bor_alive.
+  iExists _, Pi. iSplitR "Hvs Hinh".
   - iExists (<[γQ := Bor_in V']>(<[γP := Bor_in V']>(delete s B))).
     rewrite /to_borUR !fmap_insert !fmap_delete !bi.big_sepM_insert /=.
     + iFrame. rewrite (bi.big_sepM_delete _ _ _ _ EQB) /=. iDestruct "HB" as "[>% $]". auto.
     + by rewrite -fmap_None -lookup_fmap fmap_delete.
     + by rewrite -(fmap_None bor_filled) -lookup_fmap fmap_insert fmap_delete.
-  - iFrame "Hinh". iNext.
-    iApply (as_valid_1 _ (PROP:=uPredI _) _ (@lft_vs_cons Σ _ Lat _) with "[] Hvs").
+  - iFrame "Hinh". iNext. iApply (lft_vs_cons with "[] Hvs").
     iIntros (V'' ?) "$ %% (HQ & HP & ?) %% ?". iModIntro. iNext. iRewrite "HPb0".
     iFrame. rewrite !bi.and_or_r. iDestruct "HPP'" as "[_ HPP']".
     iDestruct "HP" as "[[% HP]|HP]"; iDestruct "HQ" as "[[% HQ]|HQ]".
@@ -117,7 +117,7 @@ Proof.
     + iDestruct "HP" as "[_ HP]". iApply "HPP'".
       iSplitL "HP"; [iApply "HP"|iApply "HQ"]; solve_lat.
     + iDestruct "HP" as "[HP _]". iDestruct "HQ" as "[HQ _]".
-      iDestruct ("HP'" with "[$HP $HQ]") as "$".
+      iApply ("HP'" $! V' with "[$HP $HQ]").
 Qed.
 
 Lemma bor_combine E κ P Q :

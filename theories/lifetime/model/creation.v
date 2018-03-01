@@ -163,7 +163,7 @@ Proof.
   { iNext. rewrite /lfts_inv /own_alft_auth.
     iExists (<[Λ:=(true, bot)]>A), I. rewrite /to_alftUR fmap_insert; iFrame.
     rewrite bi.big_sepS_impl. iApply "Hinv".
-    iAlways. rewrite /lft_inv. iIntros (κ ?) "H". iDestruct "H" as (Vκ) "[Hhv H]".
+    rewrite /lft_inv. iIntros (κ ?) "!# !# H". iDestruct "H" as (Vκ) "[Hhv H]".
     iDestruct "Hhv" as %Hhv. iExists Vκ. iSplit.
     - iPureIntro. intros Λ' HΛ'. specialize (Hhv Λ' HΛ').
       rewrite lookup_insert_ne //. intros <-. by rewrite HΛ in Hhv.
@@ -171,7 +171,7 @@ Proof.
       + iLeft. iFrame "Hκ". iPureIntro. by apply lft_alive_in_insert.
       + iRight. iFrame "Hκ". iPureIntro. by apply lft_dead_in_insert. }
   iModIntro; iExists {[ Λ ]}. iSplitL.
-  { rewrite /lft_tok bi.big_sepMS_singleton. iExists _. iFrame. 
+  { rewrite /lft_tok bi.big_sepMS_singleton. iExists _. iFrame.
     iDestruct (monPred_in_intro True%I with "[//]") as (V) "[H _]".
     by rewrite -(lat_bottom_sqsubseteq V). }
   clear I A HΛ. iIntros "!# HΛ".
@@ -224,10 +224,10 @@ Proof.
       by eapply gmultiset_elem_of_subseteq.
     - right. by eapply gmultiset_elem_of_subseteq. }
   { rewrite bi.big_sepS_impl. iApply "HinvD".
-    iIntros "!#" (κ [[? _]_]%elem_of_filter) "[[$ _]|[_ %]]".
+    iIntros "!# !#" (κ [[? _]_]%elem_of_filter) "[[$ _]|[_ %]]".
     by edestruct @lft_alive_and_dead_in. }
   { rewrite bi.big_sepS_impl. iApply "HinvK".
-    iIntros "!#" (κ [_ Hκ]%elem_of_K) "[[H %]|H]"; [iLeft|iRight]; iFrame "H %".
+    iIntros "!# !#" (κ [_ Hκ]%elem_of_K) "[[H %]|H]"; [iLeft|iRight]; iFrame "H %".
     rewrite /lft_dead /=. iExists _, _, _. iIntros "{$HΛ} !%". split; [|done].
     case Hκ=>// Hd. by destruct (lft_alive_and_dead_in A κ). }
   iModIntro. iMod ("Hclose" with "[-]") as "_"; last first.
@@ -243,7 +243,8 @@ Proof.
     specialize (Hhv Λ' HΛ').
     destruct (decide (Λ = Λ')) as [<-|]; rewrite ?lookup_insert ?lookup_insert_ne //=.
     assert ({[Λ]} ⊆ κ) by by apply gmultiset_elem_of_singleton_subseteq. auto. }
-  iNext. iExists A', I. rewrite /own_alft_auth /to_alftUR fmap_insert. iFrame "HA HI".
+  iModIntro. iModIntro. iExists A', I.
+  rewrite /own_alft_auth /to_alftUR fmap_insert. iFrame "HA HI".
   rewrite HI !bi.big_sepS_union //. iSplitL "HinvD".
   - rewrite bi.big_sepS_impl. iApply "HinvD".
     iIntros "!#" (κ [[??]?]%elem_of_filter) "Halive".
