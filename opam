@@ -11,5 +11,5 @@ build: [make "-j%{jobs}%"]
 install: [make "install"]
 remove: [ "sh" "-c" "rm -rf '%{lib}%/coq/user-contrib/lrust'" ]
 depends: [
-  "coq-iris" { (= "branch.gen_proofmode.2018-03-05.2") | (= "dev") }
+  "coq-iris" { (= "branch.gen_proofmode.2018-02-28.0") | (= "dev") }
 ]
