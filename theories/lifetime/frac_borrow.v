@@ -83,7 +83,7 @@ Section frac_bor.
       iIntros "!> Hφ H† !>". iNext.
       iDestruct "Hφ" as (q q' q'' ?? Hsum) "(Hφ1 & Htok & Hφ2 & _)".
       destruct (decide (0 < q')%Qc).
-      { iExFalso. rewrite -(bi_embed_pure False). iModIntro ⎡_⎤%I.
+      { iExFalso. rewrite -(embed_pure False). iModIntro ⎡_⎤%I.
         iApply (lft_tok_dead with "Htok [H†]"). iApply "H†". }
       destruct (Qcle_lt_or_eq 0 q') as [|<-]; [done|done|].
       rewrite Qcplus_0_r in Hsum. destruct (decide (0 < q'')%Qc).
@@ -125,7 +125,7 @@ Section frac_bor.
     destruct (Qp_lower_bound (qκ'/2) (qφ0/2)) as (qq & qκ'0 & qφ0' & Hqκ' & Hqφ).
     iExists qq.
     iAssert (▷ φ qq ∗ ⎡▷ φ' (qφ0' + qφ0 / 2) V0⎤)%Qp%I with "[Hφ0]" as "[$ Hqφ]".
-    { iNext. rewrite -{1}(Qp_div_2 qφ0) {1}Hqφ -assoc_L.
+    { rewrite -{1}(Qp_div_2 qφ0) {1}Hqφ -assoc_L embed_later -bi.later_sep. iNext.
       iDestruct ("Hfrac" with "Hφ0") as "[Hφ0 $]". iApply "Hφ'".
       by iApply (monPred_in_elim with "HV0"). }
     iAssert (▷ ⎡own γ qq⎤ ∗
@@ -135,11 +135,11 @@ Section frac_bor.
       destruct decide as [|[]]; first last.
       { assert (0 < / 2)%Qc by reflexivity.
         auto using Qcplus_pos_nonneg, Qcplus_pos_pos, Qcmult_pos_pos. }
-      iNext. rewrite -bi_embed_sep -own_op frac_op' monPred_at_embed.
+      rewrite -bi.later_sep -embed_sep -own_op frac_op' monPred_at_embed. iNext.
       rewrite [(_ + _)%Qp](_ : _ = {| Qp_car := qφ0 + qφ1 |}) //.
       apply Qp_eq. apply Qp_eq in Hqφ. simpl in Hqφ.
       rewrite /= !Qcplus_assoc -Hqφ (Qcplus_diag (qφ0/2)) Qcmult_div_r //. }
-    iSpecialize ("Hκ2" $! V0). rewrite Hqκ'. iDestruct "Hκ2" as "[Hκ2 Hκ2']".
+    rewrite monPred_objectively_unfold Hqκ'. iDestruct ("Hκ2" $! V0) as "[Hκ2 Hκ2']".
     iMod ("Hclose'" with "[-Hown1 Hclose Hκ2']") as "Hκ1".
     { iIntros "#HVb". iExists (qφ0' + qφ0 / 2)%Qp, (qtok + qq)%Qc, qφ1. iNext. iFrame.
       iSplit; [|iSplit; [done|iSplit; [|iSplitR "Hφ1"]]].
@@ -150,7 +150,7 @@ Section frac_bor.
         apply Qp_eq in Hqφ. simpl in Hqφ. rewrite -Hqφ Qcplus_diag Qcmult_div_r //.
       - destruct (decide (0 < qtok)%Qc), (decide (0 < qtok + qq)%Qc)=>//.
         + erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) (_ + qq))).
-          rewrite lft_tok_fractional monPred_at_embed. iFrame. done.
+          rewrite lft_tok_fractional monPred_at_embed. by iFrame "Htok'". done.
         + destruct (Qcle_lt_or_eq 0 qtok) as [|<-]=>//.
           erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) qq)). iFrame.
           simpl. apply Qcplus_0_l.

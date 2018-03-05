@@ -26,9 +26,9 @@ Proof.
   rewrite /lft_bor_alive; iDestruct "Hbor" as (B) "[[Hbox Hbor] HB]".
   iAssert ⌜∀ i s, B !! i = Some s → ∃ V, s = Bor_in V ∧ V ⊑ (Vs κ)⌝%I with "[#]" as %HB.
   { iIntros (i s HBI). rewrite (bi.big_sepM_lookup _ B) //.
-    destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit|
-      iDestruct (lft_tok_dead with "[HB] [Hκ]") as "[]";
-        [iDestruct "HB" as "[_ $]"|by rewrite /monPred_relatively /=]| ].
+    destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit| |].
+    { iDestruct (lft_tok_dead with "[HB] [Hκ]") as "[]";
+        [iDestruct "HB" as "[_ $]" | by rewrite monPred_subjectively_unfold]. }
     iDestruct "HB" as "(% & % & Hcnt)". iDestruct (own_cnt_auth with "HI Hcnt") as %?.
     iDestruct (@bi.big_sepS_elem_of with "Hdead") as "Hdead"; [by apply HK|].
     rewrite /lft_inv_dead; iDestruct "Hdead" as (R Vinh) "(_ & _ & Hcnt' & _)".

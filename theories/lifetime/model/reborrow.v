@@ -164,7 +164,7 @@ Proof.
     iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
     rewrite (bi.big_sepS_delete _ (dom _ _) κ') //. iFrame.
     rewrite /lft_inv /lft_inv_dead. iExists _. iFrame "%". iRight. iFrame "%".
-    iExists _, _. iFrame "∗%". by rewrite sbi_embed_later. }
+    iExists _, _. iFrame "∗%". by iNext. }
   rewrite {1}/raw_bor. iDestruct "Hraw" as (i') "[Hbor H]".
   iDestruct "H" as (P') "[#HP' #Hs']".
   rewrite lft_inv_alive_unfold /lft_bor_alive.
@@ -179,7 +179,7 @@ Proof.
   { iNext. iDestruct (monPred_in_elim with "HV' Hidx") as "Hidx".
     iDestruct "HP'" as "[HP' _]". rewrite /idx_bor_own.
     iDestruct ("HP'" with "Hidx") as (?) "[_ Hown]".
-    rewrite -bi_embed_pure. iApply (own_bor_auth with "HI Hown"). }
+    rewrite -embed_pure. iApply (own_bor_auth with "HI Hown"). }
   rewrite (bi.big_sepS_elem_of_acc _ _ κ); last first.
   { by rewrite elem_of_difference not_elem_of_singleton; eauto using strict_ne. }
   iDestruct "Hinv" as "[Hinvκ Hclose']".

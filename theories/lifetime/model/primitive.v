@@ -292,9 +292,12 @@ Proof.
   rewrite -sep_or_r -pure_or. do 2 f_equiv. set_solver.
 Qed.
 
-Lemma lft_tok_dead q κ : q.[κ] -∗ ∃ᵢ [† κ] -∗ False.
+Lemma lft_tok_dead q κ : q.[κ] -∗ <subj> [† κ] -∗ False.
 Proof.
-  rewrite /lft_tok /lft_dead /=. iIntros "H". iDestruct 1 as (V0 Λ' V') "(% & % & H')".
+  (* FIXME iris : FromExists / IntoExists for subjectively
+     Idem for objectively. *)
+  rewrite /lft_tok /lft_dead /= monPred_subjectively_unfold. iIntros "H".
+  iDestruct 1 as (V0 Λ' V') "(% & % & H')".
   iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
   iDestruct "H" as (V'') "[_' H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
@@ -327,9 +330,9 @@ Global Instance lft_tok_as_fractional κ q :
   AsFractional (q.[κ]) (λ q, q.[κ])%I q.
 Proof. split. done. apply _. Qed.
 Lemma lft_tok_split_unit `{LatBottom Lat bot} q1 q2 κ :
-  (q1 + q2).[κ] -∗ q1.[κ] ∗ ∀ᵢ q2.[κ].
+  (q1 + q2).[κ] -∗ q1.[κ] ∗ <obj> q2.[κ].
 Proof.
-  rewrite /lft_tok. rewrite -monPred_absolutely_big_sepMS_entails -big_sepMS_sepMS.
+  rewrite /lft_tok. rewrite -monPred_objectively_big_sepMS_entails -big_sepMS_sepMS.
   apply big_sepMS_mono=>// Λ ?. iStartProof (iProp _). iDestruct 1 as (V) "[#? H]".
   rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, to_latT V ⋅ to_latT bot))); last first.
   { rewrite lat_op_join' right_id //. } rewrite -pair_op -Cinl_op -op_singleton.
@@ -509,7 +512,7 @@ Proof.
 Qed.
 
 Lemma lft_vs_cons κ Pb Pb' Pi :
-  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ ∃ᵢ [†κ] ={↑borN}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
+  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ <subj> [†κ] ={↑borN}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
   lft_vs κ Pb Pi -∗ lft_vs κ Pb' Pi.
 Proof.
   iIntros "Hcons Hvs". rewrite !lft_vs_unfold.
@@ -520,10 +523,10 @@ Proof.
   iIntros (I Vs HVVs HVs). rewrite {1}lft_vs_inv_unfold.
   iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
   iAssert ⌜κ ∈ dom (gset _) I⌝%I as "%".
-  { rewrite /lft_bor_dead -bi_embed_pure. iDestruct "Hdead" as (??) "[Hdead _]".
+  { rewrite /lft_bor_dead -embed_pure. iDestruct "Hdead" as (??) "[Hdead _]".
     iApply (own_bor_auth with "Hinv Hdead"). }
   iMod ("Hcons" $! (Vs κ) with "[//] [$Hdead] [HPb //] [Hκ†]") as "[Hdead HPb]".
-  - by rewrite /monPred_absolutely /= monPred_at_embed.
+  - by rewrite monPred_subjectively_unfold /= monPred_at_embed.
   - iMod ("Hvs" $! I Vs with "[%] [//] [Hdead Hinv Hκs] HPb Hκ†") as "$".
     + by etrans.
     + rewrite lft_vs_inv_unfold. by iFrame.

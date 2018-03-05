@@ -140,8 +140,8 @@ Proof.
           /lfts_inv /lft_inv /lft_inv_dead /lft_alive_in.
   iDestruct "Hinv" as "[Hinv Hclose']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
-  { iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)". rewrite sbi_embed_later.
-    iMod (raw_bor_fake with "Hdead") as "[Hdead Hbor]"; first solve_ndisj.
+  { iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
+    iMod (raw_bor_fake with "[Hdead]") as "[Hdead Hbor]"; [solve_ndisj|by iNext|].
     iMod ("Hclose" with "[-Hbor]") as "_".
     { iExists A, I. iFrame. rewrite bi.big_sepS_later. iApply "Hclose'".
       iExists _. iFrame "%". iRight. iFrame "%". iExists _, _. iNext. by iFrame. }

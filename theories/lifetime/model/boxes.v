@@ -2,7 +2,7 @@ From iris.base_logic.lib Require Export invariants.
 From iris.algebra Require Import auth gmap agree.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
-From lrust.lifetime Require Import lifetime_sig.
+From gpfsl Require Import vprop.
 From gpfsl.lang Require Import lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
@@ -117,7 +117,7 @@ Qed.
 
 Lemma box_alloc : box N ∅ True%I.
 Proof.
-  iIntros. iExists (λ _, True%I); iSplit; last done. by rewrite big_sepM_empty.
+  iIntros. iExists (λ _, True%I); iSplit; [|done]. by rewrite big_sepM_empty True_emp.
 Qed.
 
 Lemma slice_insert_empty E q f Q P :
@@ -146,7 +146,7 @@ Lemma slice_delete_empty q f P Q γ :
 Proof.
   iIntros (?) "#[HγQ _] H". iDestruct "H" as (Φ) "[#HeqP Hf]".
   iDestruct (big_opM_delete _ f _ None with "Hf") as "[[_ [HΦ _]] Hf]"; [done|].
-  set (P' := ([∗ map] γ'↦_ ∈ delete γ f, Φ γ')%I). iExists P'. iNext. iSplitR "Hf".
+  set (P' := ([∗ map] γ'↦_ ∈ delete γ f, Φ γ')%I). iExists P'. iSplitR "Hf"; iNext.
   - iDestruct (box_own_agree γ Q (Φ γ) with "[#]") as "HeqQ"; first by eauto. iNext.
     iRewrite "HeqP". iRewrite "HeqQ". rewrite big_opM_delete //.
   - iExists Φ; eauto.

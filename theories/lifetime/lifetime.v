@@ -34,7 +34,7 @@ Lemma bor_acc_atomic_cons E κ P :
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ ∀ Q,
             ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ (⎡P'⎤ ∧ Q) ={E∖↑lftN,E}=∗ &{κ}Q) ∨
-    (∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'] ∗ |={E∖↑lftN,E}=> True).
+    (∃ κ', κ ⊑ κ' ∗ <subj> [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
   iMod (bor_acc_atomic_strong with "LFT HP") as "[H|H]"; [done| |auto].
@@ -48,7 +48,7 @@ Lemma bor_acc_atomic E κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
        (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ (▷ ⎡P'⎤ ={E∖↑lftN,E}=∗ &{κ}P)) ∨
-       (∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'] ∗ |={E∖↑lftN,E}=> True).
+       (∃ κ', κ ⊑ κ' ∗ <subj> [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
   iMod (bor_acc_atomic_cons with "LFT HP") as "[H|H]"; [done| |auto].
@@ -147,7 +147,7 @@ Proof.
 Qed.
 
 Lemma bor_persistent_notok P `{!Persistent P} E κ :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ ∃ᵢ [†κ'].
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ ▷ P ∨ ∃ κ', κ ⊑ κ' ∗ <subj> [†κ'].
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic with "LFT Hb") as "[H| H]"; [done| |].
@@ -230,7 +230,7 @@ Proof.
 Qed.
 
 Lemma in_at_bor_fake `{LatBottom Lat} E κ P :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &in_at{κ}P.
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ <subj> [†κ] ={E}=∗ &in_at{κ}P.
 Proof.
   iIntros (?) "#LFT#H†". iApply (in_at_bor_share with "[>]"); try done.
   by iApply (bor_fake with "LFT H†").

@@ -47,8 +47,8 @@ Proof.
   rewrite bor_unfold_idx /idx_bor. iDestruct 1 as (i) "[[? H] Hown]".
   iDestruct "H" as (P') "[HPP' Hs]". iExists P', i. iFrame "∗%".
   iMod (inv_alloc with "[Hown]") as "$"; [|done]. iNext.
-  iDestruct (monPred_relatively_intro with "Hown") as "Hown".
-  by rewrite /monPred_relatively /=.
+  iDestruct (monPred_subjectively_intro with "Hown") as "Hown".
+  by rewrite monPred_subjectively_unfold.
 Qed.
 
 Lemma in_at_bor_acc E q κ P :

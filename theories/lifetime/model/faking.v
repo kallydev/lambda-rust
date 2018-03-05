@@ -115,11 +115,11 @@ Proof.
 Qed.
 
 Lemma raw_bor_fake' E κ P :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ raw_bor κ P.
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ <subj> [†κ] ={E}=∗ raw_bor κ P.
 Proof.
   iIntros (?) "#LFT H†". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I') "(Hκ & HA & HI & Hinv)".
-  iDestruct "Hκ" as %Hκ. rewrite /lft_dead /monPred_absolutely /=.
+  iDestruct "Hκ" as %Hκ. rewrite /lft_dead monPred_subjectively_unfold /=.
   iDestruct "H†" as (V0 Λ V'') "(% & % & #H†)".
   iDestruct (own_alft_auth_agree A' Λ (false, V'') with "HA H†") as %EQAΛ.
   rewrite bi.big_sepS_elem_of_acc; [|done]. iDestruct "Hinv" as "[Hinv Hclose']".
@@ -135,7 +135,7 @@ Proof.
 Qed.
 
 Lemma bor_fake E κ P :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &{κ}P.
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ <subj> [†κ] ={E}=∗ &{κ}P.
 Proof.
   iIntros (?) "#LFT H†". iMod (raw_bor_fake' with "LFT H†"); first done.
   iModIntro. unfold bor. iExists κ. iFrame. iApply lft_incl_refl.

@@ -64,7 +64,7 @@ Section atomic_bors.
   Qed.
 
   Lemma at_bor_fake `{LatBottom Lat} N P E κ :
-    ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ ∃ᵢ [†κ] ={E}=∗ &at{κ,N}P.
+    ↑lftN ⊆ E → N ## lftN → ⎡lft_ctx⎤ -∗ <subj> [†κ] ={E}=∗ &at{κ,N}P.
   Proof.
     iIntros (??) "#LFT#H†". iApply (bor_share with "[>]"); try done.
     by iApply (bor_fake with "LFT H†").
