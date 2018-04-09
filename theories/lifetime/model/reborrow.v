@@ -94,7 +94,7 @@ Proof.
     rewrite /to_borUR lookup_fmap. by rewrite HBj. }
   iModIntro. iExists (P' ∗ Pb)%I. rewrite /Iinv. iFrame "HI Hκ". iSplitL "Hj".
   { rewrite /raw_bor /idx_bor_own. iExists j.
-    iSplit; iExists _; iFrame "∗#"; [by auto|iNext; iAlways; iSplit].
+    iSplitL; iExists _; iFrame "∗#"; [by auto|]. iIntros "!>!>". iSplit.
     - iIntros (??) "[_ H]". iApply "H". solve_lat.
     - iIntros (??) "H". iSplit; [|iIntros (???)]; by auto. }
   iSplitL "Hbox HB● HB".
@@ -191,9 +191,9 @@ Proof.
   { iNext. rewrite bi.big_sepM_lookup //. simpl. by iDestruct "HB" as %?. }
   iCombine "HP' HV'" as "HP'V'".
   iDestruct (monPred_in_intro with "HP'V'") as (V) "(HV & HP'V & %)".
-  rewrite -monPred_at_and.
   iMod (raw_bor_unnest Vκ with "[HP'V] [$HI $Hinvκ] Hidx Hs [Hbox H● HB] [Hvs]")
-    as (Pb'') "HH"; [solve_ndisj|try done..|].
+    as (Pb'') "HH"; [solve_ndisj|try done..]; [| | |].
+  { iIntros "!>!>!>". by iDestruct  "HP'V" as "#HP'V". }
   { rewrite /lft_bor_alive (bi.big_sepM_delete _ B i') //. iDestruct "HB" as "[_ HB]".
     iExists (delete i' B). rewrite -fmap_delete. iFrame.
     rewrite fmap_delete -insert_delete delete_insert ?lookup_delete //=. }

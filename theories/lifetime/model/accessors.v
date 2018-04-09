@@ -387,8 +387,8 @@ Proof.
   iModIntro ⎡_⎤%I. iDestruct (add_vs _ _ _ Q' _ _ with "EQ Hvs [HvsQ]") as "Hvs".
   { iNext. iIntros "% HVκ' HQ" (Vκ') "-> H†". rewrite bi.and_or_r.
     iDestruct "HQ" as "[[>% HQ]|[HP' _]]".
-    - iApply "HPP'V". iSpecialize ("HQ" with "[//]").
-      iApply ("HvsQ" $! Vκ' with "[//] [$HQ] H†").
+    - iSpecialize ("HQ" with "[//]"). iMod ("HvsQ" $! Vκ' with "[//] [$HQ] H†").
+      iIntros "!>!>". by iApply "HPP'V".
     - iDestruct "HVκ'" as %?. by iFrame. }
   iExists _, _. iFrame. rewrite bi.big_sepS_later. iApply "Hclose''".
   iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame. 

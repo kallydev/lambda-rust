@@ -75,7 +75,7 @@ Section frac_bor.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [|iSplitR].
         - iIntros "!>!>!#*". by iApply bi.iff_refl.
         - iModIntro. iNext. iAlways. iIntros (??).
-          rewrite !bi.affinely_persistently_elim. iApply ("Hfrac'" $! _ _).
+          rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
       { iNext. iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]).
@@ -97,7 +97,7 @@ Section frac_bor.
       iSplitR; [|iSplitR].
       + iIntros "!> !> !# *". by iApply bi.iff_refl.
       + iModIntro. iNext. iAlways. iIntros (??).
-        rewrite !bi.affinely_persistently_elim. iApply ("Hfrac'" $! _ _).
+        rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
       + by iApply in_at_bor_fake.
   Qed.
   Lemma bor_fracture `{LatBottom Lat} P φ `{!AsFractional P φ 1} E κ :
@@ -194,7 +194,7 @@ Section frac_bor.
     - destruct (decide (0 < qφ1 + qq))%Qc as [|[]]; last by apply Qcplus_nonneg_pos.
       destruct (decide (0 < qφ1)%Qc) as [|<-%Qcnot_lt_le%Qcle_antisym]=>//.
       + erewrite (proj2 (Qp_eq (mk_Qp (_ + _) _) _)).
-        * rewrite !bi.affinely_persistently_elim.
+        * rewrite !bi.intuitionistically_elim.
           iDestruct (monPred_in_elim with "HV0 Hfrac") as "Hfrac'".
           iApply "Hfrac'". iSplitL "Hφ"; [by iApply "Hφ'"|]. iCombine "HV HVb" as "HH".
           iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
