@@ -15,3 +15,6 @@ theories/lifetime/lifetime.v
 theories/lifetime/at_borrow.v
 theories/lifetime/na_borrow.v
 theories/lifetime/frac_borrow.v
+theories/typing/base.v
+theories/typing/lft_contexts.v
+theories/typing/type.v
