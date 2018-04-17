@@ -21,3 +21,4 @@ theories/typing/type.v
 theories/typing/type_context.v
 theories/typing/cont_context.v
 theories/typing/util.v
+theories/typing/product.v
