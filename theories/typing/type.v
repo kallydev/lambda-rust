@@ -4,10 +4,10 @@ From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
 Set Default Proof Using "Type".
 
-(* TODO : put this wherever it is more relevent *)
+(* TODO : put this wherever it is more relevent. Or perhaps we should
+just remove this and use noprolG directly? *)
 Class lrustG Σ := LRustG {
-  lrustG_invG :> invG Σ;
-  lrustG_gen_heapG :> histG Σ
+  lrustG_noprolG :> noprolG Σ;
 }.
 
 Class typeG Σ := TypeG {
