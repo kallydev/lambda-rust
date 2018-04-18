@@ -4,14 +4,8 @@ From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
 Set Default Proof Using "Type".
 
-(* TODO : put this wherever it is more relevent. Or perhaps we should
-just remove this and use noprolG directly? *)
-Class lrustG Σ := LRustG {
-  lrustG_noprolG :> noprolG Σ;
-}.
-
 Class typeG Σ := TypeG {
-  type_heapG :> lrustG Σ;
+  type_noprolG :> noprolG Σ;
   type_lftG :> lftG view_Lat Σ;
   type_na_invG :> na_invG view_Lat Σ;
   type_frac_borrowG :> frac_borG Σ
@@ -25,7 +19,7 @@ Definition thread_id := na_inv_pool_name.
 
 Record type `{typeG Σ} :=
   { ty_size : nat;
-    ty_own : thread_id → list base.val → vProp Σ;
+    ty_own : thread_id → list promising.value.val → vProp Σ;
     ty_shr : lft → thread_id → loc → vProp Σ;
 
     ty_shr_persistent κ tid l : Persistent (ty_shr κ tid l);
@@ -119,7 +113,7 @@ Proof.
 Qed.
 
 Record simple_type `{typeG Σ} :=
-  { st_own : thread_id → list base.val → vProp Σ;
+  { st_own : thread_id → list (@value.val base.val) → vProp Σ;
     st_size_eq tid vl : st_own tid vl -∗ ⌜length vl = 1%nat⌝;
     st_own_persistent tid vl : Persistent (st_own tid vl) }.
 Existing Instance st_own_persistent.
@@ -172,7 +166,7 @@ Section ofe.
   Instance type_dist : Dist type := type_dist'.
 
   Let T := prodC
-    (prodC natC (thread_id -c> list base.val -c> vPropC Σ))
+    (prodC natC (thread_id -c> list (@value.val base.val) -c> vPropC Σ))
     (lft -c> thread_id -c> loc -c> vPropC Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
@@ -238,7 +232,7 @@ Section ofe.
   Instance st_dist : Dist simple_type := st_dist'.
 
   Definition st_unpack (ty : simple_type) :
-    thread_id -c> list base.val -c> vPropC Σ :=
+    thread_id -c> list value.val -c> vPropC Σ :=
     λ tid vl, ty.(ty_own) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
@@ -525,7 +519,7 @@ Section type.
   Qed.
 End type.
 
-Definition type_incl `{typeG Σ} (ty1 ty2 : type) : vProp Σ :=
+Definition type_incl `{typeG Σ} (ty1 ty2 : type) : vPropI Σ :=
     (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
      (□ ∀ tid vl, ty1.(ty_own) tid vl -∗ ty2.(ty_own) tid vl) ∗
      (□ ∀ κ tid l, ty1.(ty_shr) κ tid l -∗ ty2.(ty_shr) κ tid l))%I.
@@ -552,7 +546,7 @@ Section subtyping.
 
   Global Instance type_incl_persistent ty1 ty2 : Persistent (type_incl ty1 ty2) := _.
 
-  Lemma type_incl_refl ty : sbi_emp_valid (type_incl ty ty).
+  Lemma type_incl_refl ty : type_incl ty ty.
   Proof. iSplit; first done. iSplit; iAlways; iIntros; done. Qed.
 
   Lemma type_incl_trans ty1 ty2 ty3 :
@@ -679,7 +673,7 @@ Section type_util.
   Context `{typeG Σ}.
 
   Lemma heap_mapsto_ty_own l ty tid :
-    l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec base.val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
+    l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec value.val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
   Proof.
     iSplit.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]".
