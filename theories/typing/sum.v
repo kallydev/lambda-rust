@@ -23,7 +23,7 @@ Section sum.
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
-  Definition is_pad i tyl (vl : list (@value.val base.val)) : vProp Σ :=
+  Definition is_pad i tyl (vl : list (@value.val val)) : vProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
   Lemma split_sum_mt l tid q tyl :

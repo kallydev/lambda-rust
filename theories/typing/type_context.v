@@ -22,7 +22,7 @@ Section type_context.
   Context `{typeG Σ}.
   Implicit Types T : tctx.
 
-  Fixpoint eval_path (p : path) : option base.val :=
+  Fixpoint eval_path (p : path) : option val :=
     match p with
     | BinOp OffsetOp e (Lit (LitInt n)) =>
       match eval_path e with
@@ -32,7 +32,7 @@ Section type_context.
     | e => base.to_val e
     end.
 
-  Lemma eval_path_of_val (v : base.val) :
+  Lemma eval_path_of_val (v : val) :
     eval_path v = Some v.
   Proof. destruct v. done. simpl. rewrite (decide_left _). done. Qed.
 
@@ -48,8 +48,7 @@ Section type_context.
     destruct v0; try discriminate; [].
     destruct l; try discriminate; [].
     intros [=<-]. wp_bind p1. iApply (wp_wand with "[]"); [by iApply IHp1|].
-    iIntros (v) "->". iApply wp_bin_op; [by constructor|done|].
-    iIntros (l' Hl') "!%". by inversion Hl'.
+    iIntros (v) "->". by wp_op.
   Qed.
 
   Lemma eval_path_closed p v :
@@ -74,7 +73,7 @@ Section type_context.
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
   Global Arguments tctx_elt_interp : simpl never.
 
-  Lemma tctx_hasty_val tid (v : base.val) ty :
+  Lemma tctx_hasty_val tid (v : val) ty :
     tctx_elt_interp tid (v ◁ ty) ⊣⊢ ty.(ty_own) tid [VVal v].
   Proof.
     rewrite /tctx_elt_interp eval_path_of_val. iSplit.
@@ -87,7 +86,7 @@ Section type_context.
     tctx_elt_interp tid (p1 ◁ ty) ≡ tctx_elt_interp tid (p2 ◁ ty).
   Proof. intros Hp. rewrite /tctx_elt_interp /=. setoid_rewrite Hp. done. Qed.
 
-  Lemma tctx_hasty_val' tid p (v : base.val) ty :
+  Lemma tctx_hasty_val' tid p (v : val) ty :
     eval_path p = Some v →
     tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own) tid [VVal v].
   Proof.

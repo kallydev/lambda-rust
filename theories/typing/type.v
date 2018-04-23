@@ -113,7 +113,7 @@ Proof.
 Qed.
 
 Record simple_type `{typeG Σ} :=
-  { st_own : thread_id → list (@value.val base.val) → vProp Σ;
+  { st_own : thread_id → list (@value.val val) → vProp Σ;
     st_size_eq tid vl : st_own tid vl -∗ ⌜length vl = 1%nat⌝;
     st_own_persistent tid vl : Persistent (st_own tid vl) }.
 Existing Instance st_own_persistent.
@@ -166,7 +166,7 @@ Section ofe.
   Instance type_dist : Dist type := type_dist'.
 
   Let T := prodC
-    (prodC natC (thread_id -c> list (@value.val base.val) -c> vPropC Σ))
+    (prodC natC (thread_id -c> list (@value.val val) -c> vPropC Σ))
     (lft -c> thread_id -c> loc -c> vPropC Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
