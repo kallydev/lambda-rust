@@ -27,3 +27,5 @@ theories/typing/product.v
 theories/typing/sum.v
 theories/typing/uninit.v
 theories/typing/programs.v
+theories/typing/bool.v
+theories/typing/int.v
