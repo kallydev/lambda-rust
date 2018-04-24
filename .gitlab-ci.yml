@@ -34,12 +34,3 @@ build-coq.8.7.2:
     TIMING_CONF: "coq-8.7.2"
   tags:
   - fp-timing
-
-build-iris.dev:
-  <<: *template
-  variables:
-    OPAM_PINS: "coq version 8.7.2   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#$IRIS_REV"
-  except:
-  only:
-  - triggers
-  - schedules
