@@ -34,3 +34,5 @@ theories/typing/uniq_bor.v
 theories/typing/shr_bor.v
 theories/typing/own.v
 theories/typing/borrow.v
+theories/typing/product_split.v
+theories/typing/type_sum.v
