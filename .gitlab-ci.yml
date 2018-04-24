@@ -1,41 +1,45 @@
 image: ralfjung/opam-ci:latest
 
+stages:
+  - build
+
 variables:
-  CPU_CORES: "9"
+  CPU_CORES: "10"
+  GIT_SUBMODULE_STRATEGY: "recursive"
 
 .template: &template
+  stage: build
   tags:
-  - fp-timing
+  - fp
   script:
-  # prepare
-  - . build/opam-ci.sh coq "$COQ_VERSION" coq-mathcomp-ssreflect "$SSR_VERSION"
-  - env | egrep '^(CI_BUILD_REF|CI_RUNNER)' > build-env.txt
-  # build
-  - 'time make -k -j$CPU_CORES TIMED=y 2>&1 | tee build-log.txt'
-  - 'if fgrep Axiom build-log.txt >/dev/null; then exit 1; fi'
-  - 'cat build-log.txt | egrep "[a-zA-Z0-9_/-]+ \((real|user): [0-9]" | tee build-time.txt'
-  - 'if test -n "$VALIDATE" && (( RANDOM % 10 == 0 )); then make validate; fi'
+  - ci/buildjob
   cache:
-    key: "coq.$COQ_VERSION-ssr.$SSR_VERSION"
+    key: "$CI_JOB_NAME"
     paths:
     - opamroot/
   only:
   - master
   - /^ci/
+  except:
+  - triggers
+  - schedules
 
-build-coq8.7:
+## Build jobs
+
+build-coq.8.7.2:
   <<: *template
   variables:
-    COQ_VERSION: "8.7.dev"
-    SSR_VERSION: "dev"
+    OPAM_PINS: "coq version 8.7.2"
+    TIMING_PROJECT: "lambda-rust"
+    TIMING_CONF: "coq-8.7.2"
+  tags:
+  - fp-timing
 
-build-coq8.6.1:
+build-iris.dev:
   <<: *template
   variables:
-    COQ_VERSION: "8.6.1"
-    SSR_VERSION: "1.6.1"
-  #  VALIDATE: "1" # coqchk on lambdaRust is currently broken
-  artifacts:
-    paths:
-    - build-time.txt
-    - build-env.txt
+    OPAM_PINS: "coq version 8.7.2   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#$IRIS_REV"
+  except:
+  only:
+  - triggers
+  - schedules
