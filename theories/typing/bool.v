@@ -41,9 +41,7 @@ Section typing.
     typed_body E L C T (if: p then e1 else e2).
   Proof.
     iIntros (Hp) "He1 He2". iIntros (tid) "#LFT #HE Htl HL HC HT".
-    rewrite !(embed_big_sepL _ T).
     iDestruct (bi.big_sepL_elem_of _ _ _ Hp with "HT") as "#Hp".
-    rewrite -!(embed_big_sepL _ T).
     wp_bind p. iApply (wp_hasty with "Hp").
     iIntros ([[| |[|[]|]]|]) "_ /="; iIntros ([]); [|]; wp_case.
     - iApply ("He2" with "LFT HE Htl HL HC HT").

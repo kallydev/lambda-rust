@@ -38,3 +38,4 @@ theories/typing/product_split.v
 theories/typing/type_sum.v
 theories/typing/fixpoint.v
 theories/typing/cont.v
+theories/typing/function.v

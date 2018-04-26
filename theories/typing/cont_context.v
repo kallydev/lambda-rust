@@ -5,7 +5,7 @@ Set Default Proof Using "Type".
 Section cont_context_def.
   Context `{typeG Σ}.
 
-  Definition cont_postcondition : tvProp Σ := True%I.
+  Definition cont_postcondition : vProp Σ := True%I.
 
   Record cctx_elt : Type :=
     CCtx_iscont { cctxe_k : val; cctxe_L : llctx;
@@ -21,11 +21,13 @@ Notation "k ◁cont( L , T )" := (CCtx_iscont k L _ T)
 Section cont_context.
   Context `{typeG Σ}.
 
-  Definition cctx_elt_interp (tid : thread_id) (x : cctx_elt) : tvProp Σ :=
+  Definition cctx_elt_interp (tid : thread_id) (x : cctx_elt) : vProp Σ :=
     let '(k ◁cont(L, T)) := x in
-    (∀ args, ⎡na_own tid top⎤ -∗ ⎡llctx_interp L 1⎤ -∗ ⎡tctx_interp tid (T args)⎤ -∗
-         WP k (base.of_val <$> (args : list _)) {{ _, cont_postcondition }})%I.
-  Definition cctx_interp (tid : thread_id) (C : cctx) : tvProp Σ :=
+    (∀ args, na_own tid.(tid_na_inv_pool) top -∗
+         llctx_interp L 1 -∗ tctx_interp tid (T args) -∗
+         WP k (base.of_val <$> (args : list _)) in tid.(tid_tid)
+           {{ _, cont_postcondition }})%I.
+  Definition cctx_interp (tid : thread_id) (C : cctx) : vProp Σ :=
     (∀ (x : cctx_elt), ⌜x ∈ C⌝ -∗ cctx_elt_interp tid x)%I.
 
   Global Instance cctx_interp_permut tid:
@@ -65,7 +67,7 @@ Section cont_context.
   Qed.
 
   Definition cctx_incl (E : elctx) (C1 C2 : cctx): Prop :=
-    ∀ tid, ⎡lft_ctx⎤ -∗ ⎡elctx_interp E⎤ -∗
+    ∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗
             cctx_interp tid C1 -∗ cctx_interp tid C2.
 
   Global Instance cctx_incl_preorder E : PreOrder (cctx_incl E).

@@ -296,7 +296,7 @@ Section typing.
     iDestruct (ty_size_eq with "Hown") as "#>EQ".
     iDestruct "EQ" as %<-. iApply (wp_delete with "[-]"); auto.
     - iFrame "H↦". rewrite freeable_sz_full. iDestruct "H†" as "[?|%]"; auto.
-    - rewrite /tctx_interp /=. by iIntros "!> _ !>".
+    - rewrite /tctx_interp /=. auto.
   Qed.
 
   Lemma type_delete {E L} ty C T T' (n' : nat) (n : Z)  p e :

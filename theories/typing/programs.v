@@ -9,10 +9,10 @@ Section typing.
   (** Function Body *)
   (* This is an iProp because it is also used by the function type. *)
   Definition typed_body (E : elctx) (L : llctx) (C : cctx) (T : tctx)
-                        (e : expr) : tvPropI Σ :=
-    (∀ tid, ⎡lft_ctx⎤ -∗ ⎡elctx_interp E⎤ -∗ ⎡na_own tid ⊤⎤ -∗ ⎡llctx_interp L 1⎤ -∗
-               cctx_interp tid C -∗ ⎡tctx_interp tid T⎤ -∗
-               WP e {{ _, cont_postcondition }})%I.
+                        (e : expr) : vPropI Σ :=
+    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
+               llctx_interp L 1 -∗ cctx_interp tid C -∗ tctx_interp tid T -∗
+               WP e in tid.(tid_tid) {{ _, cont_postcondition }})%I.
   Global Arguments typed_body _ _ _ _ _%E.
 
   Global Instance typed_body_llctx_permut E :
@@ -47,20 +47,20 @@ Section typing.
 
   (** Instruction *)
   Definition typed_instruction (E : elctx) (L : llctx)
-             (T1 : tctx) (e : expr) (T2 : val → tctx) : tvPropI Σ :=
-    (∀ tid, ⎡lft_ctx⎤ -∗ ⎡elctx_interp E⎤ -∗ ⎡na_own tid ⊤⎤ -∗
-              ⎡llctx_interp L 1⎤ -∗ ⎡tctx_interp tid T1⎤ -∗
-              WP e {{ v, ⎡na_own tid ⊤⎤ ∗
-                         ⎡llctx_interp L 1⎤ ∗ ⎡tctx_interp tid (T2 v)⎤ }})%I.
+             (T1 : tctx) (e : expr) (T2 : val → tctx) : vPropI Σ :=
+    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
+              llctx_interp L 1 -∗ tctx_interp tid T1 -∗
+       WP e in tid.(tid_tid) {{ v, na_own tid.(tid_na_inv_pool) ⊤ ∗ llctx_interp L 1 ∗
+                                   tctx_interp tid (T2 v) }})%I.
   Global Arguments typed_instruction _ _ _ _%E _.
 
   (** Writing and Reading **)
-  Definition typed_write (E : elctx) (L : llctx) (ty1 ty ty2 : type) : tvPropI Σ :=
+  Definition typed_write (E : elctx) (L : llctx) (ty1 ty ty2 : type) : vPropI Σ :=
     (□ ∀ v tid F qL, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
-      ⎡lft_ctx⎤ -∗ ⎡elctx_interp E⎤ -∗ ⎡llctx_interp L qL⎤ -∗ ⎡ty1.(ty_own) tid [v]⎤ ={F}=∗
-        ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = VVal #l⌝ ∗ ⎡l ↦∗ vl⎤ ∗
-          (⎡▷ l ↦∗: ty.(ty_own) tid⎤ ={F}=∗
-            ⎡llctx_interp L qL⎤ ∗ ⎡ty2.(ty_own) tid [v]⎤))%I.
+      ⎡lft_ctx⎤ -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
+        ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = VVal #l⌝ ∗ l ↦∗ vl ∗
+          (▷ l ↦∗: ty.(ty_own) tid ={F}=∗
+            llctx_interp L qL ∗ ty2.(ty_own) tid [v]))%I.
   Global Arguments typed_write _ _ _%T _%T _%T.
 
   (* Technically speaking, we could remvoe the vl quantifiaction here and use
@@ -68,18 +68,18 @@ Section typing.
      make work for some of the provers way harder, since they'd have to show
      that nobody could possibly have changed the vl (because only half the
      fraction was given). So we go with the definition that is easier to prove. *)
-  Definition typed_read (E : elctx) (L : llctx) (ty1 ty ty2 : type) : tvPropI Σ :=
+  Definition typed_read (E : elctx) (L : llctx) (ty1 ty ty2 : type) : vPropI Σ :=
     (□ ∀ v tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
-      ⎡lft_ctx⎤ -∗ ⎡elctx_interp E⎤ -∗ ⎡na_own tid F⎤ -∗
-      ⎡llctx_interp L qL⎤ -∗ ⎡ty1.(ty_own) tid [v]⎤ ={F}=∗
-        ∃ (l : loc) vl q, ⌜v = VVal #l⌝ ∗ ⎡l ↦∗{q} vl⎤ ∗ ⎡▷ ty.(ty_own) tid vl⎤ ∗
-              (⎡l ↦∗{q} vl⎤ ={F}=∗ ⎡na_own tid F⎤ ∗
-                              ⎡llctx_interp L qL⎤ ∗ ⎡ty2.(ty_own) tid [v]⎤))%I.
+      ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) F -∗
+      llctx_interp L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
+        ∃ (l : loc) vl q, ⌜v = VVal #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own) tid vl ∗
+              (l ↦∗{q} vl ={F}=∗ na_own tid.(tid_na_inv_pool) F ∗
+                              llctx_interp L qL ∗ ty2.(ty_own) tid [v]))%I.
   Global Arguments typed_read _ _ _%T _%T _%T.
 End typing.
 
 Definition typed_instruction_ty `{typeG Σ} (E : elctx) (L : llctx) (T : tctx)
-    (e : expr) (ty : type) : tvPropI Σ :=
+    (e : expr) (ty : type) : vPropI Σ :=
   typed_instruction E L T e (λ v, [v ◁ ty]).
 Arguments typed_instruction_ty {_ _} _ _ _ _%E _%T.
 
@@ -168,8 +168,8 @@ Section typing_rules.
     iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
-    iApply (wp_mask_mono (↑lftN)); first done.
-    iApply (wp_step_fupd _ ∅ with "[Hend]"); [done|set_solver| |].
+    iApply (wp_mask_mono _ (↑lftN)); first done.
+    iApply (wp_step_fupd _ _ ∅ with "[Hend]"); [done|set_solver| |].
     { iMod "Hend". iModIntro. iNext. iMod "Hend". iModIntro. iApply "Hend". }
     wp_seq. iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
     iMod (Hub with "[] HT") as "$"; [|done]. simpl in *. subst κ.
@@ -228,7 +228,7 @@ Section typing_rules.
         (l vl q [= ->]) "(Hl & Hown & Hclose)"; first done.
     iDestruct (ty_size_eq with "Hown") as "#>%". rewrite ->Hsz in *.
     destruct vl as [|v [|]]; try done.
-    rewrite own_loc_na_vec_singleton. iApply wp_fupd. admit. (*  wp_read. *)
+    rewrite own_loc_na_vec_singleton. iApply wp_fupd. (*  wp_read. *)
     (* iMod ("Hclose" with "Hl") as "($ & $ & Hown2)". *)
     (* rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //. *)
     (* by iFrame. *)
@@ -246,11 +246,11 @@ Section typing_rules.
   Lemma type_memcpy_iris E L qL tid ty ty1 ty1' ty2 ty2' (n : Z) p1 p2 :
     Z.of_nat (ty.(ty_size)) = n →
     typed_write E L ty1 ty ty1' -∗ typed_read E L ty2 ty ty2' -∗
-    {{{ ⎡lft_ctx⎤ ∗ ⎡elctx_interp E⎤ ∗ ⎡na_own tid ⊤⎤ ∗ ⎡llctx_interp L qL⎤ ∗
-        ⎡tctx_elt_interp tid (p1 ◁ ty1)⎤ ∗ ⎡tctx_elt_interp tid (p2 ◁ ty2)⎤ }}}
-      (p1 <-{n} !p2)
-    {{{ RET #☠; ⎡na_own tid ⊤⎤ ∗ ⎡llctx_interp L qL⎤ ∗
-                 ⎡tctx_elt_interp tid (p1 ◁ ty1')⎤ ∗ ⎡tctx_elt_interp tid (p2 ◁ ty2')⎤ }}}.
+    {{{ ⎡lft_ctx⎤ ∗ elctx_interp E ∗ na_own tid.(tid_na_inv_pool) ⊤ ∗ llctx_interp L qL ∗
+        tctx_elt_interp tid (p1 ◁ ty1) ∗ tctx_elt_interp tid (p2 ◁ ty2) }}}
+      (p1 <-{n} !p2) in tid.(tid_tid)
+    {{{ RET #☠; na_own tid.(tid_na_inv_pool) ⊤ ∗ llctx_interp L qL ∗
+                 tctx_elt_interp tid (p1 ◁ ty1') ∗ tctx_elt_interp tid (p2 ◁ ty2') }}}.
   Proof.
     iIntros (<-) "#Hwrt #Hread !#".
     iIntros (Φ) "(#LFT & #HE & Htl & [HL1 HL2] & [Hp1 Hp2]) HΦ".
@@ -279,7 +279,7 @@ Section typing_rules.
     { iApply Hwrt. }
     { iApply Hread. }
     { rewrite tctx_interp_cons tctx_interp_singleton. by iDestruct "HT" as "[$$]". }
-    rewrite tctx_interp_cons tctx_interp_singleton embed_sep. auto.
+    rewrite tctx_interp_cons tctx_interp_singleton. auto.
   Qed.
 
   Lemma type_memcpy {E L} ty ty1 ty2 (n : Z) C T T' ty1' ty2' p1 p2 e:

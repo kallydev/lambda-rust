@@ -16,11 +16,11 @@ Definition delete : val :=
 Section specs.
   Context `{noprolG Σ}.
 
-  Lemma wp_new E (n : Z):
+  Lemma wp_new E tid (n : Z):
     (0 ≤ n)%Z →
-    {{{ True }}} new [ #n ] @ E
+    {{{ True }}} new [ #n ] in tid @ E
     {{{ l, RET LitV $ LitLoc l;
-        (⎡†l…(Z.to_nat n)⎤ ∨ ⌜n = 0⌝) ∗ ⎡l ↦∗ repeat AVal (Z.to_nat n)⎤ }}}.
+        (⎡†l…(Z.to_nat n)⎤ ∨ ⌜n = 0⌝) ∗ l ↦∗ repeat AVal (Z.to_nat n) }}}.
   Proof.
     iIntros (? Φ) "_ HΦ". wp_lam. wp_op; case_bool_decide.
     - wp_if. assert (n = 0) as -> by lia. iApply "HΦ".
@@ -28,10 +28,10 @@ Section specs.
     - wp_if. wp_alloc l as "H↦" "H†". omega. iApply "HΦ". subst sz. iFrame.
   Qed.
 
-  Lemma wp_delete E (n:Z) l vl :
+  Lemma wp_delete E tid (n:Z) l vl :
     n = length vl →
-    {{{ ⎡l ↦∗ vl⎤ ∗ (⎡†l…(length vl)⎤ ∨ ⌜n = 0⌝) }}}
-      delete [ #n; #l] @ E
+    {{{ l ↦∗ vl ∗ (⎡†l…(length vl)⎤ ∨ ⌜n = 0⌝) }}}
+      delete [ #n; #l] in tid @ E
     {{{ RET #☠; True }}}.
   Proof.
     iIntros (? Φ) "[H↦ [H†|%]] HΦ";

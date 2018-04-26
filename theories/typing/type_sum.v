@@ -42,8 +42,7 @@ Section case.
     - rewrite /= -EQlen app_length -(Nat.add_1_l (_+_)) -!freeable_sz_split. iFrame.
       iExists (VVal #i :: vl' ++ vl''). iNext.
       rewrite own_loc_na_vec_cons own_loc_na_vec_app.
-      iFrame. iExists i, vl', vl''. rewrite /= app_length nth_lookup EQty /=.
-      iModIntro. auto.
+      iFrame. iExists i, vl', vl''. rewrite /= app_length nth_lookup EQty /=. auto.
   Qed.
 
   Lemma type_case_own E L C T T' p n tyl el :
@@ -80,7 +79,7 @@ Section case.
     destruct Hety as [Hety|Hety].
     - iMod ("Hclose'" $! ((l >> 1) ↦∗: ty.(ty_own) tid)%I
             with "[H↦i H↦vl''] [H↦vl' Hown]") as "[Hb Htok]".
-      { iIntros "!>!>Hown". iDestruct "Hown" as (vl'2) "[H↦ Hown]".
+      { iIntros "!>Hown". iDestruct "Hown" as (vl'2) "[H↦ Hown]".
         iExists (VVal #i::vl'2++vl''). iIntros "!>". iNext.
         iDestruct (ty.(ty_size_eq) with "Hown") as %EQlenvl'2.
         rewrite own_loc_na_vec_cons own_loc_na_vec_app EQlenvl' EQlenvl'2.
@@ -91,10 +90,10 @@ Section case.
       iApply (Hety with "LFT HE Hna HL HC").
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //. iFrame.
     - iMod ("Hclose'" with "[] [H↦i H↦vl' H↦vl'' Hown]") as "[Hb Htok]";
-        [by iIntros "!>!>$"| |].
+        [by iIntros "!>$"| |].
       { iExists (VVal #i::vl'++vl'').
         rewrite own_loc_na_vec_cons own_loc_na_vec_app /= -EQlen. iFrame. iNext.
-        iExists i, vl', vl''. rewrite nth_lookup EQty. iModIntro. auto. }
+        iExists i, vl', vl''. rewrite nth_lookup EQty. auto. }
       iMod ("Hclose" with "Htok") as "HL".
       iApply (Hety with "LFT HE Hna HL HC").
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //. iFrame.
@@ -130,7 +129,7 @@ Section case.
     iMod ("Hclose" with "Htok") as "HL".
     destruct Hety as [Hety|Hety]; iApply (Hety with "LFT HE Hna HL HC");
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //; iFrame.
-    iExists _. rewrite ->nth_lookup, EQty. iModIntro. auto.
+    iExists _. rewrite ->nth_lookup, EQty. auto.
   Qed.
 
   Lemma type_case_shr E L C T p κ tyl el :
@@ -166,7 +165,7 @@ Section case.
     rewrite own_loc_na_vec_cons -wp_fupd. iDestruct "H↦vl" as "[H↦ H↦vl]". wp_write.
     rewrite tctx_interp_singleton tctx_hasty_val' //. iApply "Hw". iNext.
     iExists (_::_::_). rewrite !own_loc_na_vec_cons. iFrame.
-    iExists i, [_], _. rewrite -Hlen nth_lookup Hty. iModIntro. auto.
+    iExists i, [_], _. rewrite -Hlen nth_lookup Hty. auto.
   Qed.
 
   Lemma type_sum_assign {E L} sty tyl i ty1 ty ty1' C T T' p1 p2 e:

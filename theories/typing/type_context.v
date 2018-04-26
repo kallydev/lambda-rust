@@ -36,8 +36,8 @@ Section type_context.
     eval_path v = Some v.
   Proof. destruct v. done. simpl. rewrite (decide_left _). done. Qed.
 
-  Lemma wp_eval_path E p v :
-    eval_path p = Some v → (WP p @ E {{ v', ⌜v' = v⌝ }})%I.
+  Lemma wp_eval_path E tid p v :
+    eval_path p = Some v → (WP p in tid @ E {{ v', ⌜v' = v⌝ }})%I.
   Proof.
     revert v; induction p; intros v; cbn -[to_val];
       try (simpl; intros ?; simplify_eq; by iApply wp_value).
@@ -95,9 +95,9 @@ Section type_context.
   Qed.
 
   Lemma wp_hasty E tid p ty Φ :
-    ⎡tctx_elt_interp tid (p ◁ ty)⎤ -∗
-    (∀ v, ⌜eval_path p = Some v⌝ -∗ ⎡ty.(ty_own) tid [VVal v]⎤ -∗ Φ v) -∗
-    WP p @ E {{ Φ }}.
+    tctx_elt_interp tid (p ◁ ty) -∗
+    (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [VVal v] -∗ Φ v) -∗
+    WP p in tid.(tid_tid) @ E {{ Φ }}.
   Proof.
     iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".
     iApply (wp_wand with "[]"). { iApply wp_eval_path. done. }
