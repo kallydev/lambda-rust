@@ -66,7 +66,7 @@ Section case.
     rewrite tctx_interp_cons. iDestruct "HT" as "[Hp HT]".
     iApply (wp_hasty with "Hp"). iIntros ([[]|] Hv) "Hp"; try iDestruct "Hp" as %[].
     iMod (Halive with "HE HL") as (q) "[Htok Hclose]". done. simpl.
-    iMod (bor_acc_cons with "[LFT //] Hp Htok") as "[H↦ Hclose']". done.
+    iMod (bor_acc_cons with "LFT Hp Htok") as "[H↦ Hclose']". done.
     iDestruct "H↦" as (vl) "[H↦ Hown]".
     iDestruct "Hown" as (i vl' vl'') "(>% & >EQlen & Hown)". subst.
     iDestruct "EQlen" as %[=EQlen].
@@ -120,7 +120,7 @@ Section case.
     iApply (wp_hasty with "Hp"). iIntros ([[]|] Hv) "Hp"; try iDestruct "Hp" as %[].
     iDestruct "Hp" as (i) "[#Hb Hshr]".
     iMod (Halive with "HE HL") as (q) "[Htok Hclose]". done.
-    iMod (frac_bor_acc with "[LFT //] Hb Htok") as (q') "[[H↦i H↦vl''] Hclose']". done.
+    iMod (frac_bor_acc with "LFT Hb Htok") as (q') "[[H↦i H↦vl''] Hclose']". done.
     rewrite nth_lookup.
     destruct (tyl !! i) as [ty|] eqn:EQty; try by iDestruct "Hshr" as %[].
     edestruct @Forall2_lookup_l as (e & He & Hety); eauto.

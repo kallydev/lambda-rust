@@ -90,14 +90,14 @@ Section borrow.
     rewrite tctx_interp_singleton.
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
     wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hown"; try by iDestruct "Hown" as %[].
-    iMod (bor_acc_cons with "[LFT //] Hown Htok") as "[H↦ Hclose']". done.
+    iMod (bor_acc_cons with "LFT Hown Htok") as "[H↦ Hclose']". done.
     iDestruct "H↦" as ([|[| |[[|l'|]|]] []]) "[>H↦ Hown]";
       try by iDestruct "Hown" as ">%".
     iDestruct "Hown" as "[Hown H†]". rewrite own_loc_na_vec_singleton -wp_fupd. wp_read.
     iMod ("Hclose'" $! (l↦#l' ∗ ⎡freeable_sz n (ty_size ty) l'⎤ ∗ _)%I
           with "[] [H↦ Hown H†]") as "[Hbor Htok]"; last 1 first.
-    - iMod (bor_sep with "[LFT //] Hbor") as "[_ Hbor]". done.
-      iMod (bor_sep with "[LFT //] Hbor") as "[_ Hbor]". done.
+    - iMod (bor_sep with "LFT Hbor") as "[_ Hbor]". done.
+      iMod (bor_sep with "LFT Hbor") as "[_ Hbor]". done.
       iMod ("Hclose" with "Htok") as "($ & $)".
       by rewrite tctx_interp_singleton tctx_hasty_val' //=.
     - iIntros "!> (?&?&?) !>". iNext. iExists _.
@@ -122,7 +122,7 @@ Section borrow.
     iMod (Hκ with "HE HL") as (q) "[[Htok1 Htok2] Hclose]"; first solve_ndisj.
     wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hown"; try iDestruct "Hown" as %[].
     iDestruct "Hown" as (l') "#[H↦b #Hown]".
-    iMod (frac_bor_acc with "[LFT //] H↦b Htok1") as (q''') "[>H↦ Hclose']". done.
+    iMod (frac_bor_acc with "LFT H↦b Htok1") as (q''') "[>H↦ Hclose']". done.
     iApply (wp_step_fupd _ _ (_∖_) with "[Hown Htok2]"); try done.
     - iMod ("Hown" with "[%] Htok2") as "H"; first solve_ndisj. iModIntro.
       iNext. iMod "H". iApply "H".
@@ -149,13 +149,13 @@ Section borrow.
     iDestruct (Hincl with "HL HE") as "#Hincl".
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
     wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hown"; try by iDestruct "Hown" as %[].
-    iMod (bor_exists (A:=list _) with "[LFT //] Hown") as (vl) "Hbor". done.
-    iMod (bor_sep with "[LFT //] Hbor") as "[H↦ Hbor]". done.
+    iMod (bor_exists (A:=list _) with "LFT Hown") as (vl) "Hbor". done.
+    iMod (bor_sep with "LFT Hbor") as "[H↦ Hbor]". done.
     destruct vl as [|[| |[[]|]][]];
-      try by iMod (bor_persistent with "[LFT //] Hbor Htok") as "[>% _]".
-    iMod (bor_acc with "[LFT //] H↦ Htok") as "[>H↦ Hclose']". done.
+      try by iMod (bor_persistent with "LFT Hbor Htok") as "[>% _]".
+    iMod (bor_acc with "LFT H↦ Htok") as "[>H↦ Hclose']". done.
     rewrite own_loc_na_vec_singleton.
-    iMod (bor_unnest with "[LFT //] Hbor") as "Hbor"; [done|].
+    iMod (bor_unnest with "LFT Hbor") as "Hbor"; [done|].
     iApply wp_fupd. wp_read.
     iMod ("Hclose'" with "[$H↦]") as "[H↦ Htok]".
     iMod ("Hclose" with "Htok") as "($ & $)".
@@ -181,7 +181,7 @@ Section borrow.
     iMod (Hκ with "HE HL") as (q) "[[Htok1 Htok2] Hclose]"; first solve_ndisj.
     wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hshr"; try by iDestruct "Hshr" as %[].
     iDestruct "Hshr" as (l') "[H↦ Hown]".
-    iMod (frac_bor_acc with "[LFT //] H↦ Htok1") as (q'') "[>H↦ Hclose']". done.
+    iMod (frac_bor_acc with "LFT H↦ Htok1") as (q'') "[>H↦ Hclose']". done.
     iAssert (κ ⊑ κ' ⊓ κ)%I as "#Hincl'".
     { iApply (lft_incl_glb with "Hincl []"). iApply lft_incl_refl. }
     iMod (lft_incl_acc with "Hincl' Htok2") as (q2) "[Htok2 Hclose'']"; first solve_ndisj.

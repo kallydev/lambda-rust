@@ -1,4 +1,3 @@
-(* From gpfsl.lang Require Export proofmode. *)
 From lrust.lifetime Require Export frac_borrow.
 
 Create HintDb lrust_typing.

@@ -16,7 +16,7 @@ Section typing.
     typed_body E L C T (k args).
   Proof.
     iIntros (Hargs HC Hincl tid) "#LFT #HE Hna HL HC HT".
-    iMod (Hincl with "[LFT //] HE HL HT") as "(HL & HT)".
+    iMod (Hincl with "LFT HE HL HT") as "(HL & HT)".
     iSpecialize ("HC" with "[]"); first done.
     assert (args = of_val <$> argsv) as ->.
     { clear -Hargs. induction Hargs as [|a av ?? [<-%of_to_val| ->] _ ->]=>//=. }

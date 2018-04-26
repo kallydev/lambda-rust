@@ -35,7 +35,7 @@ Section typing.
   Proof.
     intros C1 C2 HC T1 T2 HT e ? <-. iIntros "H".
     iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (HT with "[LFT //] HE HL HT") as "(HL & HT)".
+    iMod (HT with "LFT HE HL HT") as "(HL & HT)".
     iApply ("H" with "LFT HE Htl HL [HC] HT").
     iApply (HC with "LFT HE HC").
   Qed.
@@ -103,7 +103,7 @@ Section typing_rules.
     typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
   Proof.
     iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
-    iMod (lctx_equalize_lft with "[LFT //] Hκ") as "[Hκ1 Hκ2]".
+    iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]".
     iApply (He with "LFT [Hκ1 Hκ2 HE] Htl HL HC HT").
     rewrite /elctx_interp /=. by iFrame.
   Qed.
@@ -152,7 +152,7 @@ Section typing_rules.
     typed_body E L C T (Newlft ;; e).
   Proof.
     iIntros (Hc) "He". iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (lft_create with "[LFT //]") as (Λ) "[Htk #Hinh]"; first done.
+    iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; first done.
     set (κ' := lft_intersect_list κs). wp_seq.
     iApply ("He" $! (κ' ⊓ Λ) with "LFT HE Htl [HL Htk] HC HT").
     rewrite /llctx_interp /=. iFrame "HL".
