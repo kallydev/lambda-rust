@@ -169,11 +169,9 @@ Section typing_rules.
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
     iApply (wp_mask_mono _ (↑lftN)); first done.
-    iApply (wp_step_fupd _ _ ∅ with "[Hend]"); [done|set_solver| |].
-    { iMod "Hend". iModIntro. iNext. iMod "Hend". iModIntro. iApply "Hend". }
-    wp_seq. iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
-    iMod (Hub with "[] HT") as "$"; [|done]. simpl in *. subst κ.
-    rewrite -lft_dead_or. by iRight.
+    iApply (wp_step_fupd with "Hend"); [done|set_solver|wp_seq].
+    iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
+    iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.
   Qed.
 
   Lemma type_path_instr {E L} p ty :
@@ -278,7 +276,7 @@ Section typing_rules.
     iApply (type_memcpy_iris with "[] [] [$LFT $Htl $HE $HL HT]"); try done.
     { iApply Hwrt. }
     { iApply Hread. }
-    { rewrite tctx_interp_cons tctx_interp_singleton. by iDestruct "HT" as "[$$]". }
+    { by rewrite tctx_interp_cons tctx_interp_singleton. }
     rewrite tctx_interp_cons tctx_interp_singleton. auto.
   Qed.
 

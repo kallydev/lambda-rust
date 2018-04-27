@@ -21,7 +21,7 @@ Record thread_id :=
 
 Record type `{typeG Σ} :=
   { ty_size : nat;
-    ty_own : thread_id → list promising.value.val → vProp Σ;
+    ty_own : thread_id → list value.val → vProp Σ;
     ty_shr : lft → thread_id → loc → vProp Σ;
 
     ty_shr_persistent κ tid l : Persistent (ty_shr κ tid l);

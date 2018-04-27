@@ -35,7 +35,7 @@ Section util.
     iDestruct "Hbor" as (i) "(#Hpb&Hpbown)".
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ ty_shr ty κ tid l V)%I
           with "[Hpbown]") as "#Hinv".
-    { iModIntro. auto. }
+    { iModIntro. eauto. }
     iIntros "!> !# * % Htok".
     iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
@@ -50,8 +50,8 @@ Section util.
       iApply "Hclose". auto.
     - iMod fupd_intro_mask' as "Hclose'"; first solve_ndisj. iModIntro.
       iNext. iMod "Hclose'" as "_". iMod ("Hclose" with "[]") as "_".
-      + iModIntro. auto.
-      + iModIntro. iFrame. by iApply monPred_in_elim.
+      + iModIntro. eauto.
+      + iFrame. iModIntro. by iApply monPred_in_elim.
   Qed.
 
   Lemma delay_sharing_nested N κ κ' κ'' l ty tid :
@@ -82,7 +82,7 @@ Section util.
       iMod ("Hclose" with "[]") as "_"; auto.
     - iMod fupd_intro_mask' as "Hclose'"; last iModIntro; first solve_ndisj.
       iNext. iMod "Hclose'" as "_". iMod ("Hclose" with "[]") as "_".
-      + iModIntro. auto.
-      + iModIntro. iFrame. by iApply monPred_in_elim.
+      + iModIntro. eauto.
+      + iFrame. iModIntro. by iApply monPred_in_elim.
   Qed.
 End util.

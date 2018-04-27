@@ -85,7 +85,7 @@ Section typing.
     Copy ty → lctx_lft_alive E L κ → typed_read E L (&shr{κ}ty) ty (&shr{κ}ty).
   Proof.
     iIntros (Hcopy Halive) "!#".
-    iIntros ([| |[[]|]] tid F qL ?) "#LFT #HE Htl HL #Hshr"; try iDestruct "Hshr" as %[].
+    iIntros ([| |[[]|]] tid F qL ?) "#LFT #HE Htl HL #Hshr"; try done.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
     iMod (copy_shr_acc with "LFT Hshr Htl Hκ") as (q') "(Htl & H↦ & Hcl)";
       first solve_ndisj.
@@ -93,7 +93,7 @@ Section typing.
     iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro. iExists _, _, _.
     iFrame "∗#". iSplit; first done. iIntros "Hmt".
     iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]"; first by iExists _; iFrame.
-    by iMod ("Hclose" with "Hκ") as "$".
+    iApply ("Hclose" with "Hκ").
   Qed.
 End typing.
 

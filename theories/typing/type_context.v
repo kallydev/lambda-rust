@@ -3,7 +3,7 @@ From iris.proofmode Require Import tactics.
 From lrust.typing Require Import type lft_contexts.
 Set Default Proof Using "Type".
 
-Definition path := base.expr.
+Definition path := expr.
 Bind Scope expr_scope with path.
 
 (* TODO: Consider making this a pair of a path and the rest. We could
@@ -29,7 +29,7 @@ Section type_context.
       | Some #(LitLoc l) => Some #(l >> n)
       | _ => None
       end
-    | e => base.to_val e
+    | e => to_val e
     end.
 
   Lemma eval_path_of_val (v : val) :
@@ -52,12 +52,12 @@ Section type_context.
   Qed.
 
   Lemma eval_path_closed p v :
-    eval_path p = Some v → base.Closed [] p.
+    eval_path p = Some v → Closed [] p.
   Proof.
     intros Hpv. revert v Hpv.
     induction p as [| | | | |[] p IH [| | |[]| | | | | | | | | | | |] _|
                     | | | | | | | | |]=>//.
-    - unfold eval_path=>? /base.of_to_val <-. apply base.is_closed_of_val.
+    - unfold eval_path=>? /of_to_val <-. apply is_closed_of_val.
     - simpl. destruct (eval_path p) as [[[]|]|]; intros ? [= <-].
       specialize (IH _ eq_refl). apply _.
   Qed.
@@ -104,7 +104,7 @@ Section type_context.
     iIntros (v') "%". subst v'. iApply ("HΦ" with "[] Hown"). by auto.
   Qed.
 
-  Lemma closed_hasty tid p ty : tctx_elt_interp tid (p ◁ ty) -∗ ⌜base.Closed [] p⌝.
+  Lemma closed_hasty tid p ty : tctx_elt_interp tid (p ◁ ty) -∗ ⌜Closed [] p⌝.
   Proof.
     iIntros "H". iDestruct "H" as (?) "[% _]". eauto using eval_path_closed.
   Qed.

@@ -22,11 +22,11 @@ Section fn.
     {| st_own tid vl := tc_opaque (∃ fb kb xb e H,
          ⌜vl = [VVal $ @RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
          ▷ ∀ (x : A) (ϝ : lft) (k : val) (xl : vec val (length xb)),
-            □ (typed_body ((fp x).(fp_E)  ϝ) [ϝ ⊑ₗ []]
+            □ typed_body ((fp x).(fp_E)  ϝ) [ϝ ⊑ₗ []]
                          [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ box (fp x).(fp_ty)])]
                          (zip_with (TCtx_hasty ∘ of_val) xl
                                    (box <$> (vec_to_list (fp x).(fp_tys))))
-                         (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e)))%I |}.
+                         (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e))%I |}.
   Next Obligation.
     iIntros (fp tid vl)  "H". iDestruct "H" as (fb kb xb e ?) "[% _]". by subst.
   Qed.
