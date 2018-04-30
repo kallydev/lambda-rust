@@ -132,6 +132,16 @@ Section frac_bor.
     iIntros (?) "#LFT#H†". iApply (bor_fracture with "LFT [>]"); first done.
     by iApply (bor_fake with "LFT").
   Qed.
+
+  (** Fractured borrows are accessors *)
+  Global Instance into_acc_cinv E q κ `{Fractional _ φ} :
+    IntoAcc (X:=Qp) (&frac{κ}φ)
+            (↑lftN ⊆ E) (lft_ctx ∗ q.[κ]) E E
+            (λ q', ▷ φ q')%I (λ q', ▷ φ q')%I (λ _, Some q.[κ])%I.
+  Proof.
+    rewrite /IntoAcc /accessor. iIntros (?) "#Hinv [#Hlft Htok]".
+    iApply (frac_bor_acc with "Hlft Hinv Htok"). done.
+  Qed.
 End frac_bor.
 
 Lemma frac_bor_lft_incl `{invG Σ, lftG Σ, frac_borG Σ} κ κ' q:

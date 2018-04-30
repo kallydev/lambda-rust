@@ -247,18 +247,19 @@ Section code.
     iDestruct "Hg'" as (lm) "[Hlg Hshr]".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "([Hα1 Hα2] & HL & Hclose1)";
       [solve_typing..|].
-    iMod (frac_bor_acc with "LFT Hlg Hα1") as (qlx') "[H↦ Hclose2]"; first done.
+    wp_bind (!_)%E. iInv "Hlg" with "[$Hα1 $LFT]" as (qlx') "H↦".
     iMod (lctx_lft_alive_tok β with "HE HL") as (qβ) "(Hβ & HL & Hclose3)";
       [solve_typing..|].
     iDestruct (lft_intersect_acc with "Hβ Hα2") as (qβα) "[Hα2β Hclose4]".
-    wp_bind (!_)%E. iApply (wp_step_fupd with "[Hshr Hα2β]");
+    iApply (wp_step_fupd with "[Hshr Hα2β]");
          [done| |by iApply ("Hshr" with "[] Hα2β")|]; first done.
-    wp_read. iIntros "[#Hshr Hα2β] !>". wp_let.
+    wp_read. iIntros "[#Hshr Hα2β] !>".
     iDestruct ("Hclose4" with "Hα2β") as "[Hβ Hα2]".
     iMod ("Hclose3" with "Hβ HL") as "HL".
-    iMod ("Hclose2" with "H↦") as "Hα1".
+    iFrame "H↦". iIntros "!> Hα1".
     iMod ("Hclose1" with "[$] HL") as "HL".
     iDestruct (lctx_lft_incl_incl α β with "HL HE") as "#Hαβ"; [solve_typing..|].
+    wp_let.
     (* Switch back to typing mode. *)
     iApply (type_type _ _ _ [ g ◁ own_ptr _ _; #lm +ₗ #1 ◁ &shr{α} ty ]
         with "[] LFT HE Hna HL Hk"); last first.
