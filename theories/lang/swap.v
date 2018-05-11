@@ -25,7 +25,7 @@ Proof.
     revert Hvl1 Hvl2. intros [= Hvl1] [= Hvl2]; rewrite !own_loc_na_vec_cons. subst n.
     iDestruct "Hl1" as "[Hv1 Hl1]". iDestruct "Hl2" as "[Hv2 Hl2]".
     Local Opaque Zminus.
-    wp_read; wp_let; wp_read; do 2 wp_write. do 3 wp_op.
+    wp_read; wp_let; wp_read. do 2 wp_write. do 3 wp_op.
     iApply ("IH" with "[%] [%] Hl1 Hl2"); [lia..|].
     iIntros "!> [Hl1 Hl2]"; iApply "HΦ"; by iFrame.
 Qed.
