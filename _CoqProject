@@ -18,6 +18,7 @@ theories/lifetime/frac_borrow.v
 theories/lang/notation.v
 theories/lang/memcpy.v
 theories/lang/new_delete.v
+theories/lang/swap.v
 theories/typing/base.v
 theories/typing/lft_contexts.v
 theories/typing/type.v
@@ -41,3 +42,10 @@ theories/typing/cont.v
 theories/typing/function.v
 theories/typing/typing.v
 theories/typing/soundness.v
+theories/typing/lib/cell.v
+theories/typing/lib/diverging_static.v
+theories/typing/lib/fake_shared_box.v
+theories/typing/lib/option.v
+theories/typing/lib/panic.v
+theories/typing/lib/swap.v
+theories/typing/lib/take_mut.v
