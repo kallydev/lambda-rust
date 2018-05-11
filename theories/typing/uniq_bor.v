@@ -10,7 +10,7 @@ Section uniq_bor.
     {| ty_size := 1;
        ty_own tid vl :=
          match vl return _ with
-         | [ VVal #(LitLoc l) ] => &{κ} (l ↦∗: ty.(ty_own) tid)
+         | [ #(LitLoc l) ] => &{κ} (l ↦∗: ty.(ty_own) tid)
          | _ => False
          end;
        ty_shr κ' tid l :=
@@ -18,10 +18,10 @@ Section uniq_bor.
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ⊓κ']
                ={F, F∖↑shrN}▷=∗ ty.(ty_shr) (κ⊓κ') tid l' ∗ q.[κ⊓κ']
     |}%I.
-  Next Obligation. by iIntros (q ty tid [|[| |[[]|]] []]) "H". Qed.
+  Next Obligation. by iIntros (q ty tid [|[[]|] []]) "H". Qed.
   Next Obligation.
     move=> κ ty N κ' l tid ??/=. iIntros "#LFT Hshr Htok".
-    iMod (bor_exists with "LFT Hshr") as ([|[| |[[|l'|]|]] []]) "Hb"; first solve_ndisj;
+    iMod (bor_exists with "LFT Hshr") as ([|[[|l'|]|] []]) "Hb"; first solve_ndisj;
       (iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj);
       try (iMod (bor_persistent with "LFT Hb2 Htok") as "[>[] _]"; solve_ndisj).
     iFrame. iExists l'. rewrite own_loc_na_vec_singleton.
@@ -51,7 +51,7 @@ Section uniq_bor.
     iIntros "!# #HE". iSplit; first done.
     iDestruct ("Hty" with "HE") as "(_ & #Ho & #Hs)"; [done..|clear Hty].
     iSpecialize ("Hκ" with "HE"). iSplit; iAlways.
-    - iIntros (?  [|[| |[[]|]] []]) "H"; try done.
+    - iIntros (?  [|[[]|] []]) "H"; try done.
       iApply (bor_shorten with "Hκ"). iApply bor_iff; last done.
       iNext. iAlways. iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
       iExists vl; iFrame; by iApply "Ho".
@@ -79,7 +79,7 @@ Section uniq_bor.
   Global Instance uniq_send κ ty :
     Send ty → Send (uniq_bor κ ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[| |[[]|]] []]) "H"; try done.
+    iIntros (Hsend tid1 tid2 [|[[]|] []]) "H"; try done.
     iApply bor_iff; last done. iNext. iAlways. iApply bi.equiv_iff.
     do 3 f_equiv. iSplit; iIntros "."; by iApply Hsend.
   Qed.
@@ -131,7 +131,7 @@ Section typing.
     Copy ty → lctx_lft_alive E L κ → typed_read E L (&uniq{κ}ty) ty (&uniq{κ}ty).
   Proof.
     iIntros (Hcopy Halive) "!#".
-    iIntros ([| |[[]|]] tid F qL ?) "#LFT #HE Htl HL Hown"; try done.
+    iIntros ([[]|] tid F qL ?) "#LFT #HE Htl HL Hown"; try done.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
     iMod (bor_acc with "LFT Hown Hκ") as "[H↦ Hclose']"; first solve_ndisj.
     iDestruct "H↦" as (vl) "[>H↦ #Hown]".
@@ -145,7 +145,7 @@ Section typing.
     lctx_lft_alive E L κ → typed_write E L (&uniq{κ}ty) ty (&uniq{κ}ty).
   Proof.
     iIntros (Halive) "!#".
-    iIntros ([| |[[]|]] tid F qL ?) "#LFT HE HL Hown"; try done.
+    iIntros ([[]|] tid F qL ?) "#LFT HE HL Hown"; try done.
     iMod (Halive with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
     iMod (bor_acc with "LFT Hown Htok") as "[H↦ Hclose']"; first solve_ndisj.
     iDestruct "H↦" as (vl) "[>H↦ Hown]". rewrite ty.(ty_size_eq).

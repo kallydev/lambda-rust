@@ -58,7 +58,7 @@ Section typing.
   Definition typed_write (E : elctx) (L : llctx) (ty1 ty ty2 : type) : vPropI Σ :=
     (□ ∀ v tid F qL, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       ⎡lft_ctx⎤ -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
-        ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = VVal #l⌝ ∗ l ↦∗ vl ∗
+        ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = #l⌝ ∗ l ↦∗ vl ∗
           (▷ l ↦∗: ty.(ty_own) tid ={F}=∗
             llctx_interp L qL ∗ ty2.(ty_own) tid [v]))%I.
   Global Arguments typed_write _ _ _%T _%T _%T.
@@ -72,7 +72,7 @@ Section typing.
     (□ ∀ v tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
       ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) F -∗
       llctx_interp L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
-        ∃ (l : loc) vl q, ⌜v = VVal #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own) tid vl ∗
+        ∃ (l : loc) vl q, ⌜v = #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own) tid vl ∗
               (l ↦∗{q} vl ={F}=∗ na_own tid.(tid_na_inv_pool) F ∗
                               llctx_interp L qL ∗ ty2.(ty_own) tid [v]))%I.
   Global Arguments typed_read _ _ _%T _%T _%T.

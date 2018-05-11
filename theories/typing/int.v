@@ -9,11 +9,11 @@ Section int.
   Program Definition int : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ VVal #(LitInt z)] => True
+         | [ #(LitInt z)] => True
          | _ => False
          end%I |}.
-  Next Obligation. intros ? [|[| |[[| |]|]] [|]]; auto. Qed.
-  Next Obligation. intros ? [|[| |[[| |]|]] [|]]; apply _. Qed.
+  Next Obligation. intros ? [|[[| |]|] [|]]; auto. Qed.
+  Next Obligation. intros ? [|[[| |]|] [|]]; apply _. Qed.
 
   Global Instance int_wf : TyWf int := { ty_lfts := []; ty_wf_E := [] }.
 

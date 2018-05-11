@@ -49,7 +49,7 @@ Section own.
     {| ty_size := 1;
        ty_own tid vl :=
          match vl return _ with
-         | [ VVal #(LitLoc l) ] =>
+         | [ #(LitLoc l) ] =>
          (* We put a later in front of the †{q}, because we cannot use
             [ty_size_eq] on [ty] at step index 0, which would in turn
             prevent us to prove [subtype_own].
@@ -63,12 +63,12 @@ Section own.
          (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
                             ty.(ty_shr) κ tid l' ∗ q.[κ]))%I |}.
-  Next Obligation. by iIntros (q ty tid [|[| |[[]|]] []]) "H". Qed.
+  Next Obligation. by iIntros (q ty tid [|[[]|] []]) "H". Qed.
   Next Obligation.
     move=>n ty N κ l tid ?? /=. iIntros "#LFT Hshr Htok".
     iMod (bor_exists with "LFT Hshr") as (vl) "Hb"; first solve_ndisj.
     iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
-    destruct vl as [|[| |[[|l'|]|]] []];
+    destruct vl as [|[[|l'|]|] []];
       try (iMod (bor_persistent with "LFT Hb2 Htok") as "[>[]_]"; solve_ndisj).
     iFrame. iExists l'. rewrite own_loc_na_vec_singleton.
     rewrite bi.later_sep.
@@ -94,7 +94,7 @@ Section own.
     ▷ ⌜n = m⌝ -∗ ▷ type_incl ty1 ty2 -∗ type_incl (own_ptr n ty1) (own_ptr m ty2).
   Proof.
     iIntros "#Heq (#Hsz & #Ho & #Hs)". iSplit; first done. iSplit; iAlways.
-    - iIntros (?[|[| |[[]|]] []]) "H"; try done. simpl.
+    - iIntros (?[|[[]|] []]) "H"; try done. simpl.
       iDestruct "H" as "[Hmt H†]". iNext. iDestruct ("Hsz") as %<-.
       iDestruct "Heq" as %->. iFrame. iApply (own_loc_na_pred_wand with "Hmt").
       iApply "Ho".
@@ -131,7 +131,7 @@ Section own.
   Global Instance own_send n ty :
     Send ty → Send (own_ptr n ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[| |[[]|]] []]) "H"; try done.
+    iIntros (Hsend tid1 tid2 [|[[]|] []]) "H"; try done.
     iDestruct "H" as "[Hm $]". iNext. iApply (own_loc_na_pred_wand with "Hm").
     iIntros (vl) "?". by iApply Hsend.
   Qed.
@@ -188,12 +188,12 @@ Section util.
 
   Lemma ownptr_own n ty tid v :
     (own_ptr n ty).(ty_own) tid [v] ⊣⊢
-       ∃ (l : loc) (vl : vec value.val ty.(ty_size)),
-         ⌜v = VVal #l⌝ ∗ ▷ l ↦∗ vl ∗ ▷ ty.(ty_own) tid vl ∗
+       ∃ (l : loc) (vl : vec val ty.(ty_size)),
+         ⌜v = #l⌝ ∗ ▷ l ↦∗ vl ∗ ▷ ty.(ty_own) tid vl ∗
                          ▷ ⎡freeable_sz n ty.(ty_size) l⎤.
   Proof.
     iSplit.
-    - iIntros "Hown". destruct v as [| |[[|l|]|]]; try done.
+    - iIntros "Hown". destruct v as [[|l|]|]; try done.
       iExists l. iDestruct "Hown" as "[Hown $]". rewrite heap_mapsto_ty_own.
       iDestruct "Hown" as (vl) "[??]". eauto with iFrame.
     - iIntros "Hown". iDestruct "Hown" as (l vl) "(% & ? & ? & ?)". subst v.
@@ -202,8 +202,8 @@ Section util.
 
   Lemma ownptr_uninit_own n m tid v :
     (own_ptr n (uninit m)).(ty_own) tid [v] ⊣⊢
-         ∃ (l : loc) (vl' : vec value.val m),
-           ⌜v = VVal #l⌝ ∗ ▷ l ↦∗ vl' ∗ ▷ ⎡freeable_sz n m l⎤.
+         ∃ (l : loc) (vl' : vec val m),
+           ⌜v = #l⌝ ∗ ▷ l ↦∗ vl' ∗ ▷ ⎡freeable_sz n m l⎤.
   Proof.
     rewrite ownptr_own. apply bi.exist_proper=>l. iSplit.
     (* FIXME: The goals here look rather confusing:  One cannot tell that we are looking at
@@ -223,7 +223,7 @@ Section typing.
   Lemma write_own {E L} ty ty' n :
     ty.(ty_size) = ty'.(ty_size) → typed_write E L (own_ptr n ty') ty (own_ptr n ty).
   Proof.
-    iIntros (Hsz) "!#". iIntros ([| |[[]|]] tid F qL ?) "_ _ $ Hown"; try done.
+    iIntros (Hsz) "!#". iIntros ([[]|] tid F qL ?) "_ _ $ Hown"; try done.
     rewrite /= Hsz. iDestruct "Hown" as "[H↦ $]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
     iDestruct (ty_size_eq with "Hown") as "#>%". iExists _, _. iFrame "H↦". auto.
   Qed.
@@ -231,7 +231,7 @@ Section typing.
   Lemma read_own_copy E L ty n :
     Copy ty → typed_read E L (own_ptr n ty) ty (own_ptr n ty).
   Proof.
-    iIntros (Hsz) "!#". iIntros ([| |[[]|]] tid F qL ?) "_ _ $ $ Hown"; try done.
+    iIntros (Hsz) "!#". iIntros ([[]|] tid F qL ?) "_ _ $ $ Hown"; try done.
     iDestruct "Hown" as "[H↦ H†]". iDestruct "H↦" as (vl) "[>H↦ #Hown]".
     iExists l, _, _. iFrame "∗#". iSplitR; first done. iIntros "!> Hl !>".
     iExists _. iModIntro. auto.
@@ -240,7 +240,7 @@ Section typing.
   Lemma read_own_move E L ty n :
     typed_read E L (own_ptr n ty) ty (own_ptr n $ uninit ty.(ty_size)).
   Proof.
-    iIntros "!#" ([| |[[]|]] tid F qL ?) "_ _ $ $ Hown"; try done.
+    iIntros "!#" ([[]|] tid F qL ?) "_ _ $ $ Hown"; try done.
     iDestruct "Hown" as "[H↦ H†]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
     iDestruct (ty_size_eq with "Hown") as "#>%".
     iExists l, vl, _. iFrame "∗#". iSplitR; first done. iIntros "!> Hl !> !>".
@@ -257,7 +257,7 @@ Section typing.
     iIntros (l) "(H† & Hlft)". rewrite tctx_interp_singleton tctx_hasty_val.
     iNext. rewrite freeable_sz_full Z2Nat.id //.
     iSplitR "H†".
-    - iExists (repeat AVal (Z.to_nat n)). iFrame. by rewrite /= repeat_length.
+    - iExists (repeat _ (Z.to_nat n)). iFrame. by rewrite /= repeat_length.
     - by iDestruct "H†" as "[?|%]"; [iLeft|iRight].
   Qed.
 

@@ -34,13 +34,13 @@ Section case.
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //=; iFrame "HT".
     - rewrite /own_ptr /=. iDestruct (ty.(ty_size_eq) with "Hown") as %<-.
       iSplitL "H↦i Hfi"; last iSplitR "H↦vl'' Hfvl''".
-      + rewrite shift_0. iFrame. iExists [VVal #i]. rewrite own_loc_na_vec_singleton.
+      + rewrite shift_0. iFrame. iExists [ #i]. rewrite own_loc_na_vec_singleton.
         iFrame. auto.
       + eauto with iFrame.
       + rewrite -EQlen app_length minus_plus -(shift_nat_assoc _ 1).
         iFrame. iExists _. iFrame. auto.
     - rewrite /= -EQlen app_length -(Nat.add_1_l (_+_)) -!freeable_sz_split. iFrame.
-      iExists (VVal #i :: vl' ++ vl''). iNext.
+      iExists (#i :: vl' ++ vl''). iNext.
       rewrite own_loc_na_vec_cons own_loc_na_vec_app.
       iFrame. iExists i, vl', vl''. rewrite /= app_length nth_lookup EQty /=. auto.
   Qed.
@@ -80,7 +80,7 @@ Section case.
     - iMod ("Hclose'" $! ((l >> 1) ↦∗: ty.(ty_own) tid)%I
             with "[H↦i H↦vl''] [H↦vl' Hown]") as "[Hb Htok]".
       { iIntros "!>Hown". iDestruct "Hown" as (vl'2) "[H↦ Hown]".
-        iExists (VVal #i::vl'2++vl''). iIntros "!>". iNext.
+        iExists (#i::vl'2++vl''). iIntros "!>". iNext.
         iDestruct (ty.(ty_size_eq) with "Hown") as %EQlenvl'2.
         rewrite own_loc_na_vec_cons own_loc_na_vec_app EQlenvl' EQlenvl'2.
         iFrame. iExists _, _, _. iSplit. by auto.
@@ -91,7 +91,7 @@ Section case.
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //. iFrame.
     - iMod ("Hclose'" with "[] [H↦i H↦vl' H↦vl'' Hown]") as "[Hb Htok]";
         [by iIntros "!>$"| |].
-      { iExists (VVal #i::vl'++vl'').
+      { iExists (#i::vl'++vl'').
         rewrite own_loc_na_vec_cons own_loc_na_vec_app /= -EQlen. iFrame. iNext.
         iExists i, vl', vl''. rewrite nth_lookup EQty. auto. }
       iMod ("Hclose" with "Htok") as "HL".

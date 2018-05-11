@@ -65,16 +65,16 @@ Section type_context.
   (** Type context element *)
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : vProp Σ :=
     match x with
-    | p ◁ ty => ∃ v, ⌜eval_path p = Some v⌝ ∗ ty.(ty_own) tid [VVal v]
+    | p ◁ ty => ∃ v, ⌜eval_path p = Some v⌝ ∗ ty.(ty_own) tid [v]
     | p ◁{κ} ty => ∃ v, ⌜eval_path p = Some v⌝ ∗
-                             ([†κ] ={⊤}=∗ ty.(ty_own) tid [VVal v])
+                             ([†κ] ={⊤}=∗ ty.(ty_own) tid [v])
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
   Global Arguments tctx_elt_interp : simpl never.
 
   Lemma tctx_hasty_val tid (v : val) ty :
-    tctx_elt_interp tid (v ◁ ty) ⊣⊢ ty.(ty_own) tid [VVal v].
+    tctx_elt_interp tid (v ◁ ty) ⊣⊢ ty.(ty_own) tid [v].
   Proof.
     rewrite /tctx_elt_interp eval_path_of_val. iSplit.
     - iIntros "H". iDestruct "H" as (?) "[EQ ?]". by iDestruct "EQ" as %[=->].
@@ -88,7 +88,7 @@ Section type_context.
 
   Lemma tctx_hasty_val' tid p (v : val) ty :
     eval_path p = Some v →
-    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own) tid [VVal v].
+    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own) tid [v].
   Proof.
     intros ?. rewrite -tctx_hasty_val. apply tctx_elt_interp_hasty_path.
     rewrite eval_path_of_val. done.
@@ -96,7 +96,7 @@ Section type_context.
 
   Lemma wp_hasty E tid p ty Φ :
     tctx_elt_interp tid (p ◁ ty) -∗
-    (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [VVal v] -∗ Φ v) -∗
+    (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [v] -∗ Φ v) -∗
     WP p in tid.(tid_tid) @ E {{ Φ }}.
   Proof.
     iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".

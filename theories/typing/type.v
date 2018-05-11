@@ -21,7 +21,7 @@ Record thread_id :=
 
 Record type `{typeG Σ} :=
   { ty_size : nat;
-    ty_own : thread_id → list value.val → vProp Σ;
+    ty_own : thread_id → list val → vProp Σ;
     ty_shr : lft → thread_id → loc → vProp Σ;
 
     ty_shr_persistent κ tid l : Persistent (ty_shr κ tid l);
@@ -115,7 +115,7 @@ Proof.
 Qed.
 
 Record simple_type `{typeG Σ} :=
-  { st_own : thread_id → list (@value.val val) → vProp Σ;
+  { st_own : thread_id → list val → vProp Σ;
     st_size_eq tid vl : st_own tid vl -∗ ⌜length vl = 1%nat⌝;
     st_own_persistent tid vl : Persistent (st_own tid vl) }.
 Existing Instance st_own_persistent.
@@ -168,7 +168,7 @@ Section ofe.
   Instance type_dist : Dist type := type_dist'.
 
   Let T := prodC
-    (prodC natC (thread_id -c> list (@value.val val) -c> vPropC Σ))
+    (prodC natC (thread_id -c> list val -c> vPropC Σ))
     (lft -c> thread_id -c> loc -c> vPropC Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
@@ -234,7 +234,7 @@ Section ofe.
   Instance st_dist : Dist simple_type := st_dist'.
 
   Definition st_unpack (ty : simple_type) :
-    thread_id -c> list value.val -c> vPropC Σ :=
+    thread_id -c> list val -c> vPropC Σ :=
     λ tid vl, ty.(ty_own) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
@@ -675,7 +675,7 @@ Section type_util.
   Context `{typeG Σ}.
 
   Lemma heap_mapsto_ty_own l ty tid :
-    l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec value.val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
+    l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
   Proof.
     iSplit.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]".

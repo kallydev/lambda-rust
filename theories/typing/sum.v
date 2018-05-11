@@ -23,12 +23,12 @@ Section sum.
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
-  Definition is_pad i tyl (vl : list (@value.val val)) : vProp Σ :=
+  Definition is_pad i tyl (vl : list val) : vProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
   Lemma split_sum_mt l tid q tyl :
     (l ↦∗{q}: λ vl,
-         ∃ (i : nat) vl' vl'', ⌜vl = VVal #i :: vl' ++ vl''⌝ ∗
+         ∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗
                                ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
                                ty_own (nth i tyl emp0) tid vl')%I
     ⊣⊢ ∃ (i : nat), (l ↦{q} #i ∗
@@ -46,7 +46,7 @@ Section sum.
     - iDestruct "H" as (i) "[[Hmt1 Htail] Hown]".
       iDestruct "Hown" as (vl') "[Hmt2 Hown]". iDestruct "Htail" as (vl'') "[Hmt3 %]".
       iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'.
-      iExists (VVal #i::vl'++vl'').
+      iExists (#i::vl'++vl'').
       rewrite own_loc_na_vec_cons own_loc_na_vec_app (shift_nat_assoc _ 1) Hvl'.
       iFrame. iExists i, vl', vl''. iSplit; first done. iFrame. iPureIntro.
       simpl. f_equal. by rewrite app_length Hvl'.
@@ -55,7 +55,7 @@ Section sum.
   Program Definition sum (tyl : list type) :=
     {| ty_size := S (max_list_with ty_size tyl);
        ty_own tid vl :=
-         (∃ (i : nat) vl' vl'', ⌜vl = VVal #i :: vl' ++ vl''⌝ ∗
+         (∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗
                                 ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
                                 (nth i tyl emp0).(ty_own) tid vl')%I;
        ty_shr κ tid l :=

@@ -20,7 +20,7 @@ Section specs.
     (0 ≤ n)%Z →
     {{{ True }}} new [ #n ] in tid @ E
     {{{ l, RET LitV $ LitLoc l;
-        (⎡†l…(Z.to_nat n)⎤ ∨ ⌜n = 0⌝) ∗ l ↦∗ repeat AVal (Z.to_nat n) }}}.
+        (⎡†l…(Z.to_nat n)⎤ ∨ ⌜n = 0⌝) ∗ l ↦∗ repeat #☠ (Z.to_nat n) }}}.
   Proof.
     iIntros (? Φ) "_ HΦ". wp_lam. wp_op; case_bool_decide.
     - wp_if. assert (n = 0) as -> by lia. iApply "HΦ".

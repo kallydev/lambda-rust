@@ -8,11 +8,11 @@ Section bool.
   Program Definition bool : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ VVal #(LitInt (0|1)) ] => True
+         | [ #(LitInt (0|1)) ] => True
          | _ => False
          end%I |}.
-  Next Obligation. intros ? [|[| |[[| |[|[]|]]|]] [|]]; auto. Qed.
-  Next Obligation. intros ? [|[| |[[| |[|[]|]]|]] [|]]; apply _. Qed.
+  Next Obligation. intros ? [|[[| |[|[]|]]|] [|]]; auto. Qed.
+  Next Obligation. intros ? [|[[| |[|[]|]]|] [|]]; apply _. Qed.
 
   Global Instance bool_wf : TyWf bool := { ty_lfts := []; ty_wf_E := [] }.
 

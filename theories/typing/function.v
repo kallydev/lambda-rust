@@ -20,7 +20,7 @@ Section fn.
      able to prove that this is contractive. *)
   Program Definition fn (fp : A → fn_params) : type :=
     {| st_own tid vl := tc_opaque (∃ fb kb xb e H,
-         ⌜vl = [VVal $ @RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
+         ⌜vl = [@RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
          ▷ ∀ (x : A) (ϝ : lft) (k : val) (xl : vec val (length xb)),
             □ typed_body ((fp x).(fp_E)  ϝ) [ϝ ⊑ₗ []]
                          [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ box (fp x).(fp_ty)])]
@@ -244,7 +244,7 @@ Section typing.
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid.(tid_na_inv_pool) top -∗ llctx_interp L qL -∗
              qκs.[lft_intersect_list κs] -∗
-             (box (fp x).(fp_ty)).(ty_own) tid [VVal ret] -∗
+             (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
              WP k [of_val ret] in tid.(tid_tid) {{ _, cont_postcondition }}) -∗
     WP (call: p ps → k) in tid.(tid_tid) {{ _, cont_postcondition }}.
   Proof.
@@ -300,11 +300,11 @@ Section typing.
     AsVal k →
     ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
     qκs.[lft_intersect_list κs] -∗
-    (fn fp).(ty_own) tid [VVal f] -∗
+    (fn fp).(ty_own) tid [f] -∗
     ([∗ list] y ∈ zip_with TCtx_hasty ps (box <$> vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid.(tid_na_inv_pool) top -∗ qκs.[lft_intersect_list κs] -∗
-             (box (fp x).(fp_ty)).(ty_own) tid [VVal ret] -∗
+             (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
              WP k [of_val ret] in tid.(tid_tid) {{ _, cont_postcondition }}) -∗
     WP (call: f ps → k) in tid.(tid_tid) {{ _, cont_postcondition }}.
   Proof.

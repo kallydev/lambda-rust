@@ -145,7 +145,7 @@ Module Type lifetime_sig.
       ∀ Q, ▷ (▷ Q -∗ <subj>[†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
   (* Atomic accessor for full borrows.
 
-     In the context of view predicated, this accessor is a bit
+     In the context of view predicates, this accessor is a bit
      different when compared to the sequentially consistent case.
      Indeed, first, even if we can change the underlying predicate
      (i.e., going from P to Q), we must preserve the underlying

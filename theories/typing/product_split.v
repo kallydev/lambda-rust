@@ -33,7 +33,7 @@ Section product_split.
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr $ product2 ty1 ty2]
                       [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]) →
-    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [VVal #l]⌝) →
+    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝) →
     ∀ p, tctx_incl E L [p ◁ ptr $ product tyl] (hasty_ptr_offsets p ptr tyl 0).
   Proof.
     iIntros (Hsplit Hloc p tid q) "#LFT #HE HL H".
@@ -55,7 +55,7 @@ Section product_split.
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]
                       [p ◁ ptr $ product2 ty1 ty2]) →
-    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [VVal #l]⌝) →
+    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝) →
     ∀ p, tctx_incl E L (hasty_ptr_offsets p ptr tyl 0) [p ◁ ptr $ product tyl].
   Proof.
     iIntros (Hptr Htyl Hmerge Hloc p tid q) "#LFT #HE HL H".
@@ -122,7 +122,7 @@ Section product_split.
   Proof.
     apply tctx_split_ptr_prod.
     - intros. apply tctx_split_own_prod2.
-    - iIntros (??[|[| |[[]|]][]]) "?"; eauto.
+    - iIntros (??[|[[]|][]]) "?"; eauto.
   Qed.
 
   Lemma tctx_merge_own_prod E L n tyl :
@@ -133,7 +133,7 @@ Section product_split.
     intros. apply tctx_merge_ptr_prod; try done.
     - apply _.
     - intros. apply tctx_merge_own_prod2.
-    - iIntros (??[|[| |[[]|]][]]) "?"; eauto.
+    - iIntros (??[|[[]|][]]) "?"; eauto.
   Qed.
 
   (** Unique borrows *)
@@ -161,9 +161,9 @@ Section product_split.
     iMod (bor_combine with "LFT H1 H2") as "H"; first solve_ndisj. by rewrite /= split_prod_mt.
   Qed.
 
-  Lemma uniq_is_ptr κ ty tid (vl : list value.val) :
-    ty_own (&uniq{κ}ty) tid vl -∗ ⌜∃ l : loc, vl = [VVal #l]⌝.
-  Proof. iIntros "H". destruct vl as [|[| |[[]|]][]]; eauto. Qed.
+  Lemma uniq_is_ptr κ ty tid (vl : list val) :
+    ty_own (&uniq{κ}ty) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝.
+  Proof. iIntros "H". destruct vl as [|[[]|][]]; eauto. Qed.
 
   Lemma tctx_split_uniq_prod E L κ tyl p :
     tctx_incl E L [p ◁ &uniq{κ}(product tyl)]
@@ -208,9 +208,9 @@ Section product_split.
     rewrite /= Hp1. iDestruct "Hp2" as %[=<-]. iExists #l. by iFrame.
   Qed.
 
-  Lemma shr_is_ptr κ ty tid (vl : list value.val) :
-    ty_own (&shr{κ} ty) tid vl -∗ ⌜∃ l : loc, vl = [VVal #l]⌝.
-  Proof. iIntros "H". destruct vl as [|[| |[[]|]][]]; eauto. Qed.
+  Lemma shr_is_ptr κ ty tid (vl : list val) :
+    ty_own (&shr{κ} ty) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝.
+  Proof. iIntros "H". destruct vl as [|[[]|][]]; eauto. Qed.
 
   Lemma tctx_split_shr_prod E L κ tyl p :
     tctx_incl E L [p ◁ &shr{κ}(product tyl)]
