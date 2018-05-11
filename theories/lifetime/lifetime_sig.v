@@ -194,5 +194,5 @@ Module Type lifetime_sig.
   Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Lat Σ.
 
   Parameter lft_init : ∀ `{invG Σ, !lftPreG Lat Σ} E, ↑lftN ⊆ E →
-    True ={E}=∗ ∃ _ : lftG Lat Σ, lft_ctx.
+    (|={E}=> ∃ _ : lftG Lat Σ, lft_ctx)%I.
 End lifetime_sig.
