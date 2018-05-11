@@ -674,7 +674,7 @@ End subtyping.
 Section type_util.
   Context `{typeG Σ}.
 
-  Lemma heap_mapsto_ty_own l ty tid :
+  Lemma own_loc_na_ty_own l ty tid :
     l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
   Proof.
     iSplit.
