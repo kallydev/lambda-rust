@@ -73,7 +73,7 @@ Section frac_bor.
       iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hfrac' & Hφ)".
       iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [|iSplitR].
-        - iIntros "!>!>!#*". by iApply bi.iff_refl.
+        - iIntros "!>!>!#*". by iApply (bi.iff_refl True%I).
         - iModIntro. iNext. iAlways. iIntros (??).
           rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
@@ -95,7 +95,7 @@ Section frac_bor.
     - iDestruct (monPred_in_intro with "Hfrac") as (V) "[HV Hfrac']".
       iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
       iSplitR; [|iSplitR].
-      + iIntros "!> !> !# *". by iApply bi.iff_refl.
+      + iIntros "!> !> !# *". by iApply (bi.iff_refl True%I).
       + iModIntro. iNext. iAlways. iIntros (??).
         rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
       + by iApply in_at_bor_fake.
@@ -104,7 +104,7 @@ Section frac_bor.
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ &frac{κ}φ.
   Proof.
     iIntros (?) "#? ?". rewrite [P]as_fractional. iApply bor_fracture'=>//.
-    iIntros "!> !# %%". by rewrite fractional -bi.iff_refl.
+    iIntros "!> !# %%". by rewrite fractional -(bi.iff_refl True%I).
   Qed.
 
   Lemma frac_bor_acc `{LatBottom Lat} φ E q κ :

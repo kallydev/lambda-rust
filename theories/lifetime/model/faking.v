@@ -111,7 +111,7 @@ Proof.
   - iExists γ. iSplitL.
     + iDestruct (monPred_in_intro True%I with "[//]") as (V) "[? _]".
       iExists bot. iFrame. by rewrite [bot]lat_bottom_sqsubseteq.
-    + iExists P. iIntros "{$Hslice} !> !# **". by rewrite -bi.iff_refl.
+    + iExists P. iIntros "{$Hslice} !> !# **". by iApply (bi.iff_refl True%I).
 Qed.
 
 Lemma raw_bor_fake' E κ P :
