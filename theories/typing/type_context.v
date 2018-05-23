@@ -47,7 +47,7 @@ Section type_context.
     destruct (eval_path p1); try (intros ?; by iApply wp_value); [].
     destruct v0; try discriminate; [].
     destruct l; try discriminate; [].
-    intros [=<-]. wp_bind p1; [done|].
+    intros [=<-]. wp_bind p1.
     iApply (wp_wand with "[]"); [done|by iApply IHp1|].
     iIntros (v) "->". by wp_op.
   Qed.
