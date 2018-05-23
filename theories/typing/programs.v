@@ -35,7 +35,7 @@ Section typing.
   Proof.
     intros C1 C2 HC T1 T2 HT e ? <-. iIntros "H".
     iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (HT with "LFT HE HL HT") as "(HL & HT)".
+    iMod (HT with "LFT HE HL HT") as "(HL & HT)"; [done|].
     iApply ("H" with "LFT HE Htl HL [HC] HT").
     iApply (HC with "LFT HE HC").
   Qed.
@@ -103,7 +103,7 @@ Section typing_rules.
     typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
   Proof.
     iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
-    iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]".
+    iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]"; [done|].
     iApply (He with "LFT [Hκ1 Hκ2 HE] Htl HL HC HT").
     rewrite /elctx_interp /=. by iFrame.
   Qed.
@@ -115,7 +115,8 @@ Section typing_rules.
     typed_body E L C (T1 ++ T) (let: xb := e in e').
   Proof.
     iIntros (Hc) "He He'". iIntros (tid) "#LFT #HE Htl HL HC HT". rewrite tctx_interp_app.
-    iDestruct "HT" as "[HT1 HT]". wp_bind e. iApply (wp_wand with "[He HL HT1 Htl]").
+    iDestruct "HT" as "[HT1 HT]". wp_bind e; [done|].
+    iApply (wp_wand with "[He HL HT1 Htl]"); [done|..].
     { iApply ("He" with "LFT HE Htl HL HT1"). }
     iIntros (v) "/= (Htl & HL & HT2)". wp_let.
     iApply ("He'" with "LFT HE Htl HL HC [HT2 HT]").
@@ -152,7 +153,7 @@ Section typing_rules.
     typed_body E L C T (Newlft ;; e).
   Proof.
     iIntros (Hc) "He". iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; first done.
+    iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; [done..|].
     set (κ' := lft_intersect_list κs). wp_seq.
     iApply ("He" $! (κ' ⊓ Λ) with "LFT HE Htl [HL Htk] HC HT").
     rewrite /llctx_interp /=. iFrame "HL".
@@ -167,8 +168,8 @@ Section typing_rules.
   Proof.
     iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
-    iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
-    iApply (wp_mask_mono _ (↑lftN)); first done.
+    iSpecialize ("Hend" with "Htok"). wp_bind Endlft; [done|].
+    iApply (wp_mask_mono _ (↑lftN)) ; first done.
     iApply (wp_step_fupd with "Hend"); [done|set_solver|wp_seq].
     iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
     iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.

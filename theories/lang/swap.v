@@ -11,12 +11,12 @@ Definition swap : val :=
          "swap" ["p1" +ₗ #1 ; "p2" +ₗ #1 ; "len" - #1].
 
 Lemma wp_swap `{noprolG Σ} tid E l1 l2 vl1 vl2 (n : Z):
-  Z.of_nat (length vl1) = n → Z.of_nat (length vl2) = n →
+  ↑histN ⊆ E →  Z.of_nat (length vl1) = n → Z.of_nat (length vl2) = n →
   {{{ l1 ↦∗ vl1 ∗ l2 ↦∗ vl2 }}}
     swap [ #l1; #l2; #n] in tid @ E
   {{{ RET #☠; l1 ↦∗ vl2 ∗ l2 ↦∗ vl1 }}}.
 Proof.
-  iIntros (Hvl1 Hvl2 Φ) "(Hl1 & Hl2) HΦ".
+  iIntros (? Hvl1 Hvl2 Φ) "(Hl1 & Hl2) HΦ".
   iLöb as "IH" forall (n l1 l2 vl1 vl2 Hvl1 Hvl2). wp_rec.
   wp_op; case_bool_decide; wp_if.
   - iApply "HΦ". assert (n = O) by lia; subst.

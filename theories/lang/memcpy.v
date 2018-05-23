@@ -20,12 +20,12 @@ Notation "e1 <-{ n ',Σ' i } ! e2" :=
    format "e1  <-{ n ,Σ  i }  ! e2") : expr_scope.
 
 Lemma wp_memcpy `{noprolG Σ} tid E l1 l2 vl1 vl2 q (n : Z):
-  Z.of_nat (length vl1) = n → Z.of_nat (length vl2) = n →
+  ↑histN ⊆ E → Z.of_nat (length vl1) = n → Z.of_nat (length vl2) = n →
   {{{ l1 ↦∗ vl1 ∗ l2 ↦∗{q} vl2 }}}
     #l1 <-{n} !#l2 in tid @ E
   {{{ RET #☠; l1 ↦∗ vl2 ∗ l2 ↦∗{q} vl2 }}}.
 Proof.
-  iIntros (Hvl1 Hvl2 Φ) "(Hl1 & Hl2) HΦ".
+  iIntros (? Hvl1 Hvl2 Φ) "(Hl1 & Hl2) HΦ".
   iLöb as "IH" forall (n l1 l2 vl1 vl2 Hvl1 Hvl2). wp_rec. wp_op; case_bool_decide; wp_if.
   - iApply "HΦ". assert (n = O) by lia; subst.
     destruct vl1, vl2; try discriminate. by iFrame.
