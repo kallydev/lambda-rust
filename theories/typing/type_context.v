@@ -36,7 +36,7 @@ Section type_context.
     eval_path v = Some v.
   Proof. destruct v. done. simpl. rewrite (decide_left _). done. Qed.
 
-  Lemma wp_eval_path E tid p v  (SUB: ↑histN ⊆ E) :
+  Lemma wp_eval_path E tid p v (SUB : ↑histN ⊆ E) :
     eval_path p = Some v → (WP p in tid @ E {{ v', ⌜v' = v⌝ }})%I.
   Proof.
     revert v; induction p; intros v; cbn -[to_val];
@@ -47,8 +47,8 @@ Section type_context.
     destruct (eval_path p1); try (intros ?; by iApply wp_value); [].
     destruct v0; try discriminate; [].
     destruct l; try discriminate; [].
-    intros [=<-]. wp_bind p1; [done|].
-    iApply (wp_wand with "[]"); [done|by iApply IHp1|].
+    intros [=<-]. wp_bind p1.
+    iApply (wp_wand with "[]"); [by iApply IHp1|].
     iIntros (v) "->". by wp_op.
   Qed.
 
@@ -95,13 +95,13 @@ Section type_context.
     rewrite eval_path_of_val. done.
   Qed.
 
-  Lemma wp_hasty E tid p ty Φ (SUB: ↑histN ⊆ E):
+  Lemma wp_hasty E tid p ty Φ (SUB : ↑histN ⊆ E) :
     tctx_elt_interp tid (p ◁ ty) -∗
     (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [v] -∗ Φ v) -∗
     WP p in tid.(tid_tid) @ E {{ Φ }}.
   Proof.
     iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".
-    iApply (wp_wand with "[]"); [done|..]. { by iApply wp_eval_path. }
+    iApply (wp_wand with "[]"). { by iApply wp_eval_path. }
     iIntros (v') "%". subst v'. iApply ("HΦ" with "[] Hown"). by auto.
   Qed.
 

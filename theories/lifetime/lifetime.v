@@ -26,14 +26,14 @@ Instance lft_inhabited : Inhabited lft := populate static.
 Canonical lftC := leibnizC lft.
 
 Section derived.
-Context `{invG Σ, lftG Lat Σ}.
+Context `{invG Σ, lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 Lemma bor_acc_atomic_cons E κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P', ▷ (⎡P'⎤ ∧ P) ∗ ∀ Q,
-            ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ (⎡P'⎤ ∧ Q) ={E∖↑lftN,E}=∗ &{κ}Q) ∨
+            ▷ (▷ Q ={E0}=∗ ▷ P) -∗ ▷ (⎡P'⎤ ∧ Q) ={E∖↑lftN,E}=∗ &{κ}Q) ∨
     (∃ κ', κ ⊑ κ' ∗ <subj> [†κ'] ∗ |={E∖↑lftN,E}=> True).
 Proof.
   iIntros (?) "#LFT HP".
@@ -65,7 +65,7 @@ Qed.
 Lemma bor_acc_cons E q κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ▷ P ∗
-    ∀ Q, ▷ (▷ Q ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ}Q ∗ q.[κ].
+    ∀ Q, ▷ (▷ Q ={E0}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ}Q ∗ q.[κ].
 Proof.
   iIntros (?) "#LFT HP Htok".
   iMod (bor_acc_strong with "LFT HP Htok") as (κ') "(#Hκκ' & $ & Hclose)"; first done.

@@ -35,7 +35,7 @@ Section typing.
   Proof.
     intros C1 C2 HC T1 T2 HT e ? <-. iIntros "H".
     iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (HT with "LFT HE HL HT") as "(HL & HT)"; [done|].
+    iMod (HT with "LFT HE HL HT") as "(HL & HT)".
     iApply ("H" with "LFT HE Htl HL [HC] HT").
     iApply (HC with "LFT HE HC").
   Qed.
@@ -103,7 +103,7 @@ Section typing_rules.
     typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
   Proof.
     iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
-    iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]"; [done|].
+    iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]".
     iApply (He with "LFT [Hκ1 Hκ2 HE] Htl HL HC HT").
     rewrite /elctx_interp /=. by iFrame.
   Qed.
@@ -115,8 +115,8 @@ Section typing_rules.
     typed_body E L C (T1 ++ T) (let: xb := e in e').
   Proof.
     iIntros (Hc) "He He'". iIntros (tid) "#LFT #HE Htl HL HC HT". rewrite tctx_interp_app.
-    iDestruct "HT" as "[HT1 HT]". wp_bind e; [done|].
-    iApply (wp_wand with "[He HL HT1 Htl]"); [done|..].
+    iDestruct "HT" as "[HT1 HT]". wp_bind e.
+    iApply (wp_wand with "[He HL HT1 Htl]").
     { iApply ("He" with "LFT HE Htl HL HT1"). }
     iIntros (v) "/= (Htl & HL & HT2)". wp_let.
     iApply ("He'" with "LFT HE Htl HL HC [HT2 HT]").
@@ -168,8 +168,8 @@ Section typing_rules.
   Proof.
     iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
-    iSpecialize ("Hend" with "Htok"). wp_bind Endlft; [done|].
-    iApply (wp_mask_mono _ (↑lftN)) ; first done.
+    iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
+    iApply (wp_mask_mono _ (↑lftN ∪ ↑histN)); [set_solver..|].
     iApply (wp_step_fupd with "Hend"); [done|set_solver|wp_seq].
     iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
     iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.
@@ -179,7 +179,7 @@ Section typing_rules.
     typed_instruction_ty E L [p ◁ ty] p ty.
   Proof.
     iIntros (?) "_ _ $$ [? _]".
-    iApply (wp_hasty with "[-]"). done. iIntros (v) "_ Hv".
+    iApply (wp_hasty with "[-]"); [done..|]. iIntros (v) "_ Hv".
     rewrite tctx_interp_singleton. iExists v. iFrame. by rewrite eval_path_of_val.
   Qed.
 
@@ -196,8 +196,8 @@ Section typing_rules.
   Proof.
     iIntros (Hwrt tid) "#LFT #HE $ HL".
     rewrite tctx_interp_cons tctx_interp_singleton. iIntros "[Hp1 Hp2]".
-    wp_bind p1. iApply (wp_hasty with "Hp1"). iIntros (v1) "% Hown1".
-    wp_bind p2. iApply (wp_hasty with "Hp2"). iIntros (v2) "_ Hown2".
+    wp_bind p1. iApply (wp_hasty with "Hp1"); [done|]. iIntros (v1) "% Hown1".
+    wp_bind p2. iApply (wp_hasty with "Hp2"); [done|]. iIntros (v2) "_ Hown2".
     iMod (Hwrt with "[] LFT HE HL Hown1") as (l vl [?[= ->]]) "(Hl & Hclose)"; first done.
     iDestruct (ty_size_eq with "Hown2") as "#Hsz". iDestruct "Hsz" as %Hsz.
     rewrite <-Hsz in *. destruct vl as [|v[|]]; try done.
@@ -221,7 +221,7 @@ Section typing_rules.
     typed_instruction E L [p ◁ ty1] (!p) (λ v, [p ◁ ty1'; v ◁ ty]).
   Proof.
     iIntros (Hsz Hread tid) "#LFT #HE Htl HL Hp".
-    rewrite tctx_interp_singleton. wp_bind p. iApply (wp_hasty with "Hp").
+    rewrite tctx_interp_singleton. wp_bind p. iApply (wp_hasty with "Hp"); [done|].
     iIntros (v) "% Hown".
     iMod (Hread with "[] LFT HE Htl HL Hown") as
         (l vl q [= ->]) "(Hl & Hown & Hclose)"; first done.
@@ -253,14 +253,14 @@ Section typing_rules.
   Proof.
     iIntros (<-) "#Hwrt #Hread !#".
     iIntros (Φ) "(#LFT & #HE & Htl & [HL1 HL2] & [Hp1 Hp2]) HΦ".
-    wp_bind p1. iApply (wp_hasty with "Hp1"). iIntros (v1) "% Hown1".
-    wp_bind p2. iApply (wp_hasty with "Hp2"). iIntros (v2) "% Hown2".
+    wp_bind p1. iApply (wp_hasty with "Hp1"); [done|]. iIntros (v1) "% Hown1".
+    wp_bind p2. iApply (wp_hasty with "Hp2"); [done|]. iIntros (v2) "% Hown2".
     iMod ("Hwrt" with "[] LFT HE HL1 Hown1")
       as (l1 vl1 [?[= ->]]) "(Hl1 & Hcl1)"; first done.
     iMod ("Hread" with "[] LFT HE Htl HL2 Hown2")
       as (l2 vl2 q2 [= ->]) "(Hl2 & Hown2 & Hcl2)"; first done.
     iDestruct (ty_size_eq with "Hown2") as "#>%". iApply wp_fupd.
-    iApply (wp_memcpy with "[$Hl1 $Hl2]"); try congruence; [].
+    iApply (wp_memcpy with "[$Hl1 $Hl2]"); [done|congruence..|].
     iNext. iIntros "[Hl1 Hl2]". iApply ("HΦ" with "[> -]"). rewrite !tctx_hasty_val' //.
     iMod ("Hcl1" with "[Hl1 Hown2]") as "($ & $)".
     { iExists _. iFrame. }

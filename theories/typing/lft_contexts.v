@@ -2,6 +2,7 @@ From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
 From lrust.typing Require Export base.
 From lrust.lifetime Require Import frac_borrow.
+From gpfsl.lang Require Import history.
 Set Default Proof Using "Type".
 
 Definition elctx_elt : Type := lft * lft.
@@ -21,7 +22,7 @@ Notation llctx := (list llctx_elt).
 Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 70).
 
 Section lft_contexts.
-  Context `{invG Σ, lftG view_Lat Σ}.
+  Context `{invG Σ, lftG view_Lat (↑histN) Σ}.
   Implicit Type (κ : lft).
 
   (* External lifetime contexts. *)
@@ -40,7 +41,7 @@ Section lft_contexts.
   (* Local lifetime contexts. *)
   Definition llctx_elt_interp (x : llctx_elt) (q : Qp) : vProp Σ :=
     let κ' := lft_intersect_list (x.2) in
-    (∃ κ0, ⌜x.1 = κ' ⊓ κ0⌝ ∗ q.[κ0] ∗ □ (1.[κ0] ={↑lftN,∅}▷=∗ [†κ0]))%I.
+    (∃ κ0, ⌜x.1 = κ' ⊓ κ0⌝ ∗ q.[κ0] ∗ □ (1.[κ0] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†κ0]))%I.
   Global Instance llctx_elt_interp_fractional x :
     Fractional (llctx_elt_interp x).
   Proof.
@@ -307,7 +308,7 @@ Arguments elctx_sat {_ _ _} _ _ _.
 Arguments lctx_lft_incl_incl {_ _ _ _ _} _ _.
 Arguments lctx_lft_alive_tok {_ _ _ _ _} _ _ _.
 
-Lemma elctx_sat_submseteq `{invG Σ, lftG view_Lat Σ} E E' L :
+Lemma elctx_sat_submseteq `{invG Σ, lftG view_Lat (↑histN) Σ} E E' L :
   E' ⊆+ E → elctx_sat E L E'.
 Proof. iIntros (HE' ?) "_ !# H". by iApply bi.big_sepL_submseteq. Qed.
 

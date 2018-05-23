@@ -5,7 +5,7 @@ From iris.bi Require Import big_op.
 Set Default Proof Using "Type".
 
 Section accessors.
-Context `{invG Σ, lftG Lat Σ}.
+Context `{invG Σ, lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 (* Internal helper lemmas *)
@@ -210,7 +210,7 @@ Qed.
 
 (** Basic borrows  *)
 Lemma add_vs Pb Pb' P Q Pi κ :
-  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ <subj> [†κ] ={∅}=∗ ▷ P) -∗
+  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ <subj> [†κ] ={E0}=∗ ▷ P) -∗
   lft_vs κ (Q ∗ Pb') Pi.
 Proof.
   iIntros "#HEQ Hvs HvsQ". iApply (lft_vs_cons with "[-Hvs] Hvs").
@@ -235,7 +235,7 @@ Qed.
 Lemma bor_acc_strong E q κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P ∗
-    ∀ Q, ▷ (▷ Q -∗ <subj> [†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+    ∀ Q, ▷ (▷ Q -∗ <subj> [†κ'] ={E0}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
 Proof.
   unfold bor, raw_bor. iIntros (HE) "#LFT Hbor Htok".
   iDestruct "Hbor" as (κ'') "(#Hle & Htmp)". iDestruct "Htmp" as (s'') "(Hbor & #Hs)".
@@ -290,7 +290,7 @@ Proof.
       rewrite -fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap fmap_delete //. }
   iDestruct "Hown" as "[Hown Hbor]".
-  iAssert (▷ (▷ Q -∗ <subj> [†κ''] ={∅}=∗ ▷ P'))%I with "[HvsQ]" as "HvsQ".
+  iAssert (▷ (▷ Q -∗ <subj> [†κ''] ={E0}=∗ ▷ P'))%I with "[HvsQ]" as "HvsQ".
   { iNext. iIntros "HQ H†". iApply "HPP'". iApply ("HvsQ" with "HQ H†"). }
   iCombine "HV HQ HvsQ" as "HH".
   iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & % & HQ & HvsQ)".
@@ -325,7 +325,7 @@ Lemma bor_acc_atomic_strong E κ P:
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
        ∀ Q,
-         ▷ (▷ Q -∗ <subj> [†κ'] ={∅}=∗ ▷ P) -∗
+         ▷ (▷ Q -∗ <subj> [†κ'] ={E0}=∗ ▷ P) -∗
          ▷ (⎡P'⎤ ∧ Q)
          ={E∖↑lftN,E}=∗ &{κ'}Q) ∨
     (∃ κ', κ ⊑ κ' ∗ <subj> [†κ'] ∗ |={E∖↑lftN,E}=> True).

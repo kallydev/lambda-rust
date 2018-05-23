@@ -38,7 +38,7 @@ Section refcell_inv.
         &{α}((l >> 1) ↦∗: ty.(ty_own) tid)
       | Some (agν, st) =>
         ∃ ν, agν ≡ to_agree ν ∗
-             (1.[ν] ={↑lftN,∅}▷=∗ &{α}((l >> 1) ↦∗: ty.(ty_own) tid)) ∗
+             (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ &{α}((l >> 1) ↦∗: ty.(ty_own) tid)) ∗
              match st with
              | Cinr (q, n) =>
                (* Immutably borrowed. *)
@@ -146,7 +146,7 @@ Section refcell.
       iSplitR; first by auto. iSplitR "Htok2"; last first.
       { iExists _. iFrame. rewrite Qp_div_2. auto. }
       iIntros "!> !> Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro. iNext. iMod "Hν".
-      iApply fupd_mask_mono; last iApply "Hh". done. rewrite -lft_dead_or. auto.
+      iApply fupd_mask_mono; last iApply "Hh". set_solver. rewrite -lft_dead_or. auto.
     - iMod (own_alloc (● writing_st static)) as (γ) "Hst". { by apply auth_auth_valid. }
       iFrame. iExists _, _. iFrame. iExists _. iSplitR; first by auto.
       iIntros "!>!> _". iApply step_fupd_intro; [set_solver|auto].

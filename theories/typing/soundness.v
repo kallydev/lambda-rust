@@ -40,7 +40,7 @@ Section type_soundness.
       - destruct toval as [v ?%nopro_lang.to_base_val]. eauto.
       - eauto. }
     apply: (noprol_adequacy' _ _ (λ x, True))=>? tid1.
-    iMod lft_init as (?) "#LFT". done.
+    iMod (lft_init _ (↑histN)) as (?) "#LFT"; [done|solve_ndisj|].
     iMod na_alloc as (tid2) "Htl". set (Htype := TypeG _ _ _ _ _).
     set (tid := {| tid_na_inv_pool := tid2; tid_tid := tid1 |}).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").

@@ -84,7 +84,7 @@ Section rc.
                  because [weak_new] cannot prove ty_shr, even for a dead
                  lifetime. *)
               (ty.(ty_shr) ν tid (l >> 2) ∨ [†ν]) ∗
-              □ (1.[ν] ={↑lftN,∅}▷=∗ [†ν]))%I.
+              □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]))%I.
 
   Global Instance rc_persist_persistent : Persistent (rc_persist tid ν γ l ty).
   Proof. unfold rc_persist, tc_opaque. apply _. Qed.
@@ -252,16 +252,16 @@ Section code.
         (((⌜strong = 1%positive⌝ ∗
            (∃ weak : Z, (l >> 1) ↦ #weak ∗
              ((⌜weak = 1⌝ ∗
-               |={⊤,∅}▷=> ⎡† l…(2 + ty.(ty_size))⎤ ∗
+               |={⊤,↑histN}▷=> ⎡† l…(2 + ty.(ty_size))⎤ ∗
                   ▷ (l >> 2) ↦∗: ty.(ty_own) tid ∗ na_own tid.(tid_na_inv_pool) F) ∨
              (⌜weak > 1⌝ ∗
               ((l ↦ #1 -∗ (l >> 1) ↦ #weak
                 ={⊤}=∗ na_own tid.(tid_na_inv_pool) F ∗ ty_own (rc ty) tid [ #l ]) ∧
                (l ↦ #0 -∗ (l >> 1) ↦ #(weak - 1)
-                ={⊤,∅}▷=∗ ▷ (l >> 2) ↦∗: ty.(ty_own) tid ∗
+                ={⊤,↑histN}▷=∗ ▷ (l >> 2) ↦∗: ty.(ty_own) tid ∗
                 ((l >> 2) ↦∗: (λ vl, ⌜length vl = ty.(ty_size)⌝)
                  ={⊤}=∗ na_own tid.(tid_na_inv_pool) F)))))) ∧
-           (l ↦ #0 ={⊤,∅}▷=∗
+           (l ↦ #0 ={⊤,↑histN}▷=∗
              ▷ (l >> 2) ↦∗: ty.(ty_own) tid ∗ ⎡† l…(2 + ty.(ty_size))⎤ ∗
              na_own tid.(tid_na_inv_pool) F ∗
              (na_own tid.(tid_na_inv_pool) F ={⊤}=∗ ∃ weak : Z,
@@ -302,10 +302,12 @@ Section code.
              iMod (own_update_2 with "Hst Htok") as "Hst".
              { apply auth_update_dealloc. rewrite -{1}(right_id (None, 0%nat) _ (_, _)).
                apply cancel_local_update_unit, _. }
-             rewrite -[in (1).[ν]%I]Hqq' -[(|={∅,⊤}=>_)%I]fupd_trans.
+             rewrite -[in (1).[ν]%I]Hqq' -[(|={↑histN,⊤}=>_)%I]fupd_trans.
              iApply step_fupd_mask_mono;
                last iMod ("Hνend" with "[$Hν $Hν1]") as "H†"; try done.
-             iModIntro. iNext. iMod "H†". iMod ("Hν†" with "H†") as "Hty". iModIntro.
+             iModIntro. iNext. iMod "H†".
+             iApply fupd_mask_mono; [|iMod ("Hν†" with "H†") as "Hty"]; [set_solver|].
+             iModIntro.
              iMod ("Hclose" with "[Hst $Hna]") as "$"; first by iExists _; iFrame.
              iModIntro. iNext. iDestruct "Hty" as (vl) "[??]". iExists _. iFrame.
              by iApply "Hinclo".
@@ -314,11 +316,12 @@ Section code.
                 iMod ("Hclose" with "[-Htok Hν1]") as "$"; last by auto 10 with iFrame.
                 iFrame. iExists _. auto with iFrame.
              ++ iIntros "Hl1 Hl2".
-                rewrite -[in (1).[ν]%I]Hqq' -[(|={∅,⊤}=>_)%I]fupd_trans.
+                rewrite -[in (1).[ν]%I]Hqq' -[(|={↑histN,⊤}=>_)%I]fupd_trans.
                 iApply step_fupd_mask_mono;
                   last iMod ("Hνend" with "[$Hν $Hν1]") as "H†"; try done.
-                iModIntro. iNext. iMod "H†". iMod ("Hν†" with "H†") as "Hty". iModIntro.
-                iMod (own_update_2 with "Hst Htok") as "Hst".
+                iModIntro. iNext. iMod "H†".
+                iApply fupd_mask_mono; [|iMod ("Hν†" with "H†") as "Hty"]; [set_solver|].
+                iModIntro. iMod (own_update_2 with "Hst Htok") as "Hst".
                 { apply auth_update_dealloc, prod_local_update_1,
                         (cancel_local_update_unit (Some _) None). }
                 iSplitL "Hty".
@@ -332,11 +335,12 @@ Section code.
           { apply auth_update. etrans.
             - rewrite [(Some _, weak)]pair_split. apply cancel_local_update_unit, _.
             - apply (op_local_update _ _ (Some (Cinr (Excl tt)), 0%nat)). auto. }
-          rewrite -[(|={∅,⊤}=>_)%I]fupd_trans -[in (1).[ν]%I]Hqq'.
+          rewrite -[(|={↑histN,⊤}=>_)%I]fupd_trans -[in (1).[ν]%I]Hqq'.
           iApply step_fupd_mask_mono;
             last iMod ("Hνend" with "[$Hν $Hν1]") as "H†"; try done.
-          iModIntro. iNext. iMod "H†". iMod ("Hν†" with "H†") as "Hty". iModIntro.
-          iMod ("Hclose" with "[Hst $Hna Hl1 Hl2]") as "$";
+          iModIntro. iNext. iMod "H†".
+          iApply fupd_mask_mono; [|iMod ("Hν†" with "H†") as "Hty"]; [set_solver|].
+          iModIntro. iMod ("Hclose" with "[Hst $Hna Hl1 Hl2]") as "$";
             first by iExists _; iFrame; iFrame.
           rewrite Hincls. iFrame. iSplitL "Hty".
           { iDestruct "Hty" as (vl) "[??]". iExists _. iFrame. by iApply "Hinclo". }
@@ -1039,15 +1043,15 @@ Section code.
         iApply type_jump; solve_typing.
       + wp_op; case_bool_decide; first lia. wp_if. wp_op. rewrite shift_0. wp_write. wp_op.
         wp_op. wp_write. wp_bind (new _). iSpecialize ("Hrc" with "Hl1 Hl2").
-        iApply (wp_step_fupd with "Hrc"); [done..|]. iApply wp_new; first lia. done.
+        iApply (wp_step_fupd with "Hrc"); [done..|]. iApply wp_new; [done|lia|done|].
         rewrite -!lock Nat2Z.id.
         iNext. iIntros (lr) "/= ([H†|%] & H↦lr) [Hty Hproto] !>"; last lia.
         rewrite 2!own_loc_na_vec_cons. iDestruct "H↦lr" as "(Hlr1 & Hlr2 & Hlr3)".
         wp_let. wp_op. rewrite shift_0. wp_write. wp_op. wp_write. wp_op. wp_op.
         iDestruct "Hty" as (vlr) "[H↦vlr Hty]". rewrite shift_lblock_assoc.
         iDestruct (ty_size_eq with "Hty") as %Hsz.
-        wp_apply (wp_memcpy with "[$Hlr3 $H↦vlr]").
-        { by rewrite repeat_length. } { by rewrite Hsz. }
+        wp_apply (wp_memcpy with "[$Hlr3 $H↦vlr]");
+          [rewrite ?repeat_length ?Hsz //..|].
         iIntros "[Hlr3 Hvlr]". wp_seq. wp_write. wp_op.
         iMod ("Hproto" with "[Hvlr]") as "Hna"; first by eauto.
         iMod ("Hclose2" $! ((lr >> 2) ↦∗: ty_own ty tid)%I
@@ -1063,7 +1067,7 @@ Section code.
                   tctx_hasty_val' //. unlock. iFrame. }
         iApply type_assign; [solve_typing..|].
         iApply type_jump; solve_typing.
-    - wp_apply wp_new; first lia. done.
+    - wp_apply wp_new; [done|lia|done|].
       iIntros (lr) "/= ([H†|%] & H↦lr)"; last lia.
       iDestruct "Hc" as "[[% ?]|[% [Hproto _]]]"; first lia.
       iMod ("Hproto" with "Hl1") as "[Hna Hty]". wp_let. wp_op.
@@ -1102,10 +1106,10 @@ Section code.
       rewrite shift_0. rewrite -!lock Nat2Z.id.
       rewrite !own_loc_na_vec_cons shift_lblock_assoc.
       iDestruct "Hl'" as "(Hl' & Hl'1 & Hl'2)". wp_write. wp_op. wp_write. wp_op.
-      wp_apply (wp_memcpy with "[$Hl'2 $Hcl↦]").
-      { by rewrite repeat_length. } { by rewrite Hsz. }
+      wp_apply (wp_memcpy with "[$Hl'2 $Hcl↦]");
+        [by rewrite ?repeat_length ?Hsz //..|].
       iIntros "[Hl'2 Hcl↦]". wp_seq. rewrite freeable_sz_full.
-      wp_apply (wp_delete with "[$Hcl↦ Hcl†]"); [lia|rewrite Hsz|].
+      wp_apply (wp_delete with "[$Hcl↦ Hcl†]"); [done|lia|rewrite Hsz|].
       { iDestruct "Hcl†" as "[?|%]"; auto. }
       iIntros "_". wp_seq. wp_write.
       iMod ("Hclose2" $! ((l' >> 2) ↦∗: ty_own ty tid)%I with

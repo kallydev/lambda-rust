@@ -5,7 +5,7 @@ From lrust.lifetime Require Export lifetime_sig.
 From gpfsl.lang Require Export lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
-Implicit Types Lat : latticeT.
+Implicit Types (Lat : latticeT) (E : coPset).
 
 Definition borN : namespace := lftN .@ "bor".
 Definition inhN : namespace := lftN .@ "inh".
@@ -43,7 +43,7 @@ Definition ilftUR := gmapUR lft (agreeR lft_namesC).
 Definition borUR Lat := gmapUR slice_name (exclR (bor_stateC Lat)).
 Definition inhUR := gset_disjUR slice_name.
 
-Class lftG Lat Σ := LftG {
+Class lftG Lat E0 Σ := LftG {
   lft_box :> boxG Lat Σ;
   alft_inG :> inG Σ (authR (alftUR Lat));
   alft_name : gname;
@@ -52,6 +52,7 @@ Class lftG Lat Σ := LftG {
   lft_bor_inG :> inG Σ (authR (borUR Lat));
   lft_cnt_inG :> inG Σ (authR natUR);
   lft_inh_inG :> inG Σ (authR inhUR);
+  E0_lftN_disj : ↑lftN ## E0;
 }.
 Definition lftG' := lftG.
 
@@ -84,7 +85,7 @@ Definition to_borUR {Lat} : gmap slice_name (bor_state Lat) → borUR Lat :=
   fmap Excl.
 
 Section defs.
-  Context {Σ Lat} `{invG Σ, lftG Lat Σ}.
+  Context {Σ Lat} `{invG Σ, lftG Lat E0 Σ}.
 
   Notation iProp := (iProp Σ).
   Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
@@ -153,7 +154,7 @@ Section defs.
            ⌜Vκ ⊑ Vs κ⌝ -∗
            ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
            lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V)
-             ={↑borN}=∗
+             ={↑borN ∪ E0}=∗
            lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤)%I.
 
    Definition lft_inv_alive_go (κ : lft)
@@ -237,7 +238,7 @@ Typeclasses Opaque lft_tok lft_dead bor_cnt lft_bor_alive lft_bor_dead
   idx_bor_own idx_bor raw_bor bor.
 
 Section basic_properties.
-Context `{invG Σ, lftG Lat Σ}.
+Context `{invG Σ, lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 Notation iProp := (iProp Σ).
@@ -291,7 +292,7 @@ Lemma lft_vs_unfold κ Pb Pi :
      ∀ (I : gmap lft lft_names) (Vs : lft → Lat),
        ⌜Vκ ⊑ Vs κ⌝ -∗
        ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
-       lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V) ={↑borN}=∗
+       lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V) ={↑borN ∪ E0}=∗
        lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤.
 Proof. done. Qed.
 

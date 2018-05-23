@@ -62,7 +62,7 @@ Section cont_context.
     (|={⊤}=> cctx_interp tid C) -∗ cctx_interp tid C.
   Proof.
     rewrite /cctx_interp. iIntros "H". iIntros ([k L n T]) "%".
-    iIntros (args) "Hna HL HT". iMod "H"; [done|].
+    iIntros (args) "Hna HL HT". iMod "H".
     by iApply ("H" $! (k ◁cont(L, T)) with "[%] Hna HL HT").
   Qed.
 
@@ -91,7 +91,7 @@ Section cont_context.
     iIntros (HC1C2 HT1T2 ?) "#LFT #HE H". rewrite /cctx_interp.
     iIntros (x) "Hin". iDestruct "Hin" as %[->|Hin]%elem_of_cons.
     - iIntros (args) "Htl HL HT".
-      iMod (HT1T2 with "LFT HE HL HT") as "(HL & HT)"; [done|].
+      iMod (HT1T2 with "LFT HE HL HT") as "(HL & HT)".
       iApply ("H" $! (_ ◁cont(_, _)) with "[%] Htl HL HT").
       constructor.
     - iApply (HC1C2 with "LFT HE [H] [%]"); last done.

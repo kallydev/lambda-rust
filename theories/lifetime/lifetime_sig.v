@@ -8,13 +8,13 @@ Set Default Proof Using "Type".
 
 Definition lftN : namespace := nroot .@ "lft".
 
-Implicit Types Lat : latticeT.
+Implicit Types (Lat : latticeT) (E : coPset).
 
 Module Type lifetime_sig.
   (** CMRAs needed by the lifetime logic  *)
   (* We can't instantie the module parameters with inductive types, so we
      have aliases here. *)
-  Parameter lftG' : ∀ Lat, gFunctors → Set.
+  Parameter lftG' : ∀ Lat E0, gFunctors → Set.
   Global Notation lftG := lftG'.
   Existing Class lftG'.
   Parameter lftPreG' : ∀ Lat, gFunctors → Set.
@@ -27,23 +27,23 @@ Module Type lifetime_sig.
   Global Declare Instance lft_intersect : Meet lft.
 
   Section defs.
-  Context {Σ : gFunctors} {Lat : latticeT}.
+  Context {Σ : gFunctors} {Lat}.
   Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 
-  Parameter lft_ctx : ∀ `{invG Σ, lftG Lat Σ}, iProp Σ.
+  Parameter lft_ctx : ∀ `{invG Σ, lftG Lat E0 Σ}, iProp Σ.
 
-  Parameter lft_tok : ∀ `{lftG Lat Σ} (q : Qp) (κ : lft), monPred.
-  Parameter lft_dead : ∀ `{lftG Lat Σ} (κ : lft), monPred.
+  Parameter lft_tok : ∀ `{lftG Lat E0 Σ} (q : Qp) (κ : lft), monPred.
+  Parameter lft_dead : ∀ `{lftG Lat E0 Σ} (κ : lft), monPred.
 
-  Parameter lft_incl : ∀ `{invG Σ, lftG Lat Σ} (κ κ' : lft), monPred.
-  Parameter bor : ∀ `{invG Σ, lftG Lat Σ} (κ : lft) (P : monPred), monPred.
+  Parameter lft_incl : ∀ `{invG Σ, lftG Lat E0 Σ} (κ κ' : lft), monPred.
+  Parameter bor : ∀ `{invG Σ, lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ `{lftG Lat Σ} (i : bor_idx), monPred.
+  Parameter idx_bor_own : ∀ `{lftG Lat E0 Σ} (i : bor_idx), monPred.
   Parameter idx_bor :
-    ∀ `{invG Σ, lftG Lat Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
+    ∀ `{invG Σ, lftG Lat E0 Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
 
-  Parameter in_at_bor : ∀ `{invG Σ, lftG Lat Σ} (κ : lft) (P : monPred), monPred.
+  Parameter in_at_bor : ∀ `{invG Σ, lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
   End defs.
 
   (** Notation *)
@@ -57,7 +57,7 @@ Module Type lifetime_sig.
   Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
   Section properties.
-  Context `{invG Σ, lftG Lat Σ}.
+  Context `{invG Σ, lftG Lat E0 Σ}.
 
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -108,7 +108,7 @@ Module Type lifetime_sig.
   Parameter lft_dead_static : [† static] -∗ False.
 
   Parameter lft_create : ∀ `{LatBottom Lat} E, ↑lftN ⊆ E →
-    ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
+    ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ E0, E0}▷=∗ [†κ]).
   Parameter bor_create : ∀ `{LatBottom Lat} E κ P,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ `{LatBottom Lat} E κ P,
@@ -142,7 +142,7 @@ Module Type lifetime_sig.
                   ={E}=∗ idx_bor_own i (Vtok' ⊔ V) ∗ q.[κ] Vtok').
   Parameter bor_acc_strong : ∀ E q κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', (κ ⊑ κ') ∗ ▷ P ∗
-      ∀ Q, ▷ (▷ Q -∗ <subj>[†κ'] ={∅}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+      ∀ Q, ▷ (▷ Q -∗ <subj>[†κ'] ={E0}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
   (* Atomic accessor for full borrows.
 
      In the context of view predicates, this accessor is a bit
@@ -163,7 +163,7 @@ Module Type lifetime_sig.
     ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
          ∀ Q,
-           ▷ (▷ Q -∗ <subj>[†κ'] ={∅}=∗ ▷ P) -∗
+           ▷ (▷ Q -∗ <subj>[†κ'] ={E0}=∗ ▷ P) -∗
            ▷ (⎡P'⎤ ∧ Q)
            ={E∖↑lftN,E}=∗ &{κ'}Q) ∨
       (∃ κ', (κ ⊑ κ') ∗ <subj>[†κ'] ∗ |={E∖↑lftN,E}=> True).
@@ -193,6 +193,7 @@ Module Type lifetime_sig.
   Parameter lftΣ : latticeT → gFunctors.
   Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Lat Σ.
 
-  Parameter lft_init : ∀ `{invG Σ, !lftPreG Lat Σ} E, ↑lftN ⊆ E →
-    (|={E}=> ∃ _ : lftG Lat Σ, lft_ctx)%I.
+  Parameter lft_init : ∀ `{invG Σ, !lftPreG Lat Σ} E E0,
+      ↑lftN ⊆ E → ↑lftN ## E0 →
+      (|={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx)%I.
 End lifetime_sig.

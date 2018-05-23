@@ -80,8 +80,9 @@ Section refmut_functions.
     iMod (bor_persistent with "LFT Hβδ Hα") as "[#Hβδ Hα]". done.
     rewrite (comm _ (1).[ν])%I. rewrite (assoc _ _ _ (1).[ν])%I.
     iMod (bor_sep with "LFT H") as "[_ H]". done.
-    unshelve (iMod (bor_fracture _ (λ q, (1 * q).[ν])%I with "LFT H") as "H"=>//).
-    { apply _. } { split. by rewrite Qp_mult_1_l. apply _. } { done. }
+    unshelve (iMod (bor_fracture _ (λ q, (1 * q).[ν])%I with "LFT H") as "H"=>//);
+      [|apply _|..].
+    { split. by rewrite Qp_mult_1_l. apply _. } { done. }
     iDestruct (frac_bor_lft_incl _ _ 1 with "LFT H") as "#Hαν". iClear "H".
     rewrite own_loc_na_vec_cons. iMod (bor_sep with "LFT H↦") as "[H↦ _]". done.
     iMod (bor_acc with "LFT H↦ Hα") as "[H↦ Hcloseα]". done.
@@ -130,7 +131,7 @@ Section refmut_functions.
     { by destruct (exclusive_included (Cinl (Excl ())) st'). }
     setoid_subst. iDestruct "INV" as (ν') "(Hνν' & H† & _)".
     iDestruct "Hνν'" as %<-%(inj to_agree)%leibniz_equiv.
-    wp_bind Endlft. iApply (wp_mask_mono _ (↑lftN)); first done.
+    wp_bind Endlft. iApply (wp_mask_mono _ (↑lftN ∪ ↑histN)); first done.
     iApply (wp_step_fupd with "[H† Hν]");
       [done| |iApply ("H†" with "Hν")|]; first set_solver.
     wp_seq. iIntros "{Hb} Hb !>".
@@ -175,7 +176,7 @@ Section refmut_functions.
     rewrite {1}own_loc_na_vec_cons own_loc_na_vec_singleton.
     iDestruct "Href" as "[[Href↦1 Href↦2] Href]".
     iDestruct "Href" as (ν γ β ty') "(Hbor & #Hαβ & #Hinv & >Hν & Hγ)".
-    wp_read. wp_let. wp_apply wp_new; first done. done.
+    wp_read. wp_let. wp_apply wp_new; first done. done. done.
     iIntros (lx) "(H† & Hlx)". rewrite own_loc_na_vec_singleton.
     wp_let. wp_write. wp_let. rewrite tctx_hasty_val.
     iMod (lctx_lft_alive_tok α with "HE HL") as (?) "(Hα & HL & Hclose1)";[solve_typing..|].

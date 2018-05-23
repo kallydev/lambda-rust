@@ -249,17 +249,19 @@ Section typing.
     WP (call: p ps → k) in tid.(tid_tid) {{ _, cont_postcondition }}.
   Proof.
     iIntros (HE [k' Hk']) "#LFT #HE Htl HL Hκs Hf Hargs Hk". rewrite -(of_to_val k k') //.
-    clear dependent k. wp_apply (wp_hasty with "Hf"). iIntros (v) "% Hf".
+    clear dependent k. wp_apply (wp_hasty with "Hf"); [done|]. iIntros (v) "% Hf".
     iApply (wp_app_vec _ _ _ (_::_) ((λ v, ⌜v = (λ: ["_r"], (#☠ ;; #☠) ;; k' ["_r"])%V⌝):::
                vmap (λ ty (v : val), tctx_elt_interp tid (v ◁ box ty)) (fp x).(fp_tys))%I
             with "[Hargs]").
+    - done.
     - rewrite /=. iSplitR "Hargs".
       { simpl. iApply wp_value. by unlock. }
       remember (fp_tys (fp x)) as tys. clear dependent k' p HE fp x.
       iInduction ps as [|p ps] "IH" forall (tys); first by simpl.
       simpl in tys. inv_vec tys=>ty tys. simpl.
       iDestruct "Hargs" as "[HT Hargs]". iSplitL "HT".
-      + iApply (wp_hasty with "HT"). iIntros (?). rewrite tctx_hasty_val. iIntros "? $".
+      + iApply (wp_hasty with "HT"); [done|].
+        iIntros (?). rewrite tctx_hasty_val. iIntros "? $".
       + iApply "IH". done.
     - simpl. change (@length expr ps) with (length ps).
       iIntros (vl'). inv_vec vl'=>kv vl; csimpl.
@@ -285,8 +287,8 @@ Section typing.
         iDestruct "Hϝ" as  (κ') "(EQ & Htk & _)". iDestruct "EQ" as %EQ.
         rewrite /= left_id in EQ. subst κ'. simpl. wp_rec. wp_bind Endlft.
         iSpecialize ("Hinh" with "Htk"). iClear "Hκs".
-        iApply (wp_mask_mono _ (↑lftN)); first done.
-        iApply (wp_step_fupd with "Hinh"); [solve_ndisj..|]. wp_seq.
+        iApply (wp_mask_mono _ (↑lftN ∪ ↑histN)); first done.
+        iApply (wp_step_fupd with "Hinh"); [done|set_solver+|]. wp_seq.
         iIntros "#Htok !>". wp_seq. iMod ("HκsI" with "Htok") as ">Hκs".
         iApply ("Hk" with "Htl HL Hκs"). rewrite tctx_hasty_val. done.
       + rewrite /tctx_interp vec_to_list_map !zip_with_fmap_r

@@ -166,9 +166,7 @@ Section typing.
     iDestruct "Hr" as "[Hr↦ Hr†]". iDestruct "Hr↦" as (vr) "[>Hr↦ Hrown]".
     iDestruct (ty_size_eq with "Hrown") as ">Heq". iDestruct "Heq" as %Heq.
     (* FIXME: Changing the order of $Hr↦ $Hc'↦ breaks applying...?? *)
-    wp_apply (wp_memcpy with "[$Hr↦ $Hc'↦]").
-    { by rewrite Heq. }
-    { f_equal. done. }
+    wp_apply (wp_memcpy with "[$Hr↦ $Hc'↦]"); [done|by rewrite Heq|by f_equal|].
     iIntros "[Hr↦ Hc'↦]". wp_seq.
     iDestruct "Hx" as "[Hx↦ Hx†]". iDestruct "Hx↦" as (vx) "[Hx↦ Hxown]".
     iDestruct (ty_size_eq with "Hxown") as "#%".

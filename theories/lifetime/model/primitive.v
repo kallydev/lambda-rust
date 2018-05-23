@@ -5,8 +5,21 @@ From lrust.lifetime.model Require Export definitions boxes.
 Set Default Proof Using "Type".
 Import uPred.
 
+Lemma lft_init `{invG Σ, !lftPreG Lat Σ} E E0 :
+  ↑lftN ⊆ E → ↑lftN ## E0 → (|={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx)%I.
+Proof.
+  iIntros (? HE0). rewrite /lft_ctx.
+  iMod (own_alloc (● ∅ : authR (alftUR Lat))) as (γa) "Ha"; first done.
+  iMod (own_alloc (● ∅ : authR ilftUR)) as (γi) "Hi"; first done.
+  set (HlftG := LftG _ E0 _ _ _ γa _ γi _ _ _ HE0). iExists HlftG.
+  iMod (inv_alloc _ _ lfts_inv with "[Ha Hi]") as "$"; last done.
+  iModIntro. rewrite /lfts_inv /own_alft_auth /own_ilft_auth. iExists ∅, ∅.
+  rewrite /to_alftUR /to_ilftUR !fmap_empty. iFrame.
+  rewrite dom_empty_L big_sepS_empty. done.
+Qed.
+
 Section primitive.
-Context `{invG Σ, lftG Lat Σ}.
+Context `{invG Σ, lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 Lemma to_borUR_included (B : gmap slice_name (bor_state Lat)) i s :
@@ -14,19 +27,6 @@ Lemma to_borUR_included (B : gmap slice_name (bor_state Lat)) i s :
 Proof.
   rewrite singleton_included=> -[qs []]. unfold_leibniz.
   rewrite lookup_fmap fmap_Some_equiv=> -[s' [-> ->]] /Excl_included -> //.
-Qed.
-
-Lemma lft_init `{!lftPreG Lat Σ} E :
-  ↑lftN ⊆ E → (|={E}=> ∃ _ : lftG Lat Σ, lft_ctx)%I.
-Proof.
-  iIntros (?). rewrite /lft_ctx.
-  iMod (own_alloc (● ∅ : authR (alftUR Lat))) as (γa) "Ha"; first done.
-  iMod (own_alloc (● ∅ : authR ilftUR)) as (γi) "Hi"; first done.
-  set (HlftG := LftG _ _ _ _ γa _ γi _ _ _). iExists HlftG.
-  iMod (inv_alloc _ _ lfts_inv with "[Ha Hi]") as "$"; last done.
-  iModIntro. rewrite /lfts_inv /own_alft_auth /own_ilft_auth. iExists ∅, ∅.
-  rewrite /to_alftUR /to_ilftUR !fmap_empty. iFrame.
-  rewrite dom_empty_L big_sepS_empty. done.
 Qed.
 
 (** Ownership *)
@@ -512,7 +512,7 @@ Proof.
 Qed.
 
 Lemma lft_vs_cons κ Pb Pb' Pi :
-  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ <subj> [†κ] ={↑borN}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
+  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ <subj> [†κ] ={↑borN ∪ E0}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
   lft_vs κ Pb Pi -∗ lft_vs κ Pb' Pi.
 Proof.
   iIntros "Hcons Hvs". rewrite !lft_vs_unfold.

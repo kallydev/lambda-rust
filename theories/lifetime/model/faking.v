@@ -5,7 +5,7 @@ From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 
 Section faking.
-Context `{invG Σ, lftG Lat Σ, LatBottom Lat bot}.
+Context `{invG Σ, lftG Lat E0 Σ, LatBottom Lat bot}.
 Implicit Types κ : lft.
 
 Lemma ilft_create A I κ :

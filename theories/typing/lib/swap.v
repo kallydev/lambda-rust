@@ -32,7 +32,7 @@ Section swap.
     iMod (bor_acc with "LFT H2' Hα2") as "[H2' Hclose2]"=>//.
     iDestruct "H2'" as (vl2) "[>H↦2 H2']".
     iDestruct (τ.(ty_size_eq) with "H2'") as "#>%".
-    wp_apply (wp_swap with "[$H↦1 $H↦2]"); try lia. iIntros "[H↦1 H↦2]". wp_seq.
+    wp_apply (wp_swap with "[$H↦1 $H↦2]"); [done|lia|lia|]. iIntros "[H↦1 H↦2]". wp_seq.
     iMod ("Hclose" with "[>-Hna HL H1 H2 Hk] HL") as "HL".
     { iMod ("Hclose1" with "[H2' H↦1]") as "[_ $]"; first by iExists _; iFrame.
       by iMod ("Hclose2" with "[H1' H↦2]") as "[_ $]"; first by iExists _; iFrame. }

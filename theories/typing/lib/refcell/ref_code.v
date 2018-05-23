@@ -15,7 +15,7 @@ Section ref_functions.
     ∃ (q' : Qp) n, l ↦ #(Zpos n) ∗ ⌜(q ≤ q')%Qc⌝ ∗
             ⎡own γ (● Some (to_agree ν, Cinr (q', n)) ⋅ ◯ reading_st q ν)⎤ ∗
             ty.(ty_shr) (α ⊓ ν) tid (l >> 1) ∗
-            ((1).[ν] ={↑lftN,∅}▷=∗ &{α}((l >> 1) ↦∗: ty_own ty tid)) ∗
+            ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ &{α}((l >> 1) ↦∗: ty_own ty tid)) ∗
             ∃ q'', ⌜(q' + q'' = 1)%Qp⌝ ∗ q''.[ν].
   Proof.
     iIntros "INV H◯".
@@ -170,7 +170,7 @@ Section ref_functions.
     iDestruct (refcell_inv_reading_inv with "INV [$H◯]")
       as (q' n) "(H↦lrc & >% & H●◯ & Hshr & H† & Hq')". iDestruct "Hq'" as (q'') ">[% Hν']".
     wp_read. wp_let. wp_op. wp_write.
-    iAssert (|={↑lftN,∅}▷=> refcell_inv tid lrc γ β ty')%I
+    iAssert (|={↑lftN ∪ ↑histN,↑histN}▷=> refcell_inv tid lrc γ β ty')%I
       with "[H↦lrc H●◯ Hν Hν' Hshr H†]" as "INV".
     { iDestruct (own_valid with "H●◯") as %[[ _ [Heq%(inj Cinr)|Hincl%csum_included]
         %Some_included]%Some_pair_included [_ Hv]]%auth_valid_discrete_2.
@@ -190,7 +190,7 @@ Section ref_functions.
         iExists ν. iFrame. iApply step_fupd_intro; first set_solver. iIntros "!>".
         iSplitR; first done. iExists (q+q'')%Qp. iFrame.
         by rewrite assoc (comm _ q0 q). }
-    wp_bind Endlft. iApply (wp_mask_mono _ (↑lftN)); first done.
+    wp_bind Endlft. iApply (wp_mask_mono _ (↑lftN ∪ ↑histN)); first done.
     iApply (wp_step_fupd with "INV"); [set_solver..|]. wp_seq.
     iIntros "INV !>". wp_seq. iMod ("Hcloseβ" with "[$INV] Hna") as "[Hβ Hna]".
     iMod ("Hcloseα" with "Hβ") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".

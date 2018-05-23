@@ -50,8 +50,8 @@ Section refmut.
     rewrite (assoc _ _ (α ⊑ β)%I). iMod (bor_sep with "LFT Hb") as "[Hb H]". done.
     rewrite (comm _ (1).[ν])%I. rewrite (assoc _ _ _ (1).[ν])%I.
     iMod (bor_sep with "LFT H") as "[_ H]". done.
-    unshelve (iMod (bor_fracture _ (λ q, (1 * q).[ν])%I with "LFT H") as "H"=>//).
-    { apply _. } { split. by rewrite Qp_mult_1_r. apply _. }
+    unshelve (iMod (bor_fracture _ (λ q, (1 * q).[ν])%I with "LFT H") as "H"=>//); [|apply _|..].
+    { split. by rewrite Qp_mult_1_r. apply _. }
     iDestruct (frac_bor_lft_incl _ _ 1 with "LFT H") as "#Hκν". iClear "H".
     iMod (bor_sep with "LFT Hb") as "[Hb Hαβ]". done.
     iMod (bor_persistent with "LFT Hαβ Htok") as "[#Hαβ $]". done.

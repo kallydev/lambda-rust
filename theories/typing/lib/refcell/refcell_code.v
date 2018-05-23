@@ -202,8 +202,10 @@ Section refcell_functions.
           iMod (ty_share with "LFT Hst Htok") as "[#Hshr Htok]". done. iFrame "Hshr".
           iDestruct ("Hclose" with "Htok") as "[$ Htok2]". iExists _. iFrame.
           iExists _. iSplitR; first done. iFrame "Hshr". iSplitR "Htok2".
-          + iIntros "!> Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro.
-            iNext. iMod "Hν". iApply "Hh". rewrite -lft_dead_or. auto.
+          + iIntros "!> Hν".
+            iMod ("Hhν" with "Hν") as "Hν". iModIntro.
+            iNext. iMod "Hν". iApply fupd_mask_mono; [|iApply "Hh"]; [set_solver|].
+            rewrite -lft_dead_or. auto.
           + iExists _. iFrame. by rewrite Qp_div_2. }
       iMod ("Hclose''" with "[$INV] Hna") as "[Hβtok1 Hna]".
       iMod ("Hclose'" with "[$Hβtok1 $Hβtok2]") as "Hα".
@@ -280,7 +282,7 @@ Section refcell_functions.
       iModIntro. iMod ("Hclose''" with "[Hlx Hownst Hbh] Hna") as "[Hβtok Hna]".
       { iExists _. iFrame. iExists ν. iSplit; first by auto. iNext. iSplitL; last by auto.
         iIntros "Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro. iNext. iMod "Hν".
-        iApply "Hbh". rewrite -lft_dead_or. auto. }
+        iApply fupd_mask_mono; [|iApply "Hbh"]; [set_solver|]. rewrite -lft_dead_or. auto. }
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iApply (type_type _ _ _
         [ x ◁ box (&shr{α}(refcell ty)); r ◁ box (uninit 3); #lref ◁ box (refmut α ty)]

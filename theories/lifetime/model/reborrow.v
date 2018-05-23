@@ -18,7 +18,7 @@ Lemma and_extract_own `{inG Σ A} γ σ (P : iProp Σ) :
   own γ σ ∧ P -∗ own γ σ ∗ (own γ σ -∗ P).
 Proof. rewrite own_eq. apply and_extract_ownM. Qed.
 
-Lemma and_extract_own_bor `{lftG Lat Σ} κ σ (P : iProp Σ) :
+Lemma and_extract_own_bor `{lftG Lat E0 Σ} κ σ (P : iProp Σ) :
   own_bor κ σ ∧ P -∗ own_bor κ σ ∗ (own_bor κ σ -∗ P).
 Proof.
   rewrite /own_bor bi.and_exist_r bi.exist_elim=>// γ.
@@ -30,7 +30,7 @@ Proof.
 Qed.
 
 Section reborrow.
-Context `{invG Σ, lftG Lat Σ, LatBottom Lat}.
+Context `{invG Σ, lftG Lat E0 Σ, LatBottom Lat}.
 Implicit Types κ : lft.
 
 (* Notice that taking lft_inv for both κ and κ' already implies
@@ -135,8 +135,10 @@ Proof.
           (exclusive_local_update _ (Excl (Bor_in V0))); last done.
         rewrite /to_borUR lookup_fmap. by rewrite HB. }
       by iDestruct ("HcloseQ" with "Hi") as "$". }
+  iApply fupd_trans. iApply (fupd_mask_mono (↑borN)); [set_solver+|].
   iMod (slice_fill _ _ false with "Hislice HP Hbox") as "Hbox"; first by solve_ndisj.
   { by rewrite lookup_fmap HB. }
+  iModIntro.
   rewrite bi.big_sepM_delete //. simpl. iDestruct "HB" as "[(% & _ & H1◯) HB]".
   iMod ("Hvs" $! I Vs with "[%] [//] [Hκ'dead HI Hinv Hvs' Hinh HB● Hbox HB]
                          [$HPb $Hi] Hκ†") as "($ & $ & Hcnt')"; [solve_lat| |].

@@ -42,7 +42,7 @@ Section typing.
   Proof.
     iIntros (Hp) "He1 He2". iIntros (tid) "#LFT #HE Htl HL HC HT".
     iDestruct (bi.big_sepL_elem_of _ _ _ Hp with "HT") as "#Hp".
-    wp_bind p. iApply (wp_hasty with "Hp").
+    wp_bind p. iApply (wp_hasty with "Hp"); [done|].
     iIntros ([[| |[|[]|]]|]) "_ /="; iIntros ([]); [|]; wp_case.
     - iApply ("He2" with "LFT HE Htl HL HC HT").
     - iApply ("He1" with "LFT HE Htl HL HC HT").
