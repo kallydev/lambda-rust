@@ -42,6 +42,8 @@ Section proof.
 
   Global Instance lock_proto_inv_ne l γ: NonExpansive (lock_proto_inv l γ).
   Proof. rewrite /lock_proto_inv =>????. apply GPS_PPInv_ne. solve_proper. Qed.
+  Global Instance lock_proto_lc_ne l γ R: NonExpansive (lock_proto_lc l γ R).
+  Proof. rewrite /lock_proto_lc =>????. solve_proper. Qed.
 
   Global Instance lock_proto_lc_persistent: Persistent (lock_proto_lc l γ R0 R) := _.
 
