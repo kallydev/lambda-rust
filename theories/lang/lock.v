@@ -74,7 +74,7 @@ Section proof.
   Proof. by iIntros "#$". Qed.
 
   (** The main proofs. *)
-  Lemma lock_proto_create (R : vProp) l (b : bool) : 
+  Lemma lock_proto_create (R : vProp) l (b : bool) :
     l ↦ #b -∗ (if b then True else ▷ R) ==∗
       ∃ γ, lock_proto_lc l γ R R ∗ ▷ lock_proto_inv l γ R.
   Proof.
