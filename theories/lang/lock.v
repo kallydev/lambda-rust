@@ -43,6 +43,8 @@ Section proof.
   Global Instance lock_proto_inv_ne l γ: NonExpansive (lock_proto_inv l γ).
   Proof. rewrite /lock_proto_inv =>????. apply GPS_PPInv_ne. solve_proper. Qed.
 
+  Global Instance lock_proto_lc_persistent: Persistent (lock_proto_lc l γ R0 R) := _.
+
   Lemma lock_proto_lc_iff l γ R0 R R' :
     □ (R ↔ R') -∗ lock_proto_lc l γ R0 R -∗ lock_proto_lc l γ R0 R'.
   Proof.
@@ -74,43 +76,43 @@ Section proof.
   Proof. by iIntros "#$". Qed.
 
   (** The main proofs. *)
-  Lemma lock_proto_create (R : vProp) l (b : bool) : 
-    l ↦ #b -∗ (if b then True else ▷ R) ==∗
-      ∃ γ, lock_proto_lc l γ R R ∗ ▷ lock_proto_inv l γ R.
+  Lemma lock_proto_create (R : vProp) l (b bl : bool) :
+    l ↦ #b -∗ (if b then True else ▷?bl R) ==∗
+      ∃ γ, lock_proto_lc l γ R R ∗ ▷?bl lock_proto_inv l γ R.
   Proof.
     iIntros "Hl R".
-    iMod (GPS_PPRaw_Init_vs (lock_interp R) _ _ () with "Hl [R] []")
+    iMod (GPS_PPRaw_Init_vs (lock_interp R) _ bl _ () with "Hl [R] []")
       as (γ) "[lc inv]".
     { rewrite /lock_interp. iExists b. iSplit; [done|]. by destruct b. }
     { rewrite /lock_interp. by iExists b. }
     iExists γ. iFrame "lc inv". iIntros "!> !#". by iApply (bi.iff_refl True%I).
   Qed.
 
-  Lemma lock_proto_destroy l jγ R E (SUB: ↑histN ⊆ E) :
-    ⎡ hist_inv ⎤ -∗ lock_proto_inv l jγ R
-    ={E}=∗ ∃ (b : bool), l ↦ #b ∗ if b then True else R.
+  Lemma lock_proto_destroy bl l jγ R E (SUB: ↑histN ⊆ E) :
+    ⎡ hist_inv ⎤ -∗ ▷?bl lock_proto_inv l jγ R
+    ={E}=∗ ∃ (b : bool), l ↦ #b ∗ if b then True else ▷?bl R.
   Proof.
     iIntros "#hInv inv".
     iMod (GPS_PPInv_dealloc with "hInv inv") as (s v) "(Hl & F & _)"; [done|].
-    iDestruct "F" as (b) "[% R]". subst v. iExists b. by iFrame "Hl R".
+    iDestruct "F" as (b) "[>% R]". subst v. iExists b. iFrame "Hl". by destruct b.
   Qed.
 
-  Lemma mklock_unlocked_spec l R tid E :
+  Lemma mklock_unlocked_spec b l R tid E :
     ↑histN ⊆ E →
-    {{{ l ↦ ? ∗ ▷ R }}}
+    {{{ l ↦ ? ∗ ▷?b R }}}
       mklock_unlocked [ #l ] in tid @ E
-    {{{ γ, RET #☠; lock_proto_lc l γ R R ∗ ▷ lock_proto_inv l γ R }}}.
+    {{{ γ, RET #☠; lock_proto_lc l γ R R ∗ ▷?b lock_proto_inv l γ R }}}.
   Proof.
     iIntros (? Φ) "[Hl HR] HΦ". wp_lam. rewrite -wp_fupd. wp_write.
-    iMod (lock_proto_create R _ false with "Hl [$HR]") as (γ) "?".
+    iMod (lock_proto_create R _ false b with "Hl [$HR]") as (γ) "?".
     by iApply "HΦ".
   Qed.
 
-  Lemma mklock_locked_spec l R tid E :
+  Lemma mklock_locked_spec b l R tid E :
     ↑histN ⊆ E →
     {{{ l ↦ ? }}}
       mklock_locked [ #l ] in tid @ E
-    {{{ γ, RET #☠; lock_proto_lc l γ R R ∗ ▷ lock_proto_inv l γ R }}}.
+    {{{ γ, RET #☠; lock_proto_lc l γ R R ∗ ▷?b lock_proto_inv l γ R }}}.
   Proof.
     iIntros (? Φ) "Hl HΦ". wp_lam. rewrite -wp_fupd. wp_write.
     iMod (lock_proto_create R _ true with "Hl [//]") as (γ) "?".
@@ -125,7 +127,7 @@ Section proof.
                   ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
                   ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={E1,E2}=∗ P)) -∗
     {{{ P }}} try_acquire [ #l ] in tid @ E2
-    {{{ b, RET #b; (if b is true then R0 else True) ∗ P }}}.
+    {{{ b, RET #b; (if b is true then R else True) ∗ P }}}.
   Proof.
     iIntros (??) "#Hproto !# * HP HΦ".
     wp_rec. iMod ("Hproto" with "HP") as (γ Vb) "(#[Eq lc] & inv & Hclose)".
@@ -146,7 +148,7 @@ Section proof.
     iNext. iIntros (b v' s') "(_ & inv & _ & CASE)"; simpl.
     iMod ("Hclose" with "inv") as "P".
     iModIntro. iApply "HΦ". iFrame "P".
-    iDestruct "CASE" as "[[[% _] ?]|[[% _]_]]"; by subst b.
+    iDestruct "CASE" as "[[[% _] ?]|[[% _]_]]"; subst b; [by iApply "Eq"|done].
   Qed.
 
   Lemma acquire_spec l (R0 R P: vProp) tid E1 E2 :
@@ -154,7 +156,7 @@ Section proof.
     □ (P ={E2,E1}=∗ ∃ γ Vb, lock_proto_lc l γ R0 R
                   ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
                   ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={E1,E2}=∗ P)) -∗
-    {{{ P }}} acquire [ #l ] in tid @ E2 {{{ RET #☠; R0 ∗ P }}}.
+    {{{ P }}} acquire [ #l ] in tid @ E2 {{{ RET #☠; R ∗ P }}}.
   Proof.
     iIntros (??) "#Hproto !# * HP HΦ". iLöb as "IH". wp_rec.
     wp_apply (try_acquire_spec with "Hproto HP"); [done..|by etrans|].
@@ -168,14 +170,15 @@ Section proof.
     □ (P ={E2,E1}=∗ ∃ γ Vb, lock_proto_lc l γ R0 R
                   ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
                   ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={E1,E2}=∗ P)) -∗
-    {{{ R0 ∗ P }}} release [ #l ] in tid @ E2 {{{ RET #☠; P }}}.
+    {{{ R ∗ P }}} release [ #l ] in tid @ E2 {{{ RET #☠; P }}}.
   Proof.
     iIntros (??) "#Hproto !# * (HR & HP) HΦ". wp_let.
     iMod ("Hproto" with "HP") as (γ Vb) "(#[Eq lc] & inv & Hclose)".
     iApply (GPS_PPRaw_write (lock_interp R0) _ _ #(Z_of_bool false) _ ()
             with "[$lc $inv HR]"); [by move => []|done|by right|..].
     { rewrite /lock_interp /=. iNext. iIntros "_ !>".
-      iSplitL "HR"; iExists false; [by iFrame "HR"|done]. }
+      iSplitL "HR"; iExists false; [|done].
+      iSplit; [done|by iApply "Eq"]. }
     iNext. iIntros "[? inv]". iMod ("Hclose" with "inv"). by iApply "HΦ".
   Qed.
 End proof.
