@@ -123,16 +123,16 @@ Section proof.
 
   (* At this point, it'd be really nice to have some sugar for symmetric
      accessors. *)
-  Lemma try_acquire_spec l (R0 R P: vProp) tid E1 E2 :
+  Lemma try_acquire_spec l (R P: vProp) tid E1 E2 :
     ↑histN ⊆ E1 → E1 ⊆ E2 →
-    □ (P ={E2,E1}=∗ ∃ γ Vb, lock_proto_lc l γ R0 R
+    □ (P ={E2,E1}=∗ ∃ γ R0 Vb, lock_proto_lc l γ R0 R
                   ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
                   ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={E1,E2}=∗ P)) -∗
     {{{ P }}} try_acquire [ #l ] in tid @ E2
     {{{ b, RET #b; (if b is true then R else True) ∗ P }}}.
   Proof.
     iIntros (??) "#Hproto !# * HP HΦ".
-    wp_rec. iMod ("Hproto" with "HP") as (γ Vb) "(#[Eq lc] & inv & Hclose)".
+    wp_rec. iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
     iMod (rel_True_intro True%I tid with "[//]") as "rTrue".
     iApply (GPS_PPRaw_CAS_simple (lock_interp R0) _ _ _
                 (Z_of_bool false) #true () (λ _, R0)%I (λ _ _, True)%I
@@ -153,9 +153,9 @@ Section proof.
     iDestruct "CASE" as "[[[% _] ?]|[[% _]_]]"; subst b; [by iApply "Eq"|done].
   Qed.
 
-  Lemma acquire_spec l (R0 R P: vProp) tid E1 E2 :
+  Lemma acquire_spec l (R P: vProp) tid E1 E2 :
     ↑histN ⊆ E1 → E1 ⊆ E2 →
-    □ (P ={E2,E1}=∗ ∃ γ Vb, lock_proto_lc l γ R0 R
+    □ (P ={E2,E1}=∗ ∃ γ R0 Vb, lock_proto_lc l γ R0 R
                   ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
                   ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={E1,E2}=∗ P)) -∗
     {{{ P }}} acquire [ #l ] in tid @ E2 {{{ RET #☠; R ∗ P }}}.
@@ -167,15 +167,15 @@ Section proof.
     - iIntros "[_ Hown]". wp_if. iApply ("IH" with "Hown HΦ").
   Qed.
 
-  Lemma release_spec l (R0 R P: vProp) tid E1 E2 :
+  Lemma release_spec l (R P: vProp) tid E1 E2 :
     ↑histN ⊆ E1 → E1 ⊆ E2 →
-    □ (P ={E2,E1}=∗ ∃ γ Vb, lock_proto_lc l γ R0 R
+    □ (P ={E2,E1}=∗ ∃ γ R0 Vb, lock_proto_lc l γ R0 R
                   ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
                   ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={E1,E2}=∗ P)) -∗
     {{{ R ∗ P }}} release [ #l ] in tid @ E2 {{{ RET #☠; P }}}.
   Proof.
     iIntros (??) "#Hproto !# * (HR & HP) HΦ". wp_let.
-    iMod ("Hproto" with "HP") as (γ Vb) "(#[Eq lc] & inv & Hclose)".
+    iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
     iApply (GPS_PPRaw_write (lock_interp R0) _ _ #(Z_of_bool false) _ ()
             with "[$lc $inv HR]"); [by move => []|done|by right|..].
     { rewrite /lock_interp /=. iNext. iIntros "_ !>".
