@@ -31,6 +31,6 @@ Section fake_shared_box.
             with "[] LFT [] Hna HL Hk [HT]"); last first.
     { by rewrite tctx_interp_singleton tctx_hasty_val. }
     { by rewrite /elctx_interp. }
-    iApply type_jump; solve_typing.
+    iApply type_jump; simpl; solve_typing.
   Qed.
 End fake_shared_box.

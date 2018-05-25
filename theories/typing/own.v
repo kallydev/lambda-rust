@@ -19,7 +19,8 @@ Section own.
   Global Instance freable_sz_timeless n sz l : Timeless (freeable_sz n sz l).
   Proof. destruct sz, n; apply _. Qed.
 
-  Lemma freeable_sz_full n l : freeable_sz n n l ⊣⊢ †{1}l…n ∨ ⌜Z.of_nat n = 0⌝.
+  Lemma freeable_sz_full n l :
+    ⎡freeable_sz n n l⎤%I ≡@{vProp _} (⎡†{1}l…n⎤ ∨ ⌜Z.of_nat n = 0⌝)%I.
   Proof.
     destruct n.
     - iSplit; iIntros "H /="; auto.
@@ -27,7 +28,7 @@ Section own.
       rewrite /freeable_sz (proj2 (Qp_eq (mk_Qp _ _) 1)) //= Qcmult_inv_r //.
   Qed.
 
-  Lemma freeable_sz_full_S n l : freeable_sz (S n) (S n) l ⊣⊢ †{1}l…(S n).
+  Lemma freeable_sz_full_S n l : ⎡freeable_sz (S n) (S n) l⎤%I ≡@{vProp _} ⎡†{1}l…(S n)⎤%I.
   Proof. rewrite freeable_sz_full. iSplit; auto. iIntros "[$|%]"; done. Qed.
 
   Lemma freeable_sz_split n sz1 sz2 l :
@@ -63,12 +64,12 @@ Section own.
          (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
                             ty.(ty_shr) κ tid l' ∗ q.[κ]))%I |}.
-  Next Obligation. by iIntros (q ty tid [|[[]|] []]) "H". Qed.
+  Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
     move=>n ty N κ l tid ?? /=. iIntros "#LFT Hshr Htok".
     iMod (bor_exists with "LFT Hshr") as (vl) "Hb"; first solve_ndisj.
     iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
-    destruct vl as [|[[|l'|]|] []];
+    destruct vl as [|[[|l'|]|][]];
       try (iMod (bor_persistent with "LFT Hb2 Htok") as "[>[]_]"; solve_ndisj).
     iFrame. iExists l'. rewrite own_loc_na_vec_singleton.
     rewrite bi.later_sep.
@@ -94,7 +95,7 @@ Section own.
     ▷ ⌜n = m⌝ -∗ ▷ type_incl ty1 ty2 -∗ type_incl (own_ptr n ty1) (own_ptr m ty2).
   Proof.
     iIntros "#Heq (#Hsz & #Ho & #Hs)". iSplit; first done. iSplit; iAlways.
-    - iIntros (?[|[[]|] []]) "H"; try done. simpl.
+    - iIntros (?[|[[| |]|][]]) "H"; try done. simpl.
       iDestruct "H" as "[Hmt H†]". iNext. iDestruct ("Hsz") as %<-.
       iDestruct "Heq" as %->. iFrame. iApply (own_loc_na_pred_wand with "Hmt").
       iApply "Ho".
@@ -131,7 +132,7 @@ Section own.
   Global Instance own_send n ty :
     Send ty → Send (own_ptr n ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[[]|] []]) "H"; try done.
+    iIntros (Hsend tid1 tid2 [|[[| |]|][]]) "H"; try done.
     iDestruct "H" as "[Hm $]". iNext. iApply (own_loc_na_pred_wand with "Hm").
     iIntros (vl) "?". by iApply Hsend.
   Qed.
@@ -189,8 +190,7 @@ Section util.
   Lemma ownptr_own n ty tid v :
     (own_ptr n ty).(ty_own) tid [v] ⊣⊢
        ∃ (l : loc) (vl : vec val ty.(ty_size)),
-         ⌜v = #l⌝ ∗ ▷ l ↦∗ vl ∗ ▷ ty.(ty_own) tid vl ∗
-                         ▷ ⎡freeable_sz n ty.(ty_size) l⎤.
+         ⌜v = #l⌝ ∗ ▷ l ↦∗ vl ∗ ▷ ty.(ty_own) tid vl ∗ ▷ ⎡freeable_sz n ty.(ty_size) l⎤.
   Proof.
     iSplit.
     - iIntros "Hown". destruct v as [[|l|]|]; try done.
@@ -202,8 +202,7 @@ Section util.
 
   Lemma ownptr_uninit_own n m tid v :
     (own_ptr n (uninit m)).(ty_own) tid [v] ⊣⊢
-         ∃ (l : loc) (vl' : vec val m),
-           ⌜v = #l⌝ ∗ ▷ l ↦∗ vl' ∗ ▷ ⎡freeable_sz n m l⎤.
+         ∃ (l : loc) (vl' : vec val m), ⌜v = #l⌝ ∗ ▷ l ↦∗ vl' ∗ ▷ ⎡freeable_sz n m l⎤.
   Proof.
     rewrite ownptr_own. apply bi.exist_proper=>l. iSplit.
     (* FIXME: The goals here look rather confusing:  One cannot tell that we are looking at
@@ -234,13 +233,13 @@ Section typing.
     iIntros (Hsz) "!#". iIntros ([[]|] tid F qL ?) "_ _ $ $ Hown"; try done.
     iDestruct "Hown" as "[H↦ H†]". iDestruct "H↦" as (vl) "[>H↦ #Hown]".
     iExists l, _, _. iFrame "∗#". iSplitR; first done. iIntros "!> Hl !>".
-    iExists _. iModIntro. auto.
+    iExists _. auto.
   Qed.
 
   Lemma read_own_move E L ty n :
     typed_read E L (own_ptr n ty) ty (own_ptr n $ uninit ty.(ty_size)).
   Proof.
-    iIntros "!#" ([[]|] tid F qL ?) "_ _ $ $ Hown"; try done.
+    iAlways. iIntros ([[]|] tid F qL ?) "_ _ $ $ Hown"; try done.
     iDestruct "Hown" as "[H↦ H†]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
     iDestruct (ty_size_eq with "Hown") as "#>%".
     iExists l, vl, _. iFrame "∗#". iSplitR; first done. iIntros "!> Hl !> !>".
@@ -255,10 +254,8 @@ Section typing.
     iIntros (? tid) "#LFT #HE $ $ _".
     iApply wp_new; try done. iModIntro.
     iIntros (l) "(H† & Hlft)". rewrite tctx_interp_singleton tctx_hasty_val.
-    iNext. rewrite freeable_sz_full Z2Nat.id //.
-    iSplitR "H†".
-    - iExists (repeat _ (Z.to_nat n)). iFrame. by rewrite /= repeat_length.
-    - by iDestruct "H†" as "[?|%]"; [iLeft|iRight].
+    iNext. rewrite freeable_sz_full Z2Nat.id //. iFrame.
+    iExists (repeat #☠ (Z.to_nat n)). iFrame. by rewrite /= repeat_length.
   Qed.
 
   Lemma type_new {E L C T} (n' : nat) x (n : Z) e :
@@ -292,8 +289,8 @@ Section typing.
     iDestruct "Hown" as "[H↦: >H†]". iDestruct "H↦:" as (vl) "[>H↦ Hown]".
     iDestruct (ty_size_eq with "Hown") as "#>EQ".
     iDestruct "EQ" as %<-. iApply (wp_delete with "[-]"); auto.
-    - iFrame "H↦". rewrite freeable_sz_full. iDestruct "H†" as "[?|%]"; auto.
-    - rewrite /tctx_interp /=. auto.
+    - iFrame "H↦". by iApply freeable_sz_full.
+    - rewrite /tctx_interp /=; auto.
   Qed.
 
   Lemma type_delete {E L} ty C T T' (n' : nat) (n : Z)  p e :

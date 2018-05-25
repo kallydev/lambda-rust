@@ -53,8 +53,7 @@ Instance: Params (@ty_shr) 2.
 
 Arguments ty_own {_ _} !_ _ _ / : simpl nomatch.
 
-Class TyWf `{typeG Σ} (ty : type) :=
-  { ty_lfts : list lft; ty_wf_E : elctx }.
+Class TyWf `{typeG Σ} (ty : type) := { ty_lfts : list lft; ty_wf_E : elctx }.
 Arguments ty_lfts {_ _} _ {_}.
 Arguments ty_wf_E {_ _} _ {_}.
 
@@ -233,8 +232,7 @@ Section ofe.
       st_dist' n ty1 ty2.
   Instance st_dist : Dist simple_type := st_dist'.
 
-  Definition st_unpack (ty : simple_type) :
-    thread_id -c> list val -c> vPropC Σ :=
+  Definition st_unpack (ty : simple_type) : thread_id -c> list val -c> vPropC Σ :=
     λ tid vl, ty.(ty_own) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
@@ -383,6 +381,7 @@ Ltac f_type_equiv :=
 Ltac solve_type_proper :=
   constructor;
   solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv).
+
 
 Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   match n with
@@ -683,6 +682,7 @@ Section type_util.
       iExists (list_to_vec vl). rewrite vec_to_list_of_list. iFrame.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]". eauto with iFrame.
   Qed.
+
 End type_util.
 
 Hint Resolve ty_outlives_E_elctx_sat tyl_outlives_E_elctx_sat : lrust_typing.

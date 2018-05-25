@@ -54,7 +54,7 @@ Section rc.
    implementation of weak_drop easier, because it does not have to check the
    strong count. *)
 
-  Definition rc_inv (tid : thread_id) ν (γ : gname) (l : loc) (ty : type) : vProp Σ :=
+  Definition rc_inv tid ν (γ : gname) (l : loc) (ty : type) : vProp Σ :=
     (∃ st : rc_stR, ⎡own γ (● st)⎤ ∗
       match st with
       | (Some (Cinl (q, strong)), weak) => ∃ q',

@@ -40,16 +40,16 @@ Section type_context.
     eval_path p = Some v → (WP p in tid @ E {{ v', ⌜v' = v⌝ }})%I.
   Proof.
     revert v; induction p; intros v; cbn -[to_val];
-      try (simpl; intros ?; simplify_eq; by iApply wp_value).
+      try (simpl; intros ?; simplify_eq; by iApply wp_value); [].
     destruct op; try discriminate; [].
     destruct p2; try (intros ?; by iApply wp_value); [].
     destruct l; try (intros ?; by iApply wp_value); [].
     destruct (eval_path p1); try (intros ?; by iApply wp_value); [].
     destruct v0; try discriminate; [].
     destruct l; try discriminate; [].
-    intros [=<-]. wp_bind p1.
-    iApply (wp_wand with "[]"); [by iApply IHp1|].
-    iIntros (v) "->". by wp_op.
+    intros [=<-]. wp_bind p1. iApply (wp_wand with "[]").
+    { iApply IHp1. done. }
+    iIntros (v) "%". subst v. wp_op. done.
   Qed.
 
   Lemma eval_path_closed p v :
@@ -78,7 +78,8 @@ Section type_context.
     tctx_elt_interp tid (v ◁ ty) ⊣⊢ ty.(ty_own) tid [v].
   Proof.
     rewrite /tctx_elt_interp eval_path_of_val. iSplit.
-    - iIntros "H". iDestruct "H" as (?) "[EQ ?]". by iDestruct "EQ" as %[=->].
+    - iIntros "H". iDestruct "H" as (?) "[EQ ?]".
+      iDestruct "EQ" as %[=->]. done.
     - iIntros "?". iExists _. auto.
   Qed.
 

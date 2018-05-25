@@ -67,8 +67,7 @@ Section cont_context.
   Qed.
 
   Definition cctx_incl (E : elctx) (C1 C2 : cctx): Prop :=
-    ∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗
-            cctx_interp tid C1 -∗ cctx_interp tid C2.
+    ∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ cctx_interp tid C1 -∗ cctx_interp tid C2.
 
   Global Instance cctx_incl_preorder E : PreOrder (cctx_incl E).
   Proof.

@@ -10,9 +10,9 @@ Section case.
   (* FIXME : have a iris version of Forall2. *)
   Lemma type_case_own' E L C T p n tyl el :
     Forall2 (λ ty e,
-      typed_body E L C ((p +ₗ #0 ◁ own_ptr n (uninit.uninit 1)) :: (p +ₗ #1 ◁ own_ptr n ty) ::
+      typed_body E L C ((p +ₗ #0 ◁ own_ptr n (uninit 1)) :: (p +ₗ #1 ◁ own_ptr n ty) ::
          (p +ₗ #(S (ty.(ty_size))) ◁
-            own_ptr n (uninit.uninit (max_list_with ty_size tyl - ty_size ty))) :: T) e ∨
+            own_ptr n (uninit (max_list_with ty_size tyl - ty_size ty))) :: T) e ∨
       typed_body E L C ((p ◁ own_ptr n (sum tyl)) :: T) e) tyl el →
     typed_body E L C ((p ◁ own_ptr n (sum tyl)) :: T) (case: !p of el).
   Proof.
@@ -40,17 +40,16 @@ Section case.
       + rewrite -EQlen app_length minus_plus -(shift_nat_assoc _ 1).
         iFrame. iExists _. iFrame. auto.
     - rewrite /= -EQlen app_length -(Nat.add_1_l (_+_)) -!freeable_sz_split. iFrame.
-      iExists (#i :: vl' ++ vl''). iNext.
-      rewrite own_loc_na_vec_cons own_loc_na_vec_app.
+      iExists (#i :: vl' ++ vl''). iNext. rewrite own_loc_na_vec_cons own_loc_na_vec_app.
       iFrame. iExists i, vl', vl''. rewrite /= app_length nth_lookup EQty /=. auto.
   Qed.
 
   Lemma type_case_own E L C T T' p n tyl el :
     tctx_extract_hasty E L p (own_ptr n (sum tyl)) T T' →
     Forall2 (λ ty e,
-      typed_body E L C ((p +ₗ #0 ◁ own_ptr n (uninit.uninit 1)) :: (p +ₗ #1 ◁ own_ptr n ty) ::
+      typed_body E L C ((p +ₗ #0 ◁ own_ptr n (uninit 1)) :: (p +ₗ #1 ◁ own_ptr n ty) ::
          (p +ₗ #(S (ty.(ty_size))) ◁
-            own_ptr n (uninit.uninit (max_list_with ty_size tyl - ty_size ty))) :: T') e ∨
+            own_ptr n (uninit (max_list_with ty_size tyl - ty_size ty))) :: T') e ∨
       typed_body E L C ((p ◁ own_ptr n (sum tyl)) :: T') e) tyl el →
     typed_body E L C T (case: !p of el).
   Proof. unfold tctx_extract_hasty=>->. apply type_case_own'. Qed.

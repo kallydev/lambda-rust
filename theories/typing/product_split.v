@@ -33,7 +33,7 @@ Section product_split.
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr $ product2 ty1 ty2]
                       [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]) →
-    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝) →
+    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
     ∀ p, tctx_incl E L [p ◁ ptr $ product tyl] (hasty_ptr_offsets p ptr tyl 0).
   Proof.
     iIntros (Hsplit Hloc p tid q) "#LFT #HE HL H".
@@ -55,7 +55,7 @@ Section product_split.
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]
                       [p ◁ ptr $ product2 ty1 ty2]) →
-    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝) →
+    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
     ∀ p, tctx_incl E L (hasty_ptr_offsets p ptr tyl 0) [p ◁ ptr $ product tyl].
   Proof.
     iIntros (Hptr Htyl Hmerge Hloc p tid q) "#LFT #HE HL H".
@@ -162,7 +162,7 @@ Section product_split.
   Qed.
 
   Lemma uniq_is_ptr κ ty tid (vl : list val) :
-    ty_own (&uniq{κ}ty) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝.
+    ty_own (&uniq{κ}ty) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝.
   Proof. iIntros "H". destruct vl as [|[[]|][]]; eauto. Qed.
 
   Lemma tctx_split_uniq_prod E L κ tyl p :
@@ -209,7 +209,7 @@ Section product_split.
   Qed.
 
   Lemma shr_is_ptr κ ty tid (vl : list val) :
-    ty_own (&shr{κ} ty) tid vl -∗ ⌜∃ l : loc, vl = [ #l]⌝.
+    ty_own (&shr{κ} ty) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝.
   Proof. iIntros "H". destruct vl as [|[[]|][]]; eauto. Qed.
 
   Lemma tctx_split_shr_prod E L κ tyl p :

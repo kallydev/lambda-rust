@@ -187,9 +187,7 @@ Section refmut_functions.
     iApply (type_call_iris _ [α ⊓ ν; ϝ] (α ⊓ ν) [_; _]
             with "LFT HE Hna [Hανϝ] Hf' [$Henv Hlx H† Hbor]"); [solve_typing|done| |].
     { rewrite bi.big_sepL_singleton tctx_hasty_val' //. rewrite /= freeable_sz_full.
-      iSplitR "H†".
-      - iFrame. iExists [_]. rewrite own_loc_na_vec_singleton. by iFrame.
-      - iDestruct "H†" as "[?|%]". by iLeft. by iRight. }
+      iFrame. iExists [_]. rewrite own_loc_na_vec_singleton. by iFrame. }
     iIntros ([[|r|]|]) "Hna Hανϝ Hr //".
     iDestruct ("Hclose4" with "Hανϝ") as "[Hαν Hϝ]".
     iDestruct ("Hclose3" with "Hαν") as "[Hα Hν]".
@@ -199,8 +197,7 @@ Section refmut_functions.
       try by iDestruct (ty_size_eq with "Hr'") as "%".
     rewrite own_loc_na_vec_singleton. wp_read. wp_let.
     wp_apply (wp_delete _ _ _ _ [_] with "[Hr Hr†]")=>//.
-    { rewrite own_loc_na_vec_singleton freeable_sz_full. iFrame.
-      iDestruct "Hr†" as "[?|%]". by iLeft. by iRight. }
+    { rewrite own_loc_na_vec_singleton freeable_sz_full. iFrame. }
     iIntros "_". wp_seq. wp_write.
     iApply (type_type _ [_] _ [ #lref ◁ box (refmut α ty2) ]
        with "[] LFT HE Hna HL Hk"); first last.

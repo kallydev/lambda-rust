@@ -215,11 +215,9 @@ Section refcell_functions.
               with "[] LFT HE Hna HL Hk"); first last.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame.
         rewrite tctx_hasty_val' //. rewrite /= freeable_sz_full. iFrame.
-        iSplitR "H†".
-        - iExists [_; _]. rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
-          iFrame. iExists _, _, _, _, _. iFrame "∗#". iApply ty_shr_mono; try by auto.
-          iApply lft_intersect_mono. done. iApply lft_incl_refl.
-        - iDestruct "H†" as "[?|%]". by iLeft. by iRight. }
+        iExists [_; _]. rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
+        iFrame. iExists _, _, _, _, _. iFrame "∗#". iApply ty_shr_mono; try by auto.
+        iApply lft_intersect_mono. done. iApply lft_incl_refl. }
       iApply (type_sum_memcpy (option $ ref α ty)); [solve_typing..|].
       simpl. iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing.
@@ -289,11 +287,9 @@ Section refcell_functions.
               with "[] LFT HE Hna HL Hk"); first last.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame.
         rewrite tctx_hasty_val' //. rewrite /= freeable_sz_full. iFrame.
-        iSplitR "H†".
-        - iExists [_; _]. rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
-          iFrame. iExists _, _, _, _. iFrame "#∗". iApply (bor_shorten with "[] [$Hb]").
-          iApply lft_intersect_mono; first done. iApply lft_incl_refl.
-        - iDestruct "H†" as "[?|%]". by iLeft. by iRight. }
+        iExists [_; _]. rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
+        iFrame. iExists _, _, _, _. iFrame "#∗". iApply (bor_shorten with "[] [$Hb]").
+        iApply lft_intersect_mono; first done. iApply lft_incl_refl. }
       iApply (type_sum_memcpy (option $ refmut α ty)); [solve_typing..|].
       simpl. iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing.
