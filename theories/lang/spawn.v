@@ -30,9 +30,9 @@ Definition join : val :=
 (** The CMRA & functor we need. *)
 Class spawnG Σ := SpawnG {
   spawn_tokG :> inG Σ (exclR unitC);
-  spawn_gpsG :> gpsG Σ boolProtocol; }.
+  spawn_gpsG :> gpsG Σ unitProtocol; }.
 
-Definition spawnΣ : gFunctors := #[GFunctor (exclR unitC); gpsΣ boolProtocol].
+Definition spawnΣ : gFunctors := #[GFunctor (exclR unitC); gpsΣ unitProtocol].
 
 Instance subG_spawnΣ {Σ} : subG spawnΣ Σ → spawnG Σ.
 Proof. solve_inG. Qed.
@@ -41,24 +41,29 @@ Proof. solve_inG. Qed.
 Section proof.
 Context `{!noprolG Σ, !spawnG Σ}.
 Local Notation vProp := (vProp Σ).
+Local Notation tok γ := (own γ (Excl ())).
+Implicit Types (c: loc) (Ψ : val → vProp) (v: val).
 
-Definition spawn_interp (Ψ : val →  vProp) : interpC Σ boolProtocol :=
-  (λ pb _ s v, ∃ b : bool, ⌜v = #b⌝ ∗
-               if pb then (if b then True else R) else True)%I.
+Definition finishEscrow γc γe γf c Ψ :=
+  ([es ⎡ tok γe ⎤ ⇝ (GPS_SWRawWriter c () γc ∗ ⎡ tok γf ⎤ ∗ ∃ v, (c >> 1) ↦ v ∗ Ψ v)])%I.
 
+Definition spawn_interp γc γe γf Ψ : interpC Σ unitProtocol :=
+  (λ pb c _ v, ∃ b : bool, ⌜v = #b⌝ ∗
+               if pb then (if b then finishEscrow γc γe γf c Ψ else True) else True)%I.
 
-Definition spawn_inv (γf γj : gname) (c : loc) (Ψ : val → iProp Σ) : iProp Σ :=
-  (own γf (Excl ()) ∗ own γj (Excl ()) ∨
-   ∃ b, c ↦ #(lit_of_bool b) ∗
-        if b then ∃ v, (c +ₗ 1) ↦ v ∗ Ψ v ∗ own γf (Excl ()) else True)%I.
+Definition spawn_inv γc γe γf γj c Ψ :=
+  (tok γf ∗ tok γj ∨ ∃ V, GPS_INV (spawn_interp γc γe γf Ψ) c γc V)%I.
 
-Definition finish_handle (c : loc) (Ψ : val → iProp Σ) : iProp Σ :=
-  (∃ γf γj v, own γf (Excl ()) ∗ (c +ₗ 1) ↦ v ∗ inv N (spawn_inv γf γj c Ψ))%I.
+Definition finish_handle γc γe c Ψ N :=
+  (∃ γf γj v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c () γc
+    ∗ ⎡ own γf (Excl ()) ∗ invariants.inv N (spawn_inv γc γe γf γj c Ψ)⎤ )%I.
 
-Definition join_handle (c : loc) (Ψ : val → iProp Σ) : iProp Σ :=
-  (∃ γf γj Ψ', own γj (Excl ()) ∗ † c … 2 ∗ inv N (spawn_inv γf γj c Ψ') ∗
-   □ (∀ v, Ψ' v -∗ Ψ v))%I.
+Definition join_handle γc γe c Ψ N : vProp :=
+  (∃ γf γj (Ψ': val → vProp), GPS_SWRawReader c () γc
+    ∗ ⎡ † c … 2 ∗ own γj (Excl ()) ∗ invariants.inv N (spawn_inv γc γe γf γj c Ψ')⎤
+    ∗ □ (∀ v, Ψ' v -∗ Ψ v))%I.
 
+(* 
 Global Instance spawn_inv_ne n γf γj c :
   Proper (pointwise_relation val (dist n) ==> dist n) (spawn_inv γf γj c).
 Proof. solve_proper. Qed.
@@ -67,20 +72,23 @@ Global Instance finish_handle_ne n c :
 Proof. solve_proper. Qed.
 Global Instance join_handle_ne n c :
   Proper (pointwise_relation val (dist n) ==> dist n) (join_handle c).
-Proof. solve_proper. Qed.
+Proof. solve_proper. Qed. *)
 
 (** The main proofs. *)
-Lemma spawn_spec (Ψ : val → iProp Σ) e (f : val) :
+Lemma spawn_spec Ψ e (f : val) N tid :
   to_val e = Some f →
-  {{{ ∀ c, finish_handle c Ψ -∗ WP f [ #c] {{ _, True }} }}}
-    spawn [e] {{{ c, RET #c; join_handle c Ψ }}}.
+  {{{ ∀ γc γe c tid',
+        finish_handle γc γe c Ψ N -∗ WP f [ #c] in tid' {{ _, True }} }}}
+    spawn [e] in tid
+  {{{ γc γe c, RET #c; join_handle γc γe c Ψ N }}}.
 Proof.
   iIntros (<-%of_to_val Φ) "Hf HΦ". rewrite /spawn /=.
   wp_let. wp_alloc l as "Hl" "H†". wp_let.
   iMod (own_alloc (Excl ())) as (γf) "Hγf"; first done.
   iMod (own_alloc (Excl ())) as (γj) "Hγj"; first done.
-  rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+  rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
   iDestruct "Hl" as "[Hc Hd]". wp_write.
+  iMod (GPS_SWRaw_Init_vs (spawn_interp γc γe γf Ψ)).
   iMod (inv_alloc N _ (spawn_inv γf γj l Ψ) with "[Hc]") as "#?".
   { iNext. iRight. iExists false. auto. }
   wp_apply (wp_fork with "[Hγf Hf Hd]").
