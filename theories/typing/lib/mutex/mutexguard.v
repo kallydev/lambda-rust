@@ -1,6 +1,4 @@
-From Coq.QArith Require Import Qcanon.
 From iris.proofmode Require Import tactics.
-From iris.algebra Require Import frac.
 From lrust.lang Require Import memcpy lock.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Export type.
