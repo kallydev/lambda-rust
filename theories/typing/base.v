@@ -1,4 +1,5 @@
 From lrust.lifetime Require Export frac_borrow.
+From gpfsl.lang Require Import na.
 
 Create HintDb lrust_typing.
 Create HintDb lrust_typing_merge.
@@ -23,3 +24,25 @@ Hint Extern 1 (@eq nat (Z.to_nat _) _) =>
   (etrans; [exact: Nat2Z.id | reflexivity]) : lrust_typing.
 
 Hint Resolve <- elem_of_app : lrust_typing.
+
+(* Compatibility layer between lrust and gpfsl. *)
+
+Notation "x '+ₗ' y" := (location.shift x y)
+  (at level 50, left associativity) : stdpp_scope.
+
+Notation shift_loc_0 := shift_0.
+Notation shift_loc_assoc := shift_lblock_assoc.
+Notation shift_loc_assoc_nat := shift_nat_assoc.
+
+Notation heap_mapsto_agree := own_loc_na_agree.
+
+Notation heap_mapsto_vec := own_loc_na_vec.
+Notation heap_mapsto_vec_nil := own_loc_na_vec_nil.
+Notation heap_mapsto_vec_cons := own_loc_na_vec_cons.
+Notation heap_mapsto_vec_singleton := own_loc_na_vec_singleton.
+Notation heap_mapsto_vec_app := own_loc_na_vec_app.
+Notation heap_mapsto_vec_combine := own_loc_na_vec_combine.
+
+Notation heap_mapsto_pred_wand := own_loc_na_pred_wand.
+Notation heap_mapsto_pred_combine := own_loc_na_pred_combine.
+Notation heap_mapsto_pred_iff_proper := own_loc_na_pred_iff_proper.

@@ -26,7 +26,7 @@ Section product_split.
     { by rewrite IHtyl assoc_L. }
     apply tctx_elt_interp_hasty_path. clear Hp. simpl.
     clear. destruct (eval_path p); last done. destruct v; try done.
-    destruct l; try done. rewrite shift_nat_assoc Nat2Z.inj_add //.
+    destruct l; try done. rewrite shift_loc_assoc Nat2Z.inj_add //.
   Qed.
 
   Lemma tctx_split_ptr_prod E L ptr tyl :
@@ -44,7 +44,7 @@ Section product_split.
     iDestruct "H" as "[Hty Htyl]". iDestruct "Hty" as (v) "[Hp Hty]". iDestruct "Hp" as %Hp. 
     iDestruct (Hloc with "Hty") as %[l [=->]].
     iAssert (tctx_elt_interp tid (p +ₗ #0 ◁ ptr ty)) with "[Hty]" as "$".
-    { iExists #l. iSplit; last done. simpl; by rewrite Hp shift_0. }
+    { iExists #l. iSplit; last done. simpl; by rewrite Hp shift_loc_0. }
     iMod ("IH" with "HL [Htyl]") as "($ & Htyl)".
     { auto. }
     iClear "IH". rewrite (hasty_ptr_offsets_offset l) // -plus_n_O //.
@@ -65,7 +65,7 @@ Section product_split.
     iDestruct "Hp" as %Hp. iDestruct (Hloc with "Hty") as %[l [=->]].
     assert (eval_path p = Some #l) as Hp'.
     { move:Hp. simpl. clear. destruct (eval_path p); last done.
-      destruct v; try done. destruct l0; try done. rewrite shift_0. done. }
+      destruct v; try done. destruct l0; try done. rewrite shift_loc_0. done. }
     clear Hp. destruct tyl.
     { assert (eqtype E L (ptr ty) (ptr (product2 ty unit))) as [Hincl _].
       { rewrite right_id. done. }
@@ -91,7 +91,7 @@ Section product_split.
     iDestruct "H" as ([[]|]) "[#Hp H]"; try done.
     iDestruct "H" as "[H >H†]". iDestruct "H" as (vl) "[>H↦ H]".
     iDestruct "H" as (vl1 vl2) "(>% & H1 & H2)". subst.
-    rewrite own_loc_na_vec_app -freeable_sz_split.
+    rewrite heap_mapsto_vec_app -freeable_sz_split.
     iDestruct "H†" as "[H†1 H†2]". iDestruct "H↦" as "[H↦1 H↦2]".
     iDestruct (ty_size_eq with "H1") as "#>EQ".
     iDestruct "EQ" as %->. iSplitL "H↦1 H†1 H1".
@@ -112,7 +112,7 @@ Section product_split.
     rewrite Hρ1. iDestruct "Hp2" as %[=<-]. iDestruct "H2" as "[H↦2 H†2]".
     iExists #l. iSplitR; first done. rewrite /= -freeable_sz_split. iFrame.
     iDestruct "H↦1" as (vl1) "[H↦1 H1]". iDestruct "H↦2" as (vl2) "[H↦2 H2]".
-    iExists (vl1 ++ vl2). rewrite own_loc_na_vec_app. iFrame.
+    iExists (vl1 ++ vl2). rewrite heap_mapsto_vec_app. iFrame.
     iDestruct (ty_size_eq with "H1") as "#>EQ". iDestruct "EQ" as %->.
     rewrite {3}/ty_own /=. auto 10 with iFrame.
   Qed.
