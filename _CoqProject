@@ -20,6 +20,7 @@ theories/lang/memcpy.v
 theories/lang/new_delete.v
 theories/lang/swap.v
 theories/lang/lock.v
+theories/lang/spawn.v
 theories/typing/base.v
 theories/typing/lft_contexts.v
 theories/typing/type.v

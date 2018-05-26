@@ -1,4 +1,3 @@
-From iris.program_logic Require Import weakestpre.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import excl.
 From lrust.lang Require Import notation.
@@ -31,7 +30,7 @@ Section proof.
   Local Notation vProp := (vProp Σ).
 
   Definition lock_interp (R : vProp) : interpC Σ unitProtocol :=
-    (λ pb _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
+    (λ pb _ _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
                  if pb then (if b then True else R) else True)%I.
 
   Definition lock_proto_inv l γ (R0 : vProp): vProp :=
@@ -64,17 +63,17 @@ Section proof.
     iAlways; iSplit; iIntros; by iApply "HR".
   Qed.
 
-  Lemma lock_interp_comparable l s v R:
-    lock_interp R false l s v
+  Lemma lock_interp_comparable l γ s v R:
+    lock_interp R false l γ s v
     -∗ ⌜∃ vl : lit, v = #vl ∧ lit_comparable (Z_of_bool false) vl⌝.
   Proof.
     iDestruct 1 as (b) "[% _]". subst v. iExists b. iPureIntro.
     split; [done|by constructor].
   Qed.
 
-  Lemma lock_interp_duplicable l s v R:
-    lock_interp R false l s v
-    -∗ lock_interp R false l s v ∗ lock_interp R false l s v.
+  Lemma lock_interp_duplicable l γ s v R:
+    lock_interp R false l γ s v
+    -∗ lock_interp R false l γ s v ∗ lock_interp R false l γ s v.
   Proof. by iIntros "#$". Qed.
 
   (** The main proofs. *)
@@ -83,10 +82,10 @@ Section proof.
       ∃ γ, lock_proto_lc l γ R R ∗ ▷?bl lock_proto_inv l γ R.
   Proof.
     iIntros "Hl R".
-    iMod (GPS_PPRaw_Init_vs (lock_interp R) _ bl _ () with "Hl [R] []")
+    iMod (GPS_PPRaw_Init_vs (lock_interp R) _ bl _ () with "Hl [R]")
       as (γ) "[lc inv]".
-    { rewrite /lock_interp. iExists b. iSplit; [done|]. by destruct b. }
-    { rewrite /lock_interp. by iExists b. }
+    { iIntros (?). rewrite /lock_interp. iSplitL "R"; iExists b; [|done].
+      iSplit; [done|by destruct b]. }
     iExists γ. iFrame "lc inv". iIntros "!> !#". by iApply (bi.iff_refl True%I).
   Qed.
 
