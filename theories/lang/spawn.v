@@ -4,8 +4,6 @@ From iris.algebra Require Import excl.
 From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols escrows.
 
-From iris.bi Require Import bi.
-
 Lemma monPred_in_elim_vProp `{Σ: gFunctors}  (P : vProp Σ) (V : view):
   (monPred_in V → P) -∗ ⎡ ∃ V', P V' ⎤.
 Proof.
