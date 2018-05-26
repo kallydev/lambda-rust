@@ -23,7 +23,7 @@ Section fake_shared_box.
       iExists _. iFrame. iDestruct "H" as (vl) "[#Hf H]".
       iNext. destruct vl as [|[[|l'|]|][]]; try done. iExists l'. iSplit.
       { iApply frac_bor_iff; last done. iIntros "!>!# *".
-        rewrite own_loc_na_vec_singleton. iSplit; auto. }
+        rewrite heap_mapsto_vec_singleton. iSplit; auto. }
       iDestruct "H" as "#H". iIntros "!# * % $". iApply step_fupd_intro. set_solver.
       by iApply ty_shr_mono. }
     do 2 wp_seq.
@@ -31,6 +31,6 @@ Section fake_shared_box.
             with "[] LFT [] Hna HL Hk [HT]"); last first.
     { by rewrite tctx_interp_singleton tctx_hasty_val. }
     { by rewrite /elctx_interp. }
-    iApply type_jump; solve_typing.
+    iApply type_jump; simpl; solve_typing.
   Qed.
 End fake_shared_box.

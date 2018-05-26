@@ -14,8 +14,8 @@ Section ref_functions.
     ⎡own γ (◯ reading_st q ν)⎤ -∗
     ∃ (q' : Qp) n, l ↦ #(Zpos n) ∗ ⌜(q ≤ q')%Qc⌝ ∗
             ⎡own γ (● Some (to_agree ν, Cinr (q', n)) ⋅ ◯ reading_st q ν)⎤ ∗
-            ty.(ty_shr) (α ⊓ ν) tid (l >> 1) ∗
-            ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ &{α}((l >> 1) ↦∗: ty_own ty tid)) ∗
+            ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
+            ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ &{α}((l +ₗ 1) ↦∗: ty_own ty tid)) ∗
             ∃ q'', ⌜(q' + q'' = 1)%Qp⌝ ∗ q''.[ν].
   Proof.
     iIntros "INV H◯".
@@ -72,7 +72,7 @@ Section ref_functions.
     iMod (frac_bor_acc with "LFT Hfrac Hα1") as (qlx') "[H↦ Hcloseα1]". done.
     iMod (na_bor_acc with "LFT Hinv Hδ Hna") as "(INV & Hna & Hcloseδ)"; [done..|].
     iMod (na_bor_acc with "LFT H◯inv Hα2 Hna") as "(H◯ & Hna & Hcloseα2)"; [solve_ndisj..|].
-    rewrite {1}own_loc_na_vec_cons own_loc_na_vec_singleton.
+    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
     iMod "H↦" as "[H↦1 H↦2]". wp_read. wp_let.
     iDestruct (refcell_inv_reading_inv with "INV H◯")
       as (q' n) "(H↦lrc & _ & [H● H◯] & Hshr' & H† & Hq')".
@@ -87,7 +87,7 @@ Section ref_functions.
         apply Qcplus_le_mono_r, Qp_ge_0. }
     wp_apply wp_new; [done..|]. iIntros (lr) "(H†lr&Hlr)".
     iAssert (lx' ↦∗{qlx'} [ #lv; #lrc])%I  with "[H↦1 H↦2]" as "H↦".
-    { rewrite own_loc_na_vec_cons own_loc_na_vec_singleton. iFrame. }
+    { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
     wp_let. wp_apply (wp_memcpy with "[$Hlr $H↦]"); [done..|].
     iIntros "[Hlr H↦]". wp_seq. iMod ("Hcloseα2" with "[$H◯] Hna") as "[Hα1 Hna]".
     iMod ("Hcloseδ" with "[H↦lrc H● Hν1 Hshr' H†] Hna") as "[Hδ Hna]".
@@ -101,9 +101,8 @@ Section ref_functions.
            [ x ◁ box (&shr{α}(ref β ty)); #lr ◁ box(ref β ty)]
         with "[] LFT HE Hna HL Hk"); first last.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      rewrite /= freeable_sz_full. iFrame. iSplitR "H†lr".
-      - iExists _. iFrame. iExists _, _, _, _, _. iFrame "∗#".
-      - iDestruct "H†lr" as "[?|%]". by iLeft. by iRight. }
+      rewrite /= freeable_sz_full. iFrame. iExists _. iFrame. iExists _, _, _, _, _.
+      iFrame "∗#". }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
   Qed.
@@ -129,7 +128,7 @@ Section ref_functions.
     iDestruct "Hx'" as (ν q γ δ ty' lv lrc) "#(Hαν & Hfrac & Hshr & Hx')".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hfrac Hα") as (qlx') "[H↦ Hcloseα]". done.
-    rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
+    rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
     iMod "H↦" as "[H↦1 H↦2]". wp_read. wp_let.
     iMod ("Hcloseα" with "[$H↦1 $H↦2]") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
     iDestruct (lctx_lft_incl_incl α β with "HL HE") as "#Hαβ"; [solve_typing..|].
@@ -161,7 +160,7 @@ Section ref_functions.
     iIntros (tid) "#LFT #HE Hna HL Hk Hx". rewrite tctx_interp_singleton tctx_hasty_val.
     destruct x as [[|lx|]|]; try done. iDestruct "Hx" as "[Hx Hx†]".
     iDestruct "Hx" as ([|[[|lv|]|][|[[|lrc|]|][]]]) "Hx"; try iDestruct "Hx" as "[_ >[]]".
-    rewrite {1}own_loc_na_vec_cons own_loc_na_vec_singleton.
+    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
     iDestruct "Hx" as "[[Hx↦1 Hx↦2] Hx]". wp_op. wp_read. wp_let.
     iDestruct "Hx" as (ν q γ β ty') "(_ & #Hαβ & #Hinv & Hν & H◯)".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
@@ -197,7 +196,7 @@ Section ref_functions.
     iApply (type_type _ _ _ [ #lx ◁ box (uninit 2)] with "[] LFT HE Hna HL Hk");
       first last.
     { rewrite tctx_interp_singleton tctx_hasty_val' //. iFrame. iExists [ #lv;#lrc].
-      rewrite own_loc_na_vec_cons own_loc_na_vec_singleton uninit_own. iFrame. auto. }
+      rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton uninit_own. iFrame. auto. }
     iApply type_delete; [solve_typing..|].
     iApply type_new; [solve_typing..|]. iIntros (r). simpl_subst.
     iApply type_jump; solve_typing.
@@ -227,11 +226,11 @@ Section ref_functions.
     iDestruct "Href" as "[Href Href†]".
     iDestruct "Href" as ([|[[|lv|]|][|[[|lrc|]|][]]]) "Href";
       try iDestruct "Href" as "[_ >[]]".
-    rewrite {1}own_loc_na_vec_cons own_loc_na_vec_singleton.
+    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
     iDestruct "Href" as "[[Href↦1 Href↦2] Href]".
     iDestruct "Href" as (ν qν γ β ty') "(#Hshr & #Hαβ & #Hinv & >Hν & Hγ)".
     wp_read. wp_let. wp_apply wp_new; try done.
-    iIntros (lx) "(H† & Hlx)". rewrite own_loc_na_vec_singleton.
+    iIntros (lx) "(H† & Hlx)". rewrite heap_mapsto_vec_singleton.
     wp_let. wp_write. wp_let. rewrite tctx_hasty_val.
     iMod (lctx_lft_alive_tok α with "HE HL") as (?) "(Hα & HL & Hclose1)";[solve_typing..|].
     iMod (lctx_lft_alive_tok ϝ with "HE HL") as (?) "(Hϝ & HL & Hclose2)";[solve_typing..|].
@@ -241,9 +240,7 @@ Section ref_functions.
     iApply (type_call_iris _ [α ⊓ ν; ϝ] (α ⊓ ν) [_; _]
        with "LFT HE Hna [Hανϝ] Hf' [$Henv Hlx H†]"); [solve_typing|done| |].
     { rewrite bi.big_sepL_singleton tctx_hasty_val' //. rewrite /= freeable_sz_full.
-      iSplitR "H†".
-      - iExists [_]. rewrite own_loc_na_vec_singleton. by iFrame.
-      - iDestruct "H†" as "[?|%]". by iLeft. by iRight. }
+      iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. by iFrame. }
     iIntros ([[|r|]|]) "Hna Hανϝ Hr //".
     iDestruct ("Hclose4" with "Hανϝ") as "[Hαν Hϝ]".
     iDestruct ("Hclose3" with "Hαν") as "[Hα Hν]".
@@ -251,15 +248,14 @@ Section ref_functions.
     wp_rec. iDestruct "Hr" as "[Hr Hr†]".
     iDestruct "Hr" as ([|r'[]]) "[Hr #Hr']";
       try by iDestruct (ty_size_eq with "Hr'") as "%".
-    rewrite own_loc_na_vec_singleton. wp_read. wp_let.
+    rewrite heap_mapsto_vec_singleton. wp_read. wp_let.
     wp_apply (wp_delete _ _ _ _ [_] with "[Hr Hr†]")=>//.
-    { rewrite own_loc_na_vec_singleton freeable_sz_full. iFrame.
-      iDestruct "Hr†" as "[?|%]". by iLeft. by iRight. }
+    { rewrite heap_mapsto_vec_singleton freeable_sz_full. iFrame. }
     iIntros "_". wp_seq. wp_write.
     iApply (type_type _ [_] _ [ #lref ◁ box (ref α ty2) ]
        with "[] LFT HE Hna HL Hk"); first last.
     { rewrite tctx_interp_singleton tctx_hasty_val' //. iFrame.
-      iExists [_;_]. rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
+      iExists [_;_]. rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
       iFrame. destruct r' as [[]|]=>//=. auto 10 with iFrame. }
     iApply type_jump; solve_typing.
   Qed.

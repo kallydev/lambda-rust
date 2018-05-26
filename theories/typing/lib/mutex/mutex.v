@@ -31,7 +31,7 @@ Section mutex.
            ⌜∃ b, z = Z_of_bool b⌝ ∗ ty.(ty_own) tid vl'
          | _ => False end;
        ty_shr κ tid l := ∃ κ', κ ⊑ κ' ∗
-        ∃ γ R, lock_proto_lc l γ R (&{κ'}((l >> 1) ↦∗: ty.(ty_own) tid))
+        ∃ γ R, lock_proto_lc l γ R (&{κ'}((l +ₗ 1) ↦∗: ty.(ty_own) tid))
                 ∗ &at{κ, mutexN} (lock_proto_inv l γ R)
     |}%I.
   Next Obligation.
@@ -42,15 +42,15 @@ Section mutex.
     iIntros (ty E κ l tid q ?) "#LFT Hbor Htok".
     iMod (bor_acc_cons with "LFT Hbor Htok") as "[H Hclose]"; first done.
     iDestruct "H" as ([|[[| |n]|]vl]) "[H↦ [#hInv H]]"; try iDestruct "H" as ">[]".
-    rewrite own_loc_na_vec_cons. iDestruct "H↦" as ">[Hl H↦]".
+    rewrite heap_mapsto_vec_cons. iDestruct "H↦" as ">[Hl H↦]".
     iDestruct "H" as "[>EQ Hown]". iDestruct "EQ" as %[b ->].
     (* We need to turn the ohne borrow into two, so we close it -- and then
        we open one of them again. *)
-    iMod ("Hclose" $! ((∃ b, l ↦ #(Z_of_bool b)) ∗ ((l >> 1) ↦∗: ty_own ty tid))%I
+    iMod ("Hclose" $! ((∃ b, l ↦ #(Z_of_bool b)) ∗ ((l +ₗ 1) ↦∗: ty_own ty tid))%I
           with "[] [Hl H↦ Hown]") as "[Hbor Htok]".
     { clear. iNext. iIntros "[Hl Hown] !>". iNext. iDestruct "Hl" as (b) "Hl".
       iDestruct "Hown" as (vl) "[H↦ Hown]". iExists (#(Z_of_bool b) :: vl).
-      rewrite own_loc_na_vec_cons. iFrame "∗ hInv". iPureIntro. eauto. }
+      rewrite heap_mapsto_vec_cons. iFrame "∗ hInv". iPureIntro. eauto. }
     { iNext. iSplitL "Hl"; first by eauto.
       iExists vl. iFrame. }
     clear b vl. iMod (bor_sep with "LFT Hbor") as "[Hl Hbor]"; first done.
@@ -102,7 +102,7 @@ Section mutex.
       iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ R) "[Hlc Hbor]".
       iExists γ, R. iFrame "Hbor".
       iApply lock_proto_lc_iff_proper; [|iFrame].
-      iApply bor_iff_proper. iApply own_loc_na_pred_iff_proper.
+      iApply bor_iff_proper. iApply heap_mapsto_pred_iff_proper.
       iNext. iAlways; iIntros; iSplit; iIntros; by iApply "Howni".
   Qed.
 
@@ -124,7 +124,7 @@ Section mutex.
     iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ R) "[Hlc Hbor]".
     iExists γ, R. iFrame "Hbor".
     iApply lock_proto_lc_iff_proper; [|iFrame].
-    iApply bor_iff_proper. iApply own_loc_na_pred_iff_proper.
+    iApply bor_iff_proper. iApply heap_mapsto_pred_iff_proper.
     iNext. iAlways; iIntros; iSplit; iIntros; by iApply send_change_tid.
   Qed.
 End mutex.
@@ -153,12 +153,12 @@ Section code.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hm [Hx _]]".
     rewrite !tctx_hasty_val /=.
     iDestruct (ownptr_uninit_own with "Hm") as (lm vlm) "(% & Hm & Hm†)".
-    subst m. inv_vec vlm=>m vlm. simpl. iDestruct (own_loc_na_vec_cons with "Hm") as "[Hm0 Hm]".
+    subst m. inv_vec vlm=>m vlm. simpl. iDestruct (heap_mapsto_vec_cons with "Hm") as "[Hm0 Hm]".
     destruct x as [[|lx|]|]; try done. iDestruct "Hx" as "[Hx Hx†]".
-    iDestruct (own_loc_na_ty_own with "Hx") as (vl) "[>Hx Hxown]".
+    iDestruct (heap_mapsto_ty_own with "Hx") as (vl) "[>Hx Hxown]".
     (* All right, we are done preparing our context. Let's get going. *)
     wp_op. wp_apply (wp_memcpy with "[$Hm $Hx]"); [done|by rewrite vec_to_list_length..|].
-    iIntros "[Hm Hx]". wp_seq. wp_op. rewrite shift_0. wp_lam.
+    iIntros "[Hm Hx]". wp_seq. wp_op. rewrite shift_loc_0. wp_lam.
     iApply (wp_hist_inv); [done|]. iIntros "#HINV". wp_write.
     (* Switch back to typing mode. *)
     iApply (type_type _ _ _ [ #lx ◁ box (uninit ty.(ty_size)); #lm ◁ box (mutex ty)]
@@ -167,7 +167,7 @@ Section code.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val' // tctx_hasty_val' //.
       iFrame. iSplitL "Hx".
       - iExists _. iFrame. by rewrite uninit_own vec_to_list_length.
-      - iExists (#false :: vl). rewrite own_loc_na_vec_cons.
+      - iExists (#false :: vl). rewrite heap_mapsto_vec_cons.
         iFrame "∗ HINV". eauto. }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -191,9 +191,9 @@ Section code.
     iDestruct (ownptr_uninit_own with "Hx") as (lx vlx) "(% & Hx & Hx†)".
     subst x. simpl.
     destruct m as [[|lm|]|]; try done. iDestruct "Hm" as "[Hm Hm†]".
-    iDestruct (own_loc_na_ty_own with "Hm") as (vlm) "[>Hm [#HINV Hvlm]]".
+    iDestruct (heap_mapsto_ty_own with "Hm") as (vlm) "[>Hm [#HINV Hvlm]]".
     inv_vec vlm=>m vlm. destruct m as [[|m|]|]; try by iDestruct "Hvlm" as ">[]".
-    simpl. iDestruct (own_loc_na_vec_cons with "Hm") as "[Hm0 Hm]".
+    simpl. iDestruct (heap_mapsto_vec_cons with "Hm") as "[Hm0 Hm]".
     iDestruct "Hvlm" as "[_ Hvlm]".
     (* All right, we are done preparing our context. Let's get going. *)
     wp_op. wp_apply (wp_memcpy with "[$Hx $Hm]"); [done|by rewrite vec_to_list_length..|].
@@ -206,7 +206,7 @@ Section code.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val' // tctx_hasty_val' //.
       iFrame. iSplitR "Hm0 Hm".
       - iExists _. iFrame.
-      - iExists (_ :: _). rewrite own_loc_na_vec_cons. iFrame.
+      - iExists (_ :: _). rewrite heap_mapsto_vec_cons. iFrame.
         rewrite uninit_own. rewrite /= vec_to_list_length. eauto. }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -233,15 +233,15 @@ Section code.
     iMod (bor_acc_cons with "LFT Hm' Hα") as "[Hm' Hclose2]"; first done.
     wp_op. iDestruct "Hm'" as (vl) "[H↦ [#HINV Hm']]".
     destruct vl as [|[[|m'|]|] vl]; try done. simpl.
-    iDestruct (own_loc_na_vec_cons with "H↦") as "[H↦1 H↦2]".
+    iDestruct (heap_mapsto_vec_cons with "H↦") as "[H↦1 H↦2]".
     iDestruct "Hm'" as "[% Hvl]".
-    iMod ("Hclose2" $! ((lm' >> 1) ↦∗: ty_own ty tid)%I with "[H↦1] [H↦2 Hvl]") as "[Hbor Hα]".
+    iMod ("Hclose2" $! ((lm' +ₗ 1) ↦∗: ty_own ty tid)%I with "[H↦1] [H↦2 Hvl]") as "[Hbor Hα]".
     { iIntros "!> Hlm' !>". iNext. clear vl. iDestruct "Hlm'" as (vl) "[H↦ Hlm']".
-      iExists (_ :: _). rewrite own_loc_na_vec_cons. do 2 iFrame. iFrame "HINV". eauto. }
+      iExists (_ :: _). rewrite heap_mapsto_vec_cons. do 2 iFrame. iFrame "HINV". eauto. }
     { iExists vl. iFrame. }
     iMod ("Hclose1" with "Hα HL") as "HL".
     (* Switch back to typing mode. *)
-    iApply (type_type _ _ _ [ m ◁ own_ptr _ _; #(lm' >> 1) ◁ &uniq{α} ty]
+    iApply (type_type _ _ _ [ m ◁ own_ptr _ _; #(lm' +ₗ 1) ◁ &uniq{α} ty]
         with "[] LFT HE Hna HL Hk"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
       unlock. iFrame. }

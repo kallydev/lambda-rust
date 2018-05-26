@@ -28,9 +28,11 @@ Section fn.
                                    (box <$> (vec_to_list (fp x).(fp_tys))))
                          (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e))%I |}.
   Next Obligation.
-    iIntros (fp tid vl)  "H". iDestruct "H" as (fb kb xb e ?) "[% _]". by subst.
+    iIntros (fp tid vl) "H". iDestruct "H" as (fb kb xb e ?) "[% _]". by subst.
   Qed.
-  Next Obligation. simpl. apply _. Qed.
+  Next Obligation.
+    unfold tc_opaque. apply _.
+  Qed.
 
   (* FIXME : This definition is less restrictive than the one used in
      Rust. In Rust, the type of parameters are taken into account for
@@ -78,8 +80,7 @@ Section fn.
     (* TODO: 'f_equiv' is slow here because reflexivity is slow. *)
     (* The clean way to do this would be to have a metric on type contexts. Oh well. *)
     intros tid vl. unfold typed_body.
-    do 12 f_equiv. f_contractive.
-    do 16 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv).
+    do 12 f_equiv. f_contractive. do 16 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv).
     - rewrite !cctx_interp_singleton /=. do 5 f_equiv.
       rewrite !tctx_interp_singleton /tctx_elt_interp /=.
       do 5 f_equiv. apply type_dist2_dist. apply Hfp.

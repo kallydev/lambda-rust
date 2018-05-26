@@ -32,14 +32,14 @@ Section mguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ β, α ⊑ β ∗
-             (∃ γ R, lock_proto_lc l γ R (&{β} ((l >> 1) ↦∗: ty.(ty_own) tid))
+             (∃ γ R, lock_proto_lc l γ R (&{β} ((l +ₗ 1) ↦∗: ty.(ty_own) tid))
               ∗ &at{α, mutexN} (lock_proto_inv l γ R))
-             ∗ &{β} ((l >> 1) ↦∗: ty.(ty_own) tid)
+             ∗ &{β} ((l +ₗ 1) ↦∗: ty.(ty_own) tid)
          | _ => False end;
        ty_shr κ tid l :=
          ∃ (l':loc), &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[α⊓κ]
-                ={F, F∖↑shrN}▷=∗ ty.(ty_shr) (α⊓κ) tid (l' >> 1) ∗ q.[α⊓κ]
+                ={F, F∖↑shrN}▷=∗ ty.(ty_shr) (α⊓κ) tid (l' +ₗ 1) ∗ q.[α⊓κ]
     |}%I.
   Next Obligation. by iIntros (? ty tid [|[[]|][]]) "H". Qed.
   (* This is to a large extend copy-pasted from RWLock's write guard. *)
@@ -50,7 +50,7 @@ Section mguard.
     iMod (bor_fracture _ (λ q, l ↦∗{q} vl)%I with "LFT H↦") as "#H↦"; [done|].
     destruct vl as [|[[|l'|]|][]];
       try by iMod (bor_persistent with "LFT Hb Htok") as "[>[] _]".
-    setoid_rewrite own_loc_na_vec_singleton.
+    setoid_rewrite heap_mapsto_vec_singleton.
     iMod (bor_exists with "LFT Hb") as (β) "Hb"; first done.
     iMod (bor_sep with "LFT Hb") as "[Hαβ H]"; first done.
     iMod (bor_sep with "LFT H") as "[_ H]"; first done.
@@ -98,13 +98,13 @@ Section mguard.
       + iDestruct "Hinv" as (γ R) "[Hlc Hinv]".
         iExists γ, R. iSplitL "Hlc".
         * iApply lock_proto_lc_iff_proper; [|iFrame].
-          iApply bor_iff_proper. iNext. iApply own_loc_na_pred_iff_proper.
+          iApply bor_iff_proper. iNext. iApply heap_mapsto_pred_iff_proper.
           iAlways; iIntros; iSplit; iIntros; by iApply "Ho".
         * iApply (at_bor_shorten with "Hα").
           iApply (at_bor_iff with "[] Hinv"). iIntros "!> !#".
           by iApply (bi.iff_refl True%I).
       + iApply bor_iff; last done. iIntros "!>".
-        iApply own_loc_na_pred_iff_proper.
+        iApply heap_mapsto_pred_iff_proper.
         iAlways; iIntros; iSplit; iIntros; by iApply "Ho".
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "H". iExists l'.
       iDestruct "H" as "[$ #H]". iIntros "!# * % Htok".
@@ -137,7 +137,7 @@ Section code.
 
   Lemma mutex_acc E l ty tid q α κ :
     ↑histN ⊆ E → ↑lftN ⊆ E → ↑mutexN ⊆ E →
-    let R := (&{κ}((l >> 1) ↦∗: ty_own ty tid))%I in
+    let R := (&{κ}((l +ₗ 1) ↦∗: ty_own ty tid))%I in
     ⎡ lft_ctx ⎤ -∗
     (∃ γ R0, lock_proto_lc l γ R0 R
               ∗ &at{α, mutexN} (lock_proto_inv l γ R0))%I -∗
@@ -176,19 +176,19 @@ Section code.
     rewrite !tctx_hasty_val [[x]]lock /=.
     destruct m as [[|lm|]|]; try done. iDestruct "Hm" as (κ') "[#Hακ' #Hshr]".
     iDestruct (ownptr_uninit_own with "Hg") as (lg vlg) "(% & Hg & Hg†)".
-    subst g. inv_vec vlg=>g. rewrite own_loc_na_vec_singleton.
+    subst g. inv_vec vlg=>g. rewrite heap_mapsto_vec_singleton.
     (* All right, we are done preparing our context. Let's get going. *)
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Hα & HL & Hclose1)"; [solve_typing..|].
     wp_apply (acquire_spec with "[] Hα");
       [reflexivity|done|by iApply (mutex_acc with "LFT Hshr Hακ'")|..].
-    iIntros "[Hcont Htok]". wp_seq. wp_op. rewrite shift_0. wp_write.
+    iIntros "[Hcont Htok]". wp_seq. wp_op. rewrite shift_loc_0. wp_write.
     iMod ("Hclose1" with "Htok HL") as "HL".
     (* Switch back to typing mode. *)
     iApply (type_type _ _ _ [ x ◁ own_ptr _ _; #lg ◁ box (mutexguard α ty)]
         with "[] LFT HE Hna HL Hk"); last first.
     (* TODO: It would be nice to say [{#}] as the last spec pattern to clear the context in there. *)
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
-      unlock. iFrame. iExists [_]. rewrite own_loc_na_vec_singleton. iFrame "Hg".
+      unlock. iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame "Hg".
       iExists _. iFrame "#∗". }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
@@ -218,7 +218,7 @@ Section code.
       [solve_typing..|].
     destruct vl as [|[[|lm|]|] [|]]; simpl;
       try by iMod (bor_persistent with "LFT Hprot Hα") as "[>[] _]".
-    rewrite own_loc_na_vec_singleton.
+    rewrite heap_mapsto_vec_singleton.
     iMod (bor_exists with "LFT Hprot") as (κ) "Hprot"; first done.
     iMod (bor_sep with "LFT Hprot") as "[Hβκ Hprot]"; first done.
     iMod (bor_sep with "LFT Hprot") as "[_ Hlm]"; first done.

@@ -12,8 +12,8 @@ Section int.
          | [ #(LitInt z)] => True
          | _ => False
          end%I |}.
-  Next Obligation. intros ? [|[[| |]|] [|]]; auto. Qed.
-  Next Obligation. intros ? [|[[| |]|] [|]]; apply _. Qed.
+  Next Obligation. intros ? [|[[]|] []]; auto. Qed.
+  Next Obligation. intros ? [|[[]|] []]; apply _. Qed.
 
   Global Instance int_wf : TyWf int := { ty_lfts := []; ty_wf_E := [] }.
 

@@ -10,8 +10,8 @@ Section typing.
   (* This is an iProp because it is also used by the function type. *)
   Definition typed_body (E : elctx) (L : llctx) (C : cctx) (T : tctx)
                         (e : expr) : vPropI Σ :=
-    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
-               llctx_interp L 1 -∗ cctx_interp tid C -∗ tctx_interp tid T -∗
+    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗ llctx_interp L 1 -∗
+               cctx_interp tid C -∗ tctx_interp tid T -∗
                WP e in tid.(tid_tid) {{ _, cont_postcondition }})%I.
   Global Arguments typed_body _ _ _ _ _%E.
 
@@ -37,7 +37,7 @@ Section typing.
     iIntros (tid) "#LFT #HE Htl HL HC HT".
     iMod (HT with "LFT HE HL HT") as "(HL & HT)".
     iApply ("H" with "LFT HE Htl HL [HC] HT").
-    iApply (HC with "LFT HE HC").
+    by iApply (HC with "LFT HE HC").
   Qed.
 
   Global Instance typed_body_mono_flip E L:
@@ -50,8 +50,8 @@ Section typing.
              (T1 : tctx) (e : expr) (T2 : val → tctx) : vPropI Σ :=
     (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
               llctx_interp L 1 -∗ tctx_interp tid T1 -∗
-       WP e in tid.(tid_tid) {{ v, na_own tid.(tid_na_inv_pool) ⊤ ∗ llctx_interp L 1 ∗
-                                   tctx_interp tid (T2 v) }})%I.
+       WP e in tid.(tid_tid) {{ v, na_own tid.(tid_na_inv_pool) ⊤ ∗
+                         llctx_interp L 1 ∗ tctx_interp tid (T2 v) }})%I.
   Global Arguments typed_instruction _ _ _ _%E _.
 
   (** Writing and Reading **)
@@ -115,8 +115,7 @@ Section typing_rules.
     typed_body E L C (T1 ++ T) (let: xb := e in e').
   Proof.
     iIntros (Hc) "He He'". iIntros (tid) "#LFT #HE Htl HL HC HT". rewrite tctx_interp_app.
-    iDestruct "HT" as "[HT1 HT]". wp_bind e.
-    iApply (wp_wand with "[He HL HT1 Htl]").
+    iDestruct "HT" as "[HT1 HT]". wp_bind e. iApply (wp_wand with "[He HL HT1 Htl]").
     { iApply ("He" with "LFT HE Htl HL HT1"). }
     iIntros (v) "/= (Htl & HL & HT2)". wp_let.
     iApply ("He'" with "LFT HE Htl HL HC [HT2 HT]").
@@ -170,7 +169,7 @@ Section typing_rules.
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
     iApply (wp_mask_mono _ (↑lftN ∪ ↑histN)); [set_solver..|].
-    iApply (wp_step_fupd with "Hend"); [done|set_solver|wp_seq].
+    iApply (wp_step_fupd with "Hend"). done. set_solver. wp_seq.
     iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
     iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.
   Qed.
@@ -201,8 +200,8 @@ Section typing_rules.
     iMod (Hwrt with "[] LFT HE HL Hown1") as (l vl [?[= ->]]) "(Hl & Hclose)"; first done.
     iDestruct (ty_size_eq with "Hown2") as "#Hsz". iDestruct "Hsz" as %Hsz.
     rewrite <-Hsz in *. destruct vl as [|v[|]]; try done.
-    rewrite own_loc_na_vec_singleton. iApply wp_fupd. wp_write.
-    rewrite -own_loc_na_vec_singleton.
+    rewrite heap_mapsto_vec_singleton. iApply wp_fupd. wp_write.
+    rewrite -heap_mapsto_vec_singleton.
     iMod ("Hclose" with "[Hl Hown2]") as "($ & Hown)".
     { iExists _. iFrame. }
     rewrite tctx_interp_singleton tctx_hasty_val' //.
@@ -227,7 +226,7 @@ Section typing_rules.
         (l vl q [= ->]) "(Hl & Hown & Hclose)"; first done.
     iDestruct (ty_size_eq with "Hown") as "#>%". rewrite ->Hsz in *.
     destruct vl as [|v [|]]; try done.
-    rewrite own_loc_na_vec_singleton. iApply wp_fupd. wp_read.
+    rewrite heap_mapsto_vec_singleton. iApply wp_fupd. wp_read.
     iMod ("Hclose" with "Hl") as "($ & $ & Hown2)".
     rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
     by iFrame.

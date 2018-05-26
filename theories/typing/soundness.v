@@ -25,7 +25,7 @@ Section type_soundness.
 
   Definition main_type `{typeG Σ} := (fn(∅) → unit)%T.
 
-  Theorem type_soundness `{typePreG Σ} (main : val) t σ :
+  Theorem type_soundness `{typePreG Σ} (main : val) σ t :
     (∀ `{typeG Σ}, typed_val main main_type) →
     rtc step ([(main [exit_cont] at init_tview)%E], mkGB ∅ ∅ ∅) (t, σ) →
     (* nonracing_threadpool t σ ∧ *)   (* TODO : prove DRF theorem *)

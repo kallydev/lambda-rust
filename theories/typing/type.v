@@ -53,8 +53,7 @@ Instance: Params (@ty_shr) 2.
 
 Arguments ty_own {_ _} !_ _ _ / : simpl nomatch.
 
-Class TyWf `{typeG Σ} (ty : type) :=
-  { ty_lfts : list lft; ty_wf_E : elctx }.
+Class TyWf `{typeG Σ} (ty : type) := { ty_lfts : list lft; ty_wf_E : elctx }.
 Arguments ty_lfts {_ _} _ {_}.
 Arguments ty_wf_E {_ _} _ {_}.
 
@@ -233,8 +232,7 @@ Section ofe.
       st_dist' n ty1 ty2.
   Instance st_dist : Dist simple_type := st_dist'.
 
-  Definition st_unpack (ty : simple_type) :
-    thread_id -c> list val -c> vPropC Σ :=
+  Definition st_unpack (ty : simple_type) : thread_id -c> list val -c> vPropC Σ :=
     λ tid vl, ty.(ty_own) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
@@ -384,10 +382,11 @@ Ltac solve_type_proper :=
   constructor;
   solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv).
 
+
 Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   match n with
   | 0%nat => ∅
-  | S n => ↑shrN.@l ∪ shr_locsE (l >> 1) n
+  | S n => ↑shrN.@l ∪ shr_locsE (l +ₗ 1) n
   end.
 
 Class Copy `{typeG Σ} (t : type) := {
@@ -434,23 +433,23 @@ Section type.
 
   (** Copy types *)
   Lemma shr_locsE_shift l n m :
-    shr_locsE l (n + m) = shr_locsE l n ∪ shr_locsE (l >> n) m.
+    shr_locsE l (n + m) = shr_locsE l n ∪ shr_locsE (l +ₗ n) m.
   Proof.
     revert l; induction n; intros l.
-    - rewrite shift_lblock_0. set_solver+.
-    - rewrite -Nat.add_1_l Nat2Z.inj_add /= IHn shift_lblock_assoc.
+    - rewrite shift_loc_0. set_solver+.
+    - rewrite -Nat.add_1_l Nat2Z.inj_add /= IHn shift_loc_assoc.
       set_solver+.
   Qed.
 
   Lemma shr_locsE_disj l n m :
-    shr_locsE l n ## shr_locsE (l >> n) m.
+    shr_locsE l n ## shr_locsE (l +ₗ n) m.
   Proof.
     revert l; induction n; intros l.
     - simpl. set_solver+.
     - rewrite -Nat.add_1_l Nat2Z.inj_add /=.
-      apply disjoint_union_l. split; last (rewrite -shift_lblock_assoc; exact: IHn).
+      apply disjoint_union_l. split; last (rewrite -shift_loc_assoc; exact: IHn).
       clear IHn. revert n; induction m; intros n; simpl; first set_solver+.
-      rewrite shift_lblock_assoc. apply disjoint_union_r. split.
+      rewrite shift_loc_assoc. apply disjoint_union_r. split.
       + apply ndot_ne_disjoint. destruct l. intros [=]. omega.
       + rewrite -Z.add_assoc. move:(IHm (n + 1)%nat). rewrite Nat2Z.inj_add //.
   Qed.
@@ -471,7 +470,7 @@ Section type.
 
   Lemma shr_locsE_split_tok l n m tid :
     na_own tid (shr_locsE l (n + m)) ⊣⊢
-      na_own tid (shr_locsE l n) ∗ na_own tid (shr_locsE (l >> n) m).
+      na_own tid (shr_locsE l n) ∗ na_own tid (shr_locsE (l +ₗ n) m).
   Proof.
     rewrite shr_locsE_shift na_own_union //. apply shr_locsE_disj.
   Qed.
@@ -498,7 +497,7 @@ Section type.
     { iNext. iDestruct (st_size_eq with "Hown") as %->.
       iDestruct (st_size_eq with "Hown'") as %->. done. }
     iApply "Hclose".
-    by iDestruct (own_loc_na_vec_combine with "Hmt2 Hmt1") as "[$$]".
+    by iDestruct (heap_mapsto_vec_combine with "Hmt2 Hmt1") as "[$$]".
   Qed.
 
   (** Send and Sync types *)
@@ -674,7 +673,7 @@ End subtyping.
 Section type_util.
   Context `{typeG Σ}.
 
-  Lemma own_loc_na_ty_own l ty tid :
+  Lemma heap_mapsto_ty_own l ty tid :
     l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
   Proof.
     iSplit.
@@ -683,6 +682,7 @@ Section type_util.
       iExists (list_to_vec vl). rewrite vec_to_list_of_list. iFrame.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]". eauto with iFrame.
   Qed.
+
 End type_util.
 
 Hint Resolve ty_outlives_E_elctx_sat tyl_outlives_E_elctx_sat : lrust_typing.

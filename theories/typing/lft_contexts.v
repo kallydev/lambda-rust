@@ -211,7 +211,7 @@ Section lft_contexts.
     iMod ("IH" with "[//] HL") as (q'') "(Hκs & HL & Hclose2)".
     destruct (Qp_lower_bound q' q'') as (qq & q0  & q'0 & -> & ->).
     iExists qq. iDestruct "HL" as "[$ HL2]". iDestruct "Hκ" as "[Hκ1 Hκ2]".
-    iDestruct "Hκs" as "[Hκs1 Hκs2]". iModIntro. rewrite /= -lft_tok_sep. iSplitL "Hκ1 Hκs1".
+    iDestruct "Hκs" as "[Hκs1 Hκs2]". iModIntro. simpl. rewrite -lft_tok_sep. iSplitL "Hκ1 Hκs1".
     { by iFrame. }
     iIntros "[Hκ1 Hκs1] HL1". iMod ("Hclose2" with "[$Hκs1 $Hκs2] [$HL1 $HL2]") as "HL".
     iMod ("Hclose1" with "[$Hκ1 $Hκ2] HL") as "HL". done.
