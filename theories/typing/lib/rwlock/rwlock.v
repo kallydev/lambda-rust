@@ -47,20 +47,20 @@ Section rwlock_inv.
   Definition rwlock_interp (γs: gname) tid (α : lft) ty
     : interpC Σ unitProtocol :=
     (λ pb l _ _ vs, ∃ st, ⌜vs = #(Z_of_rwlock_st st)⌝ ∗
-         if pb
-         then (match st return _ with
-              | None => (* Not locked. *)
-                  ⎡ own γs (● st) ⎤ ∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)
-              | Some (Cinr (agν, q, n)) => (* Locked for read. *)
-                  ⎡ own γs (● st) ⎤ ∗
-                  ∃ (ν : lft) q', agν ≡ to_agree ν ∗
-                          □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
-                          ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
-                          ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
-                          ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν]
-              | _ => (* Locked for write. *) True
-              end)
-         else True)%I.
+       if pb
+       then (match st return _ with
+            | None => (* Not locked. *)
+                ⎡ own γs (● st) ⎤ ∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)
+            | Some (Cinr (agν, q, n)) => (* Locked for read. *)
+                ⎡ own γs (● st) ⎤ ∗
+                ∃ (ν : lft) q', agν ≡ to_agree ν ∗
+                        □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
+                        ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
+                        ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
+                        ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν]
+            | _ => (* Locked for write. *) True
+            end)
+       else True)%I.
 
   Definition rwlock_proto_inv l (γ γs: gname) tid α ty : vProp :=
     (GPS_PPInv (rwlock_interp γs tid α ty) l γ)%I.
@@ -230,6 +230,7 @@ Section rwlock.
     constructor; solve_proper_core ltac:(fun _ => (eapply ty_size_ne; try reflexivity) || f_equiv).
   Qed.
 
+  (* 
   Global Instance rwlock_mono E L : Proper (eqtype E L ==> subtype E L) rwlock.
   Proof.
     (* TODO : this proof is essentially [solve_proper], but within the logic.
@@ -253,19 +254,20 @@ Section rwlock.
   Proof. by split; apply rwlock_mono. Qed.
   Lemma rwlock_proper' E L ty1 ty2 :
     eqtype E L ty1 ty2 → eqtype E L (rwlock ty1) (rwlock ty2).
-  Proof. eapply rwlock_proper. Qed.
+  Proof. eapply rwlock_proper. Qed. *)
 
   (* Apparently, we don't need to require ty to be sync,
      contrarily to Rust's implementation. *)
   Global Instance rwlock_send :
     Send ty → Send (rwlock ty).
-  Proof. move=>????[|[[]|]]//=??. iIntros "[$?]". by iApply send_change_tid. Qed.
+  Proof. move=>????[|[[]|]]//=??. iIntros "[$[$?]]". by iApply send_change_tid. Qed.
 
   Global Instance rwlock_sync :
     Send ty → Sync ty → Sync (rwlock ty).
   Proof.
-    move=>???????/=. do 2 apply uPred.exist_mono=>?. apply uPred.sep_mono_r.
-    iApply at_bor_iff. iIntros "!> !#". iApply uPred.equiv_iff.
+    move=>???????/=. apply bi.exist_mono=>?. apply bi.sep_mono_r.
+    do 2 apply bi.exist_mono=>?. apply bi.sep_mono_r.
+    iApply at_bor_iff. iIntros "!> !#". iApply bi.equiv_iff.
     apply uPred.exist_proper=>?; do 7 f_equiv; first do 7 f_equiv.
     - do 5 f_equiv. apply uPred.equiv_spec; split; iApply send_change_tid.
     - apply uPred.equiv_spec; split; iApply sync_change_tid.
