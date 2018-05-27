@@ -54,8 +54,8 @@ Section rwlock_inv.
               | Some (Cinr (agν, q, n)) => (* Locked for read. *)
                   ⎡ own γs (● st) ⎤ ∗
                   ∃ (ν : lft) q', agν ≡ to_agree ν ∗
-                          □ (1.[ν] ={↑lftN,∅}▷=∗ [†ν]) ∗
-                          ([†ν] ={↑lftN}=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
+                          □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
+                          ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
                           ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
                           ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν]
               | _ => (* Locked for write. *) True
@@ -66,6 +66,48 @@ Section rwlock_inv.
     (GPS_PPInv (rwlock_interp γs tid α ty) l γ)%I.
   Definition rwlock_proto_lc l (γ: gname) : vProp :=
     (∃ v, GPS_PPRaw l () v γ)%I.
+
+  Lemma rwlock_proto_create l q tid α ty E (SUB: lftE ⊆ E):
+    ⎡ lft_ctx ⎤ -∗
+    (q / 2).[α] -∗
+    &{α} ((l +ₗ 1) ↦∗{1}: ty_own ty tid)%I -∗
+    ▷ (∃ n : Z, l ↦{1} #n ∗ ⌜-1 ≤ n⌝) ={E}=∗
+    (q / 2).[α] ∗ (∃ γ γs, rwlock_proto_lc l γ ∗ ▷ rwlock_proto_inv l γ γs tid α ty).
+  Proof.
+    iIntros "#LFT Htok Hvl H".
+    iDestruct "H" as ([|n|[]]) "[>Hn >%]"; try lia.
+    - iFrame. iMod (own_alloc (● None)) as (γs) "Hst". done.
+      iMod (GPS_PPRaw_Init_vs (rwlock_interp γs tid α ty) _ true _ ()
+              with "Hn [Hvl Hst]") as (γ) "[lc inv]".
+      { iIntros (?). rewrite /rwlock_interp /=.
+        iSplitR ""; iExists None; [|done]. iSplit; [done|]. iFrame. }
+      iExists γ, γs. iFrame. by iExists _.
+    - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
+      iMod (own_alloc (● Some (Cinr (to_agree ν, (1/2)%Qp, n)))) as (γs) "Hst".
+      { by apply auth_auth_valid. }
+      iMod (rebor _ _ (α ⊓ ν) with "LFT [] Hvl") as "[Hvl Hh]". done.
+      { iApply lft_intersect_incl_l. }
+      iDestruct (lft_intersect_acc with "Htok Htok1") as (q') "[Htok Hclose]".
+      iMod (ty_share with "LFT Hvl Htok") as "[Hshr Htok]". done.
+      iDestruct ("Hclose" with "Htok") as "[$ Htok]".
+      iMod (GPS_PPRaw_Init_vs (rwlock_interp γs tid α ty) _ true _ ()
+              with "Hn [-]") as (γ) "[lc inv]".
+      { iIntros (?). rewrite /rwlock_interp /=.
+        iSplitR ""; iExists (Some (Cinr (to_agree ν, (1/2)%Qp, n))); [|done].
+        iSplit; [done|]. iFrame "Hst".
+        iExists _, _. iIntros "{$Hshr}".
+        iSplitR; first by auto. iFrame "Htok2 Hhν".
+        rewrite Qp_div_2.  iSplitL; last by auto.
+        iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]". }
+      iExists γ, γs. iFrame. by iExists _.
+    - iMod (own_alloc (● writing_st)) as (γs) "Hst". { by apply auth_auth_valid. }
+      iFrame "Htok".
+      iMod (GPS_PPRaw_Init_vs (rwlock_interp γs tid α ty) _ true _ ()
+              with "Hn []") as (γ) "[lc inv]".
+      { iIntros (?). rewrite /rwlock_interp /=.
+        iSplitR ""; iExists writing_st; done. }
+      iExists γ, γs. iFrame. by iExists _.
+  Qed.
 
   Lemma rwlock_proto_destroy b l γ γs tid α ty :
     ⎡ hist_inv ⎤ -∗ ▷?b rwlock_proto_inv l γ γs tid α ty
@@ -166,26 +208,11 @@ Section rwlock.
       - iExists κ. iSplitR. by iApply lft_incl_refl.
         iExists γ, γs. iFrame "lc". iApply bor_share; try done.
         solve_ndisj. }
-    clear dependent n. iDestruct "H" as ([|n|[]]) "[Hn >%]"; try lia.
-    - iFrame. iMod (own_alloc (● None)) as (γs) "Hst". done. iExists γs, None. by iFrame.
-    - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
-      iMod (own_alloc (● Some (Cinr (to_agree ν, (1/2)%Qp, n)))) as (γ) "Hst".
-      { by apply auth_auth_valid. }
-      iMod (rebor _ _ (κ ⊓ ν) with "LFT [] Hvl") as "[Hvl Hh]". done.
-      { iApply lft_intersect_incl_l. }
-      iDestruct (lft_intersect_acc with "Htok' Htok1") as (q') "[Htok Hclose]".
-      iMod (ty_share with "LFT Hvl Htok") as "[Hshr Htok]". done.
-      iDestruct ("Hclose" with "Htok") as "[$ Htok]".
-      iExists γ, _. iFrame "Hst Hn". iExists _, _. iIntros "{$Hshr}".
-      iSplitR; first by auto. iFrame "Htok2". iSplitR; first done.
-      rewrite Qp_div_2.  iSplitL; last by auto.
-      iIntros "!> !> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]".
-    - iMod (own_alloc (● writing_st)) as (γ) "Hst". { by apply auth_auth_valid. }
-      iFrame. iExists _, _. eauto with iFrame.
+    by iApply (rwlock_proto_create with "LFT Htok' Hvl H").
   Qed.
   Next Obligation.
-    iIntros (?????) "#Hκ H". iDestruct "H" as (α γ) "[#??]".
-    iExists _, _. iFrame. iApply lft_incl_trans; auto.
+    iIntros (?????) "#Hκ H". iDestruct "H" as (α) "[#??]".
+    iExists _. iFrame. iApply lft_incl_trans; auto.
   Qed.
 
   Global Instance rwlock_wf ty `{!TyWf ty} : TyWf (rwlock ty) :=
@@ -194,7 +221,7 @@ Section rwlock.
   Global Instance rwlock_type_ne : TypeNonExpansive rwlock.
   Proof.
     constructor;
-      solve_proper_core ltac:(fun _ => exact: type_dist2_S || (eapply rwlock_inv_type_ne; try reflexivity) ||
+      solve_proper_core ltac:(fun _ => exact: type_dist2_S || (eapply rwlock_proto_inv_type_ne; try reflexivity) ||
                                               f_type_equiv || f_contractive || f_equiv).
   Qed.
 
