@@ -26,10 +26,10 @@ Section mutex.
   Program Definition mutex (ty : type) :=
     {| ty_size := 1 + ty.(ty_size);
        ty_own tid vl :=
-        ⎡hist_inv⎤ ∗ match vl return _ with
-         | #(LitInt z) :: vl' =>
-           ⌜∃ b, z = Z_of_bool b⌝ ∗ ty.(ty_own) tid vl'
-         | _ => False end;
+        ⎡ hist_inv ⎤ ∗ match vl return _ with
+                       | #(LitInt z) :: vl' =>
+                         ⌜∃ b, z = Z_of_bool b⌝ ∗ ty.(ty_own) tid vl'
+                       | _ => False end;
        ty_shr κ tid l := ∃ κ', κ ⊑ κ' ∗
         ∃ γ R, lock_proto_lc l γ R (&{κ'}((l +ₗ 1) ↦∗: ty.(ty_own) tid))
                 ∗ &at{κ, mutexN} (lock_proto_inv l γ R)

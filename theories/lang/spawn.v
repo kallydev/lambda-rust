@@ -65,11 +65,11 @@ Definition spawn_inv γc γe γf γj c Ψ :=
 
 Definition finish_handle γc γe c Ψ : vProp :=
   (∃ γf γj v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c () #0 γc
-    ∗ ⎡ tok γf ∗ inv N (spawn_inv γc γe γf γj c Ψ)⎤ )%I.
+    ∗ ⎡ tok γf ∗ inv N (spawn_inv γc γe γf γj c Ψ)  ⎤ )%I.
 
 Definition join_handle γc γe c Ψ : vProp :=
   (∃ γf γj (Ψ': val → vProp), GPS_SWRawReader c () #0 γc
-    ∗ ⎡ † c … 2 ∗ tok γj ∗ tok γe ∗ inv N (spawn_inv γc γe γf γj c Ψ')⎤
+    ∗ ⎡ † c … 2 ∗ tok γj ∗ tok γe ∗ inv N (spawn_inv γc γe γf γj c Ψ') ⎤
     ∗ □ (∀ v, Ψ' v -∗ Ψ v))%I.
 
 Global Instance spawn_inv_constractive n γc γe γf γj c :
