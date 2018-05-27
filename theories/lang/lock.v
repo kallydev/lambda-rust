@@ -37,7 +37,7 @@ Section proof.
     (GPS_PPInv (lock_interp R0) l γ)%I.
 
   Definition lock_proto_lc l γ (R0 R : vProp): vProp :=
-    (□ (R ↔ R0) ∗ GPS_PPRaw l () γ)%I.
+    (□ (R ↔ R0) ∗ ∃ v, GPS_PPRaw l () v γ)%I.
 
   Global Instance lock_proto_inv_ne l γ: NonExpansive (lock_proto_inv l γ).
   Proof. rewrite /lock_proto_inv =>????. apply GPS_PPInv_ne. solve_proper. Qed.
@@ -86,7 +86,8 @@ Section proof.
       as (γ) "[lc inv]".
     { iIntros (?). rewrite /lock_interp. iSplitL "R"; iExists b; [|done].
       iSplit; [done|by destruct b]. }
-    iExists γ. iFrame "lc inv". iIntros "!> !#". by iApply (bi.iff_refl True%I).
+    iExists γ. iFrame "inv". iSplitR "lc"; [|by iExists _].
+    iIntros "!> !#". by iApply (bi.iff_refl True%I).
   Qed.
 
   Lemma lock_proto_destroy bl l jγ R E (SUB: ↑histN ⊆ E) :
@@ -132,8 +133,9 @@ Section proof.
   Proof.
     iIntros (??) "#Hproto !# * HP HΦ".
     wp_rec. iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
+    iDestruct "lc" as (?) "lc".
     iMod (rel_True_intro True%I tid with "[//]") as "rTrue".
-    iApply (GPS_PPRaw_CAS_simple (lock_interp R0) _ _ _
+    iApply (GPS_PPRaw_CAS_simple (lock_interp R0) _ _ _ _
                 (Z_of_bool false) #true () (λ _, R0)%I (λ _ _, True)%I
             with "[$lc $inv rTrue]"); [done|by right|by left|..].
     { iSplitL ""; [|iSplitL ""]; [iNext; iModIntro..|].
@@ -146,10 +148,10 @@ Section proof.
         iExists (). iSplitL ""; [done|]. iDestruct "F" as (b) "[Eq R0]".
         iDestruct "Eq" as %Eq. destruct b; [by inversion Eq|].
         iFrame "R0". iSplit; by iExists true. }
-    iNext. iIntros (b v' s') "(_ & inv & _ & CASE)"; simpl.
+    iNext. iIntros (b v' s') "(inv & _ & CASE)"; simpl.
     iMod ("Hclose" with "inv") as "P".
     iModIntro. iApply "HΦ". iFrame "P".
-    iDestruct "CASE" as "[[[% _] ?]|[[% _]_]]"; subst b; [by iApply "Eq"|done].
+    iDestruct "CASE" as "[[[% _] [_ ?]]|[[% _]_]]"; subst b; [by iApply "Eq"|done].
   Qed.
 
   Lemma acquire_spec l (R P: vProp) tid E1 E2 :
@@ -175,7 +177,8 @@ Section proof.
   Proof.
     iIntros (??) "#Hproto !# * (HR & HP) HΦ". wp_let.
     iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
-    iApply (GPS_PPRaw_write (lock_interp R0) _ _ #(Z_of_bool false) _ ()
+    iDestruct "lc" as (?) "lc".
+    iApply (GPS_PPRaw_write (lock_interp R0) _ _ _ #(Z_of_bool false) _ ()
             with "[$lc $inv HR]"); [by move => []|done|by right|..].
     { rewrite /lock_interp /=. iNext. iIntros "_ !>".
       iSplitL "HR"; iExists false; [|done].

@@ -51,23 +51,24 @@ Local Notation tok γ := (own γ (Excl ())).
 Implicit Types (c: loc) (Ψ : val → vProp) (v: val).
 
 Definition finishEscrow γc γe γf c Ψ :=
-  ([es ⎡ tok γe ⎤ ⇝ (GPS_SWRawWriter c () γc ∗ ⎡ tok γf ⎤ ∗ ∃ v, (c >> 1) ↦ v ∗ Ψ v)])%I.
+  ([es ⎡ tok γe ⎤
+    ⇝ (GPS_SWRawWriter c () #1 γc ∗ ⎡ tok γf ⎤ ∗ ∃ v, (c >> 1) ↦ v ∗ Ψ v)])%I.
 
 (* GPS protocol interpretation *)
 Definition spawn_interp γe γf Ψ : interpC Σ unitProtocol :=
   (λ pb c γc _ v, ∃ b : bool, ⌜v = #b⌝ ∗
-               if pb then True else (if b then finishEscrow γc γe γf c Ψ else True))%I.
+       if pb then True else (if b then finishEscrow γc γe γf c Ψ else True))%I.
 
 (* Accessor content for the GPS invariant *)
 Definition spawn_inv γc γe γf γj c Ψ :=
   (tok γf ∗ tok γj ∨ (∃ V, GPS_INV (spawn_interp γe γf Ψ) c γc V))%I.
 
 Definition finish_handle γc γe c Ψ : vProp :=
-  (∃ γf γj v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c () γc
+  (∃ γf γj v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c () #0 γc
     ∗ ⎡ tok γf ∗ inv N (spawn_inv γc γe γf γj c Ψ)⎤ )%I.
 
 Definition join_handle γc γe c Ψ : vProp :=
-  (∃ γf γj (Ψ': val → vProp), GPS_SWRawReader c () γc
+  (∃ γf γj (Ψ': val → vProp), GPS_SWRawReader c () #0 γc
     ∗ ⎡ † c … 2 ∗ tok γj ∗ tok γe ∗ inv N (spawn_inv γc γe γf γj c Ψ')⎤
     ∗ □ (∀ v, Ψ' v -∗ Ψ v))%I.
 
@@ -136,7 +137,8 @@ Proof.
   { iExFalso. iCombine "Hf" "Hf'" as "Hf". iDestruct (own_valid with "Hf") as "%".
     auto. }
   iDestruct "Hinv" as (Vb) "HInv".
-  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γf Ψ) _ True%I #1 () () _ _ Vb
+  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γf Ψ)
+            _ True%I () () _ #1  _ _ Vb
             with "[$SW HInv Hf HΨ Hd]"); [done|solve_ndisj|..].
   { iSplitL "HInv".
     - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
@@ -161,7 +163,7 @@ Proof.
   { iExFalso. iCombine "Hj" "Hj'" as "Hj". iDestruct (own_valid with "Hj") as "%".
     auto. }
   iDestruct "Hinv" as (Vb) "HInv".
-  iApply (GPS_SWRawReader_read (spawn_interp γe γf Ψ') _ _ () _ _ Vb
+  iApply (GPS_SWRawReader_read (spawn_interp γe γf Ψ') _ _ () _ _ _ Vb
             with "[$R HInv]"); [solve_ndisj|by right|..].
   { iSplitL "HInv".
     - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
@@ -179,9 +181,9 @@ Proof.
   iMod ("Hclose" with "[Hj Hf]") as "_". { iNext. iLeft. iFrame. }
   iModIntro. wp_if. wp_op. wp_read. wp_let.
   iApply (wp_hist_inv); [done|]. iIntros "Hist".
-  iMod (GPS_SWRawWriter_dealloc _ _ true with "Hist HInv SW") as (v') "[Hc _]";
+  iMod (GPS_SWRawWriter_dealloc _ _ true with "Hist HInv SW") as "[Hc _]";
     [done|].
-  iAssert (c ↦∗ [ v'; v])%I with "[Hc Hd]" as "Hc".
+  iAssert (c ↦∗ [ #1 ; v])%I with "[Hc Hd]" as "Hc".
   { rewrite own_loc_na_vec_cons own_loc_na_vec_singleton. iFrame. }
   wp_free; first done. iApply "HΦ". iApply "HΨ'". done.
 Qed.
