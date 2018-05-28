@@ -3,6 +3,8 @@ From lrust.lang Require Export memcpy.
 From lrust.typing Require Export type lft_contexts type_context cont_context.
 Set Default Proof Using "Type".
 
+Implicit Types tid : thread_id.
+
 Section typing.
   Context `{typeG Σ}.
 

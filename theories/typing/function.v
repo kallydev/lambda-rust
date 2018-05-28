@@ -3,6 +3,8 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import own programs cont.
 Set Default Proof Using "Type".
 
+Implicit Types tid : thread_id.
+
 Section fn.
   Context `{typeG Σ} {A : Type} {n : nat}.
 

@@ -21,13 +21,13 @@ Notation "k ◁cont( L , T )" := (CCtx_iscont k L _ T)
 Section cont_context.
   Context `{typeG Σ}.
 
-  Definition cctx_elt_interp (tid : thread_id) (x : cctx_elt) : vProp Σ :=
+  Definition cctx_elt_interp (tid : type.thread_id) (x : cctx_elt) : vProp Σ :=
     let '(k ◁cont(L, T)) := x in
     (∀ args, na_own tid top -∗
          llctx_interp L 1 -∗ tctx_interp tid (T args) -∗
          WP k (base.of_val <$> (args : list _)) in tid
            {{ _, cont_postcondition }})%I.
-  Definition cctx_interp (tid : thread_id) (C : cctx) : vProp Σ :=
+  Definition cctx_interp (tid : type.thread_id) (C : cctx) : vProp Σ :=
     (∀ (x : cctx_elt), ⌜x ∈ C⌝ -∗ cctx_elt_interp tid x)%I.
 
   Global Instance cctx_interp_permut tid:

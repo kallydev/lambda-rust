@@ -24,6 +24,8 @@ Definition rcN := lrustN .@ "rc".
 Definition rc_invN := rcN .@ "inv".
 Definition rc_shrN := rcN .@ "shr".
 
+Implicit Types tid : thread_id.
+
 Section rc.
   Context `{!typeG Σ, !rcG Σ}.
 
