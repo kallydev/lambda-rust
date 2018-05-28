@@ -39,8 +39,8 @@ Section type_soundness.
     iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
     iApply (Hmain _ [] [] $! tid with "LFT [] Htl [] []").
-    { by rewrite /elctx_interp bi.big_sepL_nil. }
-    { by rewrite /llctx_interp bi.big_sepL_nil. }
+    { by rewrite /elctx_interp big_sepL_nil. }
+    { by rewrite /llctx_interp big_sepL_nil. }
     { by rewrite tctx_interp_nil. }
     clear Hrtc Hmain main. iIntros (main) "(Htl & _ & Hmain & _)".
     iDestruct "Hmain" as (?) "[EQ Hmain]".

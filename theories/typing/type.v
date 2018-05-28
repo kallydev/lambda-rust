@@ -579,10 +579,10 @@ Section subtyping.
     iIntros (Htys) "HL".
     iAssert ([∗ list] tys ∈ zip tys1 tys2,
              □ (elctx_interp _ -∗ type_incl (tys.1) (tys.2)))%I as "#Htys".
-    { iApply bi.big_sepL_forall. iIntros (k [ty1 ty2] Hlookup).
+    { iApply big_sepL_forall. iIntros (k [ty1 ty2] Hlookup).
       move:Htys => /Forall2_Forall /Forall_forall=>Htys.
       iApply (Htys (ty1, ty2)); first by exact: elem_of_list_lookup_2. done. }
-    iClear "∗". iIntros "!# #HE". iApply (bi.big_sepL_impl with "[$Htys]").
+    iClear "∗". iIntros "!# #HE". iApply (big_sepL_impl with "[$Htys]").
     iIntros "!# * % #Hincl". by iApply "Hincl".
   Qed.
 
@@ -663,9 +663,9 @@ Section subtyping.
     subtype E1 L1 ty1 ty2 → subtype E2 L2 ty1 ty2.
   Proof.
     iIntros (HE12 ? Hsub qL) "HL". iDestruct (Hsub with "[HL]") as "#Hsub".
-    { rewrite /llctx_interp. by iApply bi.big_sepL_submseteq. }
+    { rewrite /llctx_interp. by iApply big_sepL_submseteq. }
     iClear "∗". iIntros "!# #HE". iApply "Hsub".
-    rewrite /elctx_interp. by iApply bi.big_sepL_submseteq.
+    rewrite /elctx_interp. by iApply big_sepL_submseteq.
   Qed.
 End subtyping.
 

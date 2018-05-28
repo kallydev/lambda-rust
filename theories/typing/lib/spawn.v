@@ -101,7 +101,7 @@ Section spawn.
       (* The `solve_typing` here shows that, because we assume that `fty` and `retty`
          outlive `static`, the implicit requirmeents made by `call_once` are satisifed. *)
         [solve_typing|iApply (lft_tok_static 1%Qp)| |].
-      - by rewrite bi.big_sepL_singleton tctx_hasty_val send_change_tid.
+      - by rewrite big_sepL_singleton tctx_hasty_val send_change_tid.
       - iIntros (r) "Htl _ Hret".
         wp_rec. iApply (finish_spec with "[$Hfin Hret]"); last auto.
         by iApply @send_change_tid. }
