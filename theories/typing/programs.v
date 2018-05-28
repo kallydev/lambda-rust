@@ -10,9 +10,9 @@ Section typing.
   (* This is an iProp because it is also used by the function type. *)
   Definition typed_body (E : elctx) (L : llctx) (C : cctx) (T : tctx)
                         (e : expr) : vPropI Σ :=
-    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗ llctx_interp L 1 -∗
+    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp L 1 -∗
                cctx_interp tid C -∗ tctx_interp tid T -∗
-               WP e in tid.(tid_tid) {{ _, cont_postcondition }})%I.
+               WP e in tid {{ _, cont_postcondition }})%I.
   Global Arguments typed_body _ _ _ _ _%E.
 
   Global Instance typed_body_llctx_permut E :
@@ -48,9 +48,9 @@ Section typing.
   (** Instruction *)
   Definition typed_instruction (E : elctx) (L : llctx)
              (T1 : tctx) (e : expr) (T2 : val → tctx) : vPropI Σ :=
-    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
+    (∀ tid, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid ⊤ -∗
               llctx_interp L 1 -∗ tctx_interp tid T1 -∗
-       WP e in tid.(tid_tid) {{ v, na_own tid.(tid_na_inv_pool) ⊤ ∗
+       WP e in tid {{ v, na_own tid ⊤ ∗
                          llctx_interp L 1 ∗ tctx_interp tid (T2 v) }})%I.
   Global Arguments typed_instruction _ _ _ _%E _.
 
@@ -70,10 +70,10 @@ Section typing.
      fraction was given). So we go with the definition that is easier to prove. *)
   Definition typed_read (E : elctx) (L : llctx) (ty1 ty ty2 : type) : vPropI Σ :=
     (□ ∀ v tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
-      ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) F -∗
+      ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid F -∗
       llctx_interp L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
         ∃ (l : loc) vl q, ⌜v = #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own) tid vl ∗
-              (l ↦∗{q} vl ={F}=∗ na_own tid.(tid_na_inv_pool) F ∗
+              (l ↦∗{q} vl ={F}=∗ na_own tid F ∗
                               llctx_interp L qL ∗ ty2.(ty_own) tid [v]))%I.
   Global Arguments typed_read _ _ _%T _%T _%T.
 End typing.
@@ -244,10 +244,10 @@ Section typing_rules.
   Lemma type_memcpy_iris E L qL tid ty ty1 ty1' ty2 ty2' (n : Z) p1 p2 :
     Z.of_nat (ty.(ty_size)) = n →
     typed_write E L ty1 ty ty1' -∗ typed_read E L ty2 ty ty2' -∗
-    {{{ ⎡lft_ctx⎤ ∗ elctx_interp E ∗ na_own tid.(tid_na_inv_pool) ⊤ ∗ llctx_interp L qL ∗
+    {{{ ⎡lft_ctx⎤ ∗ elctx_interp E ∗ na_own tid ⊤ ∗ llctx_interp L qL ∗
         tctx_elt_interp tid (p1 ◁ ty1) ∗ tctx_elt_interp tid (p2 ◁ ty2) }}}
-      (p1 <-{n} !p2) in tid.(tid_tid)
-    {{{ RET #☠; na_own tid.(tid_na_inv_pool) ⊤ ∗ llctx_interp L qL ∗
+      (p1 <-{n} !p2) in tid
+    {{{ RET #☠; na_own tid ⊤ ∗ llctx_interp L qL ∗
                  tctx_elt_interp tid (p1 ◁ ty1') ∗ tctx_elt_interp tid (p2 ◁ ty2') }}}.
   Proof.
     iIntros (<-) "#Hwrt #Hread !#".

@@ -24,7 +24,7 @@ Section ref.
          match vl return _ with
          | [ #(LitLoc lv);  #(LitLoc lrc) ] =>
            ∃ ν q γ β ty', ty.(ty_shr) (α ⊓ ν) tid lv ∗
-             α ⊑ β ∗ &na{β, tid.(tid_na_inv_pool), refcell_invN}(refcell_inv tid lrc γ β ty') ∗
+             α ⊑ β ∗ &na{β, tid, refcell_invN}(refcell_inv tid lrc γ β ty') ∗
              q.[ν] ∗ ⎡own γ (◯ reading_st q ν)⎤
          | _ => False
          end;
@@ -32,8 +32,8 @@ Section ref.
           ∃ ν q γ β ty' (lv lrc : loc),
              κ ⊑ ν ∗ &frac{κ} (λ q, l↦∗{q} [ #lv; #lrc]) ∗
              ▷ ty.(ty_shr) (α ⊓ ν) tid lv ∗
-             ▷ (α ⊑ β) ∗ ▷ &na{β, tid.(tid_na_inv_pool), refcell_invN}(refcell_inv tid lrc γ β ty') ∗
-             &na{κ, tid.(tid_na_inv_pool), refcell_refN}⎡own γ (◯ reading_st q ν)⎤ |}%I.
+             ▷ (α ⊑ β) ∗ ▷ &na{β, tid, refcell_invN}(refcell_inv tid lrc γ β ty') ∗
+             &na{κ, tid, refcell_refN}⎡own γ (◯ reading_st q ν)⎤ |}%I.
   Next Obligation. iIntros (???[|[[]|][|[[]|][]]]) "?"; auto. Qed.
   Next Obligation.
     iIntros (α ty E κ l tid q ?) "#LFT Hb Htok".

@@ -23,9 +23,9 @@ Section cont_context.
 
   Definition cctx_elt_interp (tid : thread_id) (x : cctx_elt) : vProp Σ :=
     let '(k ◁cont(L, T)) := x in
-    (∀ args, na_own tid.(tid_na_inv_pool) top -∗
+    (∀ args, na_own tid top -∗
          llctx_interp L 1 -∗ tctx_interp tid (T args) -∗
-         WP k (base.of_val <$> (args : list _)) in tid.(tid_tid)
+         WP k (base.of_val <$> (args : list _)) in tid
            {{ _, cont_postcondition }})%I.
   Definition cctx_interp (tid : thread_id) (C : cctx) : vProp Σ :=
     (∀ (x : cctx_elt), ⌜x ∈ C⌝ -∗ cctx_elt_interp tid x)%I.

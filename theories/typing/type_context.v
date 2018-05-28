@@ -99,7 +99,7 @@ Section type_context.
   Lemma wp_hasty E tid p ty Φ (SUB : ↑histN ⊆ E) :
     tctx_elt_interp tid (p ◁ ty) -∗
     (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [v] -∗ Φ v) -∗
-    WP p in tid.(tid_tid) @ E {{ Φ }}.
+    WP p in tid @ E {{ Φ }}.
   Proof.
     iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".
     iApply (wp_wand with "[]"). { by iApply wp_eval_path. }

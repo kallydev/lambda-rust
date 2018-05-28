@@ -105,7 +105,7 @@ Section refcell.
          end%I;
        ty_shr κ tid l :=
          (∃ α γ, κ ⊑ α ∗
-            &na{α, tid.(tid_na_inv_pool), refcell_invN}(refcell_inv tid l γ α ty))%I |}.
+            &na{α, tid, refcell_invN}(refcell_inv tid l γ α ty))%I |}.
   Next Obligation.
     iIntros (??[|[[]|]]); try iIntros "[]". rewrite ty_size_eq.
     iIntros "[_ %] !% /=". congruence.

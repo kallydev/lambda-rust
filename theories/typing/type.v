@@ -16,8 +16,8 @@ Definition lrustN := nroot .@ "lrust".
 Definition shrN  := lrustN .@ "shr".
 
 Record thread_id :=
-  { tid_na_inv_pool : na_inv_pool_name;
-    tid_tid : gname }.
+  { tid_na_inv_pool :> na_inv_pool_name;
+    tid_tid :> history.thread_id }.
 
 Record type `{typeG Σ} :=
   { ty_size : nat;
@@ -393,11 +393,11 @@ Class Copy `{typeG Σ} (t : type) := {
   copy_persistent tid vl : Persistent (t.(ty_own) tid vl);
   copy_shr_acc κ tid E F l q :
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
-    ⎡lft_ctx⎤ -∗ t.(ty_shr) κ tid l -∗ na_own tid.(tid_na_inv_pool) F -∗ q.[κ] ={E}=∗
-       ∃ q', na_own tid.(tid_na_inv_pool) (F ∖ shr_locsE l t.(ty_size)) ∗
+    ⎡lft_ctx⎤ -∗ t.(ty_shr) κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗
+       ∃ q', na_own tid (F ∖ shr_locsE l t.(ty_size)) ∗
          ▷(l ↦∗{q'}: t.(ty_own) tid) ∗
-      (na_own tid.(tid_na_inv_pool) (F ∖ shr_locsE l t.(ty_size)) -∗
-         ▷l ↦∗{q'}: t.(ty_own) tid ={E}=∗ na_own tid.(tid_na_inv_pool) F ∗ q.[κ])
+      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗
+         ▷l ↦∗{q'}: t.(ty_own) tid ={E}=∗ na_own tid F ∗ q.[κ])
 }.
 Existing Instances copy_persistent.
 Instance: Params (@Copy) 2.

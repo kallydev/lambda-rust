@@ -24,7 +24,7 @@ Section refmut.
          match vl return _ with
          | [ #(LitLoc lv);  #(LitLoc lrc) ] =>
            ∃ ν γ β ty', &{α ⊓ ν}(lv ↦∗: ty.(ty_own) tid) ∗
-             α ⊑ β ∗ &na{β, tid.(tid_na_inv_pool), refcell_invN}(refcell_inv tid lrc γ β ty') ∗
+             α ⊑ β ∗ &na{β, tid, refcell_invN}(refcell_inv tid lrc γ β ty') ∗
              1.[ν] ∗ ⎡own γ (◯ writing_st ν)⎤
          | _ => False
          end;

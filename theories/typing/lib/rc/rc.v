@@ -79,7 +79,7 @@ Section rc.
 
   Definition rc_persist tid ν (γ : gname) (l : loc) (ty : type) : vProp Σ :=
     tc_opaque (∃ ty', ▷ type_incl ty' ty ∗
-              na_inv tid.(tid_na_inv_pool) rc_invN (rc_inv tid ν γ l ty') ∗
+              na_inv tid rc_invN (rc_inv tid ν γ l ty') ∗
               (* We use this disjunction, and not simply [ty_shr] here,
                  because [weak_new] cannot prove ty_shr, even for a dead
                  lifetime. *)
@@ -124,7 +124,7 @@ Section rc.
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
              ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γ ν q', κ ⊑ ν ∗
                 rc_persist tid ν γ l' ty ∗
-                &na{κ, tid.(tid_na_inv_pool), rc_shrN}(⎡own γ (rc_tok q')⎤)
+                &na{κ, tid, rc_shrN}(⎡own γ (rc_tok q')⎤)
     |}%I.
   Next Obligation. by iIntros (ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
@@ -163,7 +163,7 @@ Section rc.
         iMod (own_alloc (● (Some $ Cinl ((1/2)%Qp, 1%positive), 0%nat) ⋅
                          ◯ (Some $ Cinl ((1/2)%Qp, 1%positive), 0%nat))) as (γ) "[Ha Hf]".
         { by apply auth_valid_discrete_2. }
-        iMod (na_inv_alloc tid.(tid_na_inv_pool) _ _ (rc_inv tid ν γ l' ty)
+        iMod (na_inv_alloc tid _ _ (rc_inv tid ν γ l' ty)
               with "[Ha Hν2 Hl'1 Hl'2 H† HPend]") as "#?".
         { rewrite /rc_inv. iExists (Some $ Cinl (_, _), _). iFrame "Ha". iExists _.
           iFrame "H† Hl'1 Hl'2 Hν2 HPend". rewrite Qp_div_2; auto. }
@@ -246,36 +246,36 @@ Section code.
 
   Lemma rc_check_unique ty F tid (l : loc) :
     ↑rc_invN ⊆ F →
-    {{{ na_own tid.(tid_na_inv_pool) F ∗ ty_own (rc ty) tid [ #l ] }}}
-    !#l in tid.(tid_tid)
+    {{{ na_own tid F ∗ ty_own (rc ty) tid [ #l ] }}}
+    !#l in tid
     {{{ strong, RET #(Zpos strong); l ↦ #(Zpos strong) ∗
         (((⌜strong = 1%positive⌝ ∗
            (∃ weak : Z, (l +ₗ 1) ↦ #weak ∗
              ((⌜weak = 1⌝ ∗
                |={⊤,↑histN}▷=> ⎡† l…(2 + ty.(ty_size))⎤ ∗
-                  ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ na_own tid.(tid_na_inv_pool) F) ∨
+                  ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ na_own tid F) ∨
              (⌜weak > 1⌝ ∗
               ((l ↦ #1 -∗ (l +ₗ 1) ↦ #weak
-                ={⊤}=∗ na_own tid.(tid_na_inv_pool) F ∗ ty_own (rc ty) tid [ #l ]) ∧
+                ={⊤}=∗ na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
                (l ↦ #0 -∗ (l +ₗ 1) ↦ #(weak - 1)
                 ={⊤,↑histN}▷=∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗
                 ((l +ₗ 2) ↦∗: (λ vl, ⌜length vl = ty.(ty_size)⌝)
-                 ={⊤}=∗ na_own tid.(tid_na_inv_pool) F)))))) ∧
+                 ={⊤}=∗ na_own tid F)))))) ∧
            (l ↦ #0 ={⊤,↑histN}▷=∗
              ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ ⎡† l…(2 + ty.(ty_size))⎤ ∗
-             na_own tid.(tid_na_inv_pool) F ∗
-             (na_own tid.(tid_na_inv_pool) F ={⊤}=∗ ∃ weak : Z,
+             na_own tid F ∗
+             (na_own tid F ={⊤}=∗ ∃ weak : Z,
                 (l +ₗ 1) ↦ #weak ∗
-                ((⌜weak = 1⌝ ∗ l ↦ #0 ∗ na_own tid.(tid_na_inv_pool) F) ∨
+                ((⌜weak = 1⌝ ∗ l ↦ #0 ∗ na_own tid F) ∨
                  (⌜weak > 1⌝ ∗
                    (⎡† l…(2 + ty.(ty_size))⎤ -∗ (l +ₗ 1) ↦ #(weak-1) -∗
                     (l +ₗ 2) ↦∗: (λ vl, ⌜length vl = ty.(ty_size)⌝)
-                    ={⊤}=∗ na_own tid.(tid_na_inv_pool) F))))))
+                    ={⊤}=∗ na_own tid F))))))
          ) ∨
          (⌜(1 < strong)%positive⌝ ∗
            ((l ↦ #(Zpos strong) ={⊤}=∗
-                  na_own tid.(tid_na_inv_pool) F ∗ ty_own (rc ty) tid [ #l ]) ∧
-            (l ↦ #(Zpos strong - 1) ={⊤}=∗ na_own tid.(tid_na_inv_pool) F))))
+                  na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
+            (l ↦ #(Zpos strong - 1) ={⊤}=∗ na_own tid F))))
      }}}.
   Proof.
     iIntros (? Φ) "[Hna [(Hl1 & Hl2 & H† & Hown)|Hown]] HΦ".

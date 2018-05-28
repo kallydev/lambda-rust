@@ -238,16 +238,16 @@ Section typing.
         p (k : expr) (fp : A → fn_params (length ps)) :
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) L ((fp x).(fp_E) ϝ)) →
     AsVal k →
-    ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗ llctx_interp L qL -∗
+    ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp L qL -∗
     qκs.[lft_intersect_list κs] -∗
     tctx_elt_interp tid (p ◁ fn fp) -∗
     ([∗ list] y ∈ zip_with TCtx_hasty ps (box <$> vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
-    (∀ ret, na_own tid.(tid_na_inv_pool) top -∗ llctx_interp L qL -∗
+    (∀ ret, na_own tid top -∗ llctx_interp L qL -∗
              qκs.[lft_intersect_list κs] -∗
              (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
-             WP k [of_val ret] in tid.(tid_tid) {{ _, cont_postcondition }}) -∗
-    WP (call: p ps → k) in tid.(tid_tid) {{ _, cont_postcondition }}.
+             WP k [of_val ret] in tid {{ _, cont_postcondition }}) -∗
+    WP (call: p ps → k) in tid {{ _, cont_postcondition }}.
   Proof.
     iIntros (HE [k' Hk']) "#LFT #HE Htl HL Hκs Hf Hargs Hk". rewrite -(of_to_val k k') //.
     clear dependent k. wp_apply (wp_hasty with "Hf"); [done|]. iIntros (v) "% Hf".
@@ -301,15 +301,15 @@ Section typing.
         f (k : expr) (fp : A → fn_params (length ps)) :
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) [] ((fp x).(fp_E) ϝ)) →
     AsVal k →
-    ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid.(tid_na_inv_pool) ⊤ -∗
+    ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     qκs.[lft_intersect_list κs] -∗
     (fn fp).(ty_own) tid [f] -∗
     ([∗ list] y ∈ zip_with TCtx_hasty ps (box <$> vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
-    (∀ ret, na_own tid.(tid_na_inv_pool) top -∗ qκs.[lft_intersect_list κs] -∗
+    (∀ ret, na_own tid top -∗ qκs.[lft_intersect_list κs] -∗
              (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
-             WP k [of_val ret] in tid.(tid_tid) {{ _, cont_postcondition }}) -∗
-    WP (call: f ps → k) in tid.(tid_tid) {{ _, cont_postcondition }}.
+             WP k [of_val ret] in tid {{ _, cont_postcondition }}) -∗
+    WP (call: f ps → k) in tid {{ _, cont_postcondition }}.
   Proof.
     iIntros (HE Hk') "#LFT #HE Htl Hκs Hf Hargs Hk". rewrite -tctx_hasty_val.
     iApply (type_call_iris' with "LFT HE Htl [] Hκs Hf Hargs [Hk]"); [done..| |].
