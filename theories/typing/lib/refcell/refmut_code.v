@@ -197,8 +197,8 @@ Section refmut_functions.
       try by iDestruct (ty_size_eq with "Hr'") as "%".
     rewrite heap_mapsto_vec_singleton. wp_read. wp_let.
     wp_apply (wp_delete _ _ _ _ [_] with "[Hr Hr†]")=>//.
-    { rewrite heap_mapsto_vec_singleton freeable_sz_full. iFrame. }
-    iIntros "_". wp_seq. wp_write.
+    { rewrite heap_mapsto_vec_singleton freeable_sz_full. iFrame. } iIntros "_".
+    wp_seq. wp_write.
     iApply (type_type _ [_] _ [ #lref ◁ box (refmut α ty2) ]
        with "[] LFT HE Hna HL Hk"); first last.
     { rewrite tctx_interp_singleton tctx_hasty_val' //. iFrame.

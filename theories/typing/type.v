@@ -396,8 +396,8 @@ Class Copy `{typeG Σ} (t : type) := {
     ⎡lft_ctx⎤ -∗ t.(ty_shr) κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗
        ∃ q', na_own tid (F ∖ shr_locsE l t.(ty_size)) ∗
          ▷(l ↦∗{q'}: t.(ty_own) tid) ∗
-      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗
-         ▷l ↦∗{q'}: t.(ty_own) tid ={E}=∗ na_own tid F ∗ q.[κ])
+      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'}: t.(ty_own) tid
+                                  ={E}=∗ na_own tid F ∗ q.[κ])
 }.
 Existing Instances copy_persistent.
 Instance: Params (@Copy) 2.

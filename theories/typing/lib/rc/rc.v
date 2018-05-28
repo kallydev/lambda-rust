@@ -253,7 +253,7 @@ Section code.
            (∃ weak : Z, (l +ₗ 1) ↦ #weak ∗
              ((⌜weak = 1⌝ ∗
                |={⊤,↑histN}▷=> ⎡† l…(2 + ty.(ty_size))⎤ ∗
-                  ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ na_own tid F) ∨
+                               ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ na_own tid F) ∨
              (⌜weak > 1⌝ ∗
               ((l ↦ #1 -∗ (l +ₗ 1) ↦ #weak
                 ={⊤}=∗ na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
@@ -262,8 +262,7 @@ Section code.
                 ((l +ₗ 2) ↦∗: (λ vl, ⌜length vl = ty.(ty_size)⌝)
                  ={⊤}=∗ na_own tid F)))))) ∧
            (l ↦ #0 ={⊤,↑histN}▷=∗
-             ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ ⎡† l…(2 + ty.(ty_size))⎤ ∗
-             na_own tid F ∗
+             ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ ⎡† l…(2 + ty.(ty_size))⎤ ∗ na_own tid F ∗
              (na_own tid F ={⊤}=∗ ∃ weak : Z,
                 (l +ₗ 1) ↦ #weak ∗
                 ((⌜weak = 1⌝ ∗ l ↦ #0 ∗ na_own tid F) ∨
@@ -273,8 +272,7 @@ Section code.
                     ={⊤}=∗ na_own tid F))))))
          ) ∨
          (⌜(1 < strong)%positive⌝ ∗
-           ((l ↦ #(Zpos strong) ={⊤}=∗
-                  na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
+           ((l ↦ #(Zpos strong) ={⊤}=∗ na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
             (l ↦ #(Zpos strong - 1) ={⊤}=∗ na_own tid F))))
      }}}.
   Proof.
