@@ -141,7 +141,7 @@ Section sum.
         { rewrite nth_overflow // nth_overflow; first by iApply type_incl_refl.
           by erewrite <-Forall2_length. }
         edestruct @Forall2_lookup_l as (ty2 & Hl2 & _); [done..|].
-        iDestruct (bi.big_sepL_lookup with "Htyl") as "Hty".
+        iDestruct (big_sepL_lookup with "Htyl") as "Hty".
         { rewrite lookup_zip_with. erewrite Hl1. simpl.
           rewrite Hl2 /=. done. }
         rewrite (nth_lookup_Some tyl2 _ _ ty2) //. }

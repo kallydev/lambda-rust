@@ -86,7 +86,7 @@ Section fn.
     - rewrite !cctx_interp_singleton /=. do 5 f_equiv.
       rewrite !tctx_interp_singleton /tctx_elt_interp /=.
       do 5 f_equiv. apply type_dist2_dist. apply Hfp.
-    - rewrite /tctx_interp !bi.big_sepL_zip_with /=. do 4 f_equiv.
+    - rewrite /tctx_interp !big_sepL_zip_with /=. do 4 f_equiv.
       cut (∀ n tid p i, Proper (dist n ==> dist n)
         (λ (l : list type),
             match l !! i with
@@ -177,21 +177,21 @@ Section typing.
       unfold cctx_elt_interp.
       iApply ("HC" $! (_ ◁cont(_, _)) with "[%] Htl HL [> -]").
       { by apply elem_of_list_singleton. }
-      rewrite /tctx_interp !bi.big_sepL_singleton /=.
+      rewrite /tctx_interp !big_sepL_singleton /=.
       iDestruct "HT" as (v) "[HP Hown]". iExists v. iFrame "HP".
       iDestruct (box_type_incl with "[$Hty]") as "(_ & #Hincl & _)".
       by iApply "Hincl".
     - iClear "Hf". rewrite /tctx_interp
          -{2}(fst_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?vec_to_list_length //
          -{2}(snd_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?vec_to_list_length //
-         !zip_with_fmap_r !(zip_with_zip (λ _ _, (_ ∘ _) _ _)) !bi.big_sepL_fmap.
-      iApply (bi.big_sepL_impl with "HT"). iIntros "!#".
+         !zip_with_fmap_r !(zip_with_zip (λ _ _, (_ ∘ _) _ _)) !big_sepL_fmap.
+      iApply (big_sepL_impl with "HT"). iIntros "!#".
       iIntros (i [p [ty1' ty2']]) "#Hzip H /=".
       iDestruct "H" as (v) "[? Hown]". iExists v. iFrame.
       rewrite !lookup_zip_with.
       iDestruct "Hzip" as %(? & ? & ([? ?] & (? & Hty'1 &
         (? & Hty'2 & [=->->])%bind_Some)%bind_Some & [=->->->])%bind_Some)%bind_Some.
-      iDestruct (bi.big_sepL_lookup with "Htys") as "#Hty'".
+      iDestruct (big_sepL_lookup with "Htys") as "#Hty'".
       { rewrite lookup_zip_with /=. erewrite Hty'2. simpl. by erewrite Hty'1. }
       iDestruct (box_type_incl with "[$Hty']") as "(_ & #Hincl & _)".
       by iApply "Hincl".
@@ -295,8 +295,8 @@ Section typing.
         iIntros "#Htok !>". wp_seq. iMod ("HκsI" with "Htok") as ">Hκs".
         iApply ("Hk" with "Htl HL Hκs"). rewrite tctx_hasty_val. done.
       + rewrite /tctx_interp vec_to_list_map !zip_with_fmap_r
-                (zip_with_zip (λ v ty, (v, _))) zip_with_zip !bi.big_sepL_fmap.
-        iApply (bi.big_sepL_mono' with "Hvl"); last done. by iIntros (i [v ty']).
+                (zip_with_zip (λ v ty, (v, _))) zip_with_zip !big_sepL_fmap.
+        iApply (big_sepL_mono' with "Hvl"); last done. by iIntros (i [v ty']).
   Qed.
 
   Lemma type_call_iris E (κs : list lft) {A} x (ps : list path) qκs tid

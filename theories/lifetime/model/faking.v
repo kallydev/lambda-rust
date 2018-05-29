@@ -43,7 +43,7 @@ Proof.
       iSplitL "Hbor". iExists γs. by iFrame. iApply box_alloc.
     - rewrite lft_inv_alive_unfold. iExists True%I, True%I. iSplitL "Hbor".
       { rewrite /lft_bor_alive. iExists ∅.
-        rewrite /to_borUR !fmap_empty bi.big_sepM_empty monPred_at_emp (right_id ).
+        rewrite /to_borUR !fmap_empty big_sepM_empty monPred_at_emp (right_id ).
         iSplitR; [iApply box_alloc|]. rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
       rewrite lft_vs_unfold. iExists bot, 0. iSplit=>//. iFrame "Hcnt Hcnt'". auto. }
@@ -73,7 +73,7 @@ Proof.
   iExists A', (<[κ:=γs]> I). iFrame "HA". iModIntro.
   iSplit; first by rewrite elem_of_dom lookup_insert; eauto.
   rewrite /own_ilft_auth /to_ilftUR fmap_insert dom_insert_L. iFrame "HI".
-  iNext. iApply @bi.big_sepS_insert; first by apply not_elem_of_dom. iSplitR "Hinv".
+  iNext. iApply @big_sepS_insert; first by apply not_elem_of_dom. iSplitR "Hinv".
   - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
     + rewrite lookup_union_with lookup_to_gmap option_guard_True in HAΛ;
         [by destruct (A!!Λ)|by apply gmultiset_elem_of_dom].
@@ -83,7 +83,7 @@ Proof.
         * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
       iPureIntro=>Λ?. rewrite lookup_union_with lookup_to_gmap option_guard_True;
         [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply lat_bottom_sqsubseteq.
-  - iApply (@bi.big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
+  - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
     iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
     + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).
       rewrite lookup_union_with. by destruct (A !! Λ), (to_gmap _ _ !! Λ).
@@ -122,7 +122,7 @@ Proof.
   iDestruct "Hκ" as %Hκ. rewrite /lft_dead monPred_subjectively_unfold /=.
   iDestruct "H†" as (V0 Λ V'') "(% & % & #H†)".
   iDestruct (own_alft_auth_agree A' Λ (false, V'') with "HA H†") as %EQAΛ.
-  rewrite bi.big_sepS_elem_of_acc; [|done]. iDestruct "Hinv" as "[Hinv Hclose']".
+  rewrite big_sepS_elem_of_acc; [|done]. iDestruct "Hinv" as "[Hinv Hclose']".
   rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>%[[_ >HA']|[Hinv >%]]]".
   { iDestruct "HA'" as %HA'. specialize (HA' Λ).
     rewrite <-leibniz_equiv_iff, ->EQAΛ in HA'. naive_solver. }

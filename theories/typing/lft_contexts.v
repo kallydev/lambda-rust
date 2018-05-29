@@ -60,7 +60,7 @@ Section lft_contexts.
   Global Arguments llctx_interp _ _%Qp.
   Global Instance llctx_interp_fractional L :
     Fractional (llctx_interp L).
-  Proof. intros ??. rewrite -bi.big_sepL_sepL. by setoid_rewrite <-fractional. Qed.
+  Proof. intros ??. rewrite -big_sepL_sepL. by setoid_rewrite <-fractional. Qed.
   Global Instance llctx_interp_as_fractional L q :
     AsFractional (llctx_interp L q) (llctx_interp L) q.
   Proof. split. done. apply _. Qed.
@@ -126,7 +126,7 @@ Section lft_contexts.
     κ ⊑ₗ κs ∈ L → κ' ∈ κs → lctx_lft_incl κ κ'.
   Proof.
     iIntros (? Hκ'κs qL) "H".
-    iDestruct (bi.big_sepL_elem_of with "H") as "H"; first done.
+    iDestruct (big_sepL_elem_of with "H") as "H"; first done.
     iDestruct "H" as (κ'') "[EQ _]". iDestruct "EQ" as %EQ.
     simpl in EQ; subst. iIntros "!# #HE".
     iApply lft_incl_trans; first iApply lft_intersect_incl_l.
@@ -140,7 +140,7 @@ Section lft_contexts.
   Lemma lctx_lft_incl_external κ κ' : κ ⊑ₑ κ' ∈ E → lctx_lft_incl κ κ'.
   Proof.
     iIntros (??) "_ !# #HE".
-    rewrite /elctx_interp /elctx_elt_interp bi.big_sepL_elem_of //. done.
+    rewrite /elctx_interp /elctx_elt_interp big_sepL_elem_of //. done.
   Qed.
 
   Lemma lctx_lft_incl_external' κ κ' κ'' :
@@ -227,7 +227,7 @@ Section lft_contexts.
   Proof.
     iIntros ([i HL]%elem_of_list_lookup_1 Hκs F qL ?) "#HE HL".
     iDestruct "HL" as "[HL1 HL2]". rewrite {2}/llctx_interp /llctx_elt_interp.
-    iDestruct (bi.big_sepL_lookup_acc with "HL2") as "[Hκ Hclose]". done.
+    iDestruct (big_sepL_lookup_acc with "HL2") as "[Hκ Hclose]". done.
     iDestruct "Hκ" as (κ0) "(EQ & Htok & #Hend)". simpl. iDestruct "EQ" as %->.
     iAssert (∃ q', q'.[foldr lft_intersect static κs] ∗
       (q'.[foldr lft_intersect static κs] ={F}=∗ llctx_interp L (qL / 2)))%I
@@ -310,7 +310,7 @@ Arguments lctx_lft_alive_tok {_ _ _ _ _} _ _ _.
 
 Lemma elctx_sat_submseteq `{invG Σ, lftG view_Lat (↑histN) Σ} E E' L :
   E' ⊆+ E → elctx_sat E L E'.
-Proof. iIntros (HE' ?) "_ !# H". by iApply bi.big_sepL_submseteq. Qed.
+Proof. iIntros (HE' ?) "_ !# H". by iApply big_sepL_submseteq. Qed.
 
 Hint Resolve
      lctx_lft_incl_relf lctx_lft_incl_static lctx_lft_incl_local'

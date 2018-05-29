@@ -57,7 +57,7 @@ Section join.
       iApply (type_call_iris _ [ϝ] () [_] _ (Build_thread_id tid2 tid') with "LFT HE Htl [Hϝ1] HfA [HenvA]").
       - rewrite outlives_product. solve_typing.
       - by rewrite /= (right_id static).
-      - by rewrite bi.big_sepL_singleton tctx_hasty_val send_change_tid.
+      - by rewrite big_sepL_singleton tctx_hasty_val send_change_tid.
       - iIntros (r) "Htl Hϝ1 Hret".
         wp_rec. iApply (finish_spec with "[$Hfin Hret Hϝ1]"); [solve_ndisj..| |auto].
         rewrite right_id. iFrame. by iApply @send_change_tid. }
@@ -68,7 +68,7 @@ Section join.
     iApply (type_call_iris _ [ϝ] () [_] with "LFT HE Hna [Hϝ2] HfB [HenvB]").
     { rewrite outlives_product. solve_typing. }
     { by rewrite /= (right_id static). }
-    { by rewrite bi.big_sepL_singleton tctx_hasty_val. }
+    { by rewrite big_sepL_singleton tctx_hasty_val. }
     (* The return continuation after calling fB in the main thread. *)
     iIntros (retB) "Hna Hϝ2 HretB". rewrite /= (right_id static).
     iMod ("Hclose2" with "Hϝ2 HL") as "HL". wp_rec.

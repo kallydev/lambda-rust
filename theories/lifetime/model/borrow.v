@@ -14,14 +14,14 @@ Lemma raw_bor_create E κ P :
 Proof.
   iIntros (HE) "#LFT HP". iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   iMod (ilft_create _ _ κ with "HA HI Hinv") as (A' I' Hκ) "(HA & HI & Hinv)".
-  rewrite bi.big_sepS_later (bi.big_sepS_elem_of_acc _ _ κ) //.
+  rewrite big_sepS_later (big_sepS_elem_of_acc _ _ κ) //.
   iDestruct "Hinv" as "[Hinv Hclose']". rewrite /lft_inv.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { rewrite -fupd_frame_r {1}/lft_inv_dead. iSplitR "HP"; [|by auto].
     iDestruct "Hinv" as (Pinh Vinh) "(>% & Hdead & Hcnt & Hinh)".
     iMod (raw_bor_fake with "[Hdead]") as "[Hdead Hbor]"; [solve_ndisj|by iNext|].
     iFrame. iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
-    rewrite bi.big_sepS_later /lft_inv. iApply "Hclose'". iNext. iExists _.
+    rewrite big_sepS_later /lft_inv. iApply "Hclose'". iNext. iExists _.
     iFrame "%". iRight. rewrite /lft_inv_dead. iFrame "∗%". iExists _, _. by iFrame. }
   rewrite {1}lft_inv_alive_unfold;
     iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
@@ -44,10 +44,10 @@ Proof.
   { iNext. iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold /lft_inv.
     iExists (P' ∗ Pb)%I, (P' ∗ Pi)%I.
     iFrame "Hinh". rewrite -lft_vs_frame /lft_bor_alive. iFrame. iExists _.
-    iFrame "HboxB HB●". rewrite bi.big_sepM_insert /=; [|by destruct (B !! γB)].
+    iFrame "HboxB HB●". rewrite big_sepM_insert /=; [|by destruct (B !! γB)].
     iFrame. auto with lat. }
   iMod ("Hclose" with "[HA HI Hclose']") as "_".
-  { iExists _, _.  iFrame. by rewrite bi.big_sepS_later /lft_inv. }
+  { iExists _, _.  iFrame. by rewrite big_sepS_later /lft_inv. }
   iSplitL "HB◯ HsliceB".
   + rewrite /bor /raw_bor /idx_bor_own. iModIntro. iExists γB. iSplitL "HB◯".
     * iExists bot. iFrame.
@@ -58,7 +58,7 @@ Proof.
   + clear -HE. iIntros "!> H†".
     iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
     iDestruct ("HIlookup" with "HI") as %Hκ.
-    rewrite (bi.big_sepS_elem_of_acc _ _ κ) //. iDestruct "Hinv" as "[Hinv Hclose']". 
+    rewrite (big_sepS_elem_of_acc _ _ κ) //. iDestruct "Hinv" as "[Hinv Hclose']". 
     rewrite /lft_dead; iDestruct "H†" as (Λ V') "(% & #HV' & #H†)".
     iDestruct (own_alft_auth_agree A Λ (false, V') with "HA H†") as %EQAΛ.
     rewrite {1}/lft_inv; iDestruct "Hinv" as (Vκ) "[>HVκ [[_ >EQ]|[Hinv >%]]]".
