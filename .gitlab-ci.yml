@@ -26,30 +26,21 @@ variables:
 
 ## Build jobs
 
-build-coq.8.8.0:
+build-coq.8.8.0-timing:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.8.0   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#d05e0dc72cba6060434270f62626beb5ca5c7fd0"
+    OPAM_PINS: "coq version 8.8.0   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#cd3f3fdcc897a445624fc49c40833fdf287bb870"
     OPAM_PKG: "coq-lambda-rust"
     TIMING_PROJECT: "lambda-rust"
     TIMING_CONF: "coq-8.8.0"
   tags:
   - fp-timing
 
-build-coq.8.7.2:
+build-coq.8.7.2-timing:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.7.2"
+    OPAM_PINS: "coq version 8.7.2   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#cd3f3fdcc897a445624fc49c40833fdf287bb870"
     TIMING_PROJECT: "lambda-rust"
     TIMING_CONF: "coq-8.7.2"
   tags:
   - fp-timing
-
-build-iris.dev:
-  <<: *template
-  variables:
-    OPAM_PINS: "coq version 8.7.2   coq-stdpp.dev git https://gitlab.mpi-sws.org/robbertkrebbers/coq-stdpp/#$STDPP_REV   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#$IRIS_REV"
-  except:
-  only:
-  - triggers
-  - schedules
