@@ -1,5 +1,5 @@
 From iris.program_logic Require Export weakestpre.
-From iris.proofmode Require Import coq_tactics.
+From iris.proofmode Require Import coq_tactics reduction.
 From iris.proofmode Require Export tactics.
 From lrust.lang Require Export tactics lifting.
 From iris.program_logic Require Import lifting.
@@ -197,7 +197,7 @@ Tactic Notation "wp_alloc" ident(l) "as" constr(H) constr(Hf) :=
                (* Substitute only if we have a literal nat. *)
                match goal with Hsz : S _ = _ |- _ => subst sz end));
       eexists; split;
-        [env_cbv; reflexivity || fail "wp_alloc:" H "or" Hf "not fresh"
+        [pm_reflexivity || fail "wp_alloc:" H "or" Hf "not fresh"
         |simpl; try wp_value_head]]
   | _ => fail "wp_alloc: not a 'wp'"
   end.
@@ -216,10 +216,10 @@ Tactic Notation "wp_free" :=
     |apply _
     |let l := match goal with |- _ = Some (_, (?l ↦∗ _)%I) => l end in
      iAssumptionCore || fail "wp_free: cannot find" l "↦∗ ?"
-    |env_cbv; reflexivity
+    |pm_reflexivity
     |let l := match goal with |- _ = Some (_, († ?l … _)%I) => l end in
      iAssumptionCore || fail "wp_free: cannot find †" l "… ?"
-    |env_cbv; reflexivity
+    |pm_reflexivity
     |try fast_done
     |simpl; try first [wp_pure (Seq (Lit LitPoison) _)|wp_value_head]]
   | _ => fail "wp_free: not a 'wp'"
@@ -253,7 +253,7 @@ Tactic Notation "wp_write" :=
     |apply _
     |let l := match goal with |- _ = Some (_, (?l ↦{_} _)%I) => l end in
      iAssumptionCore || fail "wp_write: cannot find" l "↦ ?"
-    |env_cbv; reflexivity
+    |pm_reflexivity
     |simpl; try first [wp_pure (Seq (Lit LitPoison) _)|wp_value_head]]
   | _ => fail "wp_write: not a 'wp'"
   end.
