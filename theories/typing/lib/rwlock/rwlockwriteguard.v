@@ -23,10 +23,9 @@ Section rwlockwriteguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ γs β, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
-             α ⊑ β ∗ ⎡ own γs (◯ writing_st) ⎤ ∗
+             α ⊑ β ∗ writing_st γs ∗
              (∃ γ tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty ∗
-                    &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS) ∗
-                    GPS_SWRawReader l () #(-1) γ)
+                    &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -91,8 +90,8 @@ Section rwlockwriteguard.
         iIntros "!>!#". iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
         iExists vl; iFrame; by iApply "Ho".
       + by iApply lft_incl_trans.
-      + iDestruct "Hinv" as (γ tyO tyS) "(lc & inv & R)".
-        iExists γ, tyO, tyS. iFrame "R inv". by iApply ("Hty1ty2" with "HE lc").
+      + iDestruct "Hinv" as (γ tyO tyS) "(lc & inv)".
+        iExists γ, tyO, tyS. iFrame "inv". by iApply ("Hty1ty2" with "HE lc").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "H". iExists l'.
       iDestruct "H" as "[$ #H]". iIntros "!# * % Htok".
       iMod (lft_incl_acc with "[] Htok") as (q') "[Htok Hclose]"; first solve_ndisj.

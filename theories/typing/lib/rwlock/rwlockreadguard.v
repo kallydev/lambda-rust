@@ -22,11 +22,10 @@ Section rwlockreadguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ ν q γs β, ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
-             α ⊑ β ∗ q.[ν] ∗ ⎡ own γs (◯ reading_st q ν) ⎤ ∗
+             α ⊑ β ∗ q.[ν] ∗ reading_st q ν γs ∗
              (1.[ν] ={↑lftN,∅}▷=∗ [†ν]) ∗
              (∃ γ tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty ∗
-                    &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS) ∗
-                    (∃ vl, GPS_SWSharedReader l () vl q γ))
+                    &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -91,8 +90,8 @@ Section rwlockreadguard.
       + iApply ty_shr_mono; last by iApply "Hs".
         iApply lft_intersect_mono. done. iApply lft_incl_refl.
       + by iApply lft_incl_trans.
-      + iDestruct "Hinv" as (γ tyO tyS) "(lc & inv & R)".
-        iExists γ, tyO, tyS. iFrame "R inv". by iApply ("Hty1ty2" with "HE lc").
+      + iDestruct "Hinv" as (γ tyO tyS) "(lc & inv)".
+        iExists γ, tyO, tyS. iFrame "inv". by iApply ("Hty1ty2" with "HE lc").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "[Hf Hshr]". iExists l'.
       iFrame. iApply ty_shr_mono; last by iApply "Hs".
       iApply lft_intersect_mono. done. iApply lft_incl_refl.
