@@ -29,7 +29,7 @@ variables:
 build-coq.8.8.0:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.8.0"
+    OPAM_PINS: "coq version 8.8.0   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#d05e0dc72cba6060434270f62626beb5ca5c7fd0"
     OPAM_PKG: "coq-lambda-rust"
     TIMING_PROJECT: "lambda-rust"
     TIMING_CONF: "coq-8.8.0"
