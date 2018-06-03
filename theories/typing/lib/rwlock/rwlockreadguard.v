@@ -22,8 +22,8 @@ Section rwlockreadguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ ν q γs β, ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
-             α ⊑ β ∗ q.[ν] ∗ reading_st q ν γs ∗
-             (1.[ν] ={↑lftN,∅}▷=∗ [†ν]) ∗
+             α ⊑ β ∗ q.[ν] ∗ rwown γs (reading_st q ν) ∗
+             (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
              (∃ γ tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty ∗
                     &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
          | _ => False
