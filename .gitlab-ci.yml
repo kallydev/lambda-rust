@@ -29,7 +29,7 @@ variables:
 build-coq.8.8.0-timing:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.8.0   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#cd3f3fdcc897a445624fc49c40833fdf287bb870"
+    OPAM_PINS: "coq version 8.8.0   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#f02bf0d68cbf0b174648f2aba255425bb95508a3"
     OPAM_PKG: "coq-lambda-rust"
     TIMING_PROJECT: "lambda-rust"
     TIMING_CONF: "coq-8.8.0"
@@ -39,7 +39,7 @@ build-coq.8.8.0-timing:
 build-coq.8.7.2-timing:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.7.2   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#cd3f3fdcc897a445624fc49c40833fdf287bb870"
+    OPAM_PINS: "coq version 8.7.2   coq-iris.dev git https://gitlab.mpi-sws.org/FP/iris-coq.git#f02bf0d68cbf0b174648f2aba255425bb95508a3"
     TIMING_PROJECT: "lambda-rust"
     TIMING_CONF: "coq-8.7.2"
   tags:
