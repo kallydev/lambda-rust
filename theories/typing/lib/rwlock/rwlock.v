@@ -111,9 +111,7 @@ Section rwlock_inv.
     iMod (own_update (A:=rwlockR) with "ms") as "$"; [|done].
     apply prod_update; simpl; [|by apply rwown_agree_update].
     apply auth_update_alloc.
-    rewrite (_: Some (Cinr (to_agree ν, (1/2)%Qp, 1%positive))
-                       = Some (Cinr (to_agree ν, (1/2)%Qp, 1%positive)) ⋅ ε);
-              [by apply op_local_update_discrete|by rewrite right_id_L].
+    rewrite -(right_id None op (Some _)). by apply op_local_update_discrete.
   Qed.
 
   Lemma rwown_update_read ν (n: positive) (q q': frac) γs
@@ -132,9 +130,7 @@ Section rwlock_inv.
     rewrite Pos.add_comm Qp_plus_comm -pos_op_plus
             -{2}(agree_idemp (to_agree _)) -frac_op'
             -2!pair_op -Cinr_op Some_op.
-    rewrite {2}(_: Some (Cinr (to_agree ν, (q' / 2)%Qp, 1%positive))
-               = Some (Cinr (to_agree ν, (q' / 2)%Qp, 1%positive)) ⋅ ε);
-      [|by rewrite right_id_L].
+    rewrite -{2}(right_id None op (Some (Cinr (_, (q' /2)%Qp, _)))).
     apply op_local_update_discrete =>-[Hagv _]. split; [split|done].
     - by rewrite /= agree_idemp.
     - apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q').
@@ -153,8 +149,43 @@ Section rwlock_inv.
     iMod (own_update (A:=rwlockR) with "ms") as "$"; [|done].
     apply prod_update; simpl; [|by apply rwown_agree_update].
     apply auth_update_alloc.
-    rewrite (_: Some (Cinl (Excl ())) = Some (Cinl (Excl ())) ⋅ ε);
-              [by apply op_local_update_discrete|by rewrite right_id_L].
+    rewrite -(right_id None op (Some _)). by apply op_local_update_discrete.
+  Qed.
+
+  Lemma rwown_update_write_dealloc γs :
+    let st : rwlock_st := Some (inl ()) in
+    rwown γs (main_st st) -∗ rwown γs (sub_st st) -∗ rwown γs writing_st
+    ==∗ rwown γs (main_st None) ∗ rwown γs (sub_st None).
+  Proof.
+    iIntros (st) "m s w".
+    rewrite -rwown_st_global_main_sub.
+    iDestruct (rwown_st_global_main_sub with "[$m $s]") as "ms".
+    iCombine "ms" "w" as "msw".
+    iMod (own_update (A:=rwlockR) with "msw") as "$"; [|done].
+    apply prod_update; simpl; [|by apply rwown_agree_update].
+    apply auth_update_dealloc.
+    rewrite -(right_id None op (Some _)). by apply cancel_local_update_unit, _.
+  Qed.
+
+  Lemma rown_main_reading_st st q ν γs:
+    rwown γs (main_st st) -∗  rwown γs (reading_st q ν) -∗ 
+    ⌜∃ q' n, st = Some (inr (ν,q',n))⌝.
+  Proof.
+    iIntros "m r". iCombine "m" "r" as "mr".
+    iDestruct (own_valid with "mr") as %[[INCL VAL]%auth_valid_discrete_2 ?].
+    iPureIntro. destruct st as [[[]|[[]]]|].
+    - move : INCL =>
+        /Some_included [Eq|/csum_included [//|[[?[?[??//]]]|[?[?[?[??//]]]]]]].
+      inversion Eq.
+    - move : INCL =>
+        /Some_included [Eq|/csum_included [//|[[?[?[??//]]]|[a[b[Eqa[Eqb INCL]]]]]]].
+      + inversion Eq as [| ?? Eq1 |]. inversion Eq1 as [Eq2].
+        inversion Eq2 as [Eq3 ]. simpl in Eq3. apply to_agree_inj in Eq3.
+        inversion Eq3. by do 2 eexists.
+      + inversion Eqa. inversion Eqb. subst a b.
+        apply prod_included in INCL as [[INCL%to_agree_included _]%prod_included _].
+        inversion INCL. by do 2 eexists.
+    - by apply option_included in INCL as [?|[?[?[?[??]]]]].
   Qed.
 
   (* GPS protocol definitions *)

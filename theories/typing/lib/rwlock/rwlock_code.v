@@ -356,7 +356,7 @@ Section rwlock_functions.
     iDestruct (rwlock_proto_inv_split with "INV") as "[mst INV]".
     iDestruct (bi.later_exist_2 with "mst") as ">mst".
     set Q : () → vProp Σ :=
-      (λ _, (∃ st, rwown γs (main_st st) ∗ rwown γs (sub_st st)) ∗
+      (λ _, rwown γs (main_st (Some (inl ()))) ∗ rwown γs (sub_st (Some (inl ()))) ∗
              &{β}tyO ∗ rwown γs writing_st)%I.
     set R : () → lit → vProp Σ := (λ _ _, True)%I.
     set P : vProp Σ := ((∃ st, rwown γs (main_st st)))%I.
@@ -380,15 +380,15 @@ Section rwlock_functions.
       iDestruct (rwown_main_sub_agree with "mst sst") as %Eqst2. subst st.
       set st': rwlock_st := Some (inl ()).
       iMod (rwown_update_write γs with "mst sst") as "(mst'&sst'&wst)".
-      iModIntro. iFrame "Hst wst". iSplitR ""; [iExists _; by iFrame|].
+      iModIntro. iFrame "mst' sst' Hst wst".
       iSplitL ""; iExists st'; [done|by iFrame "Share"]. }
 
     iNext. simpl.
     iIntros (b v' [])
-            "(INV & _ &[([%%] & _ & mst & Hβ & wst) | ([% Neq] & _ & _ & P)])".
-    - subst b v'. iDestruct "mst" as (st2) "[mst sst]".
+            "(INV & _ &[([%%] &_& mst & sst & Hβ & wst) | ([% Neq] & _ & _ & P)])".
+    - subst b v'.
       iMod ("Hclose''" with "[mst INV]") as "Hβtok".
-      { iIntros "Vb'". iDestruct ("INV" with "Vb'") as "$". by iExists st2. }
+      { iIntros "Vb'". iDestruct ("INV" with "Vb'") as "$". by iExists _. }
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iModIntro. wp_case.
       iApply (type_type  _ _ _
@@ -398,7 +398,7 @@ Section rwlock_functions.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
                 tctx_hasty_val' //. iFrame "Hx Hr".
         iExists γs, β. iSplitL "Hβ"; [by iApply (bor_iff with "[$EqO] Hβ")|].
-        iFrame "Hαβ wst". iSplitL "sst"; [by iExists st2|].
+        iFrame "Hαβ wst sst".
         iExists _,_,_. iFrame "EqO EqS Hinv". by iExists _. }
       iApply (type_sum_assign (option $ rwlockwriteguard α ty)); [solve_typing..|].
       simpl. iApply type_jump; solve_typing.
