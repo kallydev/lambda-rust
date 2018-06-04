@@ -136,17 +136,17 @@ Section proof.
     iIntros (??) "#Hproto !# * HP HΦ".
     wp_rec. iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
     iDestruct "lc" as (?) "lc".
-    iMod (rel_True_intro True%I tid with "[//]") as "rTrue".
+    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     iApply (GPS_PPRaw_CAS_int_simple (lock_interp R0) _ _ _ _ _
-                (Z_of_bool false) #true () (λ _, R0)%I (λ _ _, True)%I
-            with "[$lc $inv rTrue]");[done|by left|done|by right|by left|..].
+                (Z_of_bool false) #true () True%I (λ _, R0)%I (λ _ _, True)%I
+        with "[$lc $inv]");[done|by left|done|by right|by left|..].
     { iSplitL ""; [|iSplitL ""]; [iNext; iModIntro..|].
       - iIntros (?? _). by iApply lock_interp_comparable.
       - by iIntros (??)"_ #$".
-      - iNext. rewrite /= -(bi.True_sep' (∀ _, _)%I).
+      - iFrame "rTrue". iNext. rewrite /= -(bi.True_sep' (∀ _, _)%I).
         iApply (rel_sep_objectively with "[$rTrue]").
         iModIntro. iIntros ([] _). iSplit; [|by iIntros (?) "??"].
-        iIntros "F _". iModIntro. rewrite /lock_interp /=.
+        iIntros "_ F _". iModIntro. rewrite /lock_interp /=.
         iExists (). iSplitL ""; [done|]. iDestruct "F" as (b) "[Eq R0]".
         iDestruct "Eq" as %Eq. destruct b; [by inversion Eq|].
         iFrame "R0". iSplit; by iExists true. }
