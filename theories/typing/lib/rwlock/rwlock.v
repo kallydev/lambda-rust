@@ -142,6 +142,21 @@ Section rwlock_inv.
       apply Qcplus_le_mono_r, Qp_ge_0.
   Qed.
 
+  Lemma rwown_update_write γs :
+    let st' : rwlock_st := Some (inl ()) in
+    rwown γs (main_st None) -∗ rwown γs (sub_st None)
+    ==∗ rwown γs (main_st st') ∗ rwown γs (sub_st st') ∗ rwown γs writing_st.
+  Proof.
+    iIntros (st') "m s".
+    rewrite bi.sep_assoc -rwown_st_global_main_sub -embed_sep -own_op pair_op right_id.
+    iDestruct (rwown_st_global_main_sub with "[$m $s]") as "ms".
+    iMod (own_update (A:=rwlockR) with "ms") as "$"; [|done].
+    apply prod_update; simpl; [|by apply rwown_agree_update].
+    apply auth_update_alloc.
+    rewrite (_: Some (Cinl (Excl ())) = Some (Cinl (Excl ())) ⋅ ε);
+              [by apply op_local_update_discrete|by rewrite right_id_L].
+  Qed.
+
   (* GPS protocol definitions *)
   Definition rwlock_interp
     (γs: gname) (α : lft) (tyO: vProp) (tyS: lft → vProp)

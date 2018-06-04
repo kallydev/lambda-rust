@@ -23,7 +23,7 @@ Section rwlockwriteguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ γs β, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
-             α ⊑ β ∗ rwown γs writing_st ∗
+             α ⊑ β ∗ rwown γs writing_st ∗ (∃ st, rwown γs (sub_st st)) ∗
              (∃ γ tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty ∗
                     &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
          | _ => False
@@ -84,8 +84,8 @@ Section rwlockwriteguard.
     iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
     iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [done|iSplit; iAlways].
     - iIntros (tid [|[[]|][]]) "H"; try done.
-      iDestruct "H" as (γs β) "(Hb & #H⊑ & Hown & Hinv)".
-      iExists γs, β. iFrame "Hown". iSplit; last iSplit.
+      iDestruct "H" as (γs β) "(Hb & #H⊑ & Hown & Hsst & Hinv)".
+      iExists γs, β. iFrame "Hown Hsst". iSplit; last iSplit.
       + iApply bor_iff; last done.
         iIntros "!>!#". iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
         iExists vl; iFrame; by iApply "Ho".
