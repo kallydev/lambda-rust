@@ -23,9 +23,10 @@ Section rwlockwriteguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ γs β, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
-             α ⊑ β ∗ rwown γs writing_st ∗ rwown γs (sub_st (Some (inl ()))) ∗
-             (∃ γ tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty ∗
-                    &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
+             α ⊑ β ∗ rwown γs writing_st ∗
+             (∃ γ tyO tyS, GPS_SWRawWriter l () #(-1) γ ∗
+                  rwlock_proto_lc l γ tyO tyS tid ty ∗
+                  &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -84,14 +85,14 @@ Section rwlockwriteguard.
     iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
     iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [done|iSplit; iAlways].
     - iIntros (tid [|[[]|][]]) "H"; try done.
-      iDestruct "H" as (γs β) "(Hb & #H⊑ & Hown & Hsst & Hinv)".
-      iExists γs, β. iFrame "Hown Hsst". iSplit; last iSplit.
+      iDestruct "H" as (γs β) "(Hb & #H⊑ & Hown & Hinv)".
+      iExists γs, β. iFrame "Hown". iSplitL "Hb"; last iSplitR "Hinv".
       + iApply bor_iff; last done.
         iIntros "!>!#". iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
         iExists vl; iFrame; by iApply "Ho".
       + by iApply lft_incl_trans.
-      + iDestruct "Hinv" as (γ tyO tyS) "(lc & inv)".
-        iExists γ, tyO, tyS. iFrame "inv". by iApply ("Hty1ty2" with "HE lc").
+      + iDestruct "Hinv" as (γ tyO tyS) "(W & lc & inv)".
+        iExists γ, tyO, tyS. iFrame "W inv". by iApply ("Hty1ty2" with "HE lc").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "H". iExists l'.
       iDestruct "H" as "[$ #H]". iIntros "!# * % Htok".
       iMod (lft_incl_acc with "[] Htok") as (q') "[Htok Hclose]"; first solve_ndisj.

@@ -61,7 +61,8 @@ Definition spawn_interp γe γf Ψ : interpC Σ unitProtocol :=
 
 (* Accessor content for the GPS invariant *)
 Definition spawn_inv γc γe γf γj c Ψ :=
-  (tok γf ∗ tok γj ∨ (∃ V, GPS_INV (spawn_interp γe γf Ψ) c γc V))%I.
+  (tok γf ∗ tok γj
+    ∨ (∃ V, GPS_INV (spawn_interp γe γf Ψ) c (λ _ _ _, True : Prop) γc V))%I.
 
 Definition finish_handle γc γe c Ψ : vProp :=
   (∃ γf γj v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c () #0 γc
@@ -111,7 +112,7 @@ Proof.
   iMod (own_alloc (Excl ())) as (γe) "Hγe"; first done.
   rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
   iDestruct "Hl" as "[Hc Hd]". wp_write.
-  iMod (GPS_SWRaw_Init_vs (spawn_interp γe γf Ψ) _ false _ () with "Hc []")
+  iMod (GPS_SWRaw_Init_vs (spawn_interp γe γf Ψ) _ _ false _ () with "Hc []")
     as (γc) "[SW gpsI]".
   { iIntros (?). rewrite /spawn_interp /=. by iSplit; iExists false. }
   iDestruct (GPS_SWRawWriter_RawReader with "SW") as "#R". simpl.
@@ -138,8 +139,8 @@ Proof.
     auto. }
   iDestruct "Hinv" as (Vb) "HInv".
   iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γf Ψ)
-            _ True%I () () _ #1  _ _ Vb
-            with "[$SW HInv Hf HΨ Hd]"); [done|solve_ndisj|..].
+            _ (λ _ _ _, True : Prop) True%I () () _ #1  _ _ Vb
+            with "[$SW HInv Hf HΨ Hd]"); [done|solve_ndisj|done|..].
   { iSplitL "HInv".
     - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
     - iNext. iIntros "_ SW". iSplitL ""; [done|].
@@ -163,7 +164,7 @@ Proof.
   { iExFalso. iCombine "Hj" "Hj'" as "Hj". iDestruct (own_valid with "Hj") as "%".
     auto. }
   iDestruct "Hinv" as (Vb) "HInv".
-  iApply (GPS_SWRawReader_read (spawn_interp γe γf Ψ') _ _ () _ _ _ Vb
+  iApply (GPS_SWRawReader_read (spawn_interp γe γf Ψ') _ _ _ () _ _ _ Vb
             with "[$R HInv]"); [solve_ndisj|by right|..].
   { iSplitL "HInv".
     - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
@@ -181,7 +182,7 @@ Proof.
   iMod ("Hclose" with "[Hj Hf]") as "_". { iNext. iLeft. iFrame. }
   iModIntro. wp_if. wp_op. wp_read. wp_let.
   iApply (wp_hist_inv); [done|]. iIntros "Hist".
-  iMod (GPS_SWRawWriter_dealloc _ _ true with "Hist HInv SW") as "[Hc _]";
+  iMod (GPS_SWRawWriter_dealloc _ _ _ true with "Hist HInv SW") as "[Hc _]";
     [done|].
   iAssert (c ↦∗ [ #1 ; v])%I with "[Hc Hd]" as "Hc".
   { rewrite own_loc_na_vec_cons own_loc_na_vec_singleton. iFrame. }
