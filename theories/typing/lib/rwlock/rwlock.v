@@ -98,7 +98,7 @@ Section rwlock_inv.
     rewrite /= -(right_id None op (Some _)). by apply cancel_local_update_unit, _.
   Qed.
 
-  Lemma rown_global_reading_st st q ν γs:
+  Lemma rwown_global_reading_st st q ν γs:
     rwown γs (st_global st) -∗  rwown γs (reading_st q ν) -∗
     ⌜∃ q' n, st = Some (inr (ν,q',n))⌝.
   Proof.
@@ -117,6 +117,19 @@ Section rwlock_inv.
         apply prod_included in INCL as [[INCL%to_agree_included _]%prod_included _].
         inversion INCL. by do 2 eexists.
     - by apply option_included in INCL as [?|[?[?[?[??]]]]].
+  Qed.
+
+  Lemma rwown_global_writing_st st γs:
+    rwown γs (st_global st) -∗  rwown γs writing_st -∗
+    ⌜st = (Some (inl tt))⌝.
+  Proof.
+    iIntros "m w". iCombine "m" "w" as "mw".
+    iDestruct (own_valid with "mw") as %[INCL VAL]%auth_valid_discrete_2.
+    iPureIntro. destruct st as [[[]|[[]]]|]; [done|..].
+    - move : INCL =>
+        /Some_included [Eq|/csum_included [//|[[?[?[?[Eq _]]]]|[?[?[?[??//]]]]]]];
+      inversion Eq.
+    - move :INCL => /= /option_included [//|[?[? [? [? //]]]]].
   Qed.
 
   (* GPS protocol definitions *)

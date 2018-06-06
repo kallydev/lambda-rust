@@ -105,7 +105,7 @@ Section rwlockreadguard_functions.
       iNext. iIntros ([] _). iSplit; [|by iIntros (?) "_ _"]. iSplitL "".
       - iIntros "(H◯ & Hν)". iDestruct 1 as (st2') "[Eqst [g INT]]".
         iDestruct "Eqst" as %Eqst.
-        iDestruct (rown_global_reading_st with "g H◯") as %[q' [n Eqst2']].
+        iDestruct (rwown_global_reading_st with "g H◯") as %[q' [n Eqst2']].
         subst st2'. iDestruct 1 as (?) "[_ #Share]".
         iExists (). rewrite Eqst /=. iSplitL ""; [done|].
         admit.
