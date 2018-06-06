@@ -93,7 +93,13 @@ Section rwlockreadguard_functions.
     set P : vProp Σ := (rwown γs (reading_st q ν) ∗ (q).[ν])%I.
     set Q : () → vProp Σ := (λ _, True)%I.
     set R : () → lit → vProp Σ := (λ _ _, True)%I.
-    set T : () → () → vProp Σ := (λ _ _, True)%I.
+    set T : () → () → vProp Σ :=
+      (λ _ _,
+      □ (∀ κ q0 E0, ⌜lftE ⊆ E0⌝ -∗ &{κ} tyO -∗ (q0).[κ] ={E0}=∗ □ tyS κ ∗ (q0).[κ]) ∗
+      ∃ ν q' st2, (q').[ν] ∗
+        rwown γs (st_global st2) ∗
+       □ tyS (β ⊓ ν) ∗
+       □ ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]))%I.
     iApply (GPS_SWSharedWriter_CAS_int_strong (rwlock_interp γs β tyO tyS) _
               rwlock_noCAS _ _ _ _ #(Z_of_rwlock_st st2 - 1) () _ _ _
               P T Q R _ Vb' _ (⊤ ∖ ↑rwlockN)
@@ -109,7 +115,7 @@ Section rwlockreadguard_functions.
         subst st2'. iDestruct 1 as (?) "[_ #Share]".
         iExists (). rewrite Eqst /=. iSplitL ""; [done|].
         admit.
-      - iIntros ([] _) "T W".
+      - iIntros ([] _) "T W R". iSplitL ""; [done|].
 
 
     wp_read.

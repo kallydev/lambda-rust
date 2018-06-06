@@ -363,41 +363,49 @@ Section rwlock_functions.
     rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "(Hx & Hx' & Hr)". destruct x' as [[|lx|]|]; try done.
     iDestruct "Hx'" as (β) "#[Hαβ Hinv]".
-    iDestruct "Hinv" as (γ γs tyO tyS) "((EqO & EqS & PP) & Hinv)".
-    iDestruct "PP" as (vP) "PP".
+    iDestruct "Hinv" as (γ γs tyO tyS) "((EqO & EqS & R) & Hinv)".
+    iDestruct "R" as (vP) "R".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". done.
     wp_bind (CAS _ _ _ _ _ _).
     iMod (at_bor_acc with "LFT Hinv Hβtok") as (Vb) "[INV Hclose'']"; try done.
-    iDestruct (rwlock_proto_inv_split with "INV") as "[mst INV]".
-    iDestruct (bi.later_exist_2 with "mst") as ">mst".
     set Q : () → vProp Σ :=
-      (λ _, rwown γs (main_st (Some (inl ()))) ∗ rwown γs (sub_st (Some (inl ()))) ∗
-             &{β}tyO ∗ rwown γs writing_st)%I.
+      (λ _, &{β}tyO ∗ rwown γs writing_st ∗
+         GPS_SWSharedWriter lx (() : unitProtocol) #(-1) γ ∗
+         (∃ n' : lit, GPS_SWSharedReader lx (() : unitProtocol) #n' 1 γ))%I.
     set R : () → lit → vProp Σ := (λ _ _, True)%I.
-    set P : vProp Σ := ((∃ st, rwown γs (main_st st)))%I.
+    set P : vProp Σ := True%I.
+    set T : () → () → vProp Σ :=
+        (λ _ _, rwown γs (st_global None) ∗
+        □ (∀ κ q0 E0, ⌜lftE ⊆ E0⌝ -∗ &{κ} tyO -∗ (q0).[κ] ={E0}=∗ □ tyS κ ∗ (q0).[κ]) ∗
+        &{β} tyO ∗
+        (∃ n', GPS_SWSharedReader lx (() : unitProtocol) #n' 1 γ))%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-    iApply (GPS_PPRaw_CAS_int_simple (rwlock_interp γs β tyO tyS) _ _ _ _ _
-                  0 #(-1) () P Q R _ _ Vb with "[$PP $INV mst rTrue]");
-      [solve_ndisj|by left|done|by right|by left|iSplitL ""; last iSplitL ""|..].
+    iApply (GPS_SWSharedWriter_CAS_int (rwlock_interp γs β tyO tyS) _
+                rwlock_noCAS _ _ _ 0 #(-1) () _ _ P T Q R _ Vb _ (⊤ ∖ ↑rwlockN)
+                with "[$R $INV rTrue]");
+      [done|solve_ndisj|by left|done|by right|by left|iSplitL ""; last iSplitL ""|..].
     { iIntros "!> !>" (???). by iApply rwlock_interp_comparable. }
     { iIntros "!> !>" (???). by iApply rwlock_interp_duplicable. }
     { simpl. iSplitL ""; last first.
-      { rewrite -{2}(bi.True_sep' P).
-        iApply (rel_sep_objectively with "[$rTrue mst]"). iModIntro. by iFrame. }
+      { rewrite -(bi.True_sep' P). iApply (rel_sep_objectively with "[$rTrue]").
+        by iModIntro. }
       iNext. rewrite -(bi.True_sep' (∀ _ : (), _)%I).
       iApply (rel_sep_objectively with "[$rTrue]"). iModIntro.
       iIntros ([] _). iSplit; [|by iIntros (?) "_ _"].
-      iDestruct 1 as (st) "mst".
-      iDestruct 1 as (st') "[Eqst INT]". iDestruct "Eqst" as %Eqst.
-      destruct st' as [[[]|[[ν q] n]]|]; [by inversion Eqst..|].
-      iDestruct "INT" as "[sst Hst]".
-      iDestruct 1 as (?) "[_ #Share]". iExists (). iSplitL ""; [done|].
-      iDestruct (rwown_main_sub_agree with "mst sst") as %Eqst2. subst st.
-      set st': rwlock_st := Some (inl ()).
-      iMod (rwown_update_write γs with "mst sst") as "(mst'&sst'&wst)".
-      iModIntro. iFrame "mst' sst' Hst wst".
-      iSplitL ""; iExists st'; [done|by iFrame "Share"]. }
+      iSplit. { rewrite /rwlock_noCAS. iIntros "_" (Eq) "_". by inversion Eq. }
+      iSplitL "".
+      - iIntros "_". iDestruct 1 as (st2) "[Eqst [g INT]]".
+        iDestruct "Eqst" as %Eqst. inversion Eqst as [Eqst2]. clear Eqst.
+        destruct st2 as [[[]|[[]]]|]; simpl in Eqst2; [done|done|..].
+        iDestruct 1 as (?) "[_ #Share]". iExists (). iSplitL ""; [done|].
+        iDestruct "INT" as "(Hown & $ & R)". by iFrame "g Share Hown R".
+      - iIntros ([] _) "(g & #Share & Hown & R) W".
+        iMod (rwown_update_write with "g") as "[g wst]".
+        iModIntro. iSplitR "g"; last iSplitR "".
+        + by iFrame "Hown wst W R".
+        + iExists (Some (inl ())). by iFrame "g".
+        + iExists (Some (inl ())). by iFrame "Share". }
 
     iNext. simpl.
     iIntros (b v' [])
