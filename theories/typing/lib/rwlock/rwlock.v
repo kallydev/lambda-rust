@@ -1,3 +1,4 @@
+From Coq.QArith Require Import Qcanon.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree.
 From iris.bi Require Import fractional.
@@ -99,8 +100,10 @@ Section rwlock_inv.
   Qed.
 
   Lemma rwown_global_reading_st st q ν γs:
-    rwown γs (st_global st) -∗  rwown γs (reading_st q ν) -∗
-    ⌜∃ q' n, st = Some (inr (ν,q',n))⌝.
+    rwown γs (st_global st) -∗ rwown γs (reading_st q ν) -∗
+    ⌜∃ q' n, st = Some (inr (ν,q',n))
+      ∧ ( q' = q ∧ n = 1%positive
+        ∨ (∃ q0, q' = (q + q0)%Qp) ∧ n = (1 + Pos.pred n)%positive)⌝.
   Proof.
     iIntros "m r". iCombine "m" "r" as "mr".
     iDestruct (own_valid with "mr") as %[INCL VAL]%auth_valid_discrete_2.
@@ -112,11 +115,38 @@ Section rwlock_inv.
         /Some_included [Eq|/csum_included [//|[[?[?[??//]]]|[a[b[Eqa[Eqb INCL]]]]]]].
       + inversion Eq as [| ?? Eq1 |]. inversion Eq1 as [Eq2].
         inversion Eq2 as [Eq3 ]. simpl in Eq3. apply to_agree_inj in Eq3.
-        inversion Eq3. by do 2 eexists.
+        inversion Eq3. simpl in *. subst. do 2 eexists.
+        split; [done|by left].
       + inversion Eqa. inversion Eqb. subst a b.
-        apply prod_included in INCL as [[INCL%to_agree_included _]%prod_included _].
-        inversion INCL. by do 2 eexists.
+        apply prod_included in INCL as
+          [[INCL%to_agree_included LE1]%prod_included LE2%pos_included].
+        inversion INCL. do 2 eexists. split; [done|]. right. split.
+        * rewrite /= in LE1. destruct LE1 as [q1 LE1]. exists q1. by rewrite -frac_op'.
+        * rewrite -Pplus_one_succ_l Pos.succ_pred => //?. by subst.
     - by apply option_included in INCL as [?|[?[?[?[??]]]]].
+  Qed.
+
+  Lemma rwown_update_read_dealloc_1 γs ν q:
+    rwown γs (st_global (Some (inr (ν,q,1%positive)))) -∗ rwown γs (reading_st q ν)
+    ==∗ rwown γs (st_global None).
+  Proof.
+    iIntros "m r". iCombine "m" "r" as "mr".
+    iMod (own_update with "mr") as "$"; [|done].
+    apply auth_update_dealloc.
+    rewrite /= -(right_id None op (Some _)). apply cancel_local_update_unit, _.
+  Qed.
+
+  Lemma rwown_update_read_dealloc γs ν q q' n:
+    rwown γs (st_global (Some (inr (ν,(q + q')%Qp,(1 + n)%positive))))
+    -∗ rwown γs (reading_st q' ν)
+    ==∗ rwown γs (st_global (Some (inr (ν,q,n)))).
+  Proof.
+    iIntros "m r". iCombine "m" "r" as "mr".
+    iMod (own_update with "mr") as "$"; [|done].
+    apply auth_update_dealloc.
+    rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q)
+            -{1}(agree_idemp (to_agree _)) -2!pair_op -Cinr_op Some_op.
+    by apply (cancel_local_update_unit (Some _)), _.
   Qed.
 
   Lemma rwown_global_writing_st st γs:
@@ -145,10 +175,11 @@ Section rwlock_inv.
                   GPS_SWSharedWriter l () #0 γ ∗
                   (∃ n', GPS_SWSharedReader l () #n' 1%Qp γ)
             | Some (inr (ν, q, n)) => (* Locked for read. *)
+                  GPS_SWSharedWriter l () #(Z.pos n) γ ∗
                   ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
                     ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
-                    (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν] ∗
-                    GPS_SWSharedWriter l () #(Z.pos n) γ ∗
+                    (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
+                    q'.[ν] ∗
                     (∃ n', GPS_SWSharedReader l () #n' q' γ)
             | _ => (* Locked for write. *) True
             end
@@ -263,8 +294,8 @@ Section rwlock_inv.
       { iIntros (?) "W". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
         iSplitR ""; iExists (Some $ inr (ν, (1/2)%Qp, n)); [|by iFrame "Share"].
         iModIntro. iSplitL ""; [done|]. iFrame "Hst".
-        iExists _. iFrame "Hshr Htok2 Hhν".
         iDestruct (GPS_SWRawWriter_shared with "W") as "[$ [R ?]]".
+        iExists _. iFrame "Hshr Htok2 Hhν".
         iSplitR "R"; last iSplitL ""; [|by rewrite Qp_div_2|by iExists _].
         iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]". }
       iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _.

@@ -251,8 +251,8 @@ Section rwlock_functions.
           iDestruct "Eqst" as %Eqst. inversion Eqst as [Eqst2]. clear Eqst.
           destruct st2 as [[[]|[[ν q] n]]|]; simpl in Eqst2.
           + exfalso. clear -Eqst2 Hm1. rewrite Eqst2 in Hm1. omega.
-          + iDestruct 1 as (?) "[_ #Share]".
-            iDestruct "INT" as (q') "(#H† & Hh & #Hshr & Hqq' & Hν & W & Rs)".
+          + iDestruct 1 as (?) "[_ #Share]". iDestruct "INT" as "[W INT]".
+            iDestruct "INT" as (q') "(#H† & Hh & #Hshr & Hqq' & Hν & Rs)".
             iDestruct "Hqq'" as %Hqq'.
             iMod (rwown_update_read ν n q q' γs Hqq' with "g") as "[g rst]".
             iModIntro. iExists (). iSplitL ""; [done|].
@@ -285,7 +285,7 @@ Section rwlock_functions.
             iSplitL "Htok2 rst R1"; last iSplitR "".
             * iExists _, _. iFrame "Htok2 Hshr rst H†". simpl. by iExists _.
             * iExists st2. subst st2. rewrite /= -Eqst. iSplitL ""; [done|].
-              iFrame "g". iExists _. iFrame "H† Hh Hshr Htok1 W".
+              iFrame "g W". iExists _. iFrame "H† Hh Hshr Htok1".
               rewrite -Qp_plus_assoc Qp_div_2. iSplitL ""; [done|by iExists _].
             * iExists st2. subst st2. rewrite /= -Eqst. by iFrame "Share".
           + iDestruct "R" as (vR') "[R1 R2]".
@@ -293,7 +293,7 @@ Section rwlock_functions.
             subst q'. rewrite -Eqst /=. iSplitL "Htok2 rst R1"; last iSplitR "".
             * iExists _, _. iFrame "Htok2 Hshr rst H†". simpl. by iExists _.
             * iExists st2. subst st2. simpl. iSplitL ""; [done|].
-              iFrame "g". iExists _. iFrame "H† Hshr Htok1 W".
+              iFrame "g W". iExists _. iFrame "H† Hshr Htok1".
               iSplitL "Hh". { iIntros "Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
               rewrite Qp_div_2. iSplitL ""; [done|by iExists _].
             * iExists st2. subst st2. rewrite /=. by iFrame "Share". }
@@ -409,10 +409,11 @@ Section rwlock_functions.
 
     iNext. simpl.
     iIntros (b v' [])
-            "(INV & _ &[([%%] &_& mst & sst & Hβ & wst) | ([% Neq] & _ & _ & P)])".
+            "(INV & _ &[([%%] &_& Hβ & wst & W & R') | ([% Neq] & R' & _ & _)])".
     - subst b v'.
-      iMod ("Hclose''" with "[mst INV]") as "Hβtok".
-      { iIntros "Vb'". iDestruct ("INV" with "Vb'") as "$". by iExists _. }
+      iDestruct "R'" as (?) "R'".
+      iMod (GPS_SWSharedWriter_revert with "W R' INV") as "[W INV]".
+      iMod ("Hclose''" with "INV") as "Hβtok".
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iModIntro. wp_case.
       iApply (type_type  _ _ _
@@ -422,15 +423,11 @@ Section rwlock_functions.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
                 tctx_hasty_val' //. iFrame "Hx Hr".
         iExists γs, β. iSplitL "Hβ"; [by iApply (bor_iff with "[$EqO] Hβ")|].
-        iFrame "Hαβ wst sst".
-        iExists _,_,_. iFrame "EqO EqS Hinv". by iExists _. }
+        iFrame "Hαβ wst". iExists _,_,_. iFrame "W EqO EqS Hinv". by iExists _. }
       iApply (type_sum_assign (option $ rwlockwriteguard α ty)); [solve_typing..|].
       simpl. iApply type_jump; solve_typing.
     - subst b.
-      iDestruct (rel_exist with "P") as (st') "mst".
-      iDestruct (rel_embed_elim with "mst") as "mst".
-      iMod ("Hclose''" with "[INV mst]") as "Hβtok".
-      { iIntros "Vb'". iDestruct ("INV" with "Vb'") as "$". by iExists _. }
+      iMod ("Hclose''" with "INV") as "Hβtok".
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iModIntro. wp_case.
       iApply (type_type _ _ _
