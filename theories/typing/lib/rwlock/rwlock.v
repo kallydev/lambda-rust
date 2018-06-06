@@ -143,13 +143,13 @@ Section rwlock_inv.
             | None => (* Not locked. *)
                   &{α}tyO ∗
                   GPS_SWSharedWriter l () #0 γ ∗
-                  GPS_SWSharedReader l () #0 1%Qp γ
+                  (∃ n', GPS_SWSharedReader l () #n' 1%Qp γ)
             | Some (inr (ν, q, n)) => (* Locked for read. *)
                   ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
                     ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
                     (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν] ∗
                     GPS_SWSharedWriter l () #(Z.pos n) γ ∗
-                    GPS_SWSharedReader l () #(Z.pos n) q' γ
+                    (∃ n', GPS_SWSharedReader l () #n' q' γ)
             | _ => (* Locked for write. *) True
             end
        else □ (∀ κ q E, ⌜lftE ⊆ E⌝ -∗ &{κ}tyO -∗ q.[κ] ={E}=∗ (□ tyS κ) ∗ q.[κ]))%I.
@@ -246,7 +246,8 @@ Section rwlock_inv.
                     with "Hn [Hvl Hst]") as (γ) "[inv R]".
       { iIntros (?) "W". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
         iSplitR ""; iExists None; [|by iFrame "Share"]. iModIntro. iSplit; [done|].
-        iFrame "Hvl Hst". by iDestruct (GPS_SWRawWriter_shared with "W") as "[$$]". }
+        iFrame "Hvl Hst". iDestruct (GPS_SWRawWriter_shared with "W") as "[$ ?]".
+        by iExists _. }
       iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _.
     - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
       iMod (own_alloc (st_global (Some $ inr (ν, (1/2)%Qp, n)))) as (γs) "Hst".
@@ -263,8 +264,8 @@ Section rwlock_inv.
         iSplitR ""; iExists (Some $ inr (ν, (1/2)%Qp, n)); [|by iFrame "Share"].
         iModIntro. iSplitL ""; [done|]. iFrame "Hst".
         iExists _. iFrame "Hshr Htok2 Hhν".
-        iDestruct (GPS_SWRawWriter_shared with "W") as "[$ [$ ?]]".
-        iSplitR ""; [|by rewrite Qp_div_2].
+        iDestruct (GPS_SWRawWriter_shared with "W") as "[$ [R ?]]".
+        iSplitR "R"; last iSplitL ""; [|by rewrite Qp_div_2|by iExists _].
         iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]". }
       iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _.
     - iMod (own_alloc (st_global (Some $ inl ()))) as (γs) "Hst".

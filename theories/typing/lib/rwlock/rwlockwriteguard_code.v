@@ -139,7 +139,7 @@ Section rwlockwriteguard_functions.
       iMod (rwown_update_write_dealloc with "g wst") as "g". iModIntro.
       iDestruct (GPS_SWRawWriter_shared with "W") as "[W Rs]".
       iSplitL ""; [done|]. iSplitR ""; iExists None; [|by iFrame "Share"].
-      iSplitL ""; [done|]. iFrame "g W Rs".
+      iSplitL ""; [done|]. iFrame "g W". iSplitR "Rs"; last by iExists _.
       iApply (bor_iff with "[] Hx'"). iIntros "!> !#". iApply bi_iff_sym.
       by iApply "EqO". }
     iNext. iIntros "(R' & INV & _)".
