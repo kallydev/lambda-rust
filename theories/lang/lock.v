@@ -143,11 +143,11 @@ Section proof.
     { iSplitL ""; [|iSplitL ""]; [iNext; iModIntro..|].
       - iIntros (?? _). by iApply lock_interp_comparable.
       - by iIntros (??)"_ #$".
-      - iFrame "rTrue". iNext. rewrite /= -(bi.True_sep' (∀ _, _)%I).
+      - iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _, _)%I).
         iApply (rel_sep_objectively with "[$rTrue]").
-        iModIntro. iIntros ([] _). iSplit; [|by iIntros (?) "??"].
-        iIntros "_ F _". iModIntro. rewrite /lock_interp /=.
-        iExists (). iSplitL ""; [done|]. iDestruct "F" as (b) "[Eq R0]".
+        iModIntro. iIntros ([] _). iSplit; [|iNext; by iIntros (?) "??"].
+        iIntros "_ F _". iDestruct "F" as (b) "[>Eq R0]".
+        iModIntro. rewrite /lock_interp /=. iExists (). iSplitL ""; [done|].
         iDestruct "Eq" as %Eq. destruct b; [by inversion Eq|].
         iFrame "R0". iSplit; by iExists true. }
     iNext. iIntros (b v' s') "(inv & _ & CASE)"; simpl.
