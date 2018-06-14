@@ -519,17 +519,15 @@ Proof.
   iDestruct "Hvs" as (Vκ n) "(HVκ & Hn● & Hvs)".
   iCombine "HVκ" "Hcons" as "HVκHcons".
   iDestruct (monPred_in_intro with "HVκHcons") as (Vκ') "(#HVκ' & % & Hcons)".
-  iExists Vκ', n. iFrame "HVκ' Hn●".
-  iIntros (I Vs HVVs HVs). rewrite {1}lft_vs_inv_unfold.
-  iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
+  iExists Vκ', n. iIntros "{$HVκ' $Hn●} !>" (I Vs HVVs HVs).
+  rewrite {1}lft_vs_inv_unfold. iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
   iAssert ⌜κ ∈ dom (gset _) I⌝%I as "%".
-  { rewrite /lft_bor_dead -embed_pure. iDestruct "Hdead" as (??) "[Hdead _]".
+  { rewrite /lft_bor_dead. iDestruct "Hdead" as (??) "[Hdead _]".
     iApply (own_bor_auth with "Hinv Hdead"). }
-  iMod ("Hcons" $! (Vs κ) with "[//] [$Hdead] [HPb //] [Hκ†]") as "[Hdead HPb]".
-  - by rewrite monPred_subjectively_unfold /= monPred_at_embed.
-  - iMod ("Hvs" $! I Vs with "[%] [//] [Hdead Hinv Hκs] HPb Hκ†") as "$".
+  rewrite HVVs. iMod ("Hcons" with "[$Hdead] [HPb //] [Hκ†]") as "[Hdead HPb]".
+  - by rewrite monPred_subjectively_unfold.
+  - iApply ("Hvs" $! I Vs with "[%] [//] [Hdead Hinv Hκs] HPb Hκ†").
     + by etrans.
     + rewrite lft_vs_inv_unfold. by iFrame.
-    + done.
 Qed.
 End primitive.

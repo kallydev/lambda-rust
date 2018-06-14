@@ -120,8 +120,9 @@ Section frac_bor.
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
     iCombine "H HV0" as "HH".
     iDestruct (monPred_in_intro with "HH") as (V) "(#HV & H & %)".
-    iSpecialize ("H" $! (Vb ⊔ V) with "[%] [%]"); [solve_lat..|].
-    iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
+    iAssert ⎡monPred_in Vb (Vb ⊔ V)⎤%I as "HVVb"; [solve_lat|].
+    iDestruct ("H" with "HVVb")
+      as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
     destruct (Qp_lower_bound (qκ'/2) (qφ0/2)) as (qq & qκ'0 & qφ0' & Hqκ' & Hqφ).
     iExists qq.
     iAssert (▷ φ qq ∗ ⎡▷ φ' (qφ0' + qφ0 / 2) V0⎤)%Qp%I with "[Hφ0]" as "[$ Hqφ]".
@@ -162,8 +163,9 @@ Section frac_bor.
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; [done|].
     iCombine "H HV0" as "HH".
     iDestruct (monPred_in_intro with "HH") as (V) "(#HV & H & %)".
-    iSpecialize ("H" $! (Vb ⊔ V) with "[%] [%]"); [solve_lat..|].
-    iDestruct "H" as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
+    iAssert ⎡monPred_in Vb (Vb ⊔ V)⎤%I as "HVVb"; [solve_lat|].
+    iDestruct ("H" with "HVVb")
+      as (qφ0 qtok qφ1) "(>% & >% & >% & Hφ0 & Htok' & Hφ1 & Hown)".
     destruct (decide (0 < qφ0 + qφ1)%Qc) as [|[]]; last by auto using Qcplus_pos_nonneg.
     iClear "Hshr". rewrite monPred_at_embed. iDestruct "Hown" as ">Hown".
     iCombine "Hown1" "Hown" as "Hown". iDestruct (own_valid with "Hown") as %Hval.

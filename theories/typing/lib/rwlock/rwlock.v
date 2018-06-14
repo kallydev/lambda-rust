@@ -321,40 +321,6 @@ Section rwlock_inv.
     iPureIntro. destruct st as [[|[[??]?]]| ]; simpl; try omega. lia.
   Qed.
 
-  (* Lemmas to deal with views *)
-  (* TODO: move elsewhere *)
-  Lemma monPred_in_sep (P Q : vProp) V :
-    (monPred_in V → P ∗ Q) ⊣⊢ (monPred_in V → P) ∗ (monPred_in V → Q).
-  Proof.
-    iStartProof (iProp _). iIntros (V'). iSplit.
-    - iIntros "In".
-      iDestruct ("In" $! (V' ⊔ V) with "[%] [%]") as "[P Q]"; [solve_lat..|].
-      iSplitL "P"; iIntros (V'' Ext1 Ext2); by iFrame.
-    - iIntros "[P Q]".
-      iDestruct ("P" $! (V' ⊔ V) with "[%] [%]") as "P"; [solve_lat..|].
-      iDestruct ("Q" $! (V' ⊔ V) with "[%] [%]") as "Q"; [solve_lat..|].
-      iIntros (V'' Ext1 Ext2); by iFrame.
-  Qed.
-
-  Lemma monPred_in_exist `{A: Type} (Ψ : A → vProp) V :
-    (monPred_in V → ∃ x, Ψ x) ⊣⊢ ∃ x, (monPred_in V → Ψ x).
-  Proof.
-    iStartProof (iProp _). iIntros (V'). iSplit; iIntros "In".
-    - iDestruct ("In" $! (V' ⊔ V) with "[%] [%]") as (x) "Ψ"; [solve_lat..|].
-      iExists x. iIntros (V'' Ext1 Ext2); by iFrame.
-    - iDestruct ("In") as (x) "In".
-      iDestruct ("In" $! (V' ⊔ V) with "[%] [%]") as "Ψ"; [solve_lat..|].
-      iIntros (V'' ??). iExists x. by iFrame.
-  Qed.
-
-  Lemma monPred_in_embed (P : iProp Σ) V :
-    (monPred_in V → ⎡ P ⎤ : vProp) ⊣⊢ ⎡ P ⎤.
-  Proof.
-    iStartProof (iProp _). iIntros (V'). iSplit; iIntros "In".
-    - iDestruct ("In" $! (V' ⊔ V) with "[%] [%]") as "$"; solve_lat.
-    - iIntros (V'' ??). by iFrame.
-  Qed.
-
   Lemma rwlock_interp_read_acq l s v γ γs α tyO tyS tid:
     (▽{tid} rwlock_interp γs α tyO tyS false l γ s v : vProp) -∗
       ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝.

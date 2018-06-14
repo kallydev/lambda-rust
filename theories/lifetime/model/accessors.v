@@ -205,7 +205,7 @@ Proof.
   - iNext. by iApply "HPP'".
   - iIntros (Vtok' ?) "HP". iMod ("Hclose'" with "[//] [HP]") as "[$ Htok]".
     + iApply "HPP'". iFrame.
-    + by iMod ("Hclose" $! Vtok' with "[//] Htok").
+    + by iMod ("Hclose" with "Htok").
 Qed.
 
 (** Basic borrows  *)
@@ -385,11 +385,10 @@ Proof.
     - by iApply "H".
     - rewrite /Q'. auto. }
   iModIntro ⎡_⎤%I. iDestruct (add_vs _ _ _ Q' _ _ with "EQ Hvs [HvsQ]") as "Hvs".
-  { iNext. iIntros "% HVκ' HQ" (Vκ') "-> H†". rewrite bi.and_or_r.
-    iDestruct "HQ" as "[[>% HQ]|[HP' _]]".
-    - iSpecialize ("HQ" with "[//]"). iMod ("HvsQ" $! Vκ' with "[//] [$HQ] H†").
-      iIntros "!>!>". by iApply "HPP'V".
-    - iDestruct "HVκ'" as %?. by iFrame. }
+  { iNext. iIntros "%% HQ" (Vκ') "% H†". rewrite bi.and_or_r.
+    iDestruct "HQ" as "[[>% HQ]|[$ _]]"; [|done].
+    iSpecialize ("HQ" with "[//]"). rewrite -monPred_at_later.
+    iApply "HPP'V". iApply ("HvsQ" with "HQ H†"). }
   iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
   iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame. 
   iNext. rewrite -!fmap_delete -fmap_insert -(fmap_insert _ _ _ (Bor_in Vb)).

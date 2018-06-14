@@ -52,7 +52,7 @@ Section atomic_bors.
     - iCombine "HV' H" as "HH".
       iDestruct (monPred_in_intro with "HH") as (V''') "(#HV''' & % & HP)".
       iMod ("Hclose'" $! V''' with "[//] [HP]") as "[Hown Htok]".
-      { iApply ("HP" $! _ with "[] []"); solve_lat. }
+      { rewrite -monPred_at_later. iApply "HP". solve_lat. }
       iMod ("Hclose" with "[Hown]") as "_"; [by iNext; iExists _|].
       iModIntro. by iApply monPred_in_elim.
   Qed.

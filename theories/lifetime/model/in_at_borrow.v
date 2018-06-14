@@ -71,7 +71,7 @@ Proof.
   { iIntros "{$HV} ?". iApply "HPP'". by iApply "HP". }
   iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & HP & %)".
   iMod ("Hclose''" $! V' with "[//] [HP]") as "[Hown Htok]";
-    [by iApply ("HP" $! (V' ⊔ Vb) with "[%] [%]"); solve_lat|].
+    [by rewrite -monPred_at_later; iApply "HP"; solve_lat|].
   iMod ("Hclose'" with "[Hown]") as "_"; [by iExists _; iFrame|].
   iApply "Hclose". by iApply (monPred_in_elim _ V').
 Qed.
