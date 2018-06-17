@@ -166,47 +166,45 @@ Section rwlock_inv.
   Definition rwlock_interp
     (γs: gname) (α : lft) (tyO: vProp) (tyS: lft → vProp)
     : interpC Σ unitProtocol :=
-    (λ pb l γ _ vs, ∃ st, ⌜vs = #(Z_of_rwlock_st st)⌝ ∗
+    (λ pb l γ t _ vs, ∃ st, ⌜vs = #(Z_of_rwlock_st st)⌝ ∗
+       (□ (∀ κ q E, ⌜lftE ⊆ E⌝ -∗ &{κ}tyO -∗ q.[κ] ={E}=∗ (□ tyS κ) ∗ q.[κ])) ∗
        if pb
        then rwown γs (st_global st) ∗
             match st return _ with
             | None => (* Not locked. *)
                   &{α}tyO ∗
-                  GPS_SWSharedWriter l () #0 γ ∗
-                  (∃ n', GPS_SWSharedReader l () #n' 1%Qp γ)
+                  GPS_SWSharedWriter l t () #0 γ ∗
+                  GPS_SWSharedReader l t () #0 1%Qp γ
             | Some (inr (ν, q, n)) => (* Locked for read. *)
-                  GPS_SWSharedWriter l () #(Z.pos n) γ ∗
+                  GPS_SWSharedWriter l t () #(Z.pos n) γ ∗
                   ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
                     ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
                     (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
                     q'.[ν] ∗
-                    (∃ n', GPS_SWSharedReader l () #n' q' γ)
+                    (∃ t' n', GPS_SWSharedReader l t' () #n' q' γ)
             | _ => (* Locked for write. *) True
             end
-       else □ (∀ κ q E, ⌜lftE ⊆ E⌝ -∗ &{κ}tyO -∗ q.[κ] ={E}=∗ (□ tyS κ) ∗ q.[κ]))%I.
+       else True)%I.
 
-  Definition rwlock_noCAS (l: loc) (s : unitProtocol) (v: val) : Prop := v = #(-1).
+  Definition rwlock_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
+    (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
+
   Definition rwlock_proto_inv l γ γs α tyO tyS : vProp :=
     GPS_INV (rwlock_interp γs α tyO tyS) l rwlock_noCAS γ.
   Definition rwlock_proto_lc l γ (tyO: vProp) (tyS: lft → vProp) tid ty: vProp :=
     ((▷ □ (tyO ↔ (l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
      (▷ □ (∀ α, tyS α ↔ ty.(ty_shr) α tid (l +ₗ 1))) ∗
-      (∃ v, GPS_SWRawReader l () v γ))%I.
+      (∃ t v, GPS_SWRawReader l t () v γ))%I.
 
-  Lemma rwlock_interp_comparable γs α tyO tyS l γ s v (n: Z):
-    rwlock_interp γs α tyO tyS false l γ s v
+  Lemma rwlock_interp_comparable γs α tyO tyS l γ t s v (n: Z):
+    rwlock_interp γs α tyO tyS true l γ t s v ∨
+    rwlock_interp γs α tyO tyS false l γ t s v
     -∗ ⌜∃ vl : lit, v = #vl ∧ lit_comparable n vl⌝.
   Proof.
-    iDestruct 1 as (st) "[% _]". subst v.
+    iDestruct 1 as "[F|F]"; iDestruct "F" as (st) "[% _]"; subst v;
     destruct st as [[|[[??]?]]|]; simpl;
       iExists _; iPureIntro ;(split; [done|by constructor]).
   Qed.
-
-  Lemma rwlock_interp_duplicable γs α tyO tyS l γ s v:
-    rwlock_interp γs α tyO tyS false l γ s v
-    -∗ rwlock_interp γs α tyO tyS false l γ s v ∗
-       rwlock_interp γs α tyO tyS false l γ s v.
-  Proof. by iIntros "#$". Qed.
 
   Global Instance rwlock_proto_lc_persistent:
     Persistent (rwlock_proto_lc l γ tyO tyS tid ty) := _.
@@ -273,13 +271,12 @@ Section rwlock_inv.
     - iFrame "Htok".
       iMod (own_alloc (st_global None : rwlockR)) as (γs) "Hst". done.
       iMod (GPS_SWRaw_Init_vs_strong (rwlock_interp γs α tyO tyS) _ rwlock_noCAS
-                    true _ () (GPS_SWRawReader l ((): unitProtocol) #0)%I
-                    with "Hn [Hvl Hst]") as (γ) "[inv R]".
-      { iIntros (?) "W". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
-        iSplitR ""; iExists None; [|by iFrame "Share"]. iModIntro. iSplit; [done|].
-        iFrame "Hvl Hst". iDestruct (GPS_SWRawWriter_shared with "W") as "[$ ?]".
-        by iExists _. }
-      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _.
+                  true _ () (λ t, GPS_SWRawReader l t ((): unitProtocol) #0)%I
+                  with "Hn [Hvl Hst]") as (γ t) "[inv R]".
+      { iIntros (??) "W !>". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
+        iNext. iExists None. iFrame "Share". iSplit; [done|].
+        iFrame "Hvl Hst". iApply (GPS_SWRawWriter_shared with "W"). }
+      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _, _.
     - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
       iMod (own_alloc (st_global (Some $ inr (ν, (1/2)%Qp, n)))) as (γs) "Hst".
       { by apply auth_auth_valid. }
@@ -289,25 +286,24 @@ Section rwlock_inv.
       iMod (ty_share with "LFT Hvl Htok") as "[#Hshr Htok]". done.
       iDestruct ("Hclose" with "Htok") as "[$ Htok]".
       iMod (GPS_SWRaw_Init_vs_strong (rwlock_interp γs α tyO tyS) _ rwlock_noCAS
-              true _ () (GPS_SWRawReader l (() : unitProtocol) #(Z.pos n))%I
-                        with "Hn [-]") as (γ) "[inv R]".
-      { iIntros (?) "W". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
-        iSplitR ""; iExists (Some $ inr (ν, (1/2)%Qp, n)); [|by iFrame "Share"].
-        iModIntro. iSplitL ""; [done|]. iFrame "Hst".
-        iDestruct (GPS_SWRawWriter_shared with "W") as "[$ [R ?]]".
+              true _ () (λ t, GPS_SWRawReader l t (() : unitProtocol) #(Z.pos n))%I
+                        with "Hn [-]") as (γ t) "[inv R]".
+      { iIntros (??) "W !>". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
+        iExists (Some $ inr (ν, (1/2)%Qp, n)). iFrame "Share". iSplitL ""; [done|].
+        iFrame "Hst". iDestruct (GPS_SWRawWriter_shared with "W") as "[$ [R ?]]".
         iExists _. iFrame "Hshr Htok2 Hhν".
-        iSplitR "R"; last iSplitL ""; [|by rewrite Qp_div_2|by iExists _].
+        iSplitR "R"; last iSplitL ""; [|by rewrite Qp_div_2|by iExists _,_].
         iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]". }
-      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _.
+      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _,_.
     - iMod (own_alloc (st_global (Some $ inl ()))) as (γs) "Hst".
       { by apply auth_auth_valid. }
       iFrame "Htok".
       iMod (GPS_SWRaw_Init_vs_strong (rwlock_interp γs α tyO tyS) _ rwlock_noCAS
-              true _ () (GPS_SWRawWriter l (() : unitProtocol) #(-1))%I
-                        with "Hn [Hvl Hst]") as (γ) "[inv W]".
-      { iIntros (?) "$". iModIntro. iSplitR ""; iExists (Some $ inl ());
-          by [iFrame "Hst"|iFrame "Share"]. }
-      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". iExists _.
+              true _ () (λ t, GPS_SWRawWriter l t (() : unitProtocol) #(-1))%I
+                        with "Hn [Hvl Hst]") as (γ t) "[inv W]".
+      { iIntros (??) "$ !> !>". iExists (Some $ inl ()). iSplitL ""; [done|].
+        iFrame "Share Hst". }
+      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". iExists _, _.
       by iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
   Qed.
 
@@ -316,13 +312,13 @@ Section rwlock_inv.
     ={↑histN}=∗ ∃ (z : Z), l ↦ #z ∗ ⌜-1 ≤ z⌝.
   Proof.
     iIntros "#hInv inv".
-    iMod (GPS_INV_dealloc with "hInv inv") as (s v) "(Hl & F & _)"; [done|].
+    iMod (GPS_INV_dealloc with "hInv inv") as (t s v) "[Hl F]"; [done|].
     iDestruct "F" as (st) "[>% _]". subst v. iExists _. iFrame "Hl".
     iPureIntro. destruct st as [[|[[??]?]]| ]; simpl; try omega. lia.
   Qed.
 
-  Lemma rwlock_interp_read_acq l s v γ γs α tyO tyS tid:
-    (▽{tid} rwlock_interp γs α tyO tyS false l γ s v : vProp) -∗
+  Lemma rwlock_interp_read_acq l t s v γ γs α tyO tyS tid:
+    (▽{tid} rwlock_interp γs α tyO tyS false l γ t s v : vProp) -∗
       ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝.
   Proof.
     iIntros "Int". iDestruct (acq_exist with "Int") as (?) "Int".

@@ -120,6 +120,7 @@ Section rwlockwriteguard_functions.
     destruct x' as [[|lx'|]|]; try done. simpl.
     iDestruct "Hx'" as (γs β) "(Hx' & #Hαβ & wst & Hinv)".
     iDestruct "Hinv" as (γ tyO tyS) "(W & (#EqO & #EqS & #R) & #Hinv)".
+    iDestruct "W" as (t) "W".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)";
       [solve_typing..|].
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβ Hcloseα]". done.
@@ -132,17 +133,18 @@ Section rwlockwriteguard_functions.
       - iApply (bor_iff with "EqO tyO").
       - iIntros "!> !#". by iApply "EqS". }
     iApply (GPS_SWRawWriter_rel_write (rwlock_interp γs β tyO tyS) _ 
-              rwlock_noCAS True%I () () #(-1) #0 with "[$W $INV wst Hx']");
-              [done|solve_ndisj|done|..].
-    { simpl. iNext. iDestruct 1 as (st') "[_ [g INT]]". iIntros "W".
+              rwlock_noCAS (rwlock_interp γs β tyO tyS true lx' γ t () #(-1))
+              (λ _, True)%I t () () #(-1) #0 with "[$W $INV wst Hx']");
+              [done|solve_ndisj|iSplitR""|..].
+    { iIntros "!>" (t' Ext') "W". iDestruct 1 as (st' Eqv) "[_ [g INT]]".
       iDestruct (rwown_global_writing_st with "g wst") as %?. subst st'.
       iMod (rwown_update_write_dealloc with "g wst") as "g". iModIntro.
       iDestruct (GPS_SWRawWriter_shared with "W") as "[W Rs]".
-      iSplitL ""; [done|]. iSplitR ""; iExists None; [|by iFrame "Share"].
-      iSplitL ""; [done|]. iFrame "g W". iSplitR "Rs"; last by iExists _.
-      iApply (bor_iff with "[] Hx'"). iIntros "!> !#". iApply bi_iff_sym.
-      by iApply "EqO". }
-    iNext. iIntros "(R' & INV & _)".
+      iSplitR ""; [|done]. iExists None. iSplitL ""; [done|].
+      iFrame "Share g W Rs". iApply (bor_iff with "[] Hx'").
+      iIntros "!> !#". iApply bi_iff_sym. by iApply "EqO". }
+    { by iIntros "!> !> $". }
+    iIntros "!>" (?) "(_ & R' & INV & _)".
     iMod ("Hcloseβ" with "INV") as "Hβ".
     iModIntro. wp_seq. iMod ("Hcloseα" with "Hβ") as "Hα".
     iMod ("Hclose" with "Hα HL") as "HL".

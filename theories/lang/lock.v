@@ -32,14 +32,14 @@ Section proof.
   Local Notation vProp := (vProp Σ).
 
   Definition lock_interp (R : vProp) : interpC Σ unitProtocol :=
-    (λ pb _ _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
+    (λ pb _ _ _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
                  if pb then (if b then True else R) else True)%I.
 
   Definition lock_proto_inv l γ (R0 : vProp): vProp :=
     (GPS_PPInv (lock_interp R0) l γ)%I.
 
   Definition lock_proto_lc l γ (R0 R : vProp): vProp :=
-    (□ (R ↔ R0) ∗ ∃ v, GPS_PPRaw l () v γ)%I.
+    (□ (R ↔ R0) ∗ ∃ t v, GPS_PPRaw l t () v γ)%I.
 
   Global Instance lock_proto_inv_ne l γ: NonExpansive (lock_proto_inv l γ).
   Proof. rewrite /lock_proto_inv =>????. apply GPS_PPInv_ne. solve_proper. Qed.
@@ -65,18 +65,17 @@ Section proof.
     iAlways; iSplit; iIntros; by iApply "HR".
   Qed.
 
-  Lemma lock_interp_comparable l γ s v R:
-    lock_interp R false l γ s v
+  Lemma lock_interp_comparable l γ t s v R:
+    lock_interp R true l γ t s v ∨ lock_interp R false l γ t s v
     -∗ ⌜∃ vl : lit, v = #vl ∧ lit_comparable (Z_of_bool false) vl⌝.
   Proof.
-    iDestruct 1 as (b) "[% _]". subst v. iExists b. iPureIntro.
-    split; [done|by constructor].
+    iDestruct 1 as "[F|F]"; iDestruct "F" as (b) "[% _]"; subst v; iExists b;
+      iPureIntro; (split; [done|by constructor]).
   Qed.
 
-  Lemma lock_interp_duplicable l γ s v R:
-    lock_interp R false l γ s v
-    -∗ lock_interp R false l γ s v ∗ lock_interp R false l γ s v.
-  Proof. by iIntros "#$". Qed.
+  Lemma lock_interp_false l γ t s v R b:
+    lock_interp R b l γ t s v -∗ □ lock_interp R false l γ t s v.
+  Proof. iDestruct (1) as (b') "[#Eq _]". iExists b'. iFrame "Eq". Qed.
 
   (** The main proofs. *)
   Lemma lock_proto_create (R : vProp) l (b bl : bool) :
@@ -85,10 +84,10 @@ Section proof.
   Proof.
     iIntros "Hl R".
     iMod (GPS_PPRaw_Init_vs (lock_interp R) _ bl _ () with "Hl [R]")
-      as (γ) "[lc inv]".
-    { iIntros (?). rewrite /lock_interp. iSplitL "R"; iExists b; [|done].
+      as (γ t) "[lc inv]".
+    { iIntros (??). rewrite /lock_interp. iExists b.
       iSplit; [done|by destruct b]. }
-    iExists γ. iFrame "inv". iSplitR "lc"; [|by iExists _].
+    iExists γ. iFrame "inv". iSplitR "lc"; [|by iExists _, _].
     iIntros "!> !#". by iApply (bi.iff_refl True%I).
   Qed.
 
@@ -97,7 +96,7 @@ Section proof.
     ={E}=∗ ∃ (b : bool), l ↦ #b ∗ if b then True else ▷?bl R.
   Proof.
     iIntros "#hInv inv".
-    iMod (GPS_PPInv_dealloc with "hInv inv") as (s v) "(Hl & F & _)"; [done|].
+    iMod (GPS_PPInv_dealloc with "hInv inv") as (t s v) "[Hl F]"; [done|].
     iDestruct "F" as (b) "[>% R]". subst v. iExists b. iFrame "Hl". by destruct b.
   Qed.
 
@@ -135,22 +134,25 @@ Section proof.
   Proof.
     iIntros (??) "#Hproto !# * HP HΦ".
     wp_rec. iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
-    iDestruct "lc" as (?) "lc".
+    iDestruct "lc" as (t ?) "lc".
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     iApply (GPS_PPRaw_CAS_int_simple (lock_interp R0) _ _ _ _ _
-                (Z_of_bool false) #true () True%I (λ _, R0)%I (λ _ _, True)%I
+                (Z_of_bool false) #true t () True%I (λ _ _, R0)%I
+                (λ t _, lock_interp R0 false l γ t () #false)
+                (λ _ _, R0)%I (λ _ _ _, True)%I
         with "[$lc $inv]");[done|by left|done|by right|by left|..].
-    { iSplitL ""; [|iSplitL ""]; [iNext; iModIntro..|].
-      - iIntros (?? _). by iApply lock_interp_comparable.
-      - by iIntros (??)"_ #$".
-      - iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _, _)%I).
+    { iSplitL ""; [iNext; iModIntro..|].
+      - iIntros (??? _). by iApply lock_interp_comparable.
+      - simpl. iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _, _)%I).
         iApply (rel_sep_objectively with "[$rTrue]").
-        iModIntro. iIntros ([] _). iSplit; [|iNext; by iIntros (?) "??"].
-        iIntros "_ F _". iDestruct "F" as (b) "[>Eq R0]".
-        iModIntro. rewrite /lock_interp /=. iExists (). iSplitL ""; [done|].
-        iDestruct "Eq" as %Eq. destruct b; [by inversion Eq|].
-        iFrame "R0". iSplit; by iExists true. }
-    iNext. iIntros (b v' s') "(inv & _ & CASE)"; simpl.
+        iModIntro. iIntros (t' [] [_ Ext]). iSplit; last first.
+        { iIntros "!>" (?) "? !>". by iSplit; iIntros "$". } iSplitL "".
+        { iIntros "!>". iDestruct 1 as (b) "[>Eqb R]". iDestruct "Eqb" as %Eqb.
+          destruct b; [by inversion Eqb|]. iFrame "R". by iExists _. }
+        iIntros "_ R0". iExists (). iSplitL ""; [done|].
+        iIntros "!>" (t'' Ext'') "PP'". iSplitL ""; [by iIntros "!> $"|].
+        iIntros "!> !> !>". iFrame "R0". by iExists true. }
+    iNext. iIntros (b t' v' s') "(inv & _ & CASE)"; simpl.
     iMod ("Hclose" with "inv") as "P".
     iModIntro. iApply "HΦ". iFrame "P".
     iDestruct "CASE" as "[[[% _] [_ ?]]|[[% _]_]]"; subst b; [by iApply "Eq"|done].
@@ -179,13 +181,12 @@ Section proof.
   Proof.
     iIntros (??) "#Hproto !# * (HR & HP) HΦ". wp_let.
     iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
-    iDestruct "lc" as (?) "lc".
-    iApply (GPS_PPRaw_write (lock_interp R0) _ _ _ #(Z_of_bool false) _ ()
+    iDestruct "lc" as (t v) "lc".
+    iApply (GPS_PPRaw_write (lock_interp R0) _ _ t _ #(Z_of_bool false) _ ()
             with "[$lc $inv HR]"); [by move => []|done|by right|..].
-    { rewrite /lock_interp /=. iNext. iIntros "_ !>".
-      iSplitL "HR"; iExists false; [|done].
+    { simpl. iIntros "!>" (t' Ext') "PP' !>". iExists false.
       iSplit; [done|by iApply "Eq"]. }
-    iNext. iIntros "[? inv]". iMod ("Hclose" with "inv"). by iApply "HΦ".
+    iIntros "!>" (t') "[? inv]". iMod ("Hclose" with "inv"). by iApply "HΦ".
   Qed.
 End proof.
 

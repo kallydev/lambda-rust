@@ -24,7 +24,7 @@ Section rwlockwriteguard.
          | [ #(LitLoc l) ] =>
            ∃ γs β, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
              α ⊑ β ∗ rwown γs writing_st ∗
-             (∃ γ tyO tyS, GPS_SWRawWriter l () #(-1) γ ∗
+             (∃ γ tyO tyS, (∃ t, GPS_SWRawWriter l t () #(-1) γ) ∗
                   rwlock_proto_lc l γ tyO tyS tid ty ∗
                   &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
          | _ => False
