@@ -200,7 +200,7 @@ Proof.
     iExists (delete i' B). rewrite -fmap_delete. iFrame.
     rewrite fmap_delete -insert_delete delete_insert ?lookup_delete //=. }
   { iModIntro. iModIntro. iApply (lft_vs_cons with "[] Hvs").
-    iIntros (??) "$ %% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
+    iIntros (??) "HD %% [??] %% _ !>". iFrame "HD". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.
   { iApply monPred_in_elim. done. by iFrame. }

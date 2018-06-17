@@ -108,7 +108,7 @@ Proof.
     + by rewrite -fmap_None -lookup_fmap fmap_delete.
     + by rewrite -(fmap_None bor_filled) -lookup_fmap fmap_insert fmap_delete.
   - iFrame "Hinh". iNext. iApply (lft_vs_cons with "[] Hvs").
-    iIntros (V'' ?) "$ %% (HQ & HP & ?) %% ?". iModIntro. iNext. iRewrite "HPb0".
+    iIntros (V'' ?) "HD %% (HQ & HP & ?) %% ?". iFrame "HD". iModIntro. iNext. iRewrite "HPb0".
     iFrame. rewrite !bi.and_or_r. iDestruct "HPP'" as "[_ HPP']".
     iDestruct "HP" as "[[% HP]|HP]"; iDestruct "HQ" as "[[% HQ]|HQ]".
     + iApply "HPP'". iSplitL "HP"; [iApply "HP"|iApply "HQ"]; solve_lat.
