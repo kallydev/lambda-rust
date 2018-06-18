@@ -151,9 +151,6 @@ Section rwlock_functions.
     cont: "k" [] :=
       delete [ #1; "x"];; return: ["r"].
 
-  (* TODO: move to gpfsl *)
-  Instance lit_inhabited : Inhabited lit := populate LitPoison.
-
   Lemma rwlock_try_read_type ty `{!TyWf ty} :
     typed_val rwlock_try_read
         (fn(∀ α, ∅; &shr{α}(rwlock ty)) → option (rwlockreadguard α ty)).
@@ -210,12 +207,12 @@ Section rwlock_functions.
     - wp_op. wp_bind (CAS _ _ _ _ _ _).
       iMod (at_bor_acc with "LFT Hinv Hβtok1") as (Vb') "[INV Hclose'']"; [done..|].
       set Q : time → () → vProp Σ :=
-        (λ _ _, (qβ / 2).[β] ∗
-              (∃ qν ν, (qν).[ν] ∗
-                 (□ tyS (β ⊓ ν)) ∗
-                 rwown γs (reading_st qν ν) ∗
-                 (□ ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν])) ∗
-               ∃ t n, GPS_SWSharedReader lx t (() : unitProtocol) #n qν γ))%I.
+        (λ t _, (qβ / 2).[β] ∗
+          (∃ qν ν, (qν).[ν] ∗
+            (□ tyS (β ⊓ ν)) ∗
+            rwown γs (reading_st qν ν) ∗
+            (□ ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν])) ∗
+            GPS_SWSharedReader lx t (() : unitProtocol) #(Z_of_rwlock_st st' + 1) qν γ))%I.
       set Q1: time → () → vProp Σ :=
         (λ t _, rwlock_interp γs β tyO tyS false lx γ t () #(Z_of_rwlock_st st'))%I.
       set Q2: time → () → vProp Σ :=
@@ -255,19 +252,19 @@ Section rwlock_functions.
           iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W'". iSplitL "".
           { rewrite /Q1 Eqst2. by iIntros "!> $". } iIntros "!> !>".
           iDestruct "INT" as (q') "(#H† & Hh & #Hshr & Hqq' & [Htok1 Htok2] & R)".
-          iDestruct "Hqq'" as %Hqq'. iDestruct "R" as (tR' vR') "[R1 R2]".
+          iDestruct "Hqq'" as %Hqq'.
+          iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' [R1 R2]]".
           iMod (rwown_update_read ν n q q' γs Hqq' with "g") as "[g rst]".
           iModIntro. iSplitL "Htok2 rst R1 Hβtok2 H†".
-          + iFrame "Hβtok2". iExists _,_. iFrame "Htok2 Hshr rst H†".
-            by iExists _, _.
+          + iFrame "Hβtok2". iExists _,_. rewrite Eqst2.
+            by iFrame "Htok2 Hshr rst H† R1".
           + iExists (Some (inr (ν, (q + q' / 2)%Qp, (n + 1)%positive))).
-            iSplitL ""; [done|]. iFrame "Share g W'".
-            iExists _. iFrame "H† Hh Hshr Htok1".
-            rewrite -Qp_plus_assoc Qp_div_2. iSplitL ""; [done|by iExists _,_].
+            iSplitL ""; [done|]. iFrame "Share g W'". iExists _.
+            iFrame "H† Hh Hshr Htok1 R2". by rewrite -Qp_plus_assoc Qp_div_2.
         - rewrite Eqst2. iDestruct "INT" as "(Hown & $ & R)".
           iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W'". iSplitL "".
           { rewrite /Q1 Eqst2. by iIntros "!> $". } iIntros "!> !>".
-          iDestruct "R" as "[R1 R2]".
+          iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' [R1 R2]]".
           iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #H†]". solve_ndisj.
           iMod (rwown_update_write_read ν γs with "g") as "[g rst]".
           iDestruct (lft_intersect_acc with "Hβtok2 Htok2") as (q) "[Htok Hclose]".
@@ -278,11 +275,12 @@ Section rwlock_functions.
           iMod ("Share" with "[%] Hst Htok") as "[#Hshr Htok]". apply union_subseteq_l.
           iDestruct ("Hclose" with "Htok") as "[Hβtok2 Htok2]".
           iModIntro. iSplitL "Htok2 rst R1 Hβtok2".
-          + iFrame "Hβtok2". iExists _,_. iFrame "Htok2 Hshr rst H†". by iExists _,_.
+          + iFrame "Hβtok2". iExists _,_. rewrite Eqst2.
+            by iFrame "Htok2 Hshr rst H† R1".
           + iExists (Some (inr (ν, (1 / 2)%Qp, 1%positive))). iSplitL ""; [done|].
-            iFrame "Share g W'". iExists _. iFrame "H† Hshr Htok1".
-            iSplitL "Hh". { iIntros "Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
-            rewrite Qp_div_2. iSplitL ""; [done|by iExists _,_]. }
+            iFrame "Share g W'". iExists _. iFrame "H† Hshr Htok1 R2".
+            rewrite Qp_div_2. iSplitR ""; [|done].
+            iIntros "Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
 
       iNext. simpl.
       iIntros (b t2 [] v2) "(INV&_&[([%[%%]]&_& Hβtok2 & Hβ) | ([% _] &_&_& P)])".
@@ -301,7 +299,7 @@ Section rwlock_functions.
           iSplitL "Hshr".
           - iApply ty_shr_mono; last done.
             iApply lft_intersect_mono; first done. iApply lft_incl_refl.
-          - iExists _,_,_. iFrame "EqO EqS Hinv R3". by iExists _,_. }
+          - iExists _,_,_. iFrame "EqO EqS Hinv". iSplitL "R3"; by iExists _,_. }
         iApply (type_sum_assign (option $ rwlockreadguard α ty)); [solve_typing..|].
         simpl. iApply type_jump; solve_typing.
       + subst b.
@@ -358,7 +356,7 @@ Section rwlock_functions.
     set Q : time → () → vProp Σ :=
       (λ t _, &{β}tyO ∗ rwown γs writing_st ∗
          GPS_SWSharedWriter lx t (() : unitProtocol) #(-1) γ ∗
-         ∃ t' n', GPS_SWSharedReader lx t' (() : unitProtocol) #n' 1 γ)%I.
+         GPS_SWSharedReader lx t (() : unitProtocol) #(-1) 1 γ)%I.
     set Q1: time → () → vProp Σ :=
         (λ t _, rwlock_interp γs β tyO tyS false lx γ t () #0)%I.
     set Q2: time → () → vProp Σ :=
@@ -391,15 +389,14 @@ Section rwlock_functions.
       iIntros "!>" (t3 Ext3) "W'".  iSplitL "".
       { rewrite /Q1. by iIntros "!> $". } iIntros "!> !>".
       iMod (rwown_update_write with "g") as "[g wst]". iModIntro.
-      (* TODO: update reader with writer *)
-      iFrame "Hown wst W'". iSplitL "R"; [by iExists _,_|].
+      iFrame "Hown wst".
+      iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[$ $]".
       iExists (Some (inl ())). iSplitL ""; [done|]. by iFrame "Share g". }
 
     iNext. simpl.
     iIntros (b t' [] v')
             "(INV & _ &[([%[%%]] &_& Hβ & wst & W & R') | ([% _] & _)])".
     - subst b v'.
-      iDestruct "R'" as (??) "R'".
       iMod (GPS_SWSharedWriter_revert with "W R' INV") as "[W INV]".
       iMod ("Hclose''" with "INV") as "Hβtok".
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".

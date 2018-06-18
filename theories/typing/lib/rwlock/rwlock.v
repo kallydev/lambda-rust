@@ -181,7 +181,7 @@ Section rwlock_inv.
                     ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
                     (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
                     q'.[ν] ∗
-                    (∃ t' n', GPS_SWSharedReader l t' () #n' q' γ)
+                    GPS_SWSharedReader l t () #(Z.pos n) q' γ
             | _ => (* Locked for write. *) True
             end
        else True)%I.
@@ -291,8 +291,7 @@ Section rwlock_inv.
       { iIntros (??) "W !>". iDestruct (GPS_SWRawWriter_RawReader with "W") as "#$".
         iExists (Some $ inr (ν, (1/2)%Qp, n)). iFrame "Share". iSplitL ""; [done|].
         iFrame "Hst". iDestruct (GPS_SWRawWriter_shared with "W") as "[$ [R ?]]".
-        iExists _. iFrame "Hshr Htok2 Hhν".
-        iSplitR "R"; last iSplitL ""; [|by rewrite Qp_div_2|by iExists _,_].
+        iExists _. iFrame "Hshr Htok2 Hhν R". iSplitR ""; [|by rewrite Qp_div_2].
         iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]". }
       iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _,_.
     - iMod (own_alloc (st_global (Some $ inl ()))) as (γs) "Hst".

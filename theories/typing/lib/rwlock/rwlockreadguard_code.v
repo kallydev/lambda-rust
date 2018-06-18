@@ -129,7 +129,6 @@ Section rwlockreadguard_functions.
         iMod ("Hh" with "Hν") as "Hb". iModIntro.
         inversion Eqst as [Eqst1]. rewrite Eqst1 /=. iSplitL""; [done|].
         iExists None. iSplitL ""; [done|]. iFrame "Share H● Hb W".
-        iDestruct "Rm" as (??) "Rm".
         iDestruct (GPS_SWSharedReaders_join with "R Rm") as "R".
         by rewrite Hqrq'.
       - inversion Eqst as [Eqst1]. rewrite Eqn Qp_plus_comm Eqst1.
@@ -140,8 +139,7 @@ Section rwlockreadguard_functions.
         iExists (Some (inr (ν, q0, Pos.pred n))). iSplitL ""; [done|].
         iFrame "Share H● W". iExists (q + qr)%Qp. iFrame "H† Hh Hshr Hν".
         iSplitR "R Rm"; [by rewrite Qp_plus_assoc (Qp_plus_comm q0)|].
-        iDestruct "Rm" as (??) "Rm".
-        iDestruct (GPS_SWSharedReaders_join with "R Rm") as "R". by iExists _,_. }
+        by iApply (GPS_SWSharedReaders_join with "R Rm"). }
 
     iNext. iIntros (b t [] v') "(INV & _ & CASE)".
     iDestruct "CASE" as "[[[% [% %]] _]|[[% _] [R' [_ [H◯ Hν]]]]]".
