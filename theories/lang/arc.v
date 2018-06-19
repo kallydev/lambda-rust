@@ -2,9 +2,9 @@ From Coq.QArith Require Import Qcanon.
 From iris.base_logic.lib Require Import invariants.
 From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
-From iris.algebra Require Import excl csum frac auth.
+From iris.algebra Require Import excl csum frac auth agree.
 From lrust.lang Require Import notation new_delete.
-From gpfsl.gps Require Import middleware.
+From gpfsl.gps Require Import middleware protocols.
 Set Default Proof Using "Type".
 
 (* Rust Arc has a maximum number of clones to prevent overflow. We currently
@@ -119,78 +119,88 @@ Definition try_unwrap_full : val :=
       else #1
     else #2.
 
-(** Protocol state for strong arc *)
-Inductive arc_strong_prt := ArcStrong0 | ArcStrong1 | ArcStrongG1.
-Instance arc_strong_prt_inhabited : Inhabited arc_strong_prt := populate ArcStrong0.
-Instance arc_strong_prt_dec_eq : EqDecision arc_strong_prt.
-Proof. solve_decision. Defined.
-Instance arc_strong_prt_countable : Countable arc_strong_prt :=
-  inj_countable'
-    (λ v, match v with
-          | ArcStrong0 => 0 | ArcStrong1 => 1 | ArcStrongG1 => 2
-          end)
-    (λ x, match x with
-          | 0 => ArcStrong0 | 1 => ArcStrong1 | _ => ArcStrongG1
-          end) _.
-Proof. by destruct 0. Qed.
+(* Lattice of sets with subseteq *)
+Program Canonical Structure gset_Lat (A: Type) `{Countable A} := 
+  Make_Lat (gset A) _ subseteq union intersection
+           _ _ _ _ _ _ _ _ _ _ _ _ _.
+Next Obligation. move => ???. by apply union_subseteq_l. Qed.
+Next Obligation. move => ???. by apply union_subseteq_r. Qed.
+Next Obligation. move => ???. by apply union_least. Qed.
+Next Obligation. move => ???. by apply intersection_subseteq_l. Qed.
+Next Obligation. move => ???. by apply intersection_subseteq_r. Qed.
+Next Obligation. move => ??????. by apply intersection_greatest. Qed.
 
-Program Definition arcStrongProtocol : protocolT :=
-  Build_protocolT arc_strong_prt _ _ _ (λ _ _, True) _.
-Next Obligation. done. Qed.
-
-(** Protocol state for weak arc *)
-Inductive arc_weak_prt := ArcWeakM1 | ArcWeak0 | ArcWeak1 | ArcWeakG1.
-Instance arc_weak_prt_inhabited : Inhabited arc_weak_prt := populate ArcWeakM1.
-Instance arc_weak_prt_dec_eq : EqDecision arc_weak_prt.
-Proof. solve_decision. Defined.
-Instance arc_weak_prt_countable : Countable arc_weak_prt :=
-  inj_countable'
-    (λ v, match v with
-          | ArcWeakM1 => 0 | ArcWeak0 => 1 | ArcWeak1 => 2 | ArcWeakG1 => 3
-          end)
-    (λ x, match x with
-          | 0 => ArcWeakM1 | 1 => ArcWeak0 | 2 => ArcWeak1 | _ => ArcWeakG1
-          end) _.
-Proof. by destruct 0. Qed.
-
-Program Definition arcWeakProtocol : protocolT :=
-  Build_protocolT arc_weak_prt _ _ _ (λ _ _, True) _.
-Next Obligation. done. Qed.
+Instance gset_Lat_bot `{Countable A} : LatBottom (∅ : gset_Lat A).
+Proof. done. Qed.
 
 (** The CMRAs we need. *)
 
-(* Weak states:
-  - (None, None) : no strong or weak arc, corresponds to ArcWeak0, v = 0.
+(* This cmra tracks what the arc must have done by itself when it is the unique clone.
+
+  Self here means that the cmra is updated when the caller moves its own counter,
+  e.g. the strong arc modifying the strong counter, or the weak arc modifying
+  the weak counter.
+  For the strong counter, it tracks the actions: moving 1 to 0
+  (the last release/drop), and 1 to 2 (the unique clone).
+  For the weak counter, it tracks the self actions: moving 1 to -1 (locking),
+  moving 1 to 0 (the last drop), and 1 to 2 (the unique clone).
+
+  The authority should only be updated when having full fraction,
+  i.e. the caller being unique. A persistent certificate is issued when the
+  authority is updated. A fraction of the authority must have seen all certificates. *)
+Definition move_selfUR :=
+  prodUR (authUR (optionUR (prodR fracR (agreeR (latC (gset_Lat time))))))
+        (authUR (latUR (gset_Lat time))).
+
+(* This cmra tracks what the arc has asked the other to do, e.g., the weak arc
+  asks the strong counter to increment when upgrading, or the strong arc asks
+  the weak counter to increment when downgrading.
+
+  The authority part is owned by the caller, and issue a certificate for
+  the callee to store in its update. There can be multiple authorities,
+  each is owned by one caller. A fraction of the authority can issue certificates,
+  while only the full fraction authority is guaranteed to have seen all certificates. *)
+Definition move_otherUR :=
+  prodUR (authUR (optionUR (prodR fracR (latR (gset_Lat time)))))
+        (authUR (latUR (gset_Lat time))).
+
+(* This cmra tracks states of the weak counter:
+  - (None, None) : no strong or weak arc, v = 0.
   - (None, Some Cinl (q,n)) : no strong arc, n weak arcs that use q permission,
-    corresponds to ArcWeak1/ArcWeakG1, v = n.
-  - (None, Some Cinr ()) : no strong arc, 1 weak arc that has been taken out.
-    corresponds to ArcWeakM1, v = -1.
-  - (Some 1, None) : some strong arcs, no weak arcs, corresponds to ArcWeak0,
-    v = 1.
-  - (Some 1, Some Cinl (q,n)) : some strong arcs, n weak arcs that use q, 
-    corresponds to ArcWeak1/ArcWeakG1, v = S n.
-  - (Some 1, Some Cinr ()) : 1 strong arc, 1 weak arc that has been taken out.
-    corresponds to ArcWeakM1, v = -1.
+    v = n.
+  - (None, Some Cinr ()) : no strong arc, 1 weak arc that has been taken out,
+    v = -1.
+  - (Some 1, None) : some strong arcs, no weak arcs, v = 1.
+  - (Some 1, Some Cinl (q,n)) : some strong arcs, n weak arcs that use q, v = S n.
+  - (Some 1, Some Cinr ()) : 1 strong arc, 1 weak arc that has been taken out,
+    v = -1.
 *)
-Definition weak_stR :=
+Definition weak_stUR :=
   prodUR (optionUR fracR) (optionUR (csumR (prodR fracR positiveR) (exclR unitC))).
 
-Definition strong_stR :=
+(* This cmra tracks states of the strong counter:
+  - None: no strong arc, v = 0.
+  - Some (q,n): n strong arcs that took out q, v = n. *)
+Definition strong_stUR :=
   optionUR (prodR fracR positiveR).
 
+(* The final cmra has 6 components
+  (strong arc states, weak arc states),
+  (strong arc self, strong arc downgrade),
+  (weak arc self, weak arc upgrade) *)
+Definition arcUR :=
+  prodUR (prodUR (authUR strong_stUR) (authUR weak_stUR))
+        (prodUR (prodUR move_selfUR move_otherUR) (prodUR move_selfUR move_otherUR)).
+
 Class arcG Σ := {
-  ArcWeakG :> inG Σ (authR weak_stR);
-  StrongWeakG :> inG Σ (authR strong_stR);
-  ArcWeak_gpsG :> gpsG Σ arcWeakProtocol;
-  ArcStrong_gpsG :> gpsG Σ arcStrongProtocol;
+  ArcStG :> inG Σ arcUR;
+  ArcPrt_gpsG :> gpsG Σ unitProtocol;
 }.
-Definition arcΣ : gFunctors :=
-  #[GFunctor (authR weak_stR); GFunctor (authR strong_stR);
-   gpsΣ arcWeakProtocol; gpsΣ arcStrongProtocol].
+Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol].
 Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
 Proof. solve_inG. Qed.
 
-Definition Z_of_arcweak_st (st : weak_stR) : Z :=
+Definition Z_of_arcweak_st (st : weak_stUR) : Z :=
   match st with
   | (None, None) => 0
   | (Some _, None) => 1
@@ -199,92 +209,145 @@ Definition Z_of_arcweak_st (st : weak_stR) : Z :=
   | (_, Some _) => -1
   end.
 
-Definition arcweak_of_st (st : weak_stR) : arc_weak_prt :=
-  match st with
-  | (_, None) => ArcWeak0
-  | (_, Some (Cinl (_, 1%positive))) => ArcWeak1
-  | (_, Some (Cinl _)) => ArcWeakG1
-  | _ => ArcWeakM1
-  end.
-
-Definition Z_of_arcstrong_st (st : strong_stR) : Z :=
+Definition Z_of_arcstrong_st (st : strong_stUR) : Z :=
   match st with
   | None => 0
   | Some (_, n) =>  Zpos n
   end.
 
-Definition arcstrong_of_st (st : strong_stR) : arc_strong_prt :=
-  match st with
-  | None => ArcStrong0
-  | Some (_, 1%positive) => ArcStrong1
-  | Some _ => ArcStrongG1
-  end.
+Notation agown γ st := (⎡ own γ (st : arcUR) ⎤ : vProp _)%I.
+Notation astr_a st  := ((● (st : strong_stUR), ε), ε).
+Notation astr_n st  := ((◯ (st : strong_stUR), ε), ε).
+Notation awk_a st   := ((ε, ● (st : weak_stUR)), ε).
+Notation awk_n st   := ((ε, ◯ (st : weak_stUR)), ε).
+Notation cert t     := (◯ (to_latT {[t : time]}) : authUR (latUR (gset_Lat time))).
+Notation certS St   := (◯ (to_latT (St: gset time)) : authUR (latUR (gset_Lat time))).
 
 Section ArcInv.
-  Context `{noprolG Σ, arcG Σ}.
+  (* P1 is the thing that is shared by strong reference owners (in practice,
+     this is the lifetime token), and P2 is the thing that is owned by the
+     protocol when only weak references are left (in practice, P2 is the
+     ownership of the underlying memory incl. deallocation). *)
+  Context `{noprolG Σ, arcG Σ}
+          (P1 : Qp → vProp Σ) {HP1: Fractional P1} (P2 : vProp Σ).
   Local Notation vProp := (vProp Σ).
 
-  (* arcweak_of_st tracks the number of real weak arcs *)
-  Definition weak_interp ls γs γsw : interpC Σ arcWeakProtocol :=
-    (λ pb l γ t s v, ∃ st, ⌜v = #(Z_of_arcweak_st st) ∧ s = arcweak_of_st st⌝ ∗
+  Definition StrongAuth γ (st : strong_stUR) (Mt Dt: gset time) : vProp :=
+    agown γ ((● st, ε),
+            (((● Some (1%Qp, to_agree (to_latT Mt)), ● to_latT Mt) : move_selfUR,
+              (● Some (1%Qp, to_latT Dt), ● to_latT Dt) : move_otherUR), ε)).
+  Definition StrMoves γ (q: frac) (Mt: gset time) : vProp :=
+    agown γ (ε, (((◯ Some (q, to_agree (to_latT Mt)), ε) : move_selfUR, ε), ε)).
+  Definition StrDowns γ (q: frac) (Dt: gset time) : vProp :=
+    agown γ (ε, ((ε, (◯ Some (q, to_latT Dt), ε) : move_otherUR), ε)).
+  Definition StrMoveCert γ t : vProp :=
+    agown γ (ε, (((ε, cert t) : move_selfUR, ε), ε)).
+  Definition StrDownCert γ t : vProp :=
+    agown γ (ε, ((ε, (ε, cert t) : move_otherUR), ε)).
+  Definition StrMoveCertS γ St : vProp :=
+    agown γ (ε, (((ε, certS St) : move_selfUR, ε), ε)).
+  Definition StrDownCertS γ St : vProp :=
+    agown γ (ε, ((ε, (ε, certS St) : move_otherUR), ε)).
+
+  Definition WeakAuth γ (st : weak_stUR) (Mt Ut: gset time) : vProp :=
+    agown γ ((ε, ● st),
+            (ε, ((● Some (1%Qp, to_agree (to_latT Mt)), ● to_latT Mt) : move_selfUR,
+                 (● Some (1%Qp, to_latT Ut), ● to_latT Ut) : move_otherUR))).
+  Definition WkMoves γ (q: frac) (Mt: gset time) : vProp :=
+    agown γ (ε, (ε, ((◯ Some (q, to_agree (to_latT Mt)), ε) : move_selfUR, ε))).
+  Definition WkUps γ (q: frac) (Ut: gset time) : vProp :=
+    agown γ (ε, (ε, (ε, (◯ Some (q, to_latT Ut), ε) : move_otherUR))).
+  Definition WkMoveCert γ t : vProp :=
+    agown γ (ε, (ε, ((ε, cert t) : move_selfUR, ε))).
+  Definition WkUpCert γ t : vProp :=
+    agown γ (ε, (ε, (ε, (ε, cert t) : move_otherUR))).
+  Definition WkMoveCertS γ St : vProp :=
+    agown γ (ε, (ε, ((ε, certS St) : move_selfUR, ε))).
+  Definition WkUpCertS γ St : vProp :=
+    agown γ (ε, (ε, (ε, (ε, certS St) : move_otherUR))).
+
+  Definition SeenActs γ l (Mt: gset time) : vProp :=
+    (∃ t v, GPS_SWRawReader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
+
+  Definition WkResources lw ls t v γ γs γsw q Mt Ut :=
+    (* writer permission and remaining reader permission *)
+    (GPS_SWSharedWriter lw t () v γ ∗
+    GPS_SWSharedReader lw t () v (q/2)%Qp γ ∗
+    (* I have seen all my moves  --- γ *)
+    WkMoves γsw q Mt ∗ SeenActs γ lw Mt ∗
+    (* I have seen all upgrades by strong
+       that have been released by dropped weak arcs --- γs *)
+    WkUps γsw q Ut ∗ SeenActs γs ls Ut)%I.
+
+  Definition weak_interp ls γs γsw : interpC Σ unitProtocol :=
+    (λ pb lw γ t _ v, ∃ st, ⌜v = #(Z_of_arcweak_st st)⌝ ∗
        if pb
        (* Full interp *)
-       (* the upgrade authoritative certificate issuer here *)
-       (* track the cancellable invariant token of weak here *)
-       (* the clone 1 to 2 agreement here *)
-       then ⎡ own γsw (● st) ⎤ ∗
+       then ∃ Mt Ut,
+            (* the weak state st, the move authority Mt, the upgrade authority Ut *)
+            WeakAuth γsw st Mt Ut ∗
             match st return _ with
             | (None, None) => (* nothing *) True
             | (Some qs, None) => ⌜qs = 1%Qp⌝ ∗ (* some strongs, no weak *)
-                GPS_SWSharedWriter l t s v γ ∗
-                GPS_SWSharedReader l t s v (1/2)%Qp γ
+                (* weak resources are returned *)
+                WkResources lw ls t v γ γs γsw 1%Qp Mt Ut
             | (None, Some (Cinl (q, n))) => (* no strong, n weaks *)
                 (* P2 here *)
-                (∃ ts, GPS_SWRawWriter ls ts ArcStrong0 #0 γs) ∗
-                (∃ t' s' v', GPS_SWSharedReader l t' s' v' (1/2)%Qp γ) ∗
-                GPS_SWSharedWriter l t s v γ ∗ ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗
-                GPS_SWSharedReader l t s v (q'/2)%Qp γ
+                (* strong resources *)
+                (∃ ts, GPS_SWRawWriter ls ts () #0 γs) ∗
+                (∃ t' v', GPS_SWSharedReader lw t' () v' (1/2)%Qp γ) ∗
+                (* remaining weak resources *)
+                (∃ q' Ut', ⌜(q + q')%Qp = 1%Qp⌝ ∗
+                            WkResources lw ls t v γ γs γsw q' Mt Ut')
             | (Some qs, Some (Cinl (q, n))) => ⌜qs = 1%Qp⌝ ∗ (* some strongs, n weaks *)
-                GPS_SWSharedWriter l t s v γ ∗ ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗
-                GPS_SWSharedReader l t s v (q'/2)%Qp γ
+                (∃ q' Ut', ⌜(q + q')%Qp = 1%Qp⌝ ∗
+                            WkResources lw ls t v γ γs γsw q' Mt Ut')
             | (Some qs, Some _) => ⌜qs = 1%Qp⌝ (* locked, no clue *)
-            | _ => True
+            | (None, Some _) => True (* locked, no clue *)
             end
        (* Read interp *)
-       else ∃ t' s', ⌜s ⊑ s' ∧ (t < t')%Qc⌝ ∗
-            match s, s' with (* certificates *)
-            | ArcWeak1, ArcWeak0 => True (* track the release here. Do we need to? *)
-            | ArcWeak1, ArcWeakG1 => True (* track the clone/downgrade here *)
-            | ArcWeak1, ArcWeakM1 => True (* track the lock here *)
-            | _,_ => True
-            end
+       else (∃ t' : time, ⌜(t < t')%Qc⌝ ∗
+            match st with
+            | (Some _, None) | (None, Some (Cinl (_, 1%positive))) =>
+                (* move from 1 *)
+                WkMoveCert γ t' ∨ StrDownCert γ t'
+            | _ => True
+            end)
     )%I.
 
-  Let weak_noCAS : loc → gname → Qp → arcWeakProtocol → val → vProp :=
+  Let weak_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
-  Definition strong_interp γss γsw: interpC Σ arcStrongProtocol :=
-    (λ pb l γ t s v,
-      ∃ st, ⌜v = #(Z_of_arcstrong_st st) ∧ s = arcstrong_of_st st⌝ ∗
+  Definition strong_interp lw γw γsw: interpC Σ unitProtocol :=
+    (λ pb ls γ t _ v, ∃ st, ⌜v = #(Z_of_arcstrong_st st)⌝ ∗
       if pb
        (* Full interp *)
-       (* the downgrade authoritative certificate issuer here *)
-       (* track the cancellable invariant token of weak here *)
-       (* the clone 1 to 2 agreement here *)
-       then ⎡ own γss (● st) ⎤ ∗
+       then ∃ Mt Dt,
+            (* the strong state st, the move authority Mt, the downgrade authority Dt *)
+            StrongAuth γsw st Mt Dt ∗
             match st return _ with
             | None => (* nothing *) True
             | Some (q, n) => (* n strongs *)
-                GPS_SWSharedWriter l t s v γ ∗ ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗
-                GPS_SWSharedReader l t s v q' γ ∗
-                ⎡ own γsw (◯ (Some q', ε) : authR weak_stR) ⎤
+                GPS_SWSharedWriter ls t () v γ ∗ ∃ q' Dt', ⌜(q + q')%Qp = 1%Qp⌝ ∗
+                GPS_SWSharedReader ls t () v q' γ ∗
+                StrMoves γsw q' Mt ∗ SeenActs γsw ls Mt ∗
+                (* I have seen all downgrades by weak 
+                   that have been released by dropped strong arcs --- γw *)
+                StrDowns γsw q' Dt' ∗ SeenActs γw lw Dt' ∗
+                agown γsw (awk_n ((Some q', ε))) ∗
+                (∃ t' v', GPS_SWSharedReader lw t' () v' (q'/2)%Qp γw)
             end
        (* Read interp *)
-       else ∃ t' s', ⌜s ⊑ s' ∧ (t < t')%Qc⌝ ∗
-            match s, s' with (* certificates *)
-            | ArcStrong1, ArcStrong0 => True (* track the release here. Do we need to? *)
-            | ArcStrong1, ArcStrongG1 => True (* track the clone/upgrade here *)
-            | _,_ => True
-            end
+       else (∃ t' : time, ⌜(t < t')%Qc⌝ ∗
+            match st with
+            | Some (q, 1%positive) =>
+                (* move from 1 *)
+                StrMoveCert γ t' ∨ WkUpCert γ t'
+            | _ => True
+            end)
     )%I.
 
+  Let strong_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
+    (λ _ _ _ _ v, ⌜v = #0⌝)%I.
+
+End ArcInv.
