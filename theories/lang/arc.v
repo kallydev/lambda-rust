@@ -221,7 +221,7 @@ Notation awk_a st   := ((ε, ● (st : weak_stUR)), ε).
 Notation awk_n st   := ((ε, ◯ (st : weak_stUR)), ε).
 
 Section ArcGhost.
-  Context `{arcG Σ}.
+  Context `{inG Σ arcUR}.
   Local Notation vProp := (vProp Σ).
   Implicit Types (Mt Ut Dt: gset time).
 
@@ -456,8 +456,7 @@ Section ArcInv.
      this is the lifetime token), and P2 is the thing that is owned by the
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
-  Context `{noprolG Σ, arcG Σ}
-           (P1 : Qp → vProp Σ) {HP1: Fractional P1} (P2 : vProp Σ).
+  Context `{noprolG Σ, arcG Σ} (P1 : Qp → vProp Σ) (P2 : vProp Σ) (N : namespace).
   Local Notation vProp := (vProp Σ).
 
   Definition SeenActs γ l (Mt: gset time) : vProp :=
@@ -465,12 +464,10 @@ Section ArcInv.
 
   Definition WkResources lw ls t v γ γs γsw q Mt Ut :=
     (* writer permission and remaining reader permission *)
-    (GPS_SWSharedWriter lw t () v γ ∗
-    GPS_SWSharedReader lw t () v (q/2)%Qp γ ∗
+    (GPS_SWSharedReader lw t () v (q/2)%Qp γ ∗
     (* I have seen all my moves  --- γ *)
     WkMoves γsw q Mt ∗ SeenActs γ lw Mt ∗
-    (* I have seen all upgrades by strong
-       that have been released by dropped weak arcs --- γs *)
+    (* I have seen all upgrades by strong that I'm involved in --- γs *)
     WkUps γsw q Ut ∗ SeenActs γs ls Ut)%I.
 
   Definition weak_interp ls γs γsw : interpC Σ unitProtocol :=
@@ -486,14 +483,16 @@ Section ArcInv.
                 (* weak resources are returned *)
                 WkResources lw ls t v γ γs γsw 1%Qp Mt Ut
             | (None, Some (Cinl (q, n))) => (* no strong, n weaks *)
-                (* P2 here *)
+                P2 ∗
                 (* strong resources *)
                 (∃ ts, GPS_SWRawWriter ls ts () #0 γs) ∗
                 (∃ t' v', GPS_SWSharedReader lw t' () v' (1/2)%Qp γ) ∗
                 (* remaining weak resources *)
+                GPS_SWSharedWriter lw t () v γ ∗
                 (∃ q' Ut', ⌜(q + q')%Qp = 1%Qp⌝ ∗
                             WkResources lw ls t v γ γs γsw q' Mt Ut')
             | (Some qs, Some (Cinl (q, n))) => ⌜qs = 1%Qp⌝ ∗ (* some strongs, n weaks *)
+                GPS_SWSharedWriter lw t () v γ ∗
                 (∃ q' Ut', ⌜(q + q')%Qp = 1%Qp⌝ ∗
                             WkResources lw ls t v γ γs γsw q' Mt Ut')
             | (Some qs, Some _) => ⌜qs = 1%Qp⌝ (* locked, no clue *)
@@ -512,6 +511,17 @@ Section ArcInv.
   Let weak_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
+  Definition StrResources lw ls t v γ γw γsw q Mt Dt :=
+    (* writer permission and remaining reader permission *)
+    (GPS_SWSharedReader ls t () v q γ ∗
+    (* I have seen all my moves  --- γ *)
+    StrMoves γsw q Mt ∗ SeenActs γ ls Mt ∗
+    (* I have seen all downgrads by weak that I'm involved in --- γs *)
+    StrDowns γsw q Dt ∗ SeenActs γw lw Dt ∗
+    (* weak resources I need to keep to use weak *)
+    agown γsw (awk_n ((Some q, ε))) ∗
+    (∃ t' v', GPS_SWSharedReader lw t' () v' (q/2)%Qp γw))%I.
+
   Definition strong_interp lw γw γsw: interpC Σ unitProtocol :=
     (λ pb ls γ t _ v, ∃ st, ⌜v = #(Z_of_arcstrong_st st)⌝ ∗
       if pb
@@ -523,18 +533,13 @@ Section ArcInv.
             | None => (* nothing *) True
             | Some (q, n) => (* n strongs *)
                 GPS_SWSharedWriter ls t () v γ ∗ ∃ q' Dt', ⌜(q + q')%Qp = 1%Qp⌝ ∗
-                GPS_SWSharedReader ls t () v q' γ ∗
-                StrMoves γsw q' Mt ∗ SeenActs γsw ls Mt ∗
-                (* I have seen all downgrades by weak 
-                   that have been released by dropped strong arcs --- γw *)
-                StrDowns γsw q' Dt' ∗ SeenActs γw lw Dt' ∗
-                agown γsw (awk_n ((Some q', ε))) ∗
-                (∃ t' v', GPS_SWSharedReader lw t' () v' (q'/2)%Qp γw)
+                P1 q' ∗
+                StrResources lw ls t v γ γw γsw q' Mt Dt'
             end
        (* Read interp *)
        else (∃ t' : time, ⌜(t < t')%Qc⌝ ∗
             match st with
-            | Some (q, 1%positive) =>
+            | Some (_, 1%positive) =>
                 (* move from 1 *)
                 StrMoveCert γ t' ∨ WkUpCert γ t'
             | _ => True
@@ -544,5 +549,63 @@ Section ArcInv.
   Let strong_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
     (λ _ _ _ _ v, ⌜v = #0⌝)%I.
 
+  Definition strong_arc q ls lw γ γw γsw : vProp :=
+    (∃ t v Mt Dt, StrResources lw ls t v γ γw γsw q Mt Dt)%I.
+
+  Definition weak_arc q ls lw γ γs γsw : vProp :=
+    (∃ t v Mt Ut, WkResources lw ls t v γ γs γsw q Mt Ut)%I.
+
+  Global Instance strong_arc_timeless: Timeless (strong_arc q ls lw γ γw γsw) := _.
+  Global Instance weak_tok_timeless: Timeless (weak_arc q ls lw γ γs γsw) := _.
+
+  Definition strong_arc_acc ls lw γ γw γsw P E : vProp :=
+    (□ (P ={E,∅}=∗ ∃ q, strong_arc q ls lw γ γw γsw ∗
+                        (strong_arc q ls lw γ γw γsw ={∅,E}=∗ P)))%I.
+
+  Definition weak_arc_acc ls lw γ γs γsw P E : vProp :=
+    (□ (P ={E,∅}=∗ ∃ q, weak_arc q ls lw γ γs γsw ∗
+                        (weak_arc q ls lw γ γs γsw ={∅,E}=∗ P)))%I.
+
+  Definition arc_inv γs γw γsw (l : loc) : iProp Σ :=
+    ((∃ V, GPS_INV (strong_interp (l >> 1) γw γsw) l strong_noCAS γs V) ∗
+     (∃ V, GPS_INV (weak_interp l γs γsw) (l >> 1) weak_noCAS γw V))%I.
+
+  Definition is_arc γs γw γsw l : iProp Σ :=
+    inv N (arc_inv γs γw γsw l).
+
+  Global Instance is_arc_persistent γs γw γsw l : Persistent (is_arc γs γw γsw l) := _.
+
 End ArcInv.
 
+
+Section arc.
+  (* P1 is the thing that is shared by strong reference owners (in practice,
+     this is the lifetime token), and P2 is the thing that is owned by the
+     protocol when only weak references are left (in practice, P2 is the
+     ownership of the underlying memory incl. deallocation). *)
+  Context `{noprolG Σ, arcG Σ}
+          (P1 : Qp → vProp Σ) {HP1:Fractional P1} (P2 : vProp Σ) (N : namespace).
+
+  Instance P1_AsFractional q : AsFractional (P1 q) P1 q.
+  Proof using HP1. done. Qed.
+
+  Global Instance arc_inv_ne n :
+    Proper (pointwise_relation _ (dist n) ==> dist n ==>
+                                 eq ==> eq ==> eq ==> eq ==> dist n) arc_inv.
+  Proof.
+    move => ??????????????????. subst.
+    apply bi.sep_ne; apply bi.exist_ne => ?; apply GPS_INV_ne.
+    - move => b ?????. apply bi.exist_ne => st.
+      apply bi.sep_ne; [done|]. destruct b; [|done].
+      do 2 apply bi.exist_ne => ?. apply bi.sep_ne; [done|].
+      destruct st as [[]|]; [|done]. solve_proper.
+    - move => b ?????. apply bi.exist_ne => st.
+      apply bi.sep_ne; [done|]. destruct b; [|done].
+      do 2 apply bi.exist_ne => ?. apply bi.sep_ne; [done|].
+      destruct st as [[|] [[[]| |]|]]; simpl; try done.
+      solve_proper.
+  Qed.
+
+End arc.
+
+Typeclasses Opaque is_arc strong_arc weak_arc.
