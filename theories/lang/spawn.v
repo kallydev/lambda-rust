@@ -4,12 +4,6 @@ From iris.algebra Require Import excl.
 From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols escrows.
 
-Lemma monPred_in_elim_vProp `{Σ: gFunctors}  (P : vProp Σ) (V : view):
-  (monPred_in V → P) -∗ ⎡ ∃ V', P V' ⎤.
-Proof.
-  split=> Vx. iIntros "H". iExists (V ⊔ Vx). iApply "H". iPureIntro. solve_lat.
-Qed.
-
 Set Default Proof Using "Type".
 
 Definition spawn : val :=
