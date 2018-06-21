@@ -121,7 +121,7 @@ Definition try_unwrap_full : val :=
 
 (* Lattice of sets with subseteq *)
 Program Canonical Structure gset_Lat (A: Type) `{Countable A} := 
-  Make_Lat (gset A) _ subseteq union intersection
+  Make_Lat (gset A) (≡) subseteq union intersection
            _ _ _ _ _ _ _ _ _ _ _ _ _.
 Next Obligation. move => ???. by apply union_subseteq_l. Qed.
 Next Obligation. move => ???. by apply union_subseteq_r. Qed.
@@ -149,7 +149,8 @@ Proof. done. Qed.
   i.e. the caller being unique. A persistent certificate is issued when the
   authority is updated. A fraction of the authority must have seen all certificates. *)
 Definition move_selfUR :=
-  authUR (prodUR (optionUR fracR) (authUR (latUR (gset_Lat time)))).
+  prodUR (authUR (optionUR (prodR fracR (agreeR (latC (gset_Lat time))))))
+        (authUR (latUR (gset_Lat time))).
 
 (* This cmra tracks what the arc has asked the other to do, e.g., the weak arc
   asks the strong counter to increment when upgrading, or the strong arc asks
@@ -225,129 +226,176 @@ Section ArcGhost.
   Local Notation vProp := (vProp Σ).
   Implicit Types (Mt Ut Dt: gset time).
 
-  Definition StrongAuth γ (st : strong_stUR) Mt Dt :=
-    agown γ ((● st, ε),
-            (( ● (Some 1%Qp, ● to_latT Mt ⋅ ◯ to_latT Mt) : move_selfUR,
-              (● Some (1%Qp, to_latT Dt), ● to_latT Dt) : move_otherUR), ε)).
+  Definition StrongAuth γ (st : strong_stUR) Dt :=
+    agown γ ((● st, ε), ((ε, (● Some (1%Qp, to_latT Dt), ● to_latT Dt) : move_otherUR), ε)).
+  Definition StrongTok γ q :=
+    agown γ ((◯ Some (q, xH), ε), ε).
+  Definition StrongMoveAuth γ Mt :=
+    agown γ (ε, (((● Some (1%Qp, to_agree $ to_latT Mt), ● to_latT Mt) : move_selfUR,ε), ε)).
   Definition StrMoves γ (q: frac) Mt :=
-    agown γ (ε, ((◯ (Some q, ● to_latT Mt ⋅ ◯ to_latT Mt) : move_selfUR, ε), ε)).
+    agown γ (ε, (((◯ Some (q, to_agree $ to_latT Mt), ε) : move_selfUR, ε), ε)).
   Definition StrDowns γ (q: frac) Dt :=
     agown γ (ε, ((ε, (◯ Some (q, to_latT Dt), ε) : move_otherUR), ε)).
   Definition StrMoveCertS γ Mt : vProp :=
-    agown γ (ε, ((◯ (None, ◯ to_latT Mt) : move_selfUR, ε), ε)).
+    agown γ (ε, (((ε, ◯ to_latT Mt) : move_selfUR, ε), ε)).
   Definition StrDownCertS γ Mt : vProp :=
     agown γ (ε, ((ε, (ε, ◯ to_latT Mt) : move_otherUR), ε)).
   Definition StrMoveCert γ t := StrMoveCertS γ {[t : time]}.
   Definition StrDownCert γ t := StrDownCertS γ {[t : time]}.
 
-  Definition WeakAuth γ (st : weak_stUR) Mt Ut :=
-    agown γ ((ε, ● st),
-            (ε, ( ● (Some 1%Qp, ● to_latT Mt ⋅ ◯ to_latT Mt) : move_selfUR,
-                 (● Some (1%Qp, to_latT Ut), ● to_latT Ut) : move_otherUR))).
+  Definition WeakAuth γ (st : weak_stUR) Ut :=
+    agown γ ((ε, ● st), (ε, (ε, (● Some (1%Qp, to_latT Ut), ● to_latT Ut) : move_otherUR))).
+  Definition WeakTok γ q :=
+    agown γ ((ε, ◯ (ε, Some (Cinl (q, xH)))), ε).
+  Definition WeakMoveAuth γ Mt :=
+    agown γ (ε, (ε, ((● Some (1%Qp, to_agree $ to_latT Mt), ● to_latT Mt) : move_selfUR, ε))).
   Definition WkMoves γ (q: frac) Mt : vProp :=
-    agown γ (ε, (ε, (◯ (Some q, ● to_latT Mt ⋅ ◯ to_latT Mt) : move_selfUR, ε))).
+    agown γ (ε, (ε, ((◯ Some (q, to_agree $ to_latT Mt), ε) : move_selfUR, ε))).
   Definition WkUps γ (q: frac) Ut :=
     agown γ (ε, (ε, (ε, (◯ Some (q, to_latT Ut), ε) : move_otherUR))).
   Definition WkMoveCertS γ Mt : vProp :=
-    agown γ (ε, (ε, (◯ (None, ◯ to_latT Mt) : move_selfUR, ε))).
+    agown γ (ε, (ε, ((ε,◯ to_latT Mt) : move_selfUR, ε))).
   Definition WkUpCertS γ Mt :=
     agown γ (ε, (ε, (ε, (ε, ◯ to_latT Mt) : move_otherUR))).
   Definition WkMoveCert γ t := WkMoveCertS γ {[t : time]}.
   Definition WkUpCert γ t := WkUpCertS γ {[t : time]}.
 
+  Global Instance StrMoves_fractional γ Mt : Fractional (λ q, StrMoves γ q Mt).
+  Proof.
+    rewrite /Fractional => p q. rewrite -embed_sep -own_op.
+    apply embed_proper, own.own_proper.
+    apply pair_proper; [done|]. do 3 (apply pair_proper; [|done]). simpl.
+    by rewrite -auth_frag_op -Some_op pair_op frac_op' agree_idemp.
+  Qed.
+  Global Instance StrMoves_asfractional γ q Mt :
+    AsFractional (StrMoves γ q Mt) (λ q, StrMoves γ q Mt) q.
+  Proof. split. done. apply _. Qed.
+  Global Instance StrDowns_fractional γ Dt : Fractional (λ q, StrDowns γ q Dt).
+  Proof.
+    rewrite /Fractional => p q. rewrite -embed_sep -own_op.
+    apply embed_proper, own.own_proper.
+    apply pair_proper; [done|]. apply pair_proper; [|done].
+    rewrite /=. setoid_rewrite pair_op. apply pair_proper; [done|].
+    rewrite pair_op. apply pair_proper; [|done].
+    by rewrite -auth_frag_op -Some_op pair_op frac_op' lat_op_join' lat_join_idem_L.
+  Qed.
+  Global Instance StrDowns_asfractional γ q Dt :
+    AsFractional (StrDowns γ q Dt) (λ q, StrDowns γ q Dt) q.
+  Proof. split. done. apply _. Qed.
+  Global Instance WkMoves_fractional γ Mt : Fractional (λ q, WkMoves γ q Mt).
+  Proof.
+    rewrite /Fractional => p q. rewrite -embed_sep -own_op.
+    apply embed_proper, own.own_proper.
+    do 2 (apply pair_proper; [done|]). apply pair_proper; [|done].
+    by rewrite /= pair_op -auth_frag_op -Some_op pair_op frac_op' agree_idemp.
+  Qed.
+  Global Instance WkMoves_asfractional γ q Mt :
+    AsFractional (WkMoves γ q Mt) (λ q, WkMoves γ q Mt) q.
+  Proof. split. done. apply _. Qed.
+  Global Instance WkUps_fractional γ Ut : Fractional (λ q, WkUps γ q Ut).
+  Proof.
+    rewrite /Fractional => p q. rewrite -embed_sep -own_op.
+    apply embed_proper, own.own_proper.
+    do 2 (apply pair_proper; [done|]).
+    rewrite /=. setoid_rewrite pair_op. apply pair_proper; [done|].
+    rewrite pair_op. apply pair_proper; [|done].
+    by rewrite -auth_frag_op -Some_op pair_op frac_op' lat_op_join' lat_join_idem_L.
+  Qed.
+  Global Instance WkUps_asfractional γ q Ut :
+    AsFractional (WkUps γ q Ut) (λ q, WkUps γ q Ut) q.
+  Proof. split. done. apply _. Qed.
+
   (* move_self *)
-  Local Notation moveSAuth Mt   := (● (Some 1%Qp, ● to_latT Mt ⋅ ◯ to_latT Mt) : move_selfUR).
-  Local Notation moveSMain q Mt := (◯ (Some q, ● to_latT Mt ⋅ ◯ to_latT Mt) : move_selfUR).
-  Local Notation certS Mt       := (◯ (None, ◯ to_latT Mt) : move_selfUR).
+  Local Notation moveSAuth Mt
+    := ((● Some (1%Qp, to_agree $ to_latT Mt), ● to_latT Mt) : move_selfUR).
+  Local Notation moveSMain q Mt
+    := ((◯ Some (q, to_agree $ to_latT Mt), ε) : move_selfUR).
+  Local Notation certS Mt
+    := ((ε, ◯ to_latT Mt) : move_selfUR).
 
   Lemma arc_ghost_move_self_main_valid Mt1 Mt2 q:
     ✓ (moveSAuth Mt1 ⋅ moveSMain q Mt2) → Mt2 = Mt1.
   Proof.
-    move => /auth_valid_discrete_2 /= [/prod_included /= [_ /auth_included /=
-            [/Excl_included /to_latT_inj /leibniz_equiv_iff // _]] ?].
+    rewrite pair_op right_id_L.
+    move => [/= /auth_valid_discrete_2 [/Some_included
+            [[_ /= /to_agree_inj /to_latT_inj /leibniz_equiv_iff //]|
+              /prod_included[_ /to_agree_included /to_latT_inj /leibniz_equiv_iff //]]_]_].
   Qed.
 
-  Lemma arc_ghost_move_self_cert_valid q Mt1 Mt2:
-    ✓ (moveSMain q Mt1 ⋅ certS Mt2) → Mt2 ⊆ Mt1.
-  Proof.
-    rewrite -auth_frag_op pair_op right_id.
-    move => /auth_valid_discrete /= [? /=].
-    rewrite -cmra_assoc -auth_frag_op.
-    move => /auth_valid_discrete_2 [/latT_included].
-    rewrite lat_op_join'. move => Le _.
-    etrans; last apply Le. by apply lat_join_sqsubseteq_r.
-  Qed.
+  Lemma arc_ghost_move_self_cert_valid Mt1 Mt2:
+    ✓ (moveSAuth Mt1 ⋅ certS Mt2) → Mt2 ⊆ Mt1.
+  Proof. rewrite pair_op => [[_ /auth_valid_discrete_2 [/latT_included // _]]]. Qed.
 
-  Lemma StrMoves_Auth_agree γ st Mt Dt q Mt':
-    StrongAuth γ st Mt Dt ∗ StrMoves γ q Mt' -∗ ⌜Mt = Mt'⌝.
+  Lemma StrongMoveAuth_agree γ Mt q Mt':
+    StrongMoveAuth γ Mt ∗ StrMoves γ q Mt' -∗ ⌜Mt = Mt'⌝.
   Proof.
-    rewrite /StrongAuth /StrMoves -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move : VALID => [/=_ [/= ]]. rewrite pair_op.
     move => [/= /arc_ghost_move_self_main_valid //].
   Qed.
 
-  Lemma StrMoves_Cert_include γ q Mt Mt':
-    StrMoves γ q Mt ∗ StrMoveCertS γ Mt' -∗ ⌜Mt' ⊆ Mt⌝.
+  Lemma StrongMoveAuth_Cert_include γ Mt Mt':
+    StrongMoveAuth γ Mt ∗ StrMoveCertS γ Mt' -∗ ⌜Mt' ⊆ Mt⌝.
   Proof.
-    rewrite /StrMoves /StrMoveCertS -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move :VALID => [/= _ [/= ]]. rewrite pair_op.
     move => [/= /arc_ghost_move_self_cert_valid //].
   Qed.
 
-  Lemma WkMoves_Auth_agree γ st Mt Ut q Mt':
-    WeakAuth γ st Mt Ut ∗ WkMoves γ q Mt' -∗ ⌜Mt = Mt'⌝.
+  Lemma WeakMoveAuth_agree γ Mt q Mt':
+    WeakMoveAuth γ Mt ∗ WkMoves γ q Mt' -∗ ⌜Mt = Mt'⌝.
   Proof.
-    rewrite /WeakAuth /WkMoves -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move : VALID => [/=_ [/= _ ]]. rewrite pair_op.
     move => [/= /arc_ghost_move_self_main_valid //].
   Qed.
 
-  Lemma WkMoves_Cert_include γ q Mt Mt':
-    WkMoves γ q Mt ∗ WkMoveCertS γ Mt' -∗ ⌜Mt' ⊆ Mt⌝.
+  Lemma WeakMoveAuth_Cert_include γ Mt Mt':
+    WeakMoveAuth γ Mt ∗ WkMoveCertS γ Mt' -∗ ⌜Mt' ⊆ Mt⌝.
   Proof.
-    rewrite /WkMoves /WkMoveCertS -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move :VALID => [/= _ [/= _ ]]. rewrite pair_op.
     move => [/= /arc_ghost_move_self_cert_valid //].
   Qed.
 
-  Lemma StrMoves_update γ st Mt Dt Mt' (Ext: Mt ⊆ Mt'):
-    StrongAuth γ st Mt Dt ∗ StrMoves γ 1%Qp Mt ==∗
-      StrongAuth γ st Mt' Dt ∗ StrMoves γ 1%Qp Mt' ∗ StrMoveCertS γ Mt'.
+  Lemma StrMoves_update γ Mt Mt':
+    StrongMoveAuth γ Mt ∗ StrMoves γ 1%Qp Mt ==∗
+      StrongMoveAuth γ (Mt ∪ Mt') ∗ StrMoves γ 1%Qp (Mt ∪ Mt') ∗ StrMoveCertS γ Mt'.
   Proof.
-    rewrite /StrongAuth /StrMoves /StrMoveCertS.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
-    apply prod_update; [done|]. simpl.
-    apply prod_update; [|rewrite /= !right_id_L //].
+    apply prod_update; [done|].
+    apply prod_update; [|rewrite /= left_id right_id //].
     setoid_rewrite pair_op. rewrite /=.
-    apply prod_update; [|rewrite /= 3!right_id_L //].
-    rewrite /= -auth_frag_op pair_op right_id.
-    rewrite -cmra_assoc -auth_frag_op lat_op_join' lat_join_idem_L.
-    apply auth_update, prod_local_update_2.
-    apply auth_local_update; [|by apply latT_included|done].
-    by apply latT_local_unit_update.
+    apply prod_update; [|rewrite /= left_id right_id //].
+    rewrite /= 2!pair_op /= 2!right_id left_id.
+    apply prod_update; simpl.
+    - by apply auth_update, option_local_update, exclusive_local_update.
+    - apply auth_update_alloc.
+      rewrite -(right_id_L ε op (to_latT Mt')) -lat_op_join' cmra_comm.
+      by apply op_local_update_discrete.
   Qed.
 
-  Lemma WkMoves_update γ st Mt Ut Mt' (Ext: Mt ⊆ Mt'):
-    WeakAuth γ st Mt Ut ∗ WkMoves γ 1%Qp Mt ==∗
-      WeakAuth γ st Mt' Ut ∗ WkMoves γ 1%Qp Mt' ∗ WkMoveCertS γ Mt'.
+  Lemma WkMoves_update γ Mt Mt':
+    WeakMoveAuth γ Mt ∗ WkMoves γ 1%Qp Mt ==∗
+      WeakMoveAuth γ (Mt ∪ Mt') ∗ WkMoves γ 1%Qp (Mt ∪ Mt') ∗ WkMoveCertS γ Mt'.
   Proof.
-    rewrite /WeakAuth /WkMoves /WkMoveCertS.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
     apply prod_update; [done|]. simpl.
-    apply prod_update; [rewrite /= !right_id_L //|].
+    apply prod_update; [rewrite /= !right_id //|].
     setoid_rewrite pair_op. rewrite /=.
-    apply prod_update; [|rewrite /= 3!right_id_L //].
-    rewrite /= -auth_frag_op pair_op right_id.
-    rewrite -cmra_assoc -auth_frag_op lat_op_join' lat_join_idem_L.
-    apply auth_update, prod_local_update_2.
-    apply auth_local_update; [|by apply latT_included|done].
-    by apply latT_local_unit_update.
+    apply prod_update; [|rewrite /= !right_id //].
+    rewrite /= 2!pair_op /= 2!right_id left_id.
+    apply prod_update; simpl.
+    - by apply auth_update, option_local_update, exclusive_local_update.
+    - apply auth_update_alloc.
+      rewrite -(right_id_L ε op (to_latT Mt')) -lat_op_join' cmra_comm.
+      by apply op_local_update_discrete.
   Qed.
 
   (* move_other *)
@@ -371,53 +419,52 @@ Section ArcGhost.
     move => [/= _ /auth_valid_discrete_2 [/latT_included // ]].
   Qed.
 
-  Lemma StrDowns_Auth_agree γ st Mt Dt Dt':
-    StrongAuth γ st Mt Dt ∗ StrDowns γ 1%Qp Dt' -∗ ⌜Dt = Dt'⌝.
+  Lemma StrDowns_Auth_agree γ st Dt Dt':
+    StrongAuth γ st Dt ∗ StrDowns γ 1%Qp Dt' -∗ ⌜Dt = Dt'⌝.
   Proof.
-    rewrite /StrongAuth /StrDowns -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move : VALID => [/=_ [/= ]]. rewrite pair_op.
     move => [/= _ /arc_ghost_move_other_main_valid //].
   Qed.
 
-  Lemma StrAuth_DownCert_include γ st Mt Dt Dt':
-    StrongAuth γ st Mt Dt ∗ StrDownCertS γ Dt' -∗ ⌜Dt' ⊆ Dt⌝.
+  Lemma StrAuth_DownCert_include γ st Dt Dt':
+    StrongAuth γ st Dt ∗ StrDownCertS γ Dt' -∗ ⌜Dt' ⊆ Dt⌝.
   Proof.
-    rewrite /StrongAuth /StrDownCertS -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move :VALID => [/= _ [/= ]]. rewrite pair_op.
     move => [/= _ /arc_ghost_move_other_cert_valid //].
   Qed.
 
-  Lemma WkUps_Auth_agree γ st Mt Ut Ut':
-    WeakAuth γ st Mt Ut ∗ WkUps γ 1%Qp Ut' -∗ ⌜Ut = Ut'⌝.
+  Lemma WkUps_Auth_agree γ st Ut Ut':
+    WeakAuth γ st Ut ∗ WkUps γ 1%Qp Ut' -∗ ⌜Ut = Ut'⌝.
   Proof.
-    rewrite /WeakAuth /WkUps -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move : VALID => [/=_ [/= _ ]]. rewrite pair_op.
     move => [/= _ /arc_ghost_move_other_main_valid //].
   Qed.
 
-  Lemma WkAuth_UpCert_include γ st Mt Ut Ut':
-    WeakAuth γ st Mt Ut ∗ WkUpCertS γ Ut' -∗ ⌜Ut' ⊆ Ut⌝.
+  Lemma WkAuth_UpCert_include γ st Ut Ut':
+    WeakAuth γ st Ut ∗ WkUpCertS γ Ut' -∗ ⌜Ut' ⊆ Ut⌝.
   Proof.
-    rewrite /WeakAuth /WkUpCertS -embed_sep -own_op.
+    rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VALID. iPureIntro.
     move :VALID => [/= _ [/= _ ]]. rewrite pair_op.
     move => [/= _ /arc_ghost_move_other_cert_valid //].
   Qed.
 
-  Lemma StrDowns_update γ st Mt Dt1 Dt2 Dt' q :
-    StrongAuth γ st Mt Dt1 ∗ StrDowns γ q Dt2 ==∗
-      StrongAuth γ st Mt (Dt1 ⊔ Dt') ∗ StrDowns γ q (Dt2 ⊔ Dt') ∗ StrDownCertS γ Dt'.
+  Lemma StrDowns_update γ st Dt1 Dt2 Dt' q :
+    StrongAuth γ st Dt1 ∗ StrDowns γ q Dt2 ==∗
+      StrongAuth γ st (Dt1 ⊔ Dt') ∗ StrDowns γ q (Dt2 ⊔ Dt') ∗ StrDownCertS γ Dt'.
   Proof.
-    rewrite /StrongAuth /StrDowns /StrDownCertS.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
     apply prod_update; [done|]. simpl.
-    apply prod_update; [|rewrite /= !right_id_L //].
+    apply prod_update; [|rewrite /= !right_id //].
     setoid_rewrite pair_op. rewrite /=.
-    apply prod_update; [rewrite /= 3!right_id_L //|].
+    apply prod_update; [rewrite /= !right_id //|].
     rewrite /= 2!pair_op /= 2!right_id_L left_id_L. rewrite -2!lat_op_join'.
     apply prod_update; simpl.
     - apply auth_update, option_local_update, prod_local_update_2.
@@ -428,17 +475,16 @@ Section ArcGhost.
       by apply op_local_update_discrete.
   Qed.
 
-  Lemma WkUps_update γ st Mt Ut1 Ut2 Ut' q :
-    WeakAuth γ st Mt Ut1 ∗ WkUps γ q Ut2 ==∗
-      WeakAuth γ st Mt (Ut1 ⊔ Ut') ∗ WkUps γ q (Ut2 ⊔ Ut') ∗ WkUpCertS γ Ut'.
+  Lemma WkUps_update γ st Ut1 Ut2 Ut' q :
+    WeakAuth γ st Ut1 ∗ WkUps γ q Ut2 ==∗
+      WeakAuth γ st (Ut1 ⊔ Ut') ∗ WkUps γ q (Ut2 ⊔ Ut') ∗ WkUpCertS γ Ut'.
   Proof.
-    rewrite /WeakAuth /WkUps /WkUpCertS.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
     apply prod_update; [done|]. simpl.
-    apply prod_update; [rewrite /= !right_id_L //|].
+    apply prod_update; [rewrite /= !right_id //|].
     setoid_rewrite pair_op. rewrite /=.
-    apply prod_update; [rewrite /= 3!right_id_L //|].
+    apply prod_update; [rewrite /= !right_id //|].
     rewrite /= 2!pair_op /= 2!right_id_L left_id_L. rewrite -2!lat_op_join'.
     apply prod_update; simpl.
     - apply auth_update, option_local_update, prod_local_update_2.
@@ -449,6 +495,19 @@ Section ArcGhost.
       by apply op_local_update_discrete.
   Qed.
 
+  Lemma StrongTok_Auth_agree γ st Dt q :
+    StrongAuth γ st Dt ∗ StrongTok γ q -∗
+    ⌜∃ q' strong, st = Some (q', strong) ∧
+        if decide (strong = xH) then q = q' else ∃ q'', q' = (q + q'')%Qp⌝.
+  Proof.
+  Abort.
+
+  Lemma WeakTok_Auth_agree γ st Dt q :
+    WeakAuth γ st Dt ∗ WeakTok γ q -∗
+    ⌜∃ q' weak isStrong, st = (isStrong, Some $ Cinl (q', weak)) ∧
+        if decide (weak = xH) then q = q' else ∃ q'', q' = (q + q'')%Qp⌝.
+  Proof.
+  Abort.
 End ArcGhost.
 
 Section ArcInv.
@@ -465,6 +524,7 @@ Section ArcInv.
   Definition WkResources lw ls t v γ γs γsw q Mt Ut :=
     (* writer permission and remaining reader permission *)
     (GPS_SWSharedReader lw t () v (q/2)%Qp γ ∗
+    WeakTok γ q ∗
     (* I have seen all my moves  --- γ *)
     WkMoves γsw q Mt ∗ SeenActs γ lw Mt ∗
     (* I have seen all upgrades by strong that I'm involved in --- γs *)
@@ -476,16 +536,19 @@ Section ArcInv.
        (* Full interp *)
        then ∃ Mt Ut,
             (* the weak state st, the move authority Mt, the upgrade authority Ut *)
-            WeakAuth γsw st Mt Ut ∗
+            WeakAuth γsw st Ut ∗
             match st return _ with
             | (None, None) => (* nothing *) True
             | (Some qs, None) => ⌜qs = 1%Qp⌝ ∗ (* some strongs, no weak *)
                 (* weak resources are returned *)
+                GPS_SWSharedWriter lw t () v γ ∗
                 WkResources lw ls t v γ γs γsw 1%Qp Mt Ut
             | (None, Some (Cinl (q, n))) => (* no strong, n weaks *)
                 P2 ∗
                 (* strong resources *)
                 (∃ ts, GPS_SWRawWriter ls ts () #0 γs) ∗
+                (∃ Mts, StrMoves γsw 1%Qp Mts ∗ SeenActs γs ls Mts) ∗
+                (∃ Dts, StrDowns γsw 1%Qp Dts ∗ SeenActs γ lw Dts) ∗
                 (∃ t' v', GPS_SWSharedReader lw t' () v' (1/2)%Qp γ) ∗
                 (* remaining weak resources *)
                 GPS_SWSharedWriter lw t () v γ ∗
@@ -508,12 +571,13 @@ Section ArcInv.
             end)
     )%I.
 
-  Let weak_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
+  Definition weak_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
   Definition StrResources lw ls t v γ γw γsw q Mt Dt :=
     (* writer permission and remaining reader permission *)
     (GPS_SWSharedReader ls t () v q γ ∗
+    StrongTok γ q ∗
     (* I have seen all my moves  --- γ *)
     StrMoves γsw q Mt ∗ SeenActs γ ls Mt ∗
     (* I have seen all downgrads by weak that I'm involved in --- γs *)
@@ -528,7 +592,7 @@ Section ArcInv.
        (* Full interp *)
        then ∃ Mt Dt,
             (* the strong state st, the move authority Mt, the downgrade authority Dt *)
-            StrongAuth γsw st Mt Dt ∗
+            StrongAuth γsw st Dt ∗
             match st return _ with
             | None => (* nothing *) True
             | Some (q, n) => (* n strongs *)
@@ -539,6 +603,7 @@ Section ArcInv.
        (* Read interp *)
        else (∃ t' : time, ⌜(t < t')%Qc⌝ ∗
             match st with
+            | None => StrMoveCert γ t'
             | Some (_, 1%positive) =>
                 (* move from 1 *)
                 StrMoveCert γ t' ∨ WkUpCert γ t'
@@ -546,28 +611,29 @@ Section ArcInv.
             end)
     )%I.
 
-  Let strong_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
+  Definition strong_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
     (λ _ _ _ _ v, ⌜v = #0⌝)%I.
 
-  Definition strong_arc q ls lw γs γw γsw : vProp :=
-    (∃ t v Mt Dt, StrResources lw ls t v γs γw γsw q Mt Dt)%I.
+  Definition strong_arc q l γs γw γsw : vProp :=
+    (∃ t v Mt Dt, StrResources (l >> 1) l t v γs γw γsw q Mt Dt)%I.
 
-  Definition weak_arc q ls lw γs γw γsw : vProp :=
-    (∃ t v Mt Ut, WkResources lw ls t v γw γs γsw q Mt Ut)%I.
+  Definition weak_arc q l γs γw γsw : vProp :=
+    (∃ t v Mt Ut, WkResources (l >> 1) l t v γw γs γsw q Mt Ut)%I.
 
-  Global Instance strong_arc_timeless: Timeless (strong_arc q ls lw γs γw γsw) := _.
-  Global Instance weak_tok_timeless: Timeless (weak_arc q ls lw γs γw γsw) := _.
+  Global Instance strong_arc_timeless: Timeless (strong_arc q l γs γw γsw) := _.
+  Global Instance weak_tok_timeless: Timeless (weak_arc q l γs γw γsw) := _.
 
-  Definition strong_arc_acc ls lw γs γw γsw P E : vProp :=
-    (□ (P ={E,∅}=∗ ∃ q, strong_arc q ls lw γs γw γsw ∗
-                       (strong_arc q ls lw γs γw γsw ={∅,E}=∗ P)))%I.
+  Definition strong_arc_acc l γs γw γsw P E : vProp :=
+    (□ (P ={E,∅}=∗
+      ∃ q, strong_arc q l γs γw γsw ∗ (strong_arc q l γs γw γsw ={∅,E}=∗ P)))%I.
 
-  Definition weak_arc_acc ls lw γs γw γsw P E : vProp :=
-    (□ (P ={E,∅}=∗ ∃ q, weak_arc q ls lw γs γw γsw ∗
-                       (weak_arc q ls lw γs γw γsw ={∅,E}=∗ P)))%I.
+  Definition weak_arc_acc l γs γw γsw P E : vProp :=
+    (□ (P ={E,∅}=∗
+      ∃ q, weak_arc q l γs γw γsw ∗ (weak_arc q l γs γw γsw ={∅,E}=∗ P)))%I.
 
   Definition arc_inv γs γw γsw (l : loc) : iProp Σ :=
-    ((∃ V, GPS_INV (strong_interp (l >> 1) γw γsw) l strong_noCAS γs V) ∗
+    (((∃ Mt, StrongMoveAuth γsw Mt) ∗ (∃ Mt, WeakMoveAuth γsw Mt)) ∅ ∗
+     (∃ V, GPS_INV (strong_interp (l >> 1) γw γsw) l strong_noCAS γs V) ∗
      (∃ V, GPS_INV (weak_interp l γs γsw) (l >> 1) weak_noCAS γw V))%I.
 
   Definition is_arc γs γw γsw l : vProp :=
@@ -576,6 +642,8 @@ Section ArcInv.
   Global Instance is_arc_persistent : Persistent (is_arc γs γw γsw l) := _.
 
 End ArcInv.
+
+Typeclasses Opaque StrongTok WeakTok StrMoves StrDowns WkMoves WkUps.
 
 Section arc.
   (* P1 is the thing that is shared by strong reference owners (in practice,
@@ -593,7 +661,7 @@ Section arc.
     Proper (pointwise_relation _ (dist n) ==> dist n ==>
                                  eq ==> eq ==> eq ==> eq ==> dist n) arc_inv.
   Proof.
-    move => ??????????????????. subst.
+    move => ??????????????????. subst. apply bi.sep_ne; [done|].
     apply bi.sep_ne; apply bi.exist_ne => ?; apply GPS_INV_ne.
     - move => b ?????. apply bi.exist_ne => st.
       apply bi.sep_ne; [done|]. destruct b; [|done].
@@ -602,8 +670,7 @@ Section arc.
     - move => b ?????. apply bi.exist_ne => st.
       apply bi.sep_ne; [done|]. destruct b; [|done].
       do 2 apply bi.exist_ne => ?. apply bi.sep_ne; [done|].
-      destruct st as [[|] [[[]| |]|]]; simpl; try done.
-      solve_proper.
+      destruct st as [[|] [[[]| |]|]]; simpl; try done. solve_proper.
   Qed.
 
   (* TODO: port to local assertion iff
@@ -630,44 +697,141 @@ Section arc.
   Lemma create_strong E l :
     l ↦ #1 -∗ (l >> 1) ↦ #1 -∗ P1 1%Qp ={E}=∗
       ∃ γs γw γsw q, is_arc P1 P2 N γs γw γsw l ∗ P1 q ∗
-                     strong_arc q l (l >> 1) γs γw γsw .
+                     strong_arc q l γs γw γsw .
   Proof using HP1.
     iIntros "Hl1 Hl2 [HP1 HP1']".
     set stS : strong_stUR := Some ((1/2)%Qp, xH).
     set stW : weak_stUR   := (Some 1%Qp, None).
-    iAssert (|==> ∃ γ, StrongAuth γ stS ∅ ∅ ∗ WeakAuth γ stW ∅ ∅ ∗
+    iAssert (|==> ∃ γ, StrongAuth γ stS ∅ ∗ WeakAuth γ stW ∅ ∗
+                       StrongMoveAuth γ ∅ ∗
                        StrMoves γ 1%Qp ∅ ∗ StrDowns γ 1%Qp ∅ ∗
+                       WeakMoveAuth γ ∅ ∗
                        WkMoves γ 1%Qp ∅ ∗ WkUps γ 1%Qp ∅ ∗
                        ⎡ own γ ((ε, ◯ ((Some 1%Qp, ε)), ε) : arcUR) ⎤)%I as ">Own".
-    { rewrite /StrongAuth /WeakAuth /StrMoves /StrDowns /WkMoves /WkUps.
-      do 6 setoid_rewrite <- embed_sep. do 6 setoid_rewrite <- own_op.
+    { do 8 setoid_rewrite <- embed_sep. do 8 setoid_rewrite <- own_op.
       iMod own_alloc as (γ) "?"; last by iExists γ.
-      do 2 setoid_rewrite pair_op. rewrite pair_op /= 15!left_id_L 2!right_id_L.
-      do 2 setoid_rewrite pair_op. rewrite /= pair_op 2!left_id_L /= right_id_L.
-      rewrite pair_op right_id_L. split; [split|split; split]; simpl.
-      - apply auth_valid_discrete. split; [apply option_included; by left|done].
-      - done.
-      - by apply auth_valid_discrete_2.
-      - done.
-      - by apply auth_valid_discrete_2.
-      - done. }
-    iDestruct "Own" as (γsw) "(SA & WA & SM & SD & WM & WU & S)".
-    set Qs : Qp → gname → vProp := (λ t γ, True)%I.
-    (*
-    strong_interp
-    iMod (own_alloc ((● (Some $ Cinl ((1/2)%Qp, xH, None), O) ⋅
-                      ◯ (Some $ Cinl ((1/2)%Qp, xH, None), O))))
-      as (γ) "[H● H◯]"; first done.
-    iExists _, _. iFrame. iApply inv_alloc. iExists _. iFrame. iExists _. iFrame.
-    rewrite Qp_div_2. auto. *)
-  Abort.
+      do 2 setoid_rewrite pair_op. rewrite pair_op /= 14!left_id_L right_id_L.
+      do 2 setoid_rewrite pair_op. rewrite /= pair_op.
+      rewrite 6!left_id_L /= right_id_L pair_op 2!left_id_L.
+      rewrite pair_op /= 5!left_id_L right_id_L.
+      split; [split|split; split;split]; simpl;
+        [apply auth_valid_discrete; split; [apply option_included; by left|done]|
+          done..|by rewrite right_id|done|by rewrite 6!left_id 2!right_id|done|
+          by rewrite left_id right_id]. }
+    iDestruct "Own" as (γsw)
+      "(SA & WA & SMA & [SM1 SM2] & [SD1 SD2] & WMA & WM & WU & [S1 S2])".
+    set Qs : time → time → gname → gname → vProp :=
+      (λ ts tw γs γw,
+        GPS_SWSharedReader l ts (() : unitProtocol) #1 (1/2)%Qp γs ∗
+        GPS_SWSharedReader (l >> 1) tw (() : unitProtocol) #1 (1 / 2 / 2)%Qp γw ∗
+        GPS_SWRawReader l ts (() : unitProtocol) #1 γs ∗
+        GPS_SWRawReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
+    iMod (GPS_SWRaw_Init_vs_strong_2 _ _
+              (λ γw, strong_interp P1 (l >> 1) γw γsw)
+              (λ γs, weak_interp P2 l γs γsw) true _ _ () () Qs
+              with "Hl1 Hl2 [-HP1' S2 SM2 SD2 SMA WMA]") as (γs γw ts tw) "INV".
+    { iIntros (ts tw γs γw) "Ws Ww". simpl.
+      iDestruct (GPS_SWRawWriter_shared with "Ws") as "[Ws [Rs1 Rs2]]".
+      iDestruct (GPS_SWRawWriter_shared with "Ww") as "[Ww [[Rw1 Rw1'] Rw2]]".
+      iDestruct (GPS_SWSharedReader_RawReader with "Rs1") as "#R1".
+      iDestruct (GPS_SWSharedReader_RawReader with "Rw2") as "#R2".
+      iModIntro. iSplitL "SA SM1 SD1 Ws Rs1 HP1 Rw1 S1"; last iSplitR "Rw1' Rs2".
+      - iNext. iExists stS. iSplitL ""; [done|]. iExists ∅, ∅. simpl.
+        iFrame "SA Ws". iExists (1/2)%Qp, ∅. rewrite Qp_div_2.
+        iSplitL ""; [done|]. iFrame "HP1". iFrame "Rs1 SM1 SD1 S1".
+        iSplitL ""; last iSplitL ""; iExists _, _;
+          [by iFrame "R1"|by iFrame "R2"|by iFrame "Rw1"].
+      - iNext. iExists stW.  iSplitL ""; [done|]. iExists ∅, ∅. simpl.
+        iFrame "WA". iSplitL ""; [done|]. iFrame "Ww Rw2 WM WU".
+        iSplitL ""; iExists _, _; [by iFrame "R2"|by iFrame "R1"].
+      - by iFrame "Rw1' Rs2 R1 R2". }
+    iExists γs, γw, γsw, (1/2)%Qp. iFrame "HP1'".
+    iDestruct ("INV" $! strong_noCAS weak_noCAS) as "(Invs & Invw & Rs & Rw & #R1 & #R2)".
+    iMod (inv_alloc N E (arc_inv P1 P2 γs γw γsw l) with "[SMA WMA Invs Invw]") as "$".
+    { iNext. iSplitL "SMA WMA"; [iSplitL "SMA"; by iExists _|iSplitL"Invs"]; simpl.
+      - iDestruct (monPred_in_intro with "Invs") as (?) "[? ?]". by iExists _.
+      - iDestruct (monPred_in_intro with "Invw") as (?) "[? ?]". by iExists _. }
+    iModIntro. iExists _,_,∅,∅. iFrame "Rs SM2 SD2 S2".
+    iSplitL""; last iSplitL""; iExists _,_; [by iFrame "R1"|by iFrame "R2"|by iFrame "Rw"].
+  Qed.
 
   Lemma create_weak E l :
-    l ↦ #0 -∗ (l >> 1) ↦ #1 -∗ P2 ={E}=∗
-      ∃ γs γw γsw q, is_arc P1 P2 N γs γw γsw l ∗
-                     weak_arc q l (l >> 1) γs γw γsw.
+    l ↦ #0 -∗ (l >> 1) ↦ #1 -∗ P2 ={E}=∗ ∃ γs γw γsw q,
+        is_arc P1 P2 N γs γw γsw l ∗ weak_arc q l γs γw γsw.
   Proof.
-  Abort.
+    iIntros "Hl1 Hl2 HP2".
+    set stS : strong_stUR := None.
+    set stW : weak_stUR   := (None, Some (Cinl ((1/2)%Qp, xH))).
+    iAssert (|==> ∃ γ, StrongAuth γ stS ∅ ∗ WeakAuth γ stW ∅ ∗
+                       StrongMoveAuth γ ∅ ∗
+                       StrMoves γ 1%Qp ∅ ∗ StrDowns γ 1%Qp ∅ ∗
+                       WeakMoveAuth γ ∅ ∗
+                       WkMoves γ 1%Qp ∅ ∗ WkUps γ 1%Qp ∅)%I as ">Own".
+    { do 7 setoid_rewrite <- embed_sep. do 7 setoid_rewrite <- own_op.
+      iMod own_alloc as (γ) "?"; last by iExists γ.
+      do 2 setoid_rewrite pair_op. rewrite pair_op /= 12!left_id_L 2!right_id_L.
+      do 2 setoid_rewrite pair_op. rewrite /= pair_op.
+      rewrite 5!left_id_L /= right_id_L pair_op 2!left_id_L.
+      rewrite pair_op /= 4!left_id_L right_id_L.
+      split; [split|split; split;split]; simpl;
+        [apply auth_valid_discrete; split; [apply option_included; by left|done]|..].
+        apply auth_valid_discrete; simpl; split; [|done].
+        apply prod_included; split; [done|apply option_included; by left].
+        done. done. done. by rewrite right_id. done. by rewrite 6!left_id right_id.
+        done. by rewrite left_id right_id. }
+    iDestruct "Own" as (γsw)
+      "(SA & WA & SMA & SM & SD & WMA & [WM1 WM2] & [WU1 WU2])".
+    set Qs : time → time → gname → gname → vProp :=
+      (λ ts tw γs γw,
+        GPS_SWSharedReader (l >> 1) tw (() : unitProtocol) #1 (1 / 2 / 2)%Qp γw ∗
+        GPS_SWRawReader l ts (() : unitProtocol) #0 γs ∗
+        GPS_SWRawReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
+    iMod (GPS_SWRaw_Init_vs_strong_2 _ _
+              (λ γw, strong_interp P1 (l >> 1) γw γsw)
+              (λ γs, weak_interp P2 l γs γsw) true _ _ () () Qs
+              with "Hl1 Hl2 [- SMA WMA WM2 WU2]") as (γs γw ts tw) "INV".
+    { iIntros (ts tw γs γw) "Ws Ww". simpl.
+      iDestruct (GPS_SWRawWriter_shared with "Ww") as "[Ww [[Rw1 Rw1'] Rw2]]".
+      iDestruct (GPS_SWRawWriter_RawReader with "Ws") as "#R1".
+      iDestruct (GPS_SWSharedReader_RawReader with "Rw2") as "#R2".
+      iModIntro. iSplitL "SA"; last iSplitR "Rw1'".
+      - iNext. iExists stS. iSplitL ""; [done|]. iExists ∅, ∅. by iFrame "SA".
+      - iNext. iExists stW.  iSplitL ""; [done|]. iExists ∅, ∅. simpl.
+        iFrame "WA HP2". iSplitL "Ws"; [by iExists _|].
+        iSplitL "SM". { iExists _. iFrame "SM". iExists _,_. by iFrame "R1". }
+        iSplitL "SD". { iExists _. iFrame "SD". iExists _,_. by iFrame "R2". }
+        iSplitL "Rw2"; [by iExists _, _|]. iFrame "Ww".
+        iExists (1/2)%Qp, ∅. rewrite Qp_div_2. iSplitL ""; [done|].
+        iFrame "Rw1 WM1 WU1".
+        iSplitL ""; iExists _, _; [by iFrame "R2"|by iFrame "R1"].
+      - by iFrame "Rw1' R1 R2". }
+    iExists γs, γw, γsw, (1/2)%Qp.
+    iDestruct ("INV" $! strong_noCAS weak_noCAS) as "(Invs & Invw & Rw & #R1 & #R2)".
+    iMod (inv_alloc N E (arc_inv P1 P2 γs γw γsw l) with "[SMA WMA Invs Invw]") as "$".
+    { iNext. iSplitL "SMA WMA"; [iSplitL "SMA"; by iExists _|iSplitL"Invs"]; simpl.
+      - iDestruct (monPred_in_intro with "Invs") as (?) "[? ?]". by iExists _.
+      - iDestruct (monPred_in_intro with "Invw") as (?) "[? ?]". by iExists _. }
+    iModIntro. iExists _,_,∅,∅. iFrame "Rw WM2 WU2".
+    iSplitL""; iExists _,_; [by iFrame "R2"|by iFrame "R1"].
+  Qed.
+
+  Lemma strong_count_spec (γs γw γsw : gname) (l : loc) (P : vProp) tid :
+    is_arc P1 P2 N γs γw γsw l -∗ strong_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
+    {{{ P }}}
+      strong_count [ #l] in tid
+    {{{ (c : nat), RET #c; P ∗ ⌜(c > 0)%nat⌝ }}}.
+  Proof using HP1.
+    iIntros "#INV #Hacc !# * HP HΦ". iLöb as "IH". wp_rec.
+    iMod (inv_open _ N with "INV") as "[([SMA WMA] & IS & IW) Hclose1]"; [done|].
+    iMod ("Hacc" with "HP") as (q) "[Hown Hclose2]".
+    iDestruct "IS" as (Vb) "IS". iDestruct "SMA" as (Mt) ">SMA".
+    iDestruct "Hown" as (t1 v1 Mt' Dt) "(SR & SM & SSeen & RestS)".
+    iDestruct (StrongMoveAuth_agree with "[$SMA $SM]") as %?. subst Mt'.
+    iDestruct "SSeen" as (t2 v2) "[#MSeen MAX]". iDestruct "MAX" as %MAX.
+    set R : time → unitProtocol → val → vProp :=
+      (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ 0 ≤ z⌝ ∗ StrMoves γsw q Mt)%I.
+    (* iApply (GPS_SWSharedReader_read (strong_interp P1 l γw γsw) _ strong_noCAS). *)
+  Qed.
 
 End arc.
 
