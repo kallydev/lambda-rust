@@ -95,12 +95,12 @@ Proof. solve_proper. Qed.
 
 (** The main proofs. *)
 Lemma spawn_spec Ψ e (f : val) tid :
-  to_val e = Some f →
+  IntoVal e f →
   {{{ ∀ γc γe c tid', finish_handle γc γe c Ψ -∗ WP f [ #c] in tid' {{ _, True }} }}}
     spawn [e] in tid
   {{{ γc γe c, RET #c; join_handle γc γe c Ψ }}}.
 Proof.
-  iIntros (<-%of_to_val Φ) "Hf HΦ". rewrite /spawn /=.
+  iIntros (<- Φ) "Hf HΦ". rewrite /spawn /=.
   wp_let. wp_alloc l as "Hl" "H†". wp_let.
   iMod (own_alloc (Excl ())) as (γf) "Hγf"; first done.
   iMod (own_alloc (Excl ())) as (γj) "Hγj"; first done.
