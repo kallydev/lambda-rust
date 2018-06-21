@@ -549,34 +549,33 @@ Section ArcInv.
   Let strong_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
     (λ _ _ _ _ v, ⌜v = #0⌝)%I.
 
-  Definition strong_arc q ls lw γ γw γsw : vProp :=
-    (∃ t v Mt Dt, StrResources lw ls t v γ γw γsw q Mt Dt)%I.
+  Definition strong_arc q ls lw γs γw γsw : vProp :=
+    (∃ t v Mt Dt, StrResources lw ls t v γs γw γsw q Mt Dt)%I.
 
-  Definition weak_arc q ls lw γ γs γsw : vProp :=
-    (∃ t v Mt Ut, WkResources lw ls t v γ γs γsw q Mt Ut)%I.
+  Definition weak_arc q ls lw γs γw γsw : vProp :=
+    (∃ t v Mt Ut, WkResources lw ls t v γw γs γsw q Mt Ut)%I.
 
-  Global Instance strong_arc_timeless: Timeless (strong_arc q ls lw γ γw γsw) := _.
-  Global Instance weak_tok_timeless: Timeless (weak_arc q ls lw γ γs γsw) := _.
+  Global Instance strong_arc_timeless: Timeless (strong_arc q ls lw γs γw γsw) := _.
+  Global Instance weak_tok_timeless: Timeless (weak_arc q ls lw γs γw γsw) := _.
 
-  Definition strong_arc_acc ls lw γ γw γsw P E : vProp :=
-    (□ (P ={E,∅}=∗ ∃ q, strong_arc q ls lw γ γw γsw ∗
-                        (strong_arc q ls lw γ γw γsw ={∅,E}=∗ P)))%I.
+  Definition strong_arc_acc ls lw γs γw γsw P E : vProp :=
+    (□ (P ={E,∅}=∗ ∃ q, strong_arc q ls lw γs γw γsw ∗
+                       (strong_arc q ls lw γs γw γsw ={∅,E}=∗ P)))%I.
 
-  Definition weak_arc_acc ls lw γ γs γsw P E : vProp :=
-    (□ (P ={E,∅}=∗ ∃ q, weak_arc q ls lw γ γs γsw ∗
-                        (weak_arc q ls lw γ γs γsw ={∅,E}=∗ P)))%I.
+  Definition weak_arc_acc ls lw γs γw γsw P E : vProp :=
+    (□ (P ={E,∅}=∗ ∃ q, weak_arc q ls lw γs γw γsw ∗
+                       (weak_arc q ls lw γs γw γsw ={∅,E}=∗ P)))%I.
 
   Definition arc_inv γs γw γsw (l : loc) : iProp Σ :=
     ((∃ V, GPS_INV (strong_interp (l >> 1) γw γsw) l strong_noCAS γs V) ∗
      (∃ V, GPS_INV (weak_interp l γs γsw) (l >> 1) weak_noCAS γw V))%I.
 
-  Definition is_arc γs γw γsw l : iProp Σ :=
-    inv N (arc_inv γs γw γsw l).
+  Definition is_arc γs γw γsw l : vProp :=
+    ⎡ inv N (arc_inv γs γw γsw l) ⎤%I.
 
-  Global Instance is_arc_persistent γs γw γsw l : Persistent (is_arc γs γw γsw l) := _.
+  Global Instance is_arc_persistent : Persistent (is_arc γs γw γsw l) := _.
 
 End ArcInv.
-
 
 Section arc.
   (* P1 is the thing that is shared by strong reference owners (in practice,
@@ -585,6 +584,7 @@ Section arc.
      ownership of the underlying memory incl. deallocation). *)
   Context `{noprolG Σ, arcG Σ}
           (P1 : Qp → vProp Σ) {HP1:Fractional P1} (P2 : vProp Σ) (N : namespace).
+  Local Notation vProp := (vProp Σ).
 
   Instance P1_AsFractional q : AsFractional (P1 q) P1 q.
   Proof using HP1. done. Qed.
@@ -605,6 +605,69 @@ Section arc.
       destruct st as [[|] [[[]| |]|]]; simpl; try done.
       solve_proper.
   Qed.
+
+  (* TODO: port to local assertion iff
+  Global Instance arc_inv_proper :
+    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> (≡))
+           arc_inv.
+  Proof. solve_proper. Qed. *)
+
+  Global Instance is_arc_contractive n :
+    Proper (pointwise_relation _ (dist_later n) ==> dist_later n ==>
+                                  eq ==> eq ==> eq ==> eq ==> eq ==> dist n)
+           is_arc.
+  Proof.
+    move => ?????????????????????. subst. constructor => ?.
+    rewrite /is_arc 2!monPred_at_embed. apply inv_contractive.
+    destruct n; [done|by apply arc_inv_ne].
+  Qed.
+
+  (* TODO: port to local assertion iff
+  Global Instance is_arc_proper :
+    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> (≡)) is_arc.
+  Proof. solve_proper. Qed. *)
+
+  Lemma create_strong E l :
+    l ↦ #1 -∗ (l >> 1) ↦ #1 -∗ P1 1%Qp ={E}=∗
+      ∃ γs γw γsw q, is_arc P1 P2 N γs γw γsw l ∗ P1 q ∗
+                     strong_arc q l (l >> 1) γs γw γsw .
+  Proof using HP1.
+    iIntros "Hl1 Hl2 [HP1 HP1']".
+    set stS : strong_stUR := Some ((1/2)%Qp, xH).
+    set stW : weak_stUR   := (Some 1%Qp, None).
+    iAssert (|==> ∃ γ, StrongAuth γ stS ∅ ∅ ∗ WeakAuth γ stW ∅ ∅ ∗
+                       StrMoves γ 1%Qp ∅ ∗ StrDowns γ 1%Qp ∅ ∗
+                       WkMoves γ 1%Qp ∅ ∗ WkUps γ 1%Qp ∅ ∗
+                       ⎡ own γ ((ε, ◯ ((Some 1%Qp, ε)), ε) : arcUR) ⎤)%I as ">Own".
+    { rewrite /StrongAuth /WeakAuth /StrMoves /StrDowns /WkMoves /WkUps.
+      do 6 setoid_rewrite <- embed_sep. do 6 setoid_rewrite <- own_op.
+      iMod own_alloc as (γ) "?"; last by iExists γ.
+      do 2 setoid_rewrite pair_op. rewrite pair_op /= 15!left_id_L 2!right_id_L.
+      do 2 setoid_rewrite pair_op. rewrite /= pair_op 2!left_id_L /= right_id_L.
+      rewrite pair_op right_id_L. split; [split|split; split]; simpl.
+      - apply auth_valid_discrete. split; [apply option_included; by left|done].
+      - done.
+      - by apply auth_valid_discrete_2.
+      - done.
+      - by apply auth_valid_discrete_2.
+      - done. }
+    iDestruct "Own" as (γsw) "(SA & WA & SM & SD & WM & WU & S)".
+    set Qs : Qp → gname → vProp := (λ t γ, True)%I.
+    (*
+    strong_interp
+    iMod (own_alloc ((● (Some $ Cinl ((1/2)%Qp, xH, None), O) ⋅
+                      ◯ (Some $ Cinl ((1/2)%Qp, xH, None), O))))
+      as (γ) "[H● H◯]"; first done.
+    iExists _, _. iFrame. iApply inv_alloc. iExists _. iFrame. iExists _. iFrame.
+    rewrite Qp_div_2. auto. *)
+  Abort.
+
+  Lemma create_weak E l :
+    l ↦ #0 -∗ (l >> 1) ↦ #1 -∗ P2 ={E}=∗
+      ∃ γs γw γsw q, is_arc P1 P2 N γs γw γsw l ∗
+                     weak_arc q l (l >> 1) γs γw γsw.
+  Proof.
+  Abort.
 
 End arc.
 
