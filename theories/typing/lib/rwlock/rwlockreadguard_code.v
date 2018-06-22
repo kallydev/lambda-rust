@@ -119,7 +119,7 @@ Section rwlockreadguard_functions.
       iExists (). iSplitL ""; [done|].
       iDestruct "INT" as (qr) "(_ & Hh & #Hshr & >Hqrq' & >Hqr & Rm)".
       iDestruct "Hqrq'" as %Hqrq'. iCombine "Hν" "Hqr" as "Hν".
-      iIntros "!>" (t3 Ext3) "W R". iSplitL "".
+      iIntros "!>" (t3 Ext3) "W R !>". iSplitL "".
       { rewrite /Q1 Eqst. by iIntros "!> $". }
       destruct CASE as [[??]|[[q0 ?] Eqn]]; [subst q' n|subst q'].
       - rewrite Hqrq'. iMod (rwown_update_read_dealloc_1 with "H● H◯") as "H●".

@@ -249,7 +249,7 @@ Section rwlock_functions.
         destruct st2 as [[[]|[[ν q] n]]|]; simpl in Eqst2.
         - exfalso. clear -Eqst2 Hm1. rewrite Eqst2 in Hm1. omega.
         - rewrite Eqst2. iDestruct "INT" as "[$ INT]".
-          iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W'". iSplitL "".
+          iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W' !>". iSplitL "".
           { rewrite /Q1 Eqst2. by iIntros "!> $". } iIntros "!> !>".
           iDestruct "INT" as (q') "(#H† & Hh & #Hshr & Hqq' & [Htok1 Htok2] & R)".
           iDestruct "Hqq'" as %Hqq'.
@@ -262,7 +262,7 @@ Section rwlock_functions.
             iSplitL ""; [done|]. iFrame "Share g W'". iExists _.
             iFrame "H† Hh Hshr Htok1 R2". by rewrite -Qp_plus_assoc Qp_div_2.
         - rewrite Eqst2. iDestruct "INT" as "(Hown & $ & R)".
-          iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W'". iSplitL "".
+          iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W' !>". iSplitL "".
           { rewrite /Q1 Eqst2. by iIntros "!> $". } iIntros "!> !>".
           iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' [R1 R2]]".
           iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #H†]". solve_ndisj.
@@ -386,7 +386,7 @@ Section rwlock_functions.
       iDestruct "Eqst" as %Eqst. inversion Eqst as [Eqst2]. clear Eqst.
       destruct st2 as [[[]|[[]]]|]; simpl in Eqst2; [done|done|..].
       iDestruct "INT" as "(Hown & $ & R)". iExists (). iSplitL ""; [done|].
-      iIntros "!>" (t3 Ext3) "W'".  iSplitL "".
+      iIntros "!>" (t3 Ext3) "W' !>". iSplitL "".
       { rewrite /Q1. by iIntros "!> $". } iIntros "!> !>".
       iMod (rwown_update_write with "g") as "[g wst]". iModIntro.
       iFrame "Hown wst".

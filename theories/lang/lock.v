@@ -150,7 +150,7 @@ Section proof.
         { iIntros "!>". iDestruct 1 as (b) "[>Eqb R]". iDestruct "Eqb" as %Eqb.
           destruct b; [by inversion Eqb|]. iFrame "R". by iExists _. }
         iIntros "_ R0". iExists (). iSplitL ""; [done|].
-        iIntros "!>" (t'' Ext'') "PP'". iSplitL ""; [by iIntros "!> $"|].
+        iIntros "!>" (t'' Ext'') "PP' !>". iSplitL ""; [by iIntros "!> $"|].
         iIntros "!> !> !>". iFrame "R0". by iExists true. }
     iNext. iIntros (b t' v' s') "(inv & _ & CASE)"; simpl.
     iMod ("Hclose" with "inv") as "P".
