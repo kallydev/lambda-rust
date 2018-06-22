@@ -50,7 +50,7 @@ Section join.
     (* FIXME: using wp_apply here breaks calling solve_to_val. *)
     wp_bind (spawn _).
     iApply ((spawn_spec joinN (λ v, (box R_A).(ty_own) tid [v] ∗ (qϝ1).[ϝ])%I) with "[HfA HenvA Hϝ1]");
-      first solve_to_val; first simpl_subst.
+      first simpl_subst.
     { (* The new thread. *)
       iIntros (γc γe c tid') "Hfin". iMod na_alloc as (tid2) "Htl". wp_let. wp_let. unlock.
       rewrite !tctx_hasty_val.
