@@ -215,10 +215,14 @@ Definition Z_of_arcstrong_st (st : strong_stUR) : Z :=
   | Some (_, n) =>  Zpos n
   end.
 
+
+Lemma strong_stUR_value st: 0 ≤ Z_of_arcstrong_st st.
+Proof. destruct st as [[]|]; simpl; lia. Qed.
+
+Lemma weak_stUR_value st: -1 ≤ Z_of_arcweak_st st.
+Proof. destruct st as [[|] [[[]| |]|]]; simpl; lia. Qed.
+
 Notation agown γ st := (⎡ own γ (st : arcUR) ⎤ : vProp _)%I.
-Notation astr_a st  := ((● (st : strong_stUR), ε), ε).
-Notation astr_n st  := ((◯ (st : strong_stUR), ε), ε).
-Notation awk_a st   := ((ε, ● (st : weak_stUR)), ε).
 Notation awk_n st   := ((ε, ◯ (st : weak_stUR)), ε).
 
 Section ArcGhost.
@@ -539,6 +543,91 @@ Section ArcGhost.
       rewrite decide_False.
       exists q''. by rewrite Eq frac_op'. move => ?. by subst weak.
   Qed.
+
+  Lemma StrongAuth_new_tok γ (q q': frac) n Dt (Hqq' : (q + q')%Qp = 1%Qp):
+    StrongAuth γ (Some (q,n)) Dt ==∗
+    StrongAuth γ (Some ((q + (q'/2)%Qp)%Qp, (n + 1)%positive)) Dt ∗
+    StrongTok γ (q'/2)%Qp.
+  Proof.
+    iIntros "own". rewrite -embed_sep -own_op.
+    iMod (@own_update _ arcUR with "own") as "$"; [|done].
+    apply prod_update; simpl; [|by rewrite right_id].
+    apply prod_update; simpl; [|done]. apply auth_update_alloc.
+    rewrite Pos.add_comm Qp_plus_comm -pos_op_plus /= -frac_op' -pair_op Some_op.
+    rewrite -{2}(right_id None op (Some ((q' /2)%Qp, _))).
+    apply op_local_update_discrete => _ /=. split; simpl; [|done].
+    apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q').
+    apply Qcplus_le_mono_l. rewrite -{1}(Qcanon.Qcplus_0_l (q'/2)%Qp).
+    apply Qcplus_le_mono_r, Qp_ge_0.
+  Qed.
+
+  Lemma WeakAuth_new_tok γ iS (q q': frac) n Ut (Hqq' : (q + q')%Qp = 1%Qp):
+    WeakAuth γ (iS, Some (Cinl (q, n))) Ut ==∗
+    WeakAuth γ (iS, Some (Cinl ((q + (q'/2)%Qp)%Qp, (n + 1)%positive))) Ut ∗
+    WeakTok γ (q'/2)%Qp.
+  Proof.
+    iIntros "own". rewrite -embed_sep -own_op.
+    iMod (@own_update _ arcUR with "own") as "$"; [|done].
+    apply prod_update; simpl; [|by rewrite right_id].
+    apply prod_update; simpl; [done|]. apply auth_update_alloc.
+    apply prod_local_update; simpl; [done|].
+    rewrite Pos.add_comm Qp_plus_comm -pos_op_plus /=
+            -frac_op' -pair_op -Cinl_op Some_op.
+    rewrite -{2}(right_id None op (Some $ Cinl ((q' /2)%Qp, _))).
+    apply op_local_update_discrete => _ /=. split; simpl; [|done].
+    apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q').
+    apply Qcplus_le_mono_l. rewrite -{1}(Qcanon.Qcplus_0_l (q'/2)%Qp).
+    apply Qcplus_le_mono_r, Qp_ge_0.
+  Qed.
+
+  Lemma StrongAuth_drop_last γ q Dt:
+    StrongAuth γ (Some (q,1%positive)) Dt ∗ StrongTok γ q ==∗
+    StrongAuth γ None Dt.
+  Proof.
+    rewrite -embed_sep -own_op. iIntros "own".
+    iMod (@own_update _ arcUR with "own") as "$"; [|done].
+    apply prod_update; simpl; [|by rewrite right_id].
+    apply prod_update; simpl; [|done].
+    apply auth_update_dealloc. rewrite /= -(right_id None op (Some _)).
+    apply cancel_local_update_unit, _.
+  Qed.
+
+  Lemma StrongAuth_drop γ q q' n Dt:
+    StrongAuth γ (Some ((q + q')%Qp,(1 + n)%positive)) Dt ∗ StrongTok γ q' ==∗
+    StrongAuth γ (Some (q,n)) Dt.
+  Proof.
+    rewrite -embed_sep -own_op. iIntros "own".
+    iMod (@own_update _ arcUR with "own") as "$"; [|done].
+    apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [|done].
+    apply auth_update_dealloc.
+    rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q) -pair_op Some_op.
+    by apply (cancel_local_update_unit (Some _)), _.
+  Qed.
+
+  Lemma WeakAuth_drop_last γ iS q Dt:
+    WeakAuth γ (iS, Some $ Cinl (q,1%positive)) Dt ∗ WeakTok γ q ==∗
+    WeakAuth γ (iS, None) Dt.
+  Proof.
+    rewrite -embed_sep -own_op. iIntros "own".
+    iMod (@own_update _ arcUR with "own") as "$"; [|done].
+    apply prod_update; [|by rewrite /= right_id]. apply prod_update; [done|].
+    apply auth_update_dealloc. apply prod_local_update; [done|].
+    rewrite /= -(right_id None op (Some _)). apply cancel_local_update_unit, _.
+  Qed.
+
+  Lemma WeakAuth_drop γ iS (q q': frac) n Ut:
+    WeakAuth γ (iS, Some (Cinl ((q + q')%Qp,(1 + n)%positive))) Ut ∗
+    WeakTok γ q' ==∗
+    WeakAuth γ (iS, Some (Cinl (q,n))) Ut.
+  Proof.
+    rewrite -embed_sep -own_op. iIntros "own".
+    iMod (@own_update _ arcUR with "own") as "$"; [|done].
+    apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [done|].
+    apply auth_update_dealloc. apply prod_local_update; [done|].
+    rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q) -pair_op -Cinl_op Some_op.
+    by apply (cancel_local_update_unit (Some _)), _.
+  Qed.
+
 End ArcGhost.
 
 Section ArcInv.
@@ -672,8 +761,7 @@ Section ArcInv.
 
 End ArcInv.
 
-Typeclasses Opaque StrongTok WeakTok StrMoves StrDowns WkMoves WkUps
-                   StrMoveCertS StrDownCertS WkMoveCertS WkUpCertS.
+Typeclasses Opaque StrongTok WeakTok StrMoves StrDowns WkMoves WkUps.
 
 Section arc.
   (* P1 is the thing that is shared by strong reference owners (in practice,
@@ -742,11 +830,10 @@ Section arc.
     { do 9 setoid_rewrite <- embed_sep. do 9 setoid_rewrite <- own_op.
       iMod own_alloc as (γ) "?"; last by iExists γ.
       do 2 setoid_rewrite pair_op. rewrite pair_op /= 15!left_id_L right_id_L.
-      do 2 setoid_rewrite pair_op. rewrite /= pair_op.
-      rewrite 8!left_id_L /= right_id_L pair_op left_id_L.
-      rewrite pair_op /= 7!left_id_L right_id_L.
+      do 2 setoid_rewrite pair_op. rewrite /= pair_op 8!left_id_L /= right_id_L.
+      rewrite pair_op left_id_L pair_op /= 7!left_id_L right_id_L.
       rewrite pair_op right_id_L. split; split; try done; simpl.
-      rewrite pair_op left_id_L. split; last done. split; first done.
+      setoid_rewrite pair_op. rewrite left_id_L. split; [|done]. split; [done|].
       by rewrite /= 2!left_id. }
     iDestruct "Own" as (γsw)
       "(SA & St & WA & SMA & [SM1 SM2] & [SD1 SD2] & WMA & WM & WU & [S1 S2])".
@@ -854,9 +941,7 @@ Section arc.
 
   Lemma strong_count_spec (γs γw γsw : gname) (l : loc) (P : vProp) tid :
     is_arc P1 P2 N γs γw γsw l -∗ strong_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
-    {{{ P }}}
-      strong_count [ #l] in tid
-    {{{ (c : Z), RET #c; P ∗ ⌜0 < c⌝ }}}.
+    {{{ P }}} strong_count [ #l] in tid {{{ (c : Z), RET #c; P ∗ ⌜0 < c⌝ }}}.
   Proof using HP1.
     iIntros "#INV #Hacc !# * HP HΦ". iLöb as "IH". wp_rec.
     iMod (inv_open _ N with "INV") as "[([SMA WMA] & IS & IW) Hclose1]"; [done|].
@@ -872,12 +957,11 @@ Section arc.
     iApply (GPS_SWSharedReader_read (strong_interp P1 (l >> 1) γw γsw) _
               strong_noCAS R with "[$SR IS St SMA]"); [done|by right|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
-      iIntros "!>" (t' [] v' [_ Ext']). rewrite /StrongTok /StrongMoveAuth.
-      iIntros "!>". iSplit.
+      iIntros "!>" (t' [] v' [_ Ext']). rewrite /StrongTok. iIntros "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[Eq1 Eq2]".
         iDestruct "Eq1" as %?. subst v'. iDestruct "Eq2" as (t'' Ext'') "Eq2".
-        iExists (Z_of_arcstrong_st st). rewrite /StrongTok /StrongMoveAuth.
-        destruct st as [[]|]; simpl; [by iFrame "St SMA"|].
+        iExists (Z_of_arcstrong_st st).
+        destruct st as [[]|]; simpl; [rewrite /StrongTok; by iFrame "St SMA"|].
         iDestruct (StrongMoveAuth_Cert_include with "[$SMA $Eq2]")
           as %SUB%elem_of_subseteq_singleton%MAX.
         exfalso. apply (irreflexive_eq (R:=Qclt) t2 t2); [done|].
@@ -887,9 +971,9 @@ Section arc.
         iDestruct "SI" as (Mt' Dt') "[SA SI]". destruct st as [[q' n]|]; simpl.
         + iModIntro. iSplitR "St SMA"; [iExists (Some (q',n))|iExists (Z.pos n)].
           * iSplitL""; [done|]. iExists Mt', Dt'. by iFrame.
-          * rewrite /StrongTok /StrongMoveAuth. by iFrame "St SMA".
-        + iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(?&?&EQ&?);
-            [by rewrite /StrongTok|done]. }
+          * rewrite /StrongTok; by iFrame "St SMA".
+        + iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(?&?&EQ&?).
+          rewrite /StrongTok. iFrame "St". done. }
     iIntros "!>" (t' [] v'). iDestruct 1 as "(_ & SR & IS & Rs)".
     iDestruct "Rs" as (z [Eqz Lt0]) "[St SMA]". subst v'.
     iMod ("Hclose2" with "[St SR SM RestS]") as "HP".
@@ -897,18 +981,15 @@ Section arc.
     iModIntro.
     iMod ("Hclose1" with "[SMA WMA $IW IS]") as "_".
     { iSplitL "SMA WMA".
-      - iNext. rewrite /WeakMoveAuth. iSplitL "SMA"; [by iExists _|done].
+      - iNext. iSplitL "SMA"; [by iExists _|done].
       - iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
         iExists V'. rewrite monPred_at_later. by iFrame "IS". }
     iModIntro. iApply ("HΦ"). by iFrame "HP".
   Qed.
 
-  Lemma weak_stUR_value st: -1 ≤ Z_of_arcweak_st st.
-  Proof. destruct st as [[|] [[[]| |]|]]; simpl; lia. Qed.
-
   (* FIXME : in the case the weak count is locked, we can possibly
      return -1. This problem already exists in Rust. *)
-  Lemma weak_count_spec (γs γw γsw : gname) (l : loc) (P : vProp) tid :
+  Lemma weak_count_spec γs γw γsw l (P : vProp) tid :
     is_arc P1 P2 N γs γw γsw l -∗ weak_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
     {{{ P }}}
       weak_count [ #l] in tid
@@ -924,11 +1005,10 @@ Section arc.
     iApply (GPS_SWSharedReader_read (weak_interp P2 l γs γsw) _
               weak_noCAS R with "[$WR IW]"); [done|by right|..].
     { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
-      iIntros "!>" (t' [] v' [_ Ext']). rewrite /WeakTok.
-      iIntros "!>". iSplit.
+      iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 Eq2]".
         iDestruct "Eq1" as %?. subst v'. iExists (Z_of_arcweak_st st).
-        rewrite /WeakTok. iPureIntro. split; [done|]. by apply weak_stUR_value.
+        iPureIntro. split; [done|]. by apply weak_stUR_value.
       - iDestruct 1 as (st) "[Eq1 WI]". iDestruct "Eq1" as %?. subst v'.
         iModIntro. iSplitR "". { iExists _. by iFrame "WI". }
         iExists _. iPureIntro. split; [done|]. by apply weak_stUR_value. }
@@ -941,6 +1021,159 @@ Section arc.
       iExists V'. rewrite monPred_at_later. by iFrame "IW". }
     iModIntro. iApply ("HΦ"). by iFrame "HP".
   Qed.
+
+  Lemma arc_strong_interp_comparable l γs γw γsw t s v (n: Z):
+    strong_interp P1 (l >> 1) γw γsw true l γs t s v
+    ∨ strong_interp P1 (l >> 1) γw γsw false l γs t s v
+      -∗ ⌜∃ vl : lit, v = #vl ∧ lit_comparable n vl⌝.
+  Proof.
+    iIntros "[F|F]"; iDestruct "F" as (st ?) "_"; subst v;
+    iExists _; iPureIntro; (split; [done|]); by constructor.
+  Qed.
+
+  Lemma clone_arc_spec γs γw γsw l (P : vProp) tid :
+    is_arc P1 P2 N γs γw γsw l -∗ strong_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
+    {{{ P }}} clone_arc [ #l] in tid
+    {{{ q', RET #☠; P ∗ strong_arc q' l γs γw γsw ∗ P1 q' }}}.
+  Proof using HP1.
+    iIntros "#INV #Hacc !# * HP HΦ". iLöb as "IH". wp_rec.
+    (* read the value *)
+    wp_bind (!ʳˡˣ_)%E.
+    iMod (inv_open _ N with "INV") as "[(MA & IS & IW) Hclose1]"; [done|].
+    iMod ("Hacc" with "HP") as (q) "[Hown Hclose2]".
+    iDestruct "IS" as (Vb) "IS".
+    iDestruct "Hown" as (t1 v1 Mt Dt) "(St & SR & RestS)".
+    set R : time → unitProtocol → val → vProp :=
+      (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ 0 ≤ z⌝)%I.
+    iApply (GPS_SWSharedReader_read (strong_interp P1 (l >> 1) γw γsw) _
+              strong_noCAS R with "[$SR IS]"); [done|by left|..].
+    { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
+      iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
+      - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[Eq1 _]".
+        iDestruct "Eq1" as %?. subst v'. iPureIntro. eexists; split; [done|].
+        by apply strong_stUR_value.
+      - iDestruct 1 as (st) "[Eq1 SI]". iDestruct "Eq1" as %?. subst v'.
+        iModIntro. iSplitR "". { iExists _. by iFrame "SI". }
+        iExists _. iPureIntro. split; [done|]. by apply strong_stUR_value. }
+    iIntros "!>" (t' [] v'). iDestruct 1 as "(_ & SR & IS & Rs)".
+    iDestruct (acq_exist with "Rs") as (z) "Rs".
+    iDestruct (acq_pure_elim with "Rs") as %[? Le]. subst v'.
+    iMod ("Hclose2" with "[St SR RestS]") as "HP".
+    { iExists _,_,Mt,Dt. by iFrame "St SR RestS". }
+    iModIntro. iMod ("Hclose1" with "[$MA $IW IS]") as "_".
+    { iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
+      iExists V'. rewrite monPred_at_later. by iFrame "IS". }
+    iModIntro. wp_let. wp_op. iClear "Rs". clear R t1 v1 Mt Dt t' Vb q.
+    (* now we can CAS *)
+    wp_bind (CAS _ _ _ _ _ _).
+    (* not really, just preparing *)
+    iMod (inv_open _ N with "INV") as "[([SMA WMA] & IS & IW) Hclose1]"; [done|].
+    iMod ("Hacc" with "HP") as (q) "[Hown Hclose2]".
+    iDestruct "IS" as (Vb) "IS". iDestruct "SMA" as (Mt) ">SMA".
+    iDestruct "Hown" as (t1 v1 Mt' Dt) "(St & SR & SM & SSeen & RestS)".
+    iDestruct (StrongMoveAuth_agree with "[$SMA $SM]") as %?. subst Mt'.
+    iDestruct "SSeen" as (t2 v2) "[#R MAX]". iDestruct "MAX" as %MAX.
+    iDestruct (GPS_SWSharedReader_RawReader_update_max with "SR R") as "SR".
+    set Q: time → unitProtocol → vProp :=
+      (λ t'' s'',
+        let Mt' := if decide (Z.to_pos z = 1%positive) then (Mt ∪ {[t'']}) else Mt in
+        StrongTok γsw q ∗ StrongMoveAuth γsw Mt' ∗ StrMoves γsw q Mt' ∗
+        ∃ q'' Dt'',
+          StrongTok γsw q'' ∗ P1 q'' ∗
+          StrResources (l >> 1) l t'' #(z+1) γs γw γsw q'' Mt' Dt'')%I.
+    set Q1: time → unitProtocol → vProp := (λ _ _, True)%I.
+    set Q2: time → unitProtocol → vProp :=
+      (λ tr sr, strong_interp P1 (l >> 1) γw γsw true l γs tr sr #z).
+    set R: time → unitProtocol → lit → vProp :=
+      (λ _ _ _, StrongTok γsw q ∗ StrongMoveAuth γsw Mt ∗ StrMoves γsw q Mt)%I.
+    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    (* here comes the CAS *)
+    iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γw γsw) _
+            strong_noCAS false Relaxed Relaxed Relaxed z #(z+1) _ _ _ q _
+            True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR IS St SMA SM $rTrue]");
+      [done|done|by left|done|by left|by left|..].
+    { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
+      iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
+      rewrite /= -(bi.True_sep' (∀ _ _, _)%I).
+      iApply (rel_sep_objectively with "[$rTrue St SMA SM]").
+      rewrite /StrongTok /StrMoves. iIntros "!>" (t' [] [_ Ext']). iSplit; last first.
+      { iIntros (??) "!> !>". iSplit; iIntros "$ !>"; iFrame "SMA";
+        rewrite /StrongTok /StrMoves; by iFrame. }
+      iSplitL "". { by iIntros "!> $". } iIntros "_".
+      iDestruct 1 as (st) "[>Eq SI]". iDestruct "SI" as (Mt' Dt') "[>SA SI]".
+      iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(q'&n&EQ&Eq');
+        [by rewrite /StrongTok|]. subst st. iDestruct "Eq" as %Eq.
+      inversion Eq. subst z. clear Eq. iDestruct "SI" as "[$ SI]".
+      iDestruct "SI" as (q'' Dt'') "(>Eq'' & [HP1 HP2] & R & SM' & RestS)".
+      iDestruct "Eq''" as %Eq''. rewrite /StrMoves. iDestruct "SM'" as ">SM'".
+      iDestruct (StrongMoveAuth_agree with "[$SMA SM']") as %?;
+        [by rewrite /StrMoves|]. subst Mt'.
+      iModIntro. iExists (). iSplitL""; [done|]. iIntros (t'' Lt'') "W' _".
+      set Mt' : gset time := if decide (n = 1%positive) then (Mt ∪ {[t'']}) else Mt.
+      iAssert (|==> StrongMoveAuth γsw Mt' ∗ StrMoves γsw q Mt' ∗
+                    StrMoves γsw q'' Mt' ∗
+                    <obj> if decide (n = 1%positive)
+                          then StrMoveCert γsw t'' else True)%I
+              with "[SMA SM SM']" as ">(SMA & SM & [SM1 SM2] & Cert)".
+      { case decide => Eq; last first.
+        { rewrite /Mt' decide_False; [|done]. rewrite /StrMoves.
+          iFrame; by iIntros "!> !>". }
+        rewrite /Mt' (decide_True _ _ Eq). rewrite (decide_True _ _ Eq) in Eq'.
+        iDestruct (StrMoves_fractional _ _ q with "[SM SM']") as "SM";
+          [rewrite /StrMoves; by iFrame|]. subst q'. rewrite Eq''.
+        iMod (StrMoves_update _ _ {[t'']} with "[$SMA $SM]") as "($ & SM & Cert)".
+        iIntros. rewrite bi.sep_assoc -StrMoves_fractional Eq''. iFrame "SM".
+        iIntros "!> !>". by iFrame "Cert". }
+      iModIntro. iSplitL "Cert".
+      { iIntros "!> _ !> !>". iExists (Some (q', n)). iSplit; [done|].
+        iExists t''. iSplit; [done|]. destruct n; simpl; [done..|].
+        iDestruct (monPred_objectively_elim with "Cert") as "$". }
+      iIntros "!> !>".
+      iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' [R1 R2]]".
+      iDestruct "RestS" as "(#SeenM & [SD1 SD2] & #SeenD & [OS1 OS2] & Rw)".
+      iDestruct "Rw" as (t3 v3) "[Rw1 Rw2]".
+      iAssert (SeenActs γs l Mt')%I with "[W' R1]" as "#SeenM'".
+      { rewrite /Mt'. case decide => NEq; [|by iFrame "SeenM"].
+        iExists _, _. iDestruct (GPS_SWSharedReader_RawReader with "R1") as "$".
+        iDestruct "SeenM" as (t4 v4) "[R4 MAX]". iDestruct "MAX" as %MAX'.
+        iDestruct (GPS_SWSharedWriter_latest_time_1 with "W' R4") as %Le4.
+        iPureIntro. move => t5 /elem_of_union [/MAX'|/elem_of_singleton -> //].
+        by etrans. }
+      iMod (StrongAuth_new_tok _ q' q'' _ _ Eq'' with "SA") as "[SA St']".
+      iModIntro. iSplitR "SA W' R1 SM1 Rw1 OS1 SD1 HP1".
+      - rewrite /Q Pos2Z.id. iFrame "SMA SM". iSplitL "St"; [by rewrite /StrongTok|].
+        iExists _. iFrame "St' R2 SM2 SeenM'". iExists _.
+        iFrame "SD2 SeenD OS2 HP2". by iExists _,_.
+      - iExists (Some ((q' + q'' / 2)%Qp, (n + 1)%positive)). iSplitL ""; [done|].
+        iExists Mt', Dt'. iFrame "SA W'". iExists _, _. iFrame "HP1".
+        iSplitL "". { iPureIntro. by rewrite -Qp_plus_assoc Qp_div_2. }
+        iFrame "R1 SM1 SeenM' SD1 SeenD OS1". by iExists _,_. }
+    (* finally done with the CAS *)
+    iIntros "!>" (b t' [] v') "(IS &%& [([%[%%]]&R'&Q) | ([%[_ %]] &R'&Rs&_)])".
+    - subst b v'.
+      iMod ("Hclose2" with "[Q R' RestS]") as "HP".
+      { admit. (* TODO: deal with acq mod *) }
+      iModIntro. iMod ("Hclose1" with "[WMA $IW IS]") as "_".
+      { iSplitL "WMA". iSplitR "WMA"; [|by iNext]. admit.
+        iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
+        iExists V'. rewrite monPred_at_later. by iFrame "IS". }
+      iModIntro. wp_case. iApply ("HΦ" with "[$HP]"). admit.
+    - subst b. iDestruct (acq_sep_elim with "Rs") as "[R1 R2]".
+      iDestruct (acq_sep_elim with "R2") as "[R2 R3]".
+      iDestruct (acq_embed_elim with "[R1]") as "St". { by rewrite /StrongTok. }
+      iDestruct (acq_embed_elim with "R2") as "SMA".
+      iDestruct (acq_embed_elim with "[R3]") as "SM". { by rewrite /StrMoves. }
+      iMod ("Hclose2" with "[R' St SM RestS]") as "HP".
+      { iExists _,_,_,_. rewrite /StrongTok. iFrame "St R'". rewrite /StrMoves.
+        iFrame "SM RestS". iExists _,_. iFrame (MAX) "R". }
+      iModIntro. iMod ("Hclose1" with "[SMA WMA $IW IS]") as "_".
+      { iSplitL "SMA WMA". iSplitR "WMA"; iNext; [by iExists _|done].
+        iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
+        iExists V'. rewrite monPred_at_later. by iFrame "IS". }
+      iModIntro. wp_case. iApply ("IH" with "HP HΦ").
+  Abort.
+
 End arc.
 
+Typeclasses Opaque StrMoveCertS StrDownCertS WkMoveCertS WkUpCertS.
 Typeclasses Opaque is_arc strong_arc weak_arc.
