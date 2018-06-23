@@ -1239,6 +1239,13 @@ Section arc.
     iExists _; iPureIntro; (split; [done|]); by constructor.
   Qed.
 
+  Lemma downgrade_spec γs γw γsw l  (P : vProp) tid:
+    is_arc P1 P2 N γs γw γsw l -∗ strong_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
+    {{{ P }}} downgrade [ #l] in tid
+    {{{ q', RET #☠; P ∗ weak_arc q' l γs γw γsw }}}.
+  Proof.
+  Abort.
+
   Lemma clone_weak_spec γs γw γsw l (P : vProp) tid :
     is_arc P1 P2 N γs γw γsw l -∗ weak_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
     {{{ P }}} clone_weak [ #l] in tid
@@ -1435,6 +1442,64 @@ Section arc.
       iModIntro. wp_case. iApply ("IH" with "HP HΦ").
   Qed.
 
+  Lemma upgrade_spec γs γw γsw l (P : vProp) tid :
+    is_arc P1 P2 N γs γw γsw l -∗ weak_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
+    {{{ P }}} upgrade [ #l] in tid
+    {{{ (b : bool) q, RET #b;
+        P ∗ if b then strong_arc q l γs γw γsw ∗ P1 q else True }}}.
+  Proof using HP1.
+  Abort.
+
+  Lemma drop_weak_spec γs γw γsw l q (P : vProp) tid :
+    is_arc P1 P2 N γs γw γsw l -∗
+    {{{ weak_arc q l γs γw γsw }}} drop_weak [ #l] in tid
+    {{{ (b : bool), RET #b ; if b then P2 ∗ l ↦ #0 ∗ (l >> 1) ↦ #0 else True }}}.
+  Proof.
+  Abort.
+
+  Lemma drop_arc_spec γs γw γsw l q (P : vProp) tid :
+    is_arc P1 P2 N γs γw γsw l -∗
+    {{{ strong_arc q l γs γw γsw ∗ P1 q }}} drop_arc [ #l] in tid
+    {{{ (b : bool), RET #b ;
+        if b then P1 1 ∗ (P2 ={⊤}=∗ weak_arc q l γs γw γsw) else True }}}.
+  Proof using HP1.
+  Abort.
+
+  Lemma try_unwrap_spec γs γw γsw l q tid :
+    is_arc P1 P2 N γs γw γsw l -∗
+    {{{ strong_arc q l γs γw γsw ∗ P1 q }}} try_unwrap [ #l] in tid
+    {{{ (b : bool), RET #b ;
+        if b then P1 1 ∗ (P2 ={⊤}=∗ weak_arc q l γs γw γsw)
+        else strong_arc q l γs γw γsw ∗ P1 q }}}.
+  Proof using HP1.
+  Abort.
+
+  Lemma is_unique_spec γs γw γsw l q tid :
+    is_arc P1 P2 N γs γw γsw l -∗
+    {{{ strong_arc q l γs γw γsw ∗ P1 q }}}
+      is_unique [ #l] in tid
+    {{{ (b : bool), RET #b ;
+        if b then l ↦ #1 ∗ (l >> 1) ↦ #1 ∗ P1 1
+        else strong_arc q l γs γw γsw ∗ P1 q }}}.
+  Proof using HP1.
+  Abort.
+
+  Lemma try_unwrap_full_spec γs γw γsw l q tid :
+    is_arc P1 P2 N γs γw γsw l -∗
+    {{{ strong_arc q l γs γw γsw ∗ P1 q }}}
+      try_unwrap_full [ #l] in tid
+    {{{ (x : fin 3), RET #x ;
+        match x : nat with
+        (* No other reference : we get everything. *)
+        | 0%nat => l ↦ #1 ∗ (l >> 1) ↦ #1 ∗ P1 1
+        (* No other strong, but there are weaks : we get P1,
+           plus the option to get a weak if we pay P2. *)
+        | 1%nat => P1 1 ∗ (P2 ={⊤}=∗  weak_arc q l γs γw γsw)
+        (* There are other strong : we get back what we gave at the first place. *)
+        | _ (* 2 *) => strong_arc q l γs γw γsw ∗ P1 q
+        end }}}.
+  Proof using HP1.
+  Abort.
 End arc.
 
 Typeclasses Opaque StrMoveCertS StrDownCertS WkMoveCertS WkUpCertS.
