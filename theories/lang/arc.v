@@ -789,11 +789,10 @@ Section arc.
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
   Context `{noprolG Σ, arcG Σ}
-          (P1 : Qp → vProp Σ) {HP1:Fractional P1} (P2 : vProp Σ) (N : namespace).
+          (P1 : Qp → vProp Σ)
+          {HP1: (∀ q1 q2, P1 (q1 + q2)%Qp -∗ P1 q1 ∗ <obj> P1 q2)}
+          (P2 : vProp Σ) (N : namespace).
   Local Notation vProp := (vProp Σ).
-
-  Instance P1_AsFractional q : AsFractional (P1 q) P1 q.
-  Proof using HP1. done. Qed.
 
   Global Instance arc_inv_ne n :
     Proper (pointwise_relation _ (dist n) ==> dist n ==>
@@ -837,7 +836,9 @@ Section arc.
       ∃ γs γw γsw q, is_arc P1 P2 N γs γw γsw l ∗ P1 q ∗
                      strong_arc q l γs γw γsw .
   Proof using HP1.
-    iIntros "Hl1 Hl2 [HP1 HP1']".
+    iIntros "Hl1 Hl2 HP1".
+    iDestruct (HP1 (1/2) (1/2) with "[HP1]") as "[HP1 HP1']";
+      [by rewrite Qp_div_2|rewrite monPred_objectively_elim].
     set stS : strong_stUR := Some ((1/2)%Qp, xH).
     set stW : weak_stUR   := (Some 1%Qp, None).
     iAssert (|==> ∃ γ, StrongAuth γ stS ∅ ∗ StrongTok γ (1/2)%Qp ∗
@@ -1054,7 +1055,7 @@ Section arc.
   Lemma clone_arc_spec γs γw γsw l (P : vProp) tid :
     is_arc P1 P2 N γs γw γsw l -∗ strong_arc_acc l γs γw γsw P (⊤ ∖ ↑N) -∗
     {{{ P }}} clone_arc [ #l] in tid
-    {{{ q', RET #☠; P ∗ strong_arc q' l γs γw γsw ∗ ▽{tid} P1 q' }}}.
+    {{{ q', RET #☠; P ∗ strong_arc q' l γs γw γsw ∗ P1 q' }}}.
   Proof using HP1.
     iIntros "#INV #Hacc !# * HP HΦ". iLöb as "IH". wp_rec.
     (* read the value *)
@@ -1098,7 +1099,7 @@ Section arc.
       (λ t'' s'',
         let Mt' := if decide (Z.to_pos z = 1%positive) then (Mt ∪ {[t'']}) else Mt in
         StrongTok γsw q ∗ StrongMoveAuth γsw Mt' ∗ StrMoves γsw q Mt' ∗
-        ∃ q'', StrongTok γsw q'' ∗ P1 q'' ∗
+        ∃ q'', StrongTok γsw q'' ∗ (<obj> P1 q'') ∗
           GPS_SWSharedReader l t'' ((): unitProtocol) #(z+1) q'' γs ∗
           StrMoves γsw q'' Mt' ∗ ⌜∀ t' : time, t' ∈ Mt' → t' ⊑ t''⌝ ∗
           StrDowns γsw q'' ∅ ∗ agown γsw (awk_n ((Some q'', ε))) ∗
@@ -1126,7 +1127,9 @@ Section arc.
       iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(q'&n&EQ&Eq');
         [by rewrite /StrongTok|]. subst st. iDestruct "Eq" as %Eq.
       inversion Eq. subst z. clear Eq. iDestruct "SI" as "[$ SI]".
-      iDestruct "SI" as (q'' Dt'') "(>Eq'' & [HP1 HP2] & R & SM' & RestS)".
+      iDestruct "SI" as (q'' Dt'') "(>Eq'' & HP & R & SM' & RestS)".
+      iAssert (▷ (P1 (q''/2) ∗ <obj> P1 (q''/2)))%I with "[HP]" as "[HP1 HP2]".
+      { iNext. iApply HP1. by rewrite Qp_div_2. }
       iDestruct "Eq''" as %Eq''. rewrite /StrMoves. iDestruct "SM'" as ">SM'".
       iDestruct (StrongMoveAuth_agree with "[$SMA SM']") as %?;
         [by rewrite /StrMoves|]. subst Mt'.
@@ -1207,7 +1210,8 @@ Section arc.
       { iSplitL "SMA WMA". iSplitR "WMA"; iNext; [by iExists _|done].
         iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
         iExists V'. rewrite monPred_at_later. by iFrame "IS". }
-      iModIntro. wp_case. iApply ("HΦ" with "[- $HP]"). iFrame "HP1".
+      iModIntro. wp_case. iApply ("HΦ" with "[- $HP]").
+      rewrite acq_objectively_elim monPred_objectively_elim. iFrame "HP1".
       iExists _,_,_, ∅. rewrite /StrongTok. iFrame "St'' R''".
       rewrite /StrMoves /StrDowns. iFrame "SM'' SeenM' oW'' SD''".
       iDestruct (GPS_SWSharedReader_RawReader with "Rw''") as "#Rw2". iSplitL "".
