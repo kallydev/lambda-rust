@@ -2975,6 +2975,55 @@ Section arc.
         etrans; [|apply Ext']. by case decide. }
       iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[$ R]".
       iExists q''. iFrame (Eq'') "HP R oW'". iExists _. by iFrame "SD' SeenD'". }
+
+    (* finally done with the CAS *)
+    iIntros "!>" (b t' [] v') "(IS &_& [([%[%_]]&R'&Q) | ([%_] &R'&Rs&_)])";
+      last first.
+    { (* CAS failure case first *)
+      subst b. rewrite 2!acq_sep_elim 3!acq_embed_elim.
+      iDestruct "Rs" as "(St & SMA & SM)".
+      iMod ("Hclose1" with "[SMA MDU IW IS]") as "_".
+      { iRight. iFrame "IW". iSplitL "SMA MDU".
+        iSplitR "MDU"; iNext; [by iExists _|done].
+        iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
+        iExists V'. rewrite monPred_at_later. by iFrame "IS". }
+      iModIntro. wp_case. iApply ("HΦ" $! 2%fin). simpl. iFrame "HP1".
+      iExists _,_,_,_. rewrite /StrongTok. iFrame "St R'". rewrite /StrMoves.
+      iFrame "SD SM SeenD oW". iExists _,_. iFrame (MAX) "R". }
+    (* CAS success case *)
+    subst b v'. iDestruct "Q" as "(SMA & SM & MAX & SW & Q)". clear Q Q1 Q2 R.
+    iDestruct "Q" as (q'') "(Eq & HP2 & SR & SD' & oW')". iDestruct "Eq" as %Eq.
+    iDestruct (GPS_SWSharedReaders_join with "R' SR") as "R'". rewrite Eq.
+    iMod (GPS_SWSharedWriter_revert with "SW R' IS") as "[SW IS]".
+    iMod ("Hclose1" with "[SMA MDU IW IS]") as "_".
+    { iRight. iFrame "IW". iSplitL "SMA MDU".
+      iSplitR "MDU"; iNext; [by iExists _|done].
+      iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
+      iExists V'. rewrite monPred_at_later. by iFrame "IS". }
+
+    iCombine "HP1" "HP2" as "HP1". iCombine "oW" "oW'" as "oW".
+    iDestruct "SD'" as (Dt') "[SD' SeenD']".
+    iDestruct (StrDowns_join with "[$SD $SD']") as "SD".
+    iCombine "SeenD" "SeenD'" as "SeenD'". iClear "SeenD".
+    iDestruct (SeenActs_join with "SeenD'") as "SeenD". rewrite HP2 frac_op' Eq.
+    iAssert (SeenActs γs l (Mt ∪ {[t']}))%I with "[SW MAX]" as "#SeenM".
+    { iExists _, _. iDestruct (GPS_SWRawWriter_RawReader with "SW") as "$".
+      by iFrame "MAX". } iClear "rTrue R MAX". clear Vb Eq MAX q'' t2 v2 t v.
+
+    iModIntro. wp_case. wp_op. wp_bind (!ʳˡˣ_)%E.
+    (* preparing to read *)
+    iDestruct "SeenD" as (t v) "[#WR MAX]". iDestruct "MAX" as %MAX.
+    iMod (strong_arc_inv_open with "INV SM")
+      as "((MDU & IS & IW) & SM & Hclose1)"; [done|].
+    iDestruct "IW" as (Vb) "IW".
+    set R : time → unitProtocol → val → vProp :=
+      (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
+    iApply (GPS_SWRawReader_read (weak_interp P2 l γs γsw) _
+              (weak_noCAS γsw) R with "[$WR IW oW]"); [solve_ndisj|by left|..].
+    { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
+      iIntros "!>" (t5 [] v5 [_ Ext']).
+
+      admit. }
   Abort.
 End arc.
 
