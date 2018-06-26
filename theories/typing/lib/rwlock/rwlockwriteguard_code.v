@@ -132,13 +132,15 @@ Section rwlockwriteguard_functions.
       iMod (ty_share with "LFT [tyO] tok") as "[#tyS $]" ;[done|..].
       - iApply (bor_iff with "EqO tyO").
       - iIntros "!> !#". by iApply "EqS". }
-    iApply (GPS_SWRawWriter_rel_write (rwlock_interp γs β tyO tyS) _ 
-              rwlock_noCAS (rwlock_interp γs β tyO tyS true lx' γ t () #(-1))
-              (λ _, True)%I t () () #(-1) #0 with "[$W $INV wst Hx']");
+    iApply (GPS_SWRawWriter_rel_write (rwlock_interp γs β tyO tyS) _
+              rwlock_noCAS (λ _, True)%I True%I
+              (rwlock_interp γs β tyO tyS true lx' γ t () #(-1))
+              t () () #(-1) #0 with "[$W $INV wst Hx']");
               [done|solve_ndisj|iSplitR""|..].
     { iIntros "!>" (t' Ext') "W". iDestruct 1 as (st' Eqv) "[_ [g INT]]".
       iDestruct (rwown_global_writing_st with "g wst") as %?. subst st'.
-      iMod (rwown_update_write_dealloc with "g wst") as "g". iModIntro.
+      iMod (rwown_update_write_dealloc with "g wst") as "g".
+      iModIntro. iSplitL ""; [by iIntros "!> _"|].
       iDestruct (GPS_SWRawWriter_shared with "W") as "[W Rs]".
       iSplitR ""; [|done]. iExists None. iSplitL ""; [done|].
       iFrame "Share g W Rs". iApply (bor_iff with "[] Hx'").

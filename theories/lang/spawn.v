@@ -126,15 +126,17 @@ Proof.
   { iExFalso. iCombine "Hf" "Hf'" as "Hf". iDestruct (own_valid with "Hf") as "%".
     auto. }
   iDestruct "Hinv" as (Vb) "HInv".
-  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γf Ψ)
-            _ IW True%I (λ _, True)%I t () () _ #1  _ _ Vb
+  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γf Ψ) _ IW (λ _, True)%I
+            True%I (spawn_interp γe γf Ψ true c γc t tt #0)
+            t () () _ #1  _ _ Vb
             with "[$SW HInv Hf HΨ Hd]"); [done|solve_ndisj|..].
   { iSplitL "HInv"; last iSplitR "".
     - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
-    - iIntros "!>" (t' Ext') "SW _". iSplitR ""; [|done]. iExists true.
+    - iIntros "!>" (t' Ext') "SW _ !>". iSplitL ""; [by iIntros "!> _"|].
+      iSplitR ""; [|done]. iExists true.
       iSplitL ""; [done|]. iApply escrow_alloc; [solve_ndisj|]. iFrame.
       iSplitL "SW"; iExists _; by iFrame.
-    - by iIntros "!> !> _". }
+    - by iIntros "!> !> $". }
   iIntros "!>" (t') "(_ & _ & HInv & _)".
   iMod ("Hclose" with "[-HΦ]").
   - iRight. iDestruct (monPred_in_elim_vProp with "HInv") as (V') "HInv".
