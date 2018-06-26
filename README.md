@@ -6,9 +6,8 @@ This is the Coq development accompanying lambda-Rust.
 
 This version is known to compile with:
 
- - Coq 8.6.1
- - Ssreflect 1.6.1
- - A development version of [Iris](https://gitlab.mpi-sws.org/FP/iris-coq/)
+ - Coq 8.7.2 / 8.8.0
+ - A development version of [GPFSL](https://gitlab.mpi-sws.org/FP/gpfsl/)
 
 The easiest way to install the correct versions of the dependencies is through
 opam (1.2.2 or newer).  You will need the Coq and Iris opam repositories:
