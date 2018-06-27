@@ -80,8 +80,7 @@ Section refmut_functions.
     iMod (bor_persistent with "LFT Hβδ Hα") as "[#Hβδ Hα]". done.
     rewrite (comm _ (1).[ν])%I. rewrite (assoc _ _ _ (1).[ν])%I.
     iMod (bor_sep with "LFT H") as "[_ H]". done.
-    unshelve (iMod (bor_fracture _ (λ q, (1 * q).[ν])%I with "LFT H") as "H"=>//);
-      [|apply _|..].
+    unshelve (iMod (bor_fracture _ (λ q, (1 * q).[ν])%I with "LFT H") as "H"=>//); try apply _; [| |].
     { split. by rewrite Qp_mult_1_l. apply _. } { done. }
     iDestruct (frac_bor_lft_incl _ _ 1 with "LFT H") as "#Hαν". iClear "H".
     rewrite heap_mapsto_vec_cons. iMod (bor_sep with "LFT H↦") as "[H↦ _]". done.
