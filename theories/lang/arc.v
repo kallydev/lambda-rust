@@ -2669,9 +2669,11 @@ Section arc.
       iExists V'. rewrite monPred_at_later. by iFrame "IW". }
     clear Q Q1 Q2 R Vb. iModIntro. wp_case. wp_bind (!ᵃᶜ _)%E.
     (* preparing to read *)
-    iDestruct "SeenM" as (t4 v4) "[#SR4 MAX]". iDestruct "MAX" as %MAX2.
+    iDestruct "SeenM" as (t4 v4) "[#SR4 MAX]". iDestruct "MAX" as %MAX4.
     iDestruct (GPS_SWSharedReader_RawReader_update_max with "SR SR4") as "SR".
     iDestruct "WS" as (Ut) "(WR2 & WU & #SeenU)".
+    iDestruct "SeenU" as (t5 v5) "[#SR5 MAX]". iDestruct "MAX" as %MAX5.
+    iDestruct (GPS_SWSharedReader_RawReader_update_max with "SR SR5") as "SR".
     iMod (strong_arc_inv_open with "INV SM")
       as "(((SMA & SDA & WUA) & IS & IW) & SM & Hclose1)"; [done|].
     iDestruct "IS" as (Vb) "IS". iDestruct "SMA" as (Mt2) ">SMA".
@@ -2679,31 +2681,83 @@ Section arc.
     iDestruct "WUA" as (Ut') ">WUA".
     iDestruct (WeakUpAuth_agree with "[$WUA $WU]") as %?. subst Ut'.
     (* StrongMoveAuth_Cert_include WeakUpAuth_Cert_include *)
-    set R : time → unitProtocol → val → vProp :=
-      (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝ ∗
-                  StrongTok γsw q ∗ StrongMoveAuth γsw Mt ∗ WeakUpAuth γsw Ut)%I.
-    iApply (GPS_SWSharedReader_read (strong_interp P1 (l >> 1) γw γsw) _
-              strong_noCAS R with "[$SR IS St SMA WUA]"); [solve_ndisj|by right|..].
+    set P : vProp :=
+      (StrongTok γsw q ∗ StrMoves γsw q Mt ∗ P1 q ∗
+       StrongMoveAuth γsw Mt ∗ WeakUpAuth γsw Ut)%I.
+    set R : time → unitProtocol → vProp :=
+      (λ _ _, StrongMoveAuth γsw Mt ∗ WeakUpAuth γsw Ut ∗ StrMoves γsw 1 Mt ∗ P1 1)%I.
+    set R' : time → unitProtocol → val → vProp :=
+      (λ _ _ v'', ∃ z: Z, ⌜v'' = #z⌝)%I.
+    iApply (GPS_SWSharedReader_read_val_dealloc (strong_interp P1 (l >> 1) γw γsw) _
+              strong_noCAS P R R' #1 with "[$SR IS $St $SM $HP1 $SMA $WUA]");
+              [solve_ndisj|by right|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
-      iIntros "!>" (t5 [] v5 [_ Ext']). rewrite /StrongTok. iIntros "!>". iSplit.
-      - iIntros "#SI !>". iFrame "SI".
-        (* it's impossible to read 1 with only F_read *)
-        admit.
-      - (* if we read one here, we should be able to scrap the whole protocol *)
-        admit. }
-    iIntros "!>" (t5 [] v5) "([_ Le] & SR5 & IS & Rs)". iDestruct "Le" as %Le.
-    iDestruct "Rs" as (z) "(% & St & SMA & WUA)". subst v5.
-    iMod ("Hclose1" with "[SMA SDA WUA IW IS]") as "_".
-    { (* if read 1, we have all strong pointers!
+      iIntros "!>" (t6 [] [_ Ext']). iSplit; last first.
+      { iIntros  "!>" (v'). iSplit.
+        - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
+          iExists _. by iFrame "Eq1".
+        - iDestruct 1 as (st) "[#Eq1 WI]". iSplitR ""; [iExists _; by iFrame "WI"|].
+          iExists _. by iFrame "Eq1". }
+      iIntros "(St & SM & HP1 & SMA & WUA) SR". iSplit.
+      - (* we read 1 here, we should be able to scrap the whole protocol *)
+        iDestruct 1 as (st) "(Eq & SA & SI)".
+        iDestruct "Eq" as %Eq. inversion Eq as [Eq1]. clear Eq.
+        iDestruct (StrongTok_Auth_agree with "[$SA $St]") as %(q'&n&?&Eq'). subst st.
+        iDestruct "SI" as "[$ SI]". iDestruct "SI" as (q'') "(Eq & HP2 & SI)".
+        iDestruct "SI" as (Mt2 Dt2) "(SR' & SM' & #SeenM' & SD' & SeenD' & oW')".
+        iDestruct "Eq" as %Eq''. simpl in Eq1.
+        have ?: n = 1%positive by destruct n. subst n. simpl in Eq'. subst q'.
+        iDestruct (GPS_SWSharedReaders_join with "SR' SR") as "SR'".
+        iDestruct (StrMoves_agree with "[$SM $SM']") as %?. subst Mt2.
+        iCombine "SM" "SM'" as "SM". iCombine "HP1" "HP2" as "HP".
+        rewrite HP2 Qp_plus_comm Eq''. by iFrame "SR' SMA WUA SM HP".
+      - (* it's impossible to read 1 with only F_read *)
+        iDestruct 1 as (st) "(Eq & SI)".
+        iDestruct "Eq" as %Eq. inversion Eq as [Eq1]. clear Eq.
+        destruct st as [[q' []]|]; simpl in Eq1; [by exfalso..| |by exfalso].
+        iDestruct "SI" as (t7 Ext7) "[Cert|Cert]".
+        + iDestruct (StrongMoveAuth_Cert_include with "[$SMA $Cert]")
+            as %Le7%elem_of_subseteq_singleton%MAX4. exfalso.
+          apply (irreflexive_eq (R:=Qclt) t4 t4); [done|].
+          eapply Qclt_le_trans; [|by apply Le7].
+          eapply Qcle_lt_trans; [|by apply Ext7].
+          etrans; [|by apply Ext']. case decide; case decide; [done..| |].
+          move => ? /Qcnot_le_lt ?. by eapply Qclt_le_weak, Qcle_lt_trans.
+          move => ? /Qcnot_le_lt ?. by apply Qclt_le_weak.
+        + iDestruct (WeakUpAuth_Cert_include with "[$WUA $Cert]")
+            as %Le7%elem_of_subseteq_singleton%MAX5. exfalso.
+          apply (irreflexive_eq (R:=Qclt) t5 t5); [done|].
+          eapply Qclt_le_trans; [|by apply Le7].
+          eapply Qcle_lt_trans; [|by apply Ext7].
+          etrans; [|by apply Ext']. by case decide. }
+    iIntros "!>" (t8 [] v8) "([_ Le] & Rs)". iDestruct "Le" as %Le.
+    case (decide (v8 = #1)) => NEq.
+    - subst v8. simpl. iDestruct "Rs" as "(str & SMA & WUA & SM & HP)".
+      iMod ("Hclose1" with "[SM WU]") as "_".
+      { (* if read 1, we have all strong pointers!
          close the invariant to the left i.e. take everything,
          else to the right *)
-      admit. }
-    iModIntro. wp_let. wp_op.
-    case (decide (z = 1)) => Eq; [subst z|rewrite (bool_decide_false _ Eq)].
-    - simpl. wp_let. wp_op. wp_bind (_ <-ʳᵉˡ _)%E.
-      (* succesfully recover everything, use non-atomic to rewrite release *)
-      admit.
-    - wp_let. wp_op. wp_bind (_ <-ʳᵉˡ _)%E. clear Vb R DtA Eq.
+        iNext. iLeft. iSplitL "SM"; iExists _;
+          by rewrite /WkUps /StrMoves monPred_at_embed. }
+      iDestruct "IW" as (Vb') "IW".
+      iAssert (monPred_in Vb' →
+              ▷ GPS_INV (weak_interp P2 l γs γsw) (l >> 1) (weak_noCAS γsw) γw)%I
+        with "[IW]" as "IW".
+      { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). } iIntros "!>".
+      iApply wp_hist_inv; [done|]. iIntros "#HINV".
+      iMod (GPS_SWSharedWriter_revert with "WW WR2 IW") as "[WW IW]".
+      iMod (GPS_SWRawWriter_dealloc (weak_interp P2 l γs γsw) _ _ true
+             with "HINV IW WW") as "[wk _]"; [done|].
+      wp_let. wp_op. wp_let. wp_op. admit.
+    - iDestruct "Rs" as "((St & SM & HP & SMA & WUA) & Rs & SW & IS)".
+      iMod ("Hclose1" with "[SMA SDA WUA IW IS]") as "_".
+      { iRight. iFrame "IW". iSplitR "IS".
+        - iNext. iSplitL "SMA"; [by iExists _|]. iSplitL "SDA"; [done|by iExists _].
+        - iDestruct (monPred_in_elim_vProp with "IS") as (V') "IS".
+          iExists V'. rewrite monPred_at_later. by iFrame "IS". }
+      iModIntro. wp_let. iDestruct "Rs" as (z) "%". subst v8.
+      wp_op. rewrite bool_decide_false; [|move =>?; exfalso; by subst z].
+      wp_let. wp_op. wp_bind (_ <-ʳᵉˡ _)%E. clear Vb R DtA NEq P R'.
       (* bad luck, there are some other strong pointers
         resetting weak counter *)
       iMod (strong_arc_inv_open with "INV SM")
@@ -2740,7 +2794,7 @@ Section arc.
         iCombine "oW" "oW'" as "oW". iModIntro. iSplitR "SDA SD oW"; [|by iFrame].
         iExists (Some 1%Qp, None). iSplitL""; [done|]. iFrame "WA".
         iSplitL""; [done|]. iDestruct (GPS_SWRawWriter_shared with "W'") as "[$ R']".
-        iExists _. iFrame "R' WU SeenU".
+        iExists _. iFrame "R' WU". iExists _,_. iFrame (MAX5) "SR5".
   Abort.
 
   Lemma try_unwrap_full_spec γs γw γsw l q tid :
