@@ -39,3 +39,12 @@ build-coq.8.7.2:
     TIMING_CONF: "coq-8.7.2"
   tags:
   - fp-timing
+
+build-coq.dev:
+  <<: *template
+  variables:
+    OPAM_PINS: "coq version dev"
+  except:
+  only:
+  - triggers
+  - schedules
