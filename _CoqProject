@@ -21,6 +21,7 @@ theories/lang/new_delete.v
 theories/lang/swap.v
 theories/lang/lock.v
 theories/lang/spawn.v
+theories/lang/arc_cmra.v
 theories/lang/arc.v
 theories/typing/base.v
 theories/typing/lft_contexts.v
