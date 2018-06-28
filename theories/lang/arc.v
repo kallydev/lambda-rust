@@ -114,11 +114,14 @@ Definition is_unique : val :=
    The write "l" <- #1 seems to be good enough (TODO: really?), but C/Rust
    uses a release write, may be because the strict distinction between atomics
    and non-atomics. (TODO: is a relaxed write enough?) *)
+
+(* we use acquire read instead of relaxed read on weak: we do not know how to
+  prove or disprove the relaxed read yet *)
 Definition try_unwrap_full : val :=
   λ: ["l"],
     (* acquire CAS *)
     if: CAS "l" #1 #0 Relaxed AcqRel Relaxed then
-      if: !ʳˡˣ("l" +ₗ #1) = #1 then "l" <- #1;; #0
+      if: !ᵃᶜ("l" +ₗ #1) = #1 then "l" <- #1;; #0
       else #1
     else #2.
 
@@ -2925,7 +2928,7 @@ Section arc.
     { iExists _, _. iDestruct (GPS_SWRawWriter_RawReader with "SW") as "$".
       by iFrame "MAX". } iClear "rTrue R MAX". clear Vb Eq MAX q'' t2 v2 t v.
 
-    iModIntro. wp_case. wp_op. wp_bind (!ʳˡˣ_)%E.
+    iModIntro. wp_case. wp_op. wp_bind (!ᵃᶜ_)%E.
     (* preparing to read *)
     iDestruct "SeenD" as (t v) "[#WR MAX]". iDestruct "MAX" as %MAX.
     iMod (strong_arc_inv_open with "INV SM")
@@ -2938,7 +2941,7 @@ Section arc.
     set R' : time → unitProtocol → val → vProp :=
       (λ _ _ v'', (∃ z: Z, ⌜v'' = #z⌝) ∗ agown γsw (awk_n ((Some 1%Qp, ε))))%I.
     iApply (GPS_SWRawReader_read_val_dealloc (weak_interp P2 l γs γsw) _
-              (weak_noCAS γsw) P R R' #1 with "[$WR IW oW SDA]"); [solve_ndisj|by left|..].
+              (weak_noCAS γsw) P R R' #1 with "[$WR IW oW SDA]"); [solve_ndisj|by right|..].
     { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
       iFrame "SDA". iIntros "!>" (t5 [] [_ Ext']). iSplit; last first.
       { iIntros "!>" (v'). iSplit; last iSplit.
@@ -2976,16 +2979,13 @@ Section arc.
         iSplitL "SDA"; [by iExists _|done].
         iDestruct (monPred_in_elim_vProp with "IW") as (V') "IW".
         iExists V'. rewrite monPred_at_later. by iFrame "IW". }
-      rewrite acq_sep_elim acq_embed_elim. iDestruct "Rs" as "[Rs oW]".
-      iDestruct (acq_exist with "Rs") as (z) "Rs".
-      iDestruct (acq_pure_elim with "Rs") as %?. subst v2.
+      iDestruct "Rs" as "[Rs oW]". iDestruct "Rs" as (z) "%". subst v2.
       iModIntro. wp_op. rewrite bool_decide_false; [|move => ?; exfalso; by subst z].
       wp_case. iApply ("HΦ" $! 1%fin). simpl. iFrame "HP1".
       iSplitL "SW"; [by iExists _|]. iSplitL "SM". { iExists _. iFrame "SM SeenM". }
       iFrame "oW". iExists _. iFrame "SD". iExists _, _. iFrame (MAX) "WR". }
 
-    iDestruct "Rs" as "[wk Rs]". iDestruct (acq_exist with "Rs") as (Ut) "WU".
-    rewrite /WkUps. iDestruct (acq_embed_elim with "WU") as "WU".
+    iDestruct "Rs" as "[wk Rs]". iDestruct "Rs" as (Ut) "WU".
     iMod ("Hclose1" with "[SM WU]") as "_".
     { iNext. iLeft. iSplitL "SM"; iExists _;
         by rewrite /WkUps /StrMoves monPred_at_embed. }
@@ -2994,8 +2994,8 @@ Section arc.
     iMod (GPS_SWRawWriter_dealloc (strong_interp P1 (l >> 1) γw γsw) _
               strong_noCAS true Vs with "HInv [IS] SW") as "[str _]"; [done|..].
     { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
-    wp_write. wp_seq. iApply ("HΦ" $! 0%fin). iFrame "str HP1".
-  Abort.
+    wp_write. wp_seq. iApply ("HΦ" $! 0%fin). iFrame "str wk HP1".
+  Qed.
 End arc.
 
 Typeclasses Opaque StrMoveCertS StrDownCertS WkUpCertS.
