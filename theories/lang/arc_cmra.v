@@ -138,6 +138,7 @@ Section ArcGhost.
     agown γ (ε, ((ε, (ε, ◯ to_latT Mt) : move_otherUR), ε)).
   Definition StrMoveCert γ t := StrMoveCertS γ {[t : time]}.
   Definition StrDownCert γ t := StrDownCertS γ {[t : time]}.
+  Definition StrWkTok γsw q := agown γsw (awk_n ((Some q, ε))).
 
   Definition WeakAuth γ (st : weak_stUR) :=
     agown γ ((ε, ● st), ε).
