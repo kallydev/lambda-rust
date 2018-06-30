@@ -186,7 +186,7 @@ Section rwlock_inv.
             end
        else True)%I.
 
-  Definition rwlock_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
+  Definition rwlock_noCAS : interpCasC Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
   Definition rwlock_proto_inv l γ γs α tyO tyS : vProp :=

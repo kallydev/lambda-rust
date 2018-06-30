@@ -125,52 +125,6 @@ Definition try_unwrap_full : val :=
       else #1
     else #2.
 
-Section monPred_in_prop.
-  Context `{Σ: gFunctors}.
-  Implicit Types (P Q: vProp Σ).
-
-  Lemma monPred_in_sep P Q V:
-    (monPred_in V → P ∗ Q) ⊣⊢ ((monPred_in V → P) ∗ (monPred_in V → Q)).
-  Proof.
-    split => V'. iSplit.
-    - iIntros "PQ". rewrite monPred_at_impl.
-      iDestruct ("PQ" $! (V ⊔ V') with "[%] [%]") as "[P Q]"; [solve_lat..|].
-      iSplitL "P"; iIntros (???); iFrame.
-    - iIntros "[P Q]". iIntros (V2 -> Ext).
-      rewrite 2!monPred_at_impl.
-      iDestruct ("P" $! V2 with "[%] [%]") as "$"; [done..|].
-      by iApply "Q".
-   Qed.
-
-  Lemma monPred_in_exist {A: Type} (Ψ: A → vProp Σ) V :
-    (monPred_in V → ∃ x, Ψ x) ⊣⊢ ∃ x, monPred_in V → Ψ x.
-  Proof.
-    split => V'. iSplit.
-    - iIntros "Ex". rewrite monPred_at_impl.
-      iDestruct ("Ex" $! (V ⊔ V') with "[%] [%]") as (x) "HΨ"; [solve_lat..|].
-      iExists x. iIntros (???); iFrame.
-    - iDestruct 1 as (x) "Ex". iIntros (V2 -> Ext). iExists x.
-      by iApply "Ex".
-  Qed.
-
-  Lemma monPred_in_embed (P: iProp Σ) V:
-    (monPred_in V → ⎡ P ⎤) ⊣⊢ (⎡ P ⎤ : vProp Σ).
-  Proof.
-    split => V'. iSplit.
-    - iIntros "Em". rewrite monPred_at_impl.
-      iDestruct ("Em" $! (V ⊔ V') with "[%] [%]") as "Em"; [solve_lat ..|].
-      by rewrite monPred_at_embed.
-    - iIntros "Em" (? _) "_". by rewrite monPred_at_embed.
-  Qed.
-
-  Lemma monPred_in_join P Q V:
-    (monPred_in V → P) ∗ Q ⊢ (monPred_in V → P ∗ Q).
-  Proof.
-    split => ?. iIntros "[P Q]" (V' -> Ext). iFrame "Q". by iApply "P".
-  Qed.
-
-End monPred_in_prop.
-
 Section ArcInv.
   (* P1 is the thing that is shared by strong reference owners (in practice,
      this is the lifetime token), and P2 is the thing that is owned by the
@@ -178,14 +132,6 @@ Section ArcInv.
      ownership of the underlying memory incl. deallocation). *)
   Context `{noprolG Σ, arcG Σ} (P1 : Qp → vProp Σ) (P2 : vProp Σ) (N : namespace).
   Local Notation vProp := (vProp Σ).
-
-  Lemma monPred_in_later_timeless P `{Timeless (vPropSI Σ) P} V E:
-    (monPred_in V → ▷ P) ={E}=∗ (monPred_in V → P).
-  Proof.
-    split => V'. iIntros "P". rewrite monPred_at_impl.
-    iDestruct ("P" $! (V ⊔ V') with "[%] [%]") as ">P"; [solve_lat..|].
-    iIntros "!>" (???). iFrame "P".
-  Qed.
 
   Definition SeenActs γ l (Mt: gset time) : vProp :=
     (∃ t v, GPS_SWRawReader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
@@ -239,7 +185,7 @@ Section ArcInv.
             end
     )%I.
 
-  Definition weak_noCAS γsw : loc → gname → Qp → unitProtocol → val → vProp :=
+  Definition weak_noCAS γsw : interpCasC Σ unitProtocol :=
     (λ _ _ t _ v, ⌜v = #(-1)⌝ ∗ ∃ t' : time, ⌜(t < t')%Qc⌝ ∗ StrDownCert γsw t')%I.
 
   Definition StrResources lw ls t v γs γw γsw q Mt Dt :=
@@ -275,7 +221,7 @@ Section ArcInv.
             end
     )%I.
 
-  Definition strong_noCAS : loc → gname → Qp → unitProtocol → val → vProp :=
+  Definition strong_noCAS : interpCasC Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #0⌝)%I.
 
   Definition strong_arc t q l γs γw γsw : vProp :=
@@ -354,14 +300,15 @@ Section arc.
       destruct st as [[|] [[[]| |]|]]; simpl; try done. solve_proper.
   Qed.
 
-  (* Global Instance arc_inv_proper :
+  Global Instance arc_inv_proper :
     Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> eq ==> (≡))
            arc_inv.
   Proof.
     move => ??????????????????. subst. apply bi.or_proper; [done|].
     apply bi.sep_proper; [done|].
-    apply bi.sep_proper; apply bi.exist_proper => V.
-  Abort. *)
+    apply bi.sep_proper; apply bi.exist_proper => V; apply GPS_INV_proper; auto;
+    move => b ?????; apply bi.exist_proper => ?; solve_proper.
+  Qed.
 
   Global Instance is_arc_contractive n :
     Proper (pointwise_relation _ (dist_later n) ==> dist_later n ==>
@@ -373,10 +320,12 @@ Section arc.
     destruct n; [done|by apply arc_inv_ne].
   Qed.
 
-  (* TODO: port to local assertion iff
   Global Instance is_arc_proper :
-    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> (≡)) is_arc.
-  Proof. solve_proper. Qed. *)
+    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> eq ==> eq ==> (≡)) is_arc.
+  Proof.
+    move => ?????????????????????. subst.
+    by apply embed_proper, inv_proper, arc_inv_proper.
+  Qed.
 
   Lemma SeenActs_join γ l Mt Mt' :
     ((SeenActs γ l Mt ∗ SeenActs γ l Mt') ∗-∗ SeenActs γ l (Mt ∪ Mt'))%I.
