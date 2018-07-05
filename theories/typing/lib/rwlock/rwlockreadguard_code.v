@@ -105,7 +105,7 @@ Section rwlockreadguard_functions.
     iApply (GPS_SWSharedWriter_CAS_int_strong (rwlock_interp γs β tyO tyS) _
               rwlock_noCAS true _ _ _ _ #(Z_of_rwlock_st st2 - 1) tR () _ _ _
               P Q Q1 Q2 R _ Vb' _ ∅ with "[$R $INV H◯ Hν]");
-      [solve_ndisj|solve_ndisj|by left|done|by left|by right|iSplitL ""|..].
+      [solve_ndisj|solve_ndisj|by left|by left|by right|iSplitL ""|..].
     { iIntros "!> !>" (????). by iApply rwlock_interp_comparable. }
     { simpl. iSplitR "H◯ Hν"; last by iFrame "∗".
       iIntros (t2 [] [_ Ext2]). iSplit; last first.

@@ -140,7 +140,7 @@ Section proof.
                 (Z_of_bool false) #true t () True%I (λ _ _, R0)%I
                 (λ t _, lock_interp R0 false l γ t () #false)
                 (λ _ _, R0)%I (λ _ _ _, True)%I
-        with "[$lc $inv]");[done|by left|done|by right|by left|..].
+        with "[$lc $inv]");[done|by left|by right|by left|..].
     { iSplitL ""; [iNext; iModIntro..|].
       - iIntros (??? _). by iApply lock_interp_comparable.
       - simpl. iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _, _)%I).

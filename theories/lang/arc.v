@@ -865,7 +865,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γw γsw) _
             strong_noCAS false Relaxed Relaxed Relaxed z #(z+1) _ _ _ (q/2) _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR1 IS St SMA SM $rTrue]");
-      [done|done|by left|done|by left|by left|..].
+      [done|done|by left|by left|by left|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
@@ -1061,7 +1061,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int (weak_interp P2 l γs γsw) _
             (weak_noCAS γsw) _ _ _ z #(z+1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR IW SDA SD oW rTrue]");
-      [done|done|by left|done|by right|by left|..].
+      [done|done|by left|by right|by left|..].
     { simpl. iFrame "rTrue". iSplitL "IW".
       { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). } iSplitL "".
       { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
@@ -1216,7 +1216,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int_strong (weak_interp P2 l γs γsw) _
             (weak_noCAS γsw) false Relaxed Relaxed Relaxed z #(z+1) _ _ _ _ _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$WR1 IW Wt SDA $rTrue]");
-      [done|done|by left|done|by left|by left|..].
+      [done|done|by left|by left|by left|..].
     { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
@@ -1378,7 +1378,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int (strong_interp P1 (l >> 1) γw γsw) _
             strong_noCAS Relaxed Relaxed Relaxed z #(z+1) _ _ _ _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$RR IS WUA WU $rTrue]");
-      [done|done|by left|done|by left|by left|..].
+      [done|done|by left|by left|by left|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable_2. }
       rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).
@@ -1518,7 +1518,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int_strong (weak_interp P2 l γs γsw) _
             (weak_noCAS γsw) true _ _ _ z #(z-1) _ _ _ _ _ P Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR IW Wt WU SDA]");
-      [solve_ndisj|solve_ndisj|by left|done|by left|by right|..].
+      [solve_ndisj|solve_ndisj|by left|by left|by right|..].
     { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
       iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable. }
       iSplitR "Wt WU"; [|by iFrame]. simpl.
@@ -1741,7 +1741,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int (weak_interp P2 l γs γsw) _
             (weak_noCAS γsw) _ _ _ z #(z-1) _ _ _ _ P Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR IW SDA HP2 SW SM SD oW]");
-      [solve_ndisj|solve_ndisj|by left|done|by left|by right|..].
+      [solve_ndisj|solve_ndisj|by left|by left|by right|..].
     { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
       iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
       iSplitR "HP2 SW SM SD oW"; [|by iFrame]. simpl.
@@ -1904,7 +1904,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γw γsw) _
             strong_noCAS true _ _ _ z #(z-1) _ _ _ _ _ P Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$SR IS St SM SD SMA HP1 oW]");
-      [solve_ndisj|solve_ndisj|by left|done|by left|by right|..].
+      [solve_ndisj|solve_ndisj|by left|by left|by right|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iSplitR "HP1 St SM SD oW"; [|by iFrame]. simpl.
@@ -2050,7 +2050,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γw γsw) _
             strong_noCAS true _ _ _ 1 #0 _ _ _ _ _ P Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$SR IS St SM SD SMA HP1 oW]");
-      [solve_ndisj|solve_ndisj|by left|done|by left|by right|..].
+      [solve_ndisj|solve_ndisj|by left|by left|by right|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iSplitR "HP1 St SM SD oW"; [|by iFrame]. simpl.
@@ -2171,7 +2171,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int (weak_interp P2 l γs γsw) _
             (weak_noCAS γsw) _ _ _ 1 #(-1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR IW SDA SD oW rTrue]");
-      [solve_ndisj|solve_ndisj|by left|done|by right|by left|..].
+      [solve_ndisj|solve_ndisj|by left|by right|by left|..].
     { simpl. iFrame "rTrue".
       iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
@@ -2411,7 +2411,7 @@ Section arc.
     iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γw γsw) _
             strong_noCAS false _ _ _ 1 #0 _ _ _ q _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR IS St SMA SM rTrue]");
-      [solve_ndisj|solve_ndisj|by left|done|by right|by left|..].
+      [solve_ndisj|solve_ndisj|by left|by right|by left|..].
     { iSplitL "IS". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IS"). }
       iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iFrame "rTrue". rewrite /= -(bi.True_sep' (∀ _ (_ : unitProtocol), _)%I).

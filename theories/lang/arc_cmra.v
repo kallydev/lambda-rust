@@ -7,20 +7,6 @@ From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
 Set Default Proof Using "Type".
 
-(* Lattice of sets with subseteq *)
-Program Canonical Structure gset_Lat (A: Type) `{Countable A} := 
-  Make_Lat (gset A) (≡) subseteq union intersection
-           _ _ _ _ _ _ _ _ _ _ _ _ _.
-Next Obligation. move => ???. by apply union_subseteq_l. Qed.
-Next Obligation. move => ???. by apply union_subseteq_r. Qed.
-Next Obligation. move => ???. by apply union_least. Qed.
-Next Obligation. move => ???. by apply intersection_subseteq_l. Qed.
-Next Obligation. move => ???. by apply intersection_subseteq_r. Qed.
-Next Obligation. move => ??????. by apply intersection_greatest. Qed.
-
-Instance gset_Lat_bot `{Countable A} : LatBottom (∅ : gset_Lat A).
-Proof. done. Qed.
-
 (** The CMRAs we need. *)
 
 (* This cmra tracks what the arc must have done by itself when it is the unique clone.
