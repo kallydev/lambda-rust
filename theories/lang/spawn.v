@@ -120,23 +120,21 @@ Proof.
   wp_lam. wp_op. wp_write. wp_bind (_ <-ʳᵉˡ _)%E.
   iMod (view_inv_acc_base γi N with "[$Inv $Hf]") as "[Hf VI]"; [done|].
   iDestruct "VI" as (Vb) "[HInv Closed]".
-  rewrite bi.and_elim_r bi.and_elim_l.
-  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γi Ψ) _ IW (λ _, True)%I
-            True%I (spawn_interp γe γi Ψ true c γc t tt #0)
+  iApply (GPS_SWRawWriter_rel_write_view (spawn_interp γe γi Ψ) _ IW (λ _, True)%I
+            True%I (spawn_interp γe γi Ψ true c γc t tt #0) (view_tok γi (1 / 2))
             t () () _ #1  _ _ Vb
-            with "[$SW $HInv Hf HΨ Hd]"); [done|solve_ndisj|..].
-  { iSplitL "HInv"; last iSplitR "".
-    - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
-    - iIntros "!>" (t' Ext') "SW _ !>". iSplitL ""; [by iIntros "!> _"|].
+            with "[$SW $HInv $Hf HΨ Hd]"); [done|solve_ndisj|..].
+  { iSplitR "".
+    - iIntros "!>" (t' Ext') "SW _ tok !>". iSplitL ""; [by iIntros "!> _"|].
       iSplitR ""; [|done]. iExists true.
       iSplitL ""; [done|]. iApply escrow_alloc; [solve_ndisj|]. iFrame.
       iSplitL "SW"; iExists _; by iFrame.
     - by iIntros "!> !> $". }
-  iIntros "!>" (t') "(_ & _ & HInv & _)".
-  iMod ("Hclose" with "[-HΦ]").
-  - iRight. iDestruct (monPred_in_elim_vProp with "HInv") as (V') "HInv".
-    iExists V'. rewrite monPred_at_later. by iFrame "HInv".
-  - iModIntro. wp_seq. by iApply "HΦ".
+  iIntros "!>" (t' V') "(_ & _ & In & tok & HInv)".
+  rewrite bi.and_elim_r bi.and_elim_l.
+  iMod ("Closed" with "tok [HInv]") as "?".
+  { iIntros "tok". by iMod ("HInv" with "tok") as "[$ ?]". }
+  iModIntro. wp_seq. by iApply "HΦ".
 Qed.
 
 Lemma join_spec Ψ c γc γe tid
@@ -144,41 +142,37 @@ Lemma join_spec Ψ c γc γe tid
   {{{ join_handle γc γe c Ψ }}} join [ #c] in tid {{{ v, RET v; Ψ v }}}.
 Proof.
   iIntros (Φ) "H HΦ".
-  iDestruct "H" as (γf γj Ψ' t) "(R & (H† & Hj & He & #Inv) & #HΨ')".
+  iDestruct "H" as (γi Ψ' t) "(R & (H† & He) & Hj & #Inv & #HΨ')".
   iLöb as "IH" forall (t). wp_rec. wp_bind (!ᵃᶜ _)%E.
-  iMod (inv_open _ N with "Inv") as "[[[_ >Hj']|Hinv] Hclose]"; [done|..].
-  { iExFalso. iCombine "Hj" "Hj'" as "Hj". iDestruct (own_valid with "Hj") as "%".
-    auto. }
-  iDestruct "Hinv" as (Vb) "HInv".
-  iApply (GPS_SWRawReader_read (spawn_interp γe γf Ψ') _ IW
-            (spawn_interp γe γf Ψ' false c γc) _ t () _ _ _ Vb
-            with "[$R HInv]"); [solve_ndisj|by right|..].
-  { iSplitL "HInv".
-    - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
-    - iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
-      + iDestruct 1 as (b) "[#Eq ES]".
-        destruct b; simpl; [iDestruct "ES" as "#ES"|];
-          iModIntro; iSplitL ""; iExists _; by iFrame "Eq".
-      + iDestruct 1 as (b) "[#Eq ES]".
-        destruct b; simpl; [iDestruct "ES" as "#ES"|];
-          iModIntro; iSplitL ""; iExists _; by iFrame "Eq".
-      + iDestruct 1 as %?. subst v'. iIntros "!>"; iSplit; [done|by iExists false]. }
+  iMod (view_inv_acc_base γi N with "[$Inv $Hj]") as "[Hj VI]"; [done|].
+  iDestruct "VI" as (Vb) "[HInv Closed]".
+  iApply (GPS_SWRawReader_read (spawn_interp γe γi Ψ') _ IW
+            (spawn_interp γe γi Ψ' false c γc) _ t () _ _ _ Vb
+            with "[$R $HInv]"); [solve_ndisj|by right|..].
+  { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
+    - iDestruct 1 as (b) "[#Eq ES]".
+      destruct b; simpl; [iDestruct "ES" as "#ES"|];
+        iModIntro; iSplitL ""; iExists _; by iFrame "Eq".
+    - iDestruct 1 as (b) "[#Eq ES]".
+      destruct b; simpl; [iDestruct "ES" as "#ES"|];
+        iModIntro; iSplitL ""; iExists _; by iFrame "Eq".
+    - iDestruct 1 as %?. subst v'. iIntros "!>"; iSplit; [done|by iExists false]. }
   iNext. iIntros (t' [] v') "(_ & R & HInv & res)".
   iDestruct "res" as (b) "[% Es]". subst v'. destruct b; last first.
-  { iMod ("Hclose" with "[HInv]").
-    - iRight. iDestruct (monPred_in_elim_vProp with "HInv") as (V') "HInv".
-      iExists V'. rewrite monPred_at_later. by iFrame "HInv".
-    - iModIntro. wp_if. iApply ("IH" with "R H† Hj He"). auto. }
-  iMod (escrow_elim with "[] Es [$He]") as "(SW & Hf & Ho)"; [solve_ndisj|..].
+  { rewrite bi.and_elim_l.
+    iMod ("Closed" with "Hj HInv") as "Hj".
+    iModIntro. wp_if. iApply ("IH" with "R H† He Hj"). auto. }
+  iMod (escrow_elim with "[] Es [$He]") as "(SW & >Hf & Ho)"; [solve_ndisj|..].
   { iIntros "[He1 He2]". iCombine "He1" "He2" as "He".
      iDestruct (own_valid with "He") as "%". auto. }
   iDestruct "Ho" as (v) "[Hd HΨ]". iDestruct "SW" as (?) "SW".
-  iMod ("Hclose" with "[Hj Hf]") as "_". { iNext. iLeft. iFrame. }
+  rewrite bi.and_elim_r bi.and_elim_r.
+  iDestruct ("Closed" with "[$Hj $Hf]") as "[In >_]".
+  iSpecialize ("HInv" with "In").
   iModIntro. wp_if. wp_op. wp_read. wp_let.
   iApply (wp_hist_inv); [done|]. iIntros "Hist".
-  iMod (GPS_SWRawWriter_dealloc _ _ _ true with "Hist HInv SW") as "[Hc _]";
-    [done|].
-  iAssert (c ↦∗ [ #1 ; v])%I with "[Hc Hd]" as "Hc".
+  iMod (GPS_INV_dealloc _ _ _ true with "Hist HInv") as (t1 s1 v1) "[Hc _]"; [done|].
+  iAssert (c ↦∗ [ v1 ; v])%I with "[Hc Hd]" as "Hc".
   { rewrite own_loc_na_vec_cons own_loc_na_vec_singleton. iFrame. }
   wp_free; first done. iApply "HΦ". iApply "HΨ'". done.
 Qed.
@@ -186,11 +180,10 @@ Qed.
 Lemma join_handle_impl Ψ1 Ψ2 γc γe c :
   □ (∀ v, Ψ1 v -∗ Ψ2 v) -∗ join_handle γc γe c Ψ1 -∗ join_handle γc γe c Ψ2.
 Proof.
-  iIntros "#HΨ Hdl". iDestruct "Hdl" as (γf γj Ψ' t) "(? & (? & ? & ? & ?) & #HΨ')".
-  iExists γf, γj, Ψ', t. iFrame "#∗". iIntros "!# * ?".
+  iIntros "#HΨ Hdl". iDestruct "Hdl" as (γi Ψ' t) "(? & (? & ?) & ? & ? & #HΨ')".
+  iExists γi, Ψ', t. iFrame "#∗". iIntros "!# * ?".
   iApply "HΨ". iApply "HΨ'". done.
 Qed.
-
 End proof.
 
 Typeclasses Opaque finish_handle join_handle.
