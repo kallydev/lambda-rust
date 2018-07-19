@@ -4,6 +4,7 @@ From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
 From iris.algebra Require Import excl csum frac auth agree.
 From lrust.lang Require Import notation new_delete arc_cmra.
+From gpfsl.lang Require Import view_invariants.
 From gpfsl.gps Require Import middleware protocols.
 Set Default Proof Using "Type".
 
@@ -130,20 +131,21 @@ Section ArcInv.
      this is the lifetime token), and P2 is the thing that is owned by the
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
-  Context `{noprolG Σ, arcG Σ} (P1 : Qp → vProp Σ) (P2 : vProp Σ) (N : namespace).
+  Context `{noprolG Σ, arcG Σ, view_invG Σ}
+          (P1 : Qp → vProp Σ) (P2 : vProp Σ) (N : namespace).
   Local Notation vProp := (vProp Σ).
 
   Definition SeenActs γ l (Mt: gset time) : vProp :=
     (∃ t v, GPS_SWRawReader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
 
-  Definition WkResources lw ls t v γw γs γsw q Ut : vProp :=
+  Definition WkResources lw ls t v γi γw γs γsw q Ut : vProp :=
     (* writer permission and remaining reader permission *)
-    (GPS_SWSharedReader lw t () v q γw ∗
+    (view_tok γi (q/2) ∗ GPS_SWSharedReader lw t () v q γw ∗
     (* I have seen all upgrades by strong that I'm involved in --- γs *)
     WkUps γsw q Ut ∗ SeenActs γs ls Ut)%I.
 
-  Definition weak_interp ls γs γsw : interpC Σ unitProtocol :=
-    (λ pb lw γ t _ v, ∃ st, ⌜v = #(Z_of_arcweak_st st)⌝ ∗
+  Definition weak_interp ls γi γs γsw : interpC Σ unitProtocol :=
+    (λ pb lw γw t _ v, ∃ st, ⌜v = #(Z_of_arcweak_st st)⌝ ∗
        if pb
        (* Full interp *)
        then (* the weak state st, the move authority Mt, the upgrade authority Ut *)
@@ -152,23 +154,24 @@ Section ArcInv.
             | (None, None) => (* nothing *) True
             | (Some qs, None) => ⌜qs = 1%Qp⌝ ∗ (* some strongs, no weak *)
                 (* weak resources are returned *)
-                GPS_SWSharedWriter lw t () v γ ∗
-                (∃ Ut, WkResources lw ls t v γ γs γsw 1%Qp Ut)
+                GPS_SWSharedWriter lw t () v γw ∗
+                (∃ Ut, WkResources lw ls t v γi γw γs γsw 1%Qp Ut)
             | (None, Some (Cinl (q, n))) => (* no strong, n weaks *)
                 (* remaining weak resources *)
-                GPS_SWSharedWriter lw t () v γ ∗
+                GPS_SWSharedWriter lw t () v γw ∗
                 (∃ q' Ut, ⌜(q + q')%Qp = 1%Qp⌝ ∗
-                              WkResources lw ls t v γ γs γsw q' Ut) ∗
+                              WkResources lw ls t v γi γw γs γsw q' Ut) ∗
                 P2 ∗
                 (* strong resources *)
+                view_tok γi (1/2)%Qp ∗
                 (∃ ts, GPS_SWRawWriter ls ts () #0 γs) ∗
                 (∃ Mts, StrMoves γsw 1%Qp Mts) ∗
                 (∃ Dts, StrDowns γsw 1%Qp Dts)
             | (Some qs, Some (Cinl (q, n))) => ⌜qs = 1%Qp⌝ ∗
                 (* some strongs, n weaks *)
-                GPS_SWSharedWriter lw t () v γ ∗
+                GPS_SWSharedWriter lw t () v γw ∗
                 (∃ q' Ut, ⌜(q + q')%Qp = 1%Qp⌝ ∗
-                              WkResources lw ls t v γ γs γsw q' Ut)
+                              WkResources lw ls t v γi γw γs γsw q' Ut)
             | (Some qs, Some (Cinr (_, agq))) => ⌜qs = 1%Qp⌝ ∗
                 (* some strong arcs, no weak arcs, locked,
                    agown γsw (awk_n ((Some q, ε))) is the payload *)
@@ -188,9 +191,9 @@ Section ArcInv.
   Definition weak_noCAS γsw : interpCasC Σ unitProtocol :=
     (λ _ _ t _ v, ⌜v = #(-1)⌝ ∗ ∃ t' : time, ⌜(t < t')%Qc⌝ ∗ StrDownCert γsw t')%I.
 
-  Definition StrResources lw ls t v γs γw γsw q Mt Dt :=
+  Definition StrResources lw ls t v γi γs γw γsw q Mt Dt :=
     (* writer permission and remaining reader permission *)
-    (GPS_SWSharedReader ls t () v q γs ∗
+    (view_tok γi (q/2) ∗ GPS_SWSharedReader ls t () v q γs ∗
     (* I have seen all my moves  --- γ *)
     StrMoves γsw q Mt ∗ SeenActs γs ls Mt ∗
     (* I have seen all downgrads by weak that I'm involved in --- γs *)
@@ -198,8 +201,8 @@ Section ArcInv.
     (* weak resources I need to keep to use weak *)
     StrWkTok γsw q)%I.
 
-  Definition strong_interp lw γw γsw: interpC Σ unitProtocol :=
-    (λ pb ls γ t _ v, ∃ st, ⌜v = #(Z_of_arcstrong_st st)⌝ ∗
+  Definition strong_interp lw γi γw γsw: interpC Σ unitProtocol :=
+    (λ pb ls γs t _ v, ∃ st, ⌜v = #(Z_of_arcstrong_st st)⌝ ∗
       if pb
        (* Full interp *)
        then (* the strong state st *)
@@ -207,9 +210,9 @@ Section ArcInv.
             match st return _ with
             | None => (* nothing *) True
             | Some (q, n) => (* n strongs *)
-                GPS_SWSharedWriter ls t () v γ ∗ ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗
+                GPS_SWSharedWriter ls t () v γs ∗ ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗
                 P1 q' ∗
-                (∃ Mt Dt, StrResources lw ls t v γ γw γsw q' Mt Dt)
+                (∃ Mt Dt, StrResources lw ls t v γi γs γw γsw q' Mt Dt)
             end
        (* Read interp *)
        else match st with
@@ -224,46 +227,42 @@ Section ArcInv.
   Definition strong_noCAS : interpCasC Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #0⌝)%I.
 
-  Definition strong_arc t q l γs γw γsw : vProp :=
-    (∃ v Mt Dt, StrongTok γsw q ∗ StrResources (l >> 1) l t v γs γw γsw q Mt Dt)%I.
+  Definition strong_arc t q l γi γs γw γsw : vProp :=
+    (∃ v Mt Dt, StrongTok γsw q ∗ StrResources (l >> 1) l t v γi γs γw γsw q Mt Dt)%I.
 
-  Definition weak_arc t q l γs γw γsw : vProp :=
-    (∃ v Ut, WeakTok γsw q ∗ WkResources (l >> 1) l t v γw γs γsw q Ut)%I.
+  Definition weak_arc t q l γi γs γw γsw : vProp :=
+    (∃ v Ut, WeakTok γsw q ∗ WkResources (l >> 1) l t v γi γw γs γsw q Ut)%I.
 
-  Definition fake_arc l γs γw γsw :=
-    ((∃ ts, GPS_SWRawWriter l ts () #0 γs) ∗
+  Definition fake_arc l γi γs γw γsw :=
+    (view_tok γi (1/2)%Qp ∗ (∃ ts, GPS_SWRawWriter l ts () #0 γs) ∗
     (∃ Mts, StrMoves γsw 1%Qp Mts ∗ SeenActs γs l Mts) ∗
     (∃ Dts, StrDowns γsw 1%Qp Dts ∗ SeenActs γw (l >> 1) Dts) ∗
     StrWkTok γsw 1%Qp)%I.
 
-  Global Instance strong_arc_timeless: Timeless (strong_arc t q l γs γw γsw) := _.
-  Global Instance weak_arc_timeless: Timeless (weak_arc t q l γs γw γsw) := _.
-  Global Instance fake_arc_timeless: Timeless (fake_arc l γs γw γsw) := _.
+  Global Instance strong_arc_timeless: Timeless (strong_arc t q l γi γs γw γsw) := _.
+  Global Instance weak_arc_timeless: Timeless (weak_arc t q l γi γs γw γsw) := _.
+  Global Instance fake_arc_timeless: Timeless (fake_arc l γi γs γw γsw) := _.
 
-  Definition strong_arc_acc l t γs γw γsw P E : vProp :=
+  Definition strong_arc_acc l t γi γs γw γsw P E : vProp :=
     (□ (P ={E,↑histN}=∗ ∃ Vb q,
-          (monPred_in Vb → ▷ strong_arc t q l γs γw γsw) ∗
-          ((monPred_in Vb → ▷ strong_arc t q l γs γw γsw) ={↑histN,E}=∗ P)))%I.
+          (monPred_in Vb → ▷ strong_arc t q l γi γs γw γsw) ∗
+          ((monPred_in Vb → ▷ strong_arc t q l γi γs γw γsw) ={↑histN,E}=∗ P)))%I.
 
-  Definition weak_arc_acc l t γs γw γsw P E : vProp :=
+  Definition weak_arc_acc l t γi γs γw γsw P E : vProp :=
     (□ (P ={E,↑histN}=∗ ∃ Vb q,
-      (monPred_in Vb → ▷ weak_arc t q l γs γw γsw) ∗
-      ((monPred_in Vb → ▷ weak_arc t q l γs γw γsw) ={↑histN,E}=∗ P)))%I.
+      (monPred_in Vb → ▷ weak_arc t q l γi γs γw γsw) ∗
+      ((monPred_in Vb → ▷ weak_arc t q l γi γs γw γsw) ={↑histN,E}=∗ P)))%I.
 
-  Definition arc_inv_main γs γw γsw (l : loc) : iProp Σ :=
+  Definition arc_inv γi γs γw γsw (l : loc) : vProp :=
     (((∃ Mt, StrongMoveAuth γsw Mt) ∗
-      (∃ Dt, StrongDownAuth γsw Dt) ∗ (∃ Ut, WeakUpAuth γsw Ut)) ∅ ∗
-     (∃ V, GPS_INV (strong_interp (l >> 1) γw γsw) l strong_noCAS γs V) ∗
-     (∃ V, GPS_INV (weak_interp l γs γsw) (l >> 1) (weak_noCAS γsw) γw V))%I.
+        (∃ Dt, StrongDownAuth γsw Dt) ∗ (∃ Ut, WeakUpAuth γsw Ut)) ∗
+      GPS_INV (strong_interp (l >> 1) γi γw γsw) l strong_noCAS γs ∗
+      GPS_INV (weak_interp l γi γs γsw) (l >> 1) (weak_noCAS γsw) γw)%I.
 
-  Definition arc_inv γs γw γsw (l : loc) : iProp Σ :=
-    (((∃ Mt, StrMoves γsw 1%Qp Mt) ∗ (∃ Ut, WkUps γsw 1%Qp Ut)) ∅ ∨
-      arc_inv_main γs γw γsw l)%I.
+  Definition is_arc γi γs γw γsw l : vProp :=
+    view_inv γi N (arc_inv γi γs γw γsw l).
 
-  Definition is_arc γs γw γsw l : vProp :=
-    ⎡ inv N (arc_inv γs γw γsw l) ⎤%I.
-
-  Global Instance is_arc_persistent : Persistent (is_arc γs γw γsw l) := _.
+  Global Instance is_arc_persistent : Persistent (is_arc γi γs γw γsw l) := _.
 
 End ArcInv.
 
@@ -278,7 +277,7 @@ Section arc.
      this is the lifetime token), and P2 is the thing that is owned by the
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
-  Context `{noprolG Σ, arcG Σ}
+  Context `{noprolG Σ, arcG Σ, view_invG Σ}
           (P1 : Qp → vProp Σ)
           {HP1: (∀ q1 q2, P1 (q1 + q2)%Qp -∗ P1 q1 ∗ <obj> P1 q2)}
           {HP2: (∀ q1 q2, P1 q1 ∗ P1 q2 -∗ P1 (q1 + q2)%Qp)}
@@ -287,11 +286,10 @@ Section arc.
 
   Global Instance arc_inv_ne n :
     Proper (pointwise_relation _ (dist n) ==> dist n ==>
-                                 eq ==> eq ==> eq ==> eq ==> dist n) arc_inv.
+                eq ==> eq ==> eq ==> eq ==> eq ==> dist n) arc_inv.
   Proof.
-    move => ??????????????????. subst. apply bi.or_ne; [done|].
-    apply bi.sep_ne; [done|].
-    apply bi.sep_ne; apply bi.exist_ne => ?; apply GPS_INV_ne.
+    move => ?????????????????????. subst.
+    apply bi.sep_ne; [done|]. apply bi.sep_ne; apply GPS_INV_ne.
     - move => b ?????. apply bi.exist_ne => st.
       apply bi.sep_ne; [done|]. destruct b; [|done]. apply bi.sep_ne; [done|].
       destruct st as [[]|]; [|done]. solve_proper.
@@ -301,30 +299,31 @@ Section arc.
   Qed.
 
   Global Instance arc_inv_proper :
-    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> eq ==> (≡))
+    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> eq ==> eq ==> (≡))
            arc_inv.
   Proof.
-    move => ??????????????????. subst. apply bi.or_proper; [done|].
+    move => ?????????????????????. subst.
     apply bi.sep_proper; [done|].
-    apply bi.sep_proper; apply bi.exist_proper => V; apply GPS_INV_proper; auto;
+    apply bi.sep_proper; apply GPS_INV_proper; auto;
     move => b ?????; apply bi.exist_proper => ?; solve_proper.
   Qed.
 
   Global Instance is_arc_contractive n :
     Proper (pointwise_relation _ (dist_later n) ==> dist_later n ==>
-                                  eq ==> eq ==> eq ==> eq ==> eq ==> dist n)
+                         eq ==> eq ==> eq ==> eq ==> eq ==> eq ==> dist n)
            is_arc.
   Proof.
-    move => ?????????????????????. subst. constructor => ?.
-    rewrite /is_arc 2!monPred_at_embed. apply inv_contractive.
+    move => ????????????????????????. subst. constructor => ?.
+    rewrite /is_arc. apply view_inv_contractive.
     destruct n; [done|by apply arc_inv_ne].
   Qed.
 
   Global Instance is_arc_proper :
-    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> eq ==> eq ==> (≡)) is_arc.
+    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq
+                ==> eq ==> eq ==> eq ==> eq ==> eq ==> (≡)) is_arc.
   Proof.
-    move => ?????????????????????. subst.
-    by apply embed_proper, inv_proper, arc_inv_proper.
+    move => ????????????????????????. subst.
+    by apply view_inv_proper, arc_inv_proper.
   Qed.
 
   Lemma SeenActs_join γ l Mt Mt' :
@@ -345,15 +344,16 @@ Section arc.
   Qed.
 
   Instance strong_interp_read_persistent :
-    Persistent (strong_interp P1 (l >> 1) γw γsw false l γs t s v).
+    Persistent (strong_interp P1 (l >> 1) γi γw γsw false l γs t s v).
   Proof. intros. apply bi.exist_persistent. intros [[? []]|]; simpl; by apply _. Qed.
   Instance weak_interp_read_persistent :
-    Persistent (weak_interp P2 l γs γsw false (l >> 1) γw t s v).
+    Persistent (weak_interp P2 l i γs γsw false (l >> 1) γw t s v).
   Proof.
     intros. apply bi.exist_persistent.
     intros [[?|] [[[?[]]|?|]|]]; simpl; apply _.
   Qed.
 
+  (*
   Lemma strong_arc_inv_open_1 γs γw γsw l E E':
      ↑N ⊆ E → is_arc P1 P2 N γs γw γsw l ={E, E ∖ ↑N}=∗
       (∀ q Mt, StrMoves γsw q Mt ={E'}=∗
@@ -573,13 +573,13 @@ Section arc.
     iExists Vs, q, Ut. iFrame "Wt WR WU".
     iIntros "!> WR Wt WU". iApply ("Hclose2" with "[WR] Wt WU").
     iDestruct "WR" as (?) "WR". iExists _. by iIntros "_".
-  Qed.
+  Qed. *)
 
   (* MAIN SPECS START HERE *)
   Lemma create_strong E l :
     l ↦ #1 -∗ (l >> 1) ↦ #1 -∗ P1 1%Qp ={E}=∗
-      ∃ γs γw γsw t q, is_arc P1 P2 N γs γw γsw l ∗ P1 q ∗
-                     strong_arc t q l γs γw γsw .
+      ∃ γi γs γw γsw t q, is_arc P1 P2 N γi γs γw γsw l ∗ P1 q ∗
+                     strong_arc t q l γi γs γw γsw .
   Proof using HP1.
     iIntros "Hl1 Hl2 HP1".
     iDestruct (HP1 (1/2) (1/2) with "[HP1]") as "[HP1 HP1']";
@@ -593,7 +593,7 @@ Section arc.
                        WeakUpAuth γ ∅ ∗ WkUps γ 1%Qp ∅ ∗
                        ⎡ own γ ((ε, ◯ ((Some 1%Qp, ε)), ε) : arcUR) ⎤)%I as ">Own".
     { do 9 setoid_rewrite <- embed_sep. do 9 setoid_rewrite <- own_op.
-      iMod own_alloc as (γ) "?"; last by iExists γ.
+      iMod (own_alloc (A:=arcUR)) as (γ) "Own"; last by iExists γ.
       rewrite 5!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
       rewrite /=. split; [done|]. rewrite 2!pair_op 2!right_id_L.
@@ -603,42 +603,43 @@ Section arc.
       by rewrite left_id pair_op right_id_L. by rewrite /= right_id_L. }
     iDestruct "Own" as (γsw)
       "(SA & St & WA & SMA & [SM1 SM2] & SDA & [SD1 SD2] & WUA & WU & [S1 S2])".
+    iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
+      first by rewrite -Qp_plus_assoc 2!Qp_div_2.
     set Qs : time → time → gname → gname → vProp :=
       (λ ts tw γs γw,
         GPS_SWSharedReader l ts (() : unitProtocol) #1 (1/2)%Qp γs ∗
         GPS_SWRawReader l ts (() : unitProtocol) #1 γs ∗
         GPS_SWRawReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
     iMod (GPS_SWRaw_Init_vs_strong_2 _ _
-              (λ γw, strong_interp P1 (l >> 1) γw γsw)
-              (λ γs, weak_interp P2 l γs γsw) true _ _ () () Qs
-              with "Hl1 Hl2 [-HP1' S2 SM2 SD2 SMA SDA WUA St]") as (γs γw ts tw) "INV".
+          (λ γw, strong_interp P1 (l >> 1) γi γw γsw)
+          (λ γs, weak_interp P2 l γi γs γsw) true _ _ () () Qs
+          with "Hl1 Hl2 [-HP1' S2 SM2 SD2 SMA SDA WUA St VI]")
+          as (γs γw ts tw) "INV".
     { iIntros (ts tw γs γw) "Ws Ww". simpl.
       iDestruct (GPS_SWRawWriter_shared with "Ws") as "[Ws [Rs1 Rs2]]".
       iDestruct (GPS_SWRawWriter_shared with "Ww") as "[Ww [Rw1 Rw2]]".
       iDestruct (GPS_SWSharedReader_RawReader with "Rs1") as "#R1".
       iDestruct (GPS_SWSharedReader_RawReader with "Rw2") as "#R2".
-      iModIntro. iSplitL "SA SM1 SD1 Ws Rs1 HP1 S1"; last iSplitR "Rs2".
+      iModIntro. iSplitL "SA SM1 SD1 Ws Rs1 HP1 S1 tok1"; last iSplitR "Rs2".
       - iNext. iExists stS. iSplitL ""; [done|]. iFrame "SA Ws".
         iExists (1/2)%Qp. rewrite Qp_div_2. iSplitL ""; [done|]. iFrame "HP1".
-        iExists ∅,∅. iFrame "Rs1 SM1 SD1 S1".
+        iExists ∅,∅. iFrame "tok1 Rs1 SM1 SD1 S1".
         iSplitL ""; iExists _, _; [by iFrame "R1"|by iFrame "R2"].
       - iNext. iExists stW.  iSplitL ""; [done|]. iFrame "WA". iSplitL ""; [done|].
-        iFrame "Ww". iExists ∅. iFrame "Rw2 WU Rw1". iExists _,_. by iFrame "R1".
+        iFrame "Ww". iExists ∅. iFrame "tok2 Rw2 WU Rw1". iExists _,_. by iFrame "R1".
       - by iFrame "Rs2 R1 R2". }
-    iExists γs, γw, γsw, _, (1/2)%Qp. iFrame "HP1'".
+    iExists γi, γs, γw, γsw, _, (1/2)%Qp. iFrame "HP1'".
     iDestruct ("INV" $! strong_noCAS (weak_noCAS γsw)) as "(Invs & Invw & Rs & #R1 & #R2)".
-    iMod (inv_alloc N E (arc_inv P1 P2 γs γw γsw l) with "[SMA SDA WUA Invs Invw]") as "$".
-    { iNext. iRight. iSplitR "Invs Invw"; last iSplitL "Invs".
-      - iSplitL "SMA"; [by iExists _|]. iSplitL "SDA"; by iExists _.
-      - iDestruct (monPred_in_intro with "Invs") as (?) "[? ?]". by iExists _.
-      - iDestruct (monPred_in_intro with "Invw") as (?) "[? ?]". by iExists _. }
-    iModIntro. iExists _,∅,∅. iFrame "St Rs SM2 SD2 S2".
+    iMod ("VI" $! (arc_inv P1 P2 γi γs γw γsw l) with "[SMA SDA WUA $Invs $Invw]")
+      as "[$ tok]".
+    { iNext. iSplitL "SMA"; [by iExists _|]. iSplitL "SDA"; by iExists _. }
+    iModIntro. iExists _,∅,∅. iFrame "St tok Rs SM2 SD2 S2".
     iSplitL""; iExists _,_; [by iFrame "R1"|by iFrame "R2"].
   Qed.
 
   Lemma create_weak E l :
-    l ↦ #0 -∗ (l >> 1) ↦ #1 -∗ P2 ={E}=∗ ∃ γs γw γsw t q,
-        is_arc P1 P2 N γs γw γsw l ∗ weak_arc t q l γs γw γsw.
+    l ↦ #0 -∗ (l >> 1) ↦ #1 -∗ P2 ={E}=∗ ∃ γi γs γw γsw t q,
+        is_arc P1 P2 N γi γs γw γsw l ∗ weak_arc t q l γi γs γw γsw.
   Proof.
     iIntros "Hl1 Hl2 HP2".
     set stS : strong_stUR := None.
@@ -648,7 +649,7 @@ Section arc.
                        StrongDownAuth γ ∅ ∗ StrDowns γ 1%Qp ∅ ∗
                        WeakUpAuth γ ∅ ∗ WkUps γ 1%Qp ∅)%I as ">Own".
     { do 8 setoid_rewrite <- embed_sep. do 8 setoid_rewrite <- own_op.
-      iMod own_alloc as (γ) "?"; last by iExists γ.
+      iMod (own_alloc (A:=arcUR)) as (γ) "?"; last by iExists γ.
       rewrite 4!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
       rewrite /=. split; [done|]. rewrite 2!pair_op 2!right_id_L /= 3!left_id.
@@ -656,15 +657,17 @@ Section arc.
       split; split; simpl; try done. by rewrite right_id pair_op right_id_L.
       by rewrite left_id_L pair_op right_id_L. by rewrite right_id_L 3!left_id_L. }
     iDestruct "Own" as (γsw) "(SA & WA & Wt & SMA & SM & SDA & SD & WUA & [WU1 WU2])".
+    iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
+      first by rewrite -Qp_plus_assoc 2!Qp_div_2.
     set Qs : time → time → gname → gname → vProp :=
       (λ ts tw γs γw,
         GPS_SWSharedReader (l >> 1) tw (() : unitProtocol) #1 (1 / 2)%Qp γw ∗
         GPS_SWRawReader l ts (() : unitProtocol) #0 γs ∗
         GPS_SWRawReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
     iMod (GPS_SWRaw_Init_vs_strong_2 _ _
-              (λ γw, strong_interp P1 (l >> 1) γw γsw)
-              (λ γs, weak_interp P2 l γs γsw) true _ _ () () Qs
-              with "Hl1 Hl2 [- SMA SDA WUA WU2 Wt]") as (γs γw ts tw) "INV".
+            (λ γw, strong_interp P1 (l >> 1) γi γw γsw)
+            (λ γs, weak_interp P2 l γi γs γsw) true _ _ () () Qs
+            with "Hl1 Hl2 [- SMA SDA WUA WU2 Wt VI]") as (γs γw ts tw) "INV".
     { iIntros (ts tw γs γw) "Ws Ww". simpl.
       iDestruct (GPS_SWRawWriter_shared with "Ww") as "[Ww [Rw1 Rw2]]".
       iDestruct (GPS_SWRawWriter_RawReader with "Ws") as "#R1".
@@ -672,28 +675,30 @@ Section arc.
       iModIntro. iSplitL "SA"; last iSplitR "Rw2".
       - iNext. iExists stS. iSplitL ""; [done|]. by iFrame "SA".
       - iNext. iExists stW. iSplitL ""; [done|].
-        iFrame "WA HP2 Ww". iSplitL "Rw1 WU1".
+        iFrame "WA HP2 Ww". iSplitL "tok1 Rw1 WU1".
         + iExists (1/2)%Qp,∅. rewrite Qp_div_2. iSplitL ""; [done|].
-          iFrame "Rw1 WU1". iExists _, _; by iFrame "R1".
-        + iSplitL "Ws"; [by iExists _|]. iSplitL "SM"; iExists _; by iFrame.
+          iFrame "tok1 Rw1 WU1". iExists _, _; by iFrame "R1".
+        + iFrame "tok2". iSplitL "Ws"; [by iExists _|]. iSplitL "SM"; iExists _; by iFrame.
       - by iFrame "Rw2 R1 R2". }
-    iExists γs, γw, γsw, _, (1/2)%Qp.
+    iExists γi, γs, γw, γsw, _, (1/2)%Qp.
     iDestruct ("INV" $! strong_noCAS (weak_noCAS γsw)) as "(Invs & Invw & Rw & #R1 & #R2)".
-    iMod (inv_alloc N E (arc_inv P1 P2 γs γw γsw l) with "[SMA SDA WUA Invs Invw]") as "$".
-    { iNext. iRight. iSplitR "Invs Invw"; last iSplitL "Invs".
-      - iSplitL "SMA"; [by iExists _|]. iSplitL "SDA"; by iExists _.
-      - iDestruct (monPred_in_intro with "Invs") as (?) "[? ?]". by iExists _.
-      - iDestruct (monPred_in_intro with "Invw") as (?) "[? ?]". by iExists _. }
-    iModIntro. iExists _,∅. iFrame "Wt Rw WU2". iExists _,_; by iFrame "R1".
+    iMod ("VI" $! (arc_inv P1 P2 γi γs γw γsw l) with "[SMA SDA WUA $Invs $Invw]")
+      as "[$ tok]".
+    { iNext. iSplitL "SMA"; [by iExists _|]. iSplitL "SDA"; by iExists _. }
+    iModIntro. iExists _,∅. iFrame "Wt tok Rw WU2". iExists _,_; by iFrame "R1".
   Qed.
 
-  Lemma strong_count_spec γs γw γsw l t v (P : vProp) tid :
-    is_arc P1 P2 N γs γw γsw l -∗ strong_arc_acc l t γs γw γsw P (⊤ ∖ ↑N) -∗
+  Lemma strong_count_spec γi γs γw γsw l t v (P : vProp) tid :
+    is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
     {{{ GPS_SWRawReader l t () v γs ∗ P }}}
       strong_count [ #l] in tid
     {{{ (c : Z), RET #c; P ∗ ⌜0 < c⌝ }}}.
   Proof using HP1.
     iIntros "#INV #Hacc !# * [#RR HP] HΦ". iLöb as "IH". wp_rec.
+    iMod (view_inv_acc_base_1 γi N with "INV") as "VI"; [done|].
+
+
+
     iMod (strong_arc_inv_open_1 with "INV") as "[Hinv Hclose1]"; [done|].
     iMod (strong_arc_acc_open_no_change_2 with "HP Hacc")
       as (Vs q Mt Dt) "[(St & SR & SM & SD & oW) Hclose2]".
