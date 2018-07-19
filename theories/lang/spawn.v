@@ -2,6 +2,7 @@ From iris.base_logic.lib Require Import invariants.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import excl.
 From lrust.lang Require Import notation.
+From gpfsl.lang Require Import view_invariants.
 From gpfsl.gps Require Import middleware protocols escrows.
 
 Set Default Proof Using "Type".
@@ -39,43 +40,41 @@ Proof. solve_inG. Qed.
 
 (** Now we come to the Iris part of the proof. *)
 Section proof.
-Context `{!noprolG Σ, !spawnG Σ} (N : namespace).
+Context `{!noprolG Σ, !spawnG Σ, !view_invG Σ} (N : namespace).
 Local Notation vProp := (vProp Σ).
 Local Notation tok γ := (own γ (Excl ())).
 Implicit Types (c: loc) (Ψ : val → vProp) (v: val).
 
-Definition finishEscrow γc γe γf c Ψ :=
-  ([es ⎡ tok γe ⎤ ⇝ ((∃ t, GPS_SWRawWriter c t () #1 γc) ∗ ⎡ tok γf ⎤ ∗
+Definition finishEscrow γc γe γi c Ψ :=
+  ([es ⎡ tok γe ⎤ ⇝ ((∃ t, GPS_SWRawWriter c t () #1 γc) ∗ view_tok γi (1/2)%Qp ∗
                             ∃ v, (c >> 1) ↦ v ∗ Ψ v)])%I.
 
 (* GPS protocol interpretation *)
-Definition spawn_interp γe γf Ψ : interpC Σ unitProtocol :=
+Definition spawn_interp γe γi Ψ : interpC Σ unitProtocol :=
   (λ _ c γc _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
-       if b then finishEscrow γc γe γf c Ψ else True)%I.
+       if b then finishEscrow γc γe γi c Ψ else True)%I.
 
 Let IW : loc → gname → Qp → unitProtocol → val → vProp :=
   (λ _ _ _ _ v, ⌜v = #false⌝)%I.
 
 (* Accessor content for the GPS invariant *)
-Definition spawn_inv γc γe γf γj c Ψ :=
-  (tok γf ∗ tok γj
-    ∨ (∃ V, GPS_INV (spawn_interp γe γf Ψ) c IW γc V))%I.
+Definition spawn_inv γc γe γi c Ψ : vProp :=
+  (GPS_INV (spawn_interp γe γi Ψ) c IW γc)%I.
 
 Definition finish_handle γc γe c Ψ : vProp :=
-  (∃ γf γj t v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c t () #0 γc
-    ∗ ⎡ tok γf ∗ inv N (spawn_inv γc γe γf γj c Ψ) ⎤ )%I.
+  (∃ γi t v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c t () #0 γc
+    ∗ view_tok γi (1/2)%Qp ∗ view_inv γi N (spawn_inv γc γe γi c Ψ))%I.
 
 Definition join_handle γc γe c Ψ : vProp :=
-  (∃ γf γj (Ψ': val → vProp) t, GPS_SWRawReader c t () #0 γc
-    ∗ ⎡ † c … 2 ∗ tok γj ∗ tok γe ∗ inv N (spawn_inv γc γe γf γj c Ψ') ⎤
+  (∃ γi (Ψ': val → vProp) t, GPS_SWRawReader c t () #0 γc
+    ∗ ⎡ † c … 2 ∗ tok γe ⎤
+    ∗ view_tok γi (1/2)%Qp ∗ view_inv γi N (spawn_inv γc γe γi c Ψ')
     ∗ □ (∀ v, Ψ' v -∗ Ψ v))%I.
 
-Global Instance spawn_inv_constractive n γc γe γf γj c :
-  Proper (pointwise_relation val (dist_later n) ==> dist n) (spawn_inv γc γe γf γj c).
+Global Instance spawn_inv_contractive n γc γe γi c :
+  Proper (pointwise_relation val (dist_later n) ==> dist n) (spawn_inv γc γe γi c).
 Proof.
-  move => ???. apply bi.or_ne; [done|].
-  apply bi.exist_ne => ?. apply GPS_INV_ne.
-  move => b ?????. apply bi.exist_ne => b'.
+  move => ???. apply GPS_INV_ne => b ?????. apply bi.exist_ne => b'.
   apply bi.sep_ne; [done|]. destruct b'; [|done].
   solve_contractive.
 Qed.
@@ -96,20 +95,17 @@ Lemma spawn_spec Ψ e (f : val) tid :
 Proof.
   iIntros (<- Φ) "Hf HΦ". rewrite /spawn /=.
   wp_let. wp_alloc l as "Hl" "H†". wp_let.
-  iMod (own_alloc (Excl ())) as (γf) "Hγf"; first done.
-  iMod (own_alloc (Excl ())) as (γj) "Hγj"; first done.
   iMod (own_alloc (Excl ())) as (γe) "Hγe"; first done.
   rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
   iDestruct "Hl" as "[Hc Hd]". wp_write.
-  iMod (GPS_SWRaw_Init_vs (spawn_interp γe γf Ψ) _ _ false () with "Hc []")
+  iMod (view_inv_alloc N _) as (γi) "VI".
+  iMod (GPS_SWRaw_Init_vs (spawn_interp γe γi Ψ) _ _ false () with "Hc []")
     as (γc t) "[SW gpsI]". { iIntros (??). by iExists false. }
   iDestruct (GPS_SWRawWriter_RawReader with "SW") as "#R". simpl.
-  iMod (inv_alloc N _ (spawn_inv γc γe γf γj l Ψ) with "[gpsI]") as "#Inv".
-  { iNext. iRight. iDestruct (monPred_in_intro with "gpsI") as (V) "[_ gpsI]".
-    by iExists V. }
-  wp_apply (wp_fork with "[SW Hγf Hf Hd]"); [done|..].
-  - iNext. iIntros (tid'). iApply "Hf". iExists _, _, _, _. by iFrame.
-  - iIntros "_". wp_seq. iApply ("HΦ" $! γc γe). iExists _, _, _, _.
+  iMod ("VI" $! (spawn_inv γc γe γi l Ψ) with "[$gpsI]") as "[#Inv [tok1 tok2]]".
+  wp_apply (wp_fork with "[SW tok1 Hf Hd]"); [done|..].
+  - iNext. iIntros (tid'). iApply "Hf". iExists _, _, _. by iFrame.
+  - iIntros "_". wp_seq. iApply ("HΦ" $! γc γe). iExists _, _, _.
     iFrame "Inv R ∗". auto.
 Qed.
 
@@ -120,16 +116,15 @@ Lemma finish_spec Ψ c v γc γe tid
   {{{ RET #☠; True }}}.
 Proof.
   iIntros (Φ) "[Hfin HΨ] HΦ".
-  iDestruct "Hfin" as (γf γj t v0) "(Hd & SW & Hf & #Inv)".
+  iDestruct "Hfin" as (γi t v0) "(Hd & SW & Hf & #Inv)".
   wp_lam. wp_op. wp_write. wp_bind (_ <-ʳᵉˡ _)%E.
-  iMod (inv_open _ N with "Inv") as "[[[>Hf' _]|Hinv] Hclose]"; [done|..].
-  { iExFalso. iCombine "Hf" "Hf'" as "Hf". iDestruct (own_valid with "Hf") as "%".
-    auto. }
-  iDestruct "Hinv" as (Vb) "HInv".
-  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γf Ψ) _ IW (λ _, True)%I
-            True%I (spawn_interp γe γf Ψ true c γc t tt #0)
+  iMod (view_inv_acc_base γi N with "[$Inv $Hf]") as "[Hf VI]"; [done|].
+  iDestruct "VI" as (Vb) "[HInv Closed]".
+  rewrite bi.and_elim_r bi.and_elim_l.
+  iApply (GPS_SWRawWriter_rel_write (spawn_interp γe γi Ψ) _ IW (λ _, True)%I
+            True%I (spawn_interp γe γi Ψ true c γc t tt #0)
             t () () _ #1  _ _ Vb
-            with "[$SW HInv Hf HΨ Hd]"); [done|solve_ndisj|..].
+            with "[$SW $HInv Hf HΨ Hd]"); [done|solve_ndisj|..].
   { iSplitL "HInv"; last iSplitR "".
     - iIntros "mb". iNext. by iApply (monPred_in_elim with "mb HInv").
     - iIntros "!>" (t' Ext') "SW _ !>". iSplitL ""; [by iIntros "!> _"|].
