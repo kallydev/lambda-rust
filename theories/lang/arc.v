@@ -1563,14 +1563,16 @@ Section arc.
     iIntros (?) "#INV !# * HP HΦ". iLöb as "IH". wp_rec. wp_op.
     (* read the value *)
     wp_bind (!ʳˡˣ_)%E.
-    iDestruct "HP" as (tw v Ut) "(Wt & WR & WU & #SeenU)".
-    iMod (weak_arc_inv_open with "INV WU") as "((MA & IS & IW) & WU & Hclose1)"; [done|].
-    iDestruct "IW" as (Vb) "IW".
+    iDestruct "HP" as (tw v Ut) "(Wt & tok & WR & WU & #SeenU)".
+    (* opening invariant *)
+    iMod (view_inv_acc_base γi N with "[$INV $tok]") as "[tok VI]"; [done|].
+    iDestruct "VI" as (Vb) "[VI Hclose1]".
+    iMod (arc_inv_split with "VI") as "(MA & IS & IW)".
+
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     iApply (GPS_SWSharedReader_read (weak_interp P2 l γi γs γsw) _
-              (weak_noCAS γsw) R with "[$WR IW]"); [solve_ndisj|by left|..].
-    { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
-      iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
+              (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|by left|..].
+    { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[% _]".
         subst v'. by iExists _.
       - iDestruct 1 as (st) "[Eq1 WI]". iDestruct "Eq1" as %?. subst v'.
@@ -1578,23 +1580,26 @@ Section arc.
     iIntros "!>" (t' [] v'). iDestruct 1 as ([_ Ext']) "(WR & IW & Rs)".
     iDestruct (acq_exist with "Rs") as (z) "Rs".
     iDestruct (acq_pure_elim with "Rs") as %?. subst v'.
-    iMod ("Hclose1" with "[MA IW IS]") as "_".
-    { iRight. iFrame "MA IS". iDestruct (monPred_in_elim_vProp with "IW") as (V') "IW".
-      iExists V'. rewrite monPred_at_later. by iFrame "IW". } iClear "Rs".
+    iMod ("Hclose1" with "tok [MA IW IS]") as "tok".
+    { iDestruct "MA" as "(SMA & SDA & WUA)".
+      by iApply (arc_inv_join with "SMA SDA WUA IS IW"). } iClear "Rs".
     clear Vb R. iModIntro. wp_let. wp_op. wp_op.
+
     wp_bind (CAS _ _ _ _ _ _).
     (* preparing to CAS *)
-    iMod (weak_arc_inv_open with "INV WU")
-      as "(((SMA & SDA & WUA) & IS & IW) & WU & Hclose1)"; [done|].
-    iDestruct "IW" as (Vb) "IW".
+    iMod (view_inv_acc_base γi N with "[$INV $tok]") as "[tok VI]"; [done|].
+    iDestruct "VI" as (Vb) "[VI Hclose1]".
+    iMod (arc_inv_split with "VI") as "((SMA & SDA & WUA) & IS & IW)".
+
     set P : vProp := (WeakTok γsw q ∗ WkUps γsw q Ut)%I.
     set Q: time → unitProtocol → vProp :=
       (λ t'' _, (∃ Dt, StrongDownAuth γsw Dt) ∗
           if decide (Z.to_pos z = 1%positive)
           then GPS_SWSharedWriter (l >> 1) t'' ((): unitProtocol) #0 γw ∗
                GPS_SWSharedReader (l >> 1) t'' ((): unitProtocol) #0 1%Qp γw ∗
+               (∃ q'', ⌜(q + q'')%Qp = 1%Qp⌝ ∗ view_tok γi (q''/2)) ∗
                (∃ Uts, WkUps γsw 1 Uts ∗ SeenActs γs l Uts) ∗
-               P2 ∗
+               P2 ∗ view_tok γi (1/2) ∗
                (∃ ts : time, GPS_SWRawWriter l ts ((): unitProtocol) #0 γs) ∗
                (∃ Mts, StrMoves γsw 1%Qp Mts) ∗
                (∃ Dts, StrDowns γsw 1 Dts)
@@ -1607,7 +1612,7 @@ Section arc.
     (* here comes the CAS *)
     iApply (GPS_SWSharedWriter_CAS_int_strong (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) true _ _ _ z #(z-1) _ _ _ _ _ P Q Q1 Q2 R _ Vb
-            _ (↑histN) with "[$WR IW Wt WU SDA]");
+            _ (↑histN) with "[$WR $IW Wt WU SDA]");
       [solve_ndisj|solve_ndisj|by left|by left|by right|..].
     { iSplitL "IW". { iIntros "mb !>". by iApply (monPred_in_elim with "mb IW"). }
       iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable. }
@@ -1871,7 +1876,7 @@ Section arc.
         iFrame "WA W' HP2 SW".
         iSplitL "R'' WR'". { iExists q'',_. iFrame (Eq'') "R'' WR'". }
         iSplitL "SM"; by iExists _.
-      - (* no weak arcs left, drop everything *)
+      - (* no weak arcs left, take out everything *)
         simpl. iDestruct "WI" as "(>Eqs & $ & WI)". iDestruct "Eqs" as %?. subst qs.
         iModIntro. iExists (). iSplitL""; [done|]. iIntros (t'' Lt'') "W'".
         iDestruct "WI" as (Ut') "(R' & WU & SeenU)".
