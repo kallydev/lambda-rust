@@ -220,7 +220,7 @@ Section rwlock_functions.
       set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
       set P : vProp Σ := (<obj> (qβ / 2).[β])%I.
       iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-      iApply (GPS_SWSharedWriter_CAS_int (rwlock_interp γs β tyO tyS) _
+      iApply (GPS_SWSharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
                 rwlock_noCAS _ _ _ (Z_of_rwlock_st st') #(Z_of_rwlock_st st' + 1)
                 t' () _ _ P Q Q1 Q2 R _ Vb' _ (⊤ ∖ ↑rwlockN)
         with "[$R' $INV Hβtok2 rTrue]");
@@ -363,7 +363,7 @@ Section rwlock_functions.
     set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
     set P : vProp Σ := True%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-    iApply (GPS_SWSharedWriter_CAS_int (rwlock_interp γs β tyO tyS) _
+    iApply (GPS_SWSharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
                 rwlock_noCAS _ _ _ 0 #(-1) tP () _ _ P Q Q1 Q2 R _ Vb _ (⊤ ∖ ↑rwlockN)
                 with "[$R $INV rTrue]");
       [done|solve_ndisj|by left|by right|by left|iSplitL ""|..].
