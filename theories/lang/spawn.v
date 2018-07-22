@@ -132,7 +132,7 @@ Proof.
     - by iIntros "!> !> $". }
   iIntros "!>" (t' V') "(_ & _ & In & tok & HInv)".
   rewrite bi.and_elim_r bi.and_elim_l.
-  iMod ("Closed" with "tok [HInv]") as "?".
+  iMod ("Closed" $! _ True%I with "tok [HInv]") as "?".
   { iIntros "tok". by iMod ("HInv" with "tok") as "[$ ?]". }
   iModIntro. wp_seq. by iApply "HΦ".
 Qed.
