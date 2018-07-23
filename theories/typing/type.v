@@ -9,7 +9,6 @@ Class typeG Σ := TypeG {
   type_lftG :> lftG view_Lat (↑histN) Σ;
   type_na_invG :> na_invG view_Lat Σ;
   type_frac_borrowG :> frac_borG Σ;
-  type_view_invG :> view_invG Σ;
 }.
 
 Definition lftE : coPset := ↑lftN.
