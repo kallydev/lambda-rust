@@ -1,4 +1,4 @@
-From gpfsl.lang Require Export na na_invariants.
+From gpfsl.lang Require Export na na_invariants view_invariants.
 From lrust.lifetime Require Export frac_borrow.
 From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
@@ -8,7 +8,8 @@ Class typeG Σ := TypeG {
   type_noprolG :> noprolG Σ;
   type_lftG :> lftG view_Lat (↑histN) Σ;
   type_na_invG :> na_invG view_Lat Σ;
-  type_frac_borrowG :> frac_borG Σ
+  type_frac_borrowG :> frac_borG Σ;
+  type_view_invG :> view_invG Σ;
 }.
 
 Definition lftE : coPset := ↑lftN.
