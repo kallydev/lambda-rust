@@ -28,8 +28,8 @@ Section arc.
   Proof. unfold P1. apply _. Qed.
   Let P2 l n := (⎡ † l…(2 + n) ⎤ ∗ (l +ₗ 2) ↦∗: λ vl, ⌜length vl = n⌝)%I.
 
-  Definition arc_persist tid ν (γs γw γsw : gname) (l : loc) (ty : type) : vProp  :=
-    (is_arc (P1 ν) (P2 l ty.(ty_size)) arc_invN γs γw γsw l ∗
+  Definition arc_persist tid ν (γi γs γw γsw : gname) (l : loc) (ty : type) : vProp  :=
+    (is_arc (P1 ν) (P2 l ty.(ty_size)) arc_invN γi γs γw γsw l ∗
      (* We use this disjunction, and not simply [ty_shr] here, *)
      (*    because [weak_new] cannot prove ty_shr, even for a dead *)
      (*    lifetime. *)
@@ -37,8 +37,8 @@ Section arc.
      □ (1.[ν] ={↑lftN ∪ ↑histN ∪ ↑arc_endN,↑histN}▷=∗
           [†ν] ∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ ⎡ † l…(2 + ty.(ty_size)) ⎤))%I.
 
-  Global Instance arc_persist_ne tid ν γs γw γsw l n :
-    Proper (type_dist2 n ==> dist n) (arc_persist tid ν γs γw γsw l).
+  Global Instance arc_persist_ne tid ν γi γs γw γsw l n :
+    Proper (type_dist2 n ==> dist n) (arc_persist tid ν γi γs γw γsw l).
   Proof.
     unfold arc_persist, P1, P2. move => ???.
     apply bi.sep_ne.
@@ -49,10 +49,11 @@ Section arc.
   Qed.
 
   Global Instance arc_persist_persistent:
-    Persistent (arc_persist tid ν γs γw γsw l ty) := _.
+    Persistent (arc_persist tid ν γi γs γw γsw l ty) := _.
 
-  Lemma arc_persist_type_incl tid ν γs γw γsw l ty1 ty2:
-    type_incl ty1 ty2 -∗ arc_persist tid ν γs γw γsw l ty1 -∗ arc_persist tid ν γs γw γsw l ty2.
+  Lemma arc_persist_type_incl tid ν γi γs γw γsw l ty1 ty2:
+    type_incl ty1 ty2 -∗
+    arc_persist tid ν γi γs γw γsw l ty1 -∗ arc_persist tid ν γi γs γw γsw l ty2.
   Proof.
     iIntros "#(Heqsz & Hinclo & Hincls) #(?& Hs & Hvs)".
     iDestruct "Heqsz" as %->. iFrame "#". iSplit.
@@ -62,8 +63,8 @@ Section arc.
       iFrame. by iApply "Hinclo".
   Qed.
 
-  Lemma arc_persist_send tid tid' ν γs γw γsw l ty `{!Send ty,!Sync ty} :
-    arc_persist tid ν γs γw γsw l ty -∗ arc_persist tid' ν γs γw γsw l ty.
+  Lemma arc_persist_send tid tid' ν γi γs γw γsw l ty `{!Send ty,!Sync ty} :
+    arc_persist tid ν γi γs γw γsw l ty -∗ arc_persist tid' ν γi γs γw γsw l ty.
   Proof.
     iIntros "#($ & ? & Hvs)". rewrite sync_change_tid. iFrame "#".
     iIntros "!# Hν". iMod ("Hvs" with "Hν") as "H". iModIntro. iNext.
@@ -75,17 +76,17 @@ Section arc.
     (∃ vs vw, GPS_SWRawReader l ts () vs γs ∗ GPS_SWRawReader (l +ₗ 1) tw () vw γw)%I.
   Global Instance shared_arc_local_persistent :
     Persistent (shared_arc_local l γs γw ts tw) := _.
-  Lemma strong_shared_arc_local t q l γs γw γsw:
-    strong_arc t q l γs γw γsw -∗ ∃ tw, shared_arc_local l γs γw t tw.
+  Lemma strong_shared_arc_local t q l γi γs γw γsw:
+    strong_arc t q l γi γs γw γsw -∗ ∃ tw, shared_arc_local l γs γw t tw.
   Proof.
-    rewrite /strong_arc. iDestruct 1 as (???) "(?& R &?&?&?& SeenW & ?)".
+    rewrite /strong_arc. iDestruct 1 as (???) "(?&?& R &?&?&?& SeenW & ?)".
     iDestruct "SeenW" as (??) "[Rw ?]". iExists _,_,_. iFrame "Rw".
     iDestruct (GPS_SWSharedReader_RawReader with "R") as "$".
   Qed.
-  Lemma weak_shared_arc_local t q l γs γw γsw:
-    weak_arc t q l γs γw γsw -∗ ∃ ts, shared_arc_local l γs γw ts t.
+  Lemma weak_shared_arc_local t q l γi γs γw γsw:
+    weak_arc t q l γi γs γw γsw -∗ ∃ ts, shared_arc_local l γs γw ts t.
   Proof.
-    rewrite /weak_arc. iDestruct 1 as (??) "(?& R &?& SeenS)".
+    rewrite /weak_arc. iDestruct 1 as (??) "(?&?& R &?& SeenS)".
     iDestruct "SeenS" as (??) "[Rs ?]". iExists _,_,_. iFrame "Rs".
     iDestruct (GPS_SWSharedReader_RawReader with "R") as "$".
   Qed.
@@ -99,8 +100,8 @@ Section arc.
     (l ↦ #1 ∗ (l +ₗ 1) ↦ #1 ∗ ⎡ † l…(2 + ty.(ty_size)) ⎤ ∗
        ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid)%I.
   Definition shared_arc_own l ty tid : vProp :=
-    (∃ γs γw γsw ν t q, arc_persist tid ν γs γw γsw l ty ∗
-                        strong_arc t q l γs γw γsw ∗ q.[ν])%I.
+    (∃ γi γs γw γsw ν t q, arc_persist tid ν γi γs γw γsw l ty ∗
+                        strong_arc t q l γi γs γw γsw ∗ q.[ν])%I.
 
   Lemma arc_own_share E l ty tid :
     ↑lftN ⊆ E →
@@ -115,8 +116,8 @@ Section arc.
     iMod (bor_create _ ν with "LFT Hown") as "[HP HPend]"=>//. iModIntro.
     iMod (ty_share with "LFT HP Hν") as "[#? Hν]"; first solve_ndisj.
     iMod (create_strong (P1 ν) (P2 l ty.(ty_size)) arc_invN with "Hl1 Hl2 Hν")
-      as (γs γw γsw t q') "(#? & ? & ?)".
-    iExists _, _, _,_, _, _. iFrame "∗#". iCombine "H†" "HPend" as "H".
+      as (γi γs γw γsw t q') "(#? & ? & ?)".
+    iExists _, _, _,_, _, _, _. iFrame "∗#". iCombine "H†" "HPend" as "H".
     iDestruct (monPred_in_intro with "H") as (Vc) "[#Inc H]".
     iAssert (⎡ ∃ Vc', [†ν] Vc' ⎤ ∨ ⎡ (⎡ † l … (2 + ty_size ty) ⎤
                     ∗ ([†ν] ={↑lftN}=∗ ▷ (l +ₗ 2) ↦∗{1}: ty_own ty tid)) Vc ⎤)%I
@@ -150,10 +151,10 @@ Section arc.
        ty_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
-             ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γs γw γsw ν, κ ⊑ ν ∗
-                arc_persist tid ν γs γw γsw l' ty ∗
+             ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν, κ ⊑ ν ∗
+                arc_persist tid ν γi γs γw γsw l' ty ∗
                 ∃ q' ts tw, shared_arc_local l' γs γw ts tw ∗
-                &at{κ, arc_shrN}(strong_arc ts q' l' γs γw γsw)
+                &at{κ, arc_shrN}(strong_arc ts q' l' γi γs γw γsw)
     |}%I.
   Next Obligation. by iIntros (ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
@@ -169,7 +170,7 @@ Section arc.
     iFrame "Htok". iExists _. iFrame "#". rewrite bor_unfold_idx.
     iDestruct (monPred_in_intro with "Hb") as (V) "[#Hin Hb]".
     iDestruct "Hb" as (i) "(#Hpb&Hpbown)".
-    set (C := (∃ γs γw γsw ν, κ ⊑ ν ∗ arc_persist _ _ _ _ _ _ _ ∗
+    set (C := (∃ γi γs γw γsw ν, κ ⊑ ν ∗ arc_persist _ _ _ _ _ _ _ _ ∗
                 ∃ q' ts tw, shared_arc_local _ _ _ _ _ ∗ &at{_,_} _)%I).
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ C V)%I
           with "[Hpbown]") as "#Hinv"; [by iLeft; iFrame|].
@@ -187,16 +188,16 @@ Section arc.
       { rewrite HeqX monPred_at_or. iDestruct "HP" as "[HF|$]"; last done.
         Local Opaque shared_arc_own. iApply (arc_own_share with "LFT HF").
         Local Transparent shared_arc_own. solve_ndisj. }
-      iDestruct "HX" as (γs γw γsw ν ts q') "[#Hpersist [Str H]]". subst X.
+      iDestruct "HX" as (γi γs γw γsw ν ts q') "[#Hpersist [Str H]]". subst X.
       iDestruct (strong_shared_arc_local with "Str") as (tw) "#lc".
-      iMod ("Hclose2" $! (strong_arc ts q' l' γs γw γsw ∗ (q').[ν])%I
+      iMod ("Hclose2" $! (strong_arc ts q' l' γi γs γw γsw ∗ (q').[ν])%I
               with "[] [$Str $H]") as "[HX $]".
       { Local Opaque full_arc_own shared_arc_own.
         iIntros "!>" (V') "-> [??] !> !>". iRight.
         Local Transparent full_arc_own shared_arc_own.
-        iExists _,_,_,_,_,_. by iFrame "#∗". } Local Transparent arc_persist.
+        iExists _,_,_,_,_,_,_. by iFrame "#∗". } Local Transparent arc_persist.
       iAssert (C V) with "[>HX]" as "#$".
-      { iExists _, _, _, _. iFrame "Hpersist".
+      { iExists _, _, _, _, _. iFrame "Hpersist".
         iMod (bor_sep with "LFT HX") as "[Hrc Hlft]"; first solve_ndisj.
         iDestruct (frac_bor_lft_incl with "LFT [> Hlft]") as "$".
         { iApply (bor_fracture with "LFT Hlft"); [|solve_ndisj].
@@ -214,8 +215,8 @@ Section arc.
     iMod (lft_incl_acc with "Hincl Htok") as (q'') "[Htok Hclose]"; first solve_ndisj.
     iMod ("Hshr" with "[] Htok") as "Hshr2"; first done.
     iModIntro. iNext. iMod "Hshr2" as "[Htok HX]".
-    iMod ("Hclose" with "Htok") as "$". iDestruct "HX" as (??? ν) "(? & ? & lc)".
-    iExists _,_,_,_. iModIntro. iFrame. iDestruct "lc" as (???) "[? ?]". iSplit.
+    iMod ("Hclose" with "Htok") as "$". iDestruct "HX" as (???? ν) "(? & ? & lc)".
+    iExists _,_,_,_,_. iModIntro. iFrame. iDestruct "lc" as (???) "[? ?]". iSplit.
     - by iApply lft_incl_trans.
     - iExists _,_,_. iFrame. by iApply at_bor_shorten.
   Qed.
@@ -242,13 +243,13 @@ Section arc.
       iDestruct "Hvl" as "[(Hl1 & Hl2 & H† & Hc) | Hvl]".
       { iLeft. iFrame. iDestruct "Hsz" as %->.
         iFrame. iApply (heap_mapsto_pred_wand with "Hc"). iApply "Hoincl". }
-      iDestruct "Hvl" as (??? ν t q) "(#Hpersist & Htk & Hν)".
-      iRight. iExists _, _ ,_, _, _, _. iFrame "#∗". by iApply arc_persist_type_incl.
+      iDestruct "Hvl" as (???? ν t q) "(#Hpersist & Htk & Hν)".
+      iRight. iExists _,_,_,_,_,_,_. iFrame "#∗". by iApply arc_persist_type_incl.
     - iIntros "* #Hshr". iDestruct "Hshr" as (l') "[Hfrac Hshr]". iExists l'.
       iIntros "{$Hfrac} !# * % Htok". iMod ("Hshr" with "[% //] Htok") as "{Hshr} H".
       iModIntro. iNext. iMod "H" as "[$ H]".
-      iDestruct "H" as (??? ν) "(Hlft & Hpersist & Hna)".
-      iExists _, _, _, _. iFrame. by iApply arc_persist_type_incl.
+      iDestruct "H" as (???? ν) "(Hlft & Hpersist & Hna)".
+      iExists _, _, _, _,_. iFrame. by iApply arc_persist_type_incl.
   Qed.
 
   Global Instance arc_mono E L :
@@ -282,17 +283,17 @@ Section arc.
     {| ty_size := 1;
        ty_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ∃ γs γw γsw ν t q,
-                                  arc_persist tid ν γs γw γsw l ty ∗
-                                  weak_arc t q l γs γw γsw
+         | [ #(LitLoc l) ] => ∃ γi γs γw γsw ν t q,
+                                  arc_persist tid ν γi γs γw γsw l ty ∗
+                                  weak_arc t q l γi γs γw γsw
          | _ => False end;
        ty_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
-             ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γs γw γsw ν,
-                arc_persist tid ν γs γw γsw l' ty ∗
+             ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν,
+                arc_persist tid ν γi γs γw γsw l' ty ∗
                 ∃ q' ts tw, shared_arc_local l' γs γw ts tw ∗
-                &at{κ, arc_shrN}(weak_arc tw q' l' γs γw γsw)
+                &at{κ, arc_shrN}(weak_arc tw q' l' γi γs γw γsw)
     |}%I.
   Next Obligation. by iIntros (ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
@@ -308,7 +309,7 @@ Section arc.
     iFrame "Htok". iExists _. iFrame "#". rewrite bor_unfold_idx.
     iDestruct (monPred_in_intro with "Hb") as (V) "[#Hin Hb]".
     iDestruct "Hb" as (i) "(#Hpb&Hpbown)".
-    set (C := (∃ γs γw γsw ν, arc_persist _ _ _ _ _ _ _ ∗
+    set (C := (∃ γi γs γw γsw ν, arc_persist _ _ _ _ _ _ _ _ ∗
                 ∃ q' ts tw, shared_arc_local _ _ _ _ _ ∗ &at{_,_} _)%I).
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ C V)%I
           with "[Hpbown]") as "#Hinv"; first by iLeft; iFrame.
@@ -321,12 +322,12 @@ Section arc.
       rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_unit with "Htok") as "[$ Htok]".
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; first solve_ndisj.
-      iDestruct "HP" as (γs γw γsw ν tw q') "[#Hpersist H]".
+      iDestruct "HP" as (γi γs γw γsw ν tw q') "[#Hpersist H]".
       iModIntro. iNext. iDestruct (weak_shared_arc_local with "H") as (ts) "#lc".
       iMod ("Hclose2" with "[] H") as "[HX $]".
       { iIntros "!> % -> ? !> !>". by auto 10. }
       iAssert (C V) with "[>HX]" as "#$".
-      { iExists _, _, _, _. iFrame "Hpersist". iExists _,_,_. iFrame "lc".
+      { iExists _, _, _, _,_. iFrame "Hpersist". iExists _,_,_. iFrame "lc".
         iApply (bor_share with "HX"); solve_ndisj. }
       iApply ("Hclose1" with "[]"). by auto.
     - iMod ("Hclose1" with "[]") as "_"; first by iRight; iNext.
@@ -340,8 +341,8 @@ Section arc.
     iMod (lft_incl_acc with "Hincl Htok") as (q'') "[Htok Hclose]"; first solve_ndisj.
     iMod ("Hshr" with "[] Htok") as "Hshr2"; first done.
     iModIntro. iNext. iMod "Hshr2" as "[Htok HX]".
-    iMod ("Hclose" with "Htok") as "$". iDestruct "HX" as (??? ν) "[?H]".
-    iExists _, _,_,_. iModIntro. iFrame. iDestruct "H" as (???) "[? ?]".
+    iMod ("Hclose" with "Htok") as "$". iDestruct "HX" as (???? ν) "[?H]".
+    iExists _, _,_,_,_. iModIntro. iFrame. iDestruct "H" as (???) "[? ?]".
     iExists _,_,_. iFrame. by iApply at_bor_shorten.
   Qed.
 
@@ -364,13 +365,13 @@ Section arc.
     iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hsincl)".
     iSplit; first done. iSplit; iAlways.
     - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
-      iDestruct "Hvl" as (??? ν ? ?) "(#Hpersist & Htk)".
-      iExists _, _, _, _, _, _. iFrame "#∗". by iApply arc_persist_type_incl.
+      iDestruct "Hvl" as (???? ν ? ?) "(#Hpersist & Htk)".
+      iExists _, _, _, _, _, _, _. iFrame "#∗". by iApply arc_persist_type_incl.
     - iIntros "* #Hshr". iDestruct "Hshr" as (l') "[Hfrac Hshr]". iExists l'.
       iIntros "{$Hfrac} !# * % Htok". iMod ("Hshr" with "[% //] Htok") as "{Hshr} H".
       iModIntro. iNext. iMod "H" as "[$ H]".
-      iDestruct "H" as (??? ν) "[Hpersist Hna]".
-      iExists _, _, _, _. iFrame. by iApply arc_persist_type_incl.
+      iDestruct "H" as (???? ν) "[Hpersist Hna]".
+      iExists _, _, _, _, _. iFrame. by iApply arc_persist_type_incl.
   Qed.
 
   Global Instance weak_mono E L :
@@ -478,10 +479,10 @@ Section arc.
     { rewrite tctx_interp_singleton tctx_hasty_val' //=. iFrame.
       iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame.
       iMod (create_weak (P1 ν) (P2 lrcbox ty.(ty_size))
-            with "Hrcbox↦0 Hrcbox↦1 [-]") as (γs γw γsw t q) "[Ha Htok]".
+            with "Hrcbox↦0 Hrcbox↦1 [-]") as (γi γs γw γsw t q) "[Ha Htok]".
       { rewrite freeable_sz_full_S. iFrame. iExists _. iFrame.
         by rewrite vec_to_list_length. }
-      iExists γs, γw, γsw, ν, t, q. iFrame. iSplitL; first by auto.
+      iExists γi, γs, γw, γsw, ν, t, q. iFrame. iSplitL; first by auto.
       iIntros "!>!>!# Hν". iDestruct (lft_tok_dead with "Hν H†") as "[]". }
     iApply type_jump; solve_typing.
   Qed.
@@ -514,7 +515,7 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hrc' Hα2") as (q') "[Hrc'↦ Hclose2]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose2" with "[$Hrc'↦]") as "Hα2". iIntros "!> [Hα1 #Hproto] !>".
-    iDestruct "Hproto" as (γs γw γsw ν) "#(Hαν & Hpersist & _)".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#(Hαν & Hpersist & _)".
     iDestruct "Hpersist" as "(_ & [Hshr|Hν†] & _)"; last first.
     { iMod (lft_incl_acc with "Hαν Hα1") as (qν) "[Hν _]"; [done|].
       iDestruct (lft_tok_dead with "Hν Hν†") as %[]. }
@@ -555,10 +556,10 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hlrc Hα2") as (q') "[Hlrc↦ Hclose]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose" with "[$Hlrc↦]") as "Hα2". clear q'. iIntros "!> [Hα1 Hproto]".
-    iDestruct "Hproto" as (γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
     iDestruct "Hrctokb" as (q' ts tw) "[lc Hrctokb]".
     iDestruct "lc" as (vs vw) "[SR WR]". iModIntro. wp_let.
-    wp_apply (strong_count_spec (P1 ν) (P2 l' ty.(ty_size)) _ γs γw _ _ ts vs
+    wp_apply (strong_count_spec (P1 ν) (P2 l' ty.(ty_size)) _ γi γs γw _ _ ts vs
                                 (q.[α])%I with "[] [] [$SR $Hα1 $Hα2]");
       first by iDestruct "Hpersist" as "[$ _]".
     { iIntros "!# Hα".
@@ -575,7 +576,6 @@ Section arc.
     iApply type_assign; [solve_typing..|].
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
-    Unshelve. by move => ??; iApply lft_tok_split_unit.
   Qed.
 
   Definition arc_weak_count : val :=
@@ -603,10 +603,10 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hlrc Hα2") as (q') "[Hlrc↦ Hclose]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose" with "[$Hlrc↦]") as "Hα2". clear q'. iIntros "!> [Hα1 Hproto]".
-    iDestruct "Hproto" as (γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
     iDestruct "Hrctokb" as (q' ts tw) "[lc Hrctokb]".
     iDestruct "lc" as (vs vw) "[SR WR]". iModIntro. wp_let.
-    wp_apply (weak_count_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ tw vw ts (q.[α])%I
+    wp_apply (weak_count_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ _ tw vw ts (q.[α])%I
        with "[] [] WR [$Hα1 $Hα2]"); first by iDestruct "Hpersist" as "[$ _]".
     { iIntros "!# Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
@@ -622,7 +622,6 @@ Section arc.
     iApply type_assign; [solve_typing..|].
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
-    Unshelve. by move => ??; iApply lft_tok_split_unit.
   Qed.
 
   (* Code : clone, [up/down]grade. *)
@@ -652,10 +651,10 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hlrc Hα2") as (q') "[Hlrc↦ Hclose]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose" with "[$Hlrc↦]") as "Hα2". clear q'. iIntros "!> [Hα1 Hproto]".
-    iDestruct "Hproto" as (γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
     iDestruct "Hrctokb" as (q' ts tw) "[lc Hrctokb]".
     iDestruct "lc" as (vs vw) "[SR WR]". iModIntro. wp_let.
-    wp_apply (clone_arc_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ ts vs (q.[α])%I
+    wp_apply (clone_arc_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ _ ts vs (q.[α])%I
        with "[] [] [] SR [$Hα1 $Hα2]");
        [by iDestruct "Hpersist" as "[$ _]"| |by iExists _,_|].
     { iIntros "!# Hα".
@@ -701,10 +700,10 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hlrc Hα2") as (q') "[Hlrc↦ Hclose]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose" with "[$Hlrc↦]") as "Hα2". clear q'. iIntros "!> [Hα1 Hproto]".
-    iDestruct "Hproto" as (γs γw γsw ν) "#[Hpersist Hrctokb]".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#[Hpersist Hrctokb]".
     iDestruct "Hrctokb" as (q' ts tw) "[lc Hrctokb]".
     iDestruct "lc" as (vs vw) "[SR WR]". iModIntro. wp_let.
-    wp_apply (clone_weak_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ tw vw (q.[α])%I
+    wp_apply (clone_weak_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ _ tw vw (q.[α])%I
        with "[] [] [SR] WR [$Hα1 $Hα2]");
        [by iDestruct "Hpersist" as "[$ _]"| |by iExists _,_|].
     { iIntros "!# Hα".
@@ -749,10 +748,10 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hlrc Hα2") as (q') "[Hlrc↦ Hclose]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose" with "[$Hlrc↦]") as "Hα2". clear q'. iIntros "!> [Hα1 Hproto]".
-    iDestruct "Hproto" as (γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#(Hαν & Hpersist & Hrctokb)".
     iDestruct "Hrctokb" as (q' ts tw) "[lc Hrctokb]".
     iDestruct "lc" as (vs vw) "[SR WR]". iModIntro. wp_let.
-    wp_apply (downgrade_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ tw vw ts (q.[α])%I
+    wp_apply (downgrade_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ _ tw vw ts (q.[α])%I
               with "[] [] WR [$Hα1 $Hα2]"); first by iDestruct "Hpersist" as "[$ _]".
     { iIntros "!# Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
@@ -799,10 +798,10 @@ Section arc.
     iMod (frac_bor_acc with "LFT Hlrc Hα2") as (q') "[Hlrc↦ Hclose]"; first solve_ndisj.
     iApply wp_fupd. wp_read.
     iMod ("Hclose" with "[$Hlrc↦]") as "Hα2". clear q'. iIntros "!> [Hα1 Hproto]".
-    iDestruct "Hproto" as (γs γw γsw ν) "#[Hpersist Hrctokb]".
+    iDestruct "Hproto" as (γi γs γw γsw ν) "#[Hpersist Hrctokb]".
     iDestruct "Hrctokb" as (q0 ts tw) "[lc Hrctokb]".
     iDestruct "lc" as (vs vw) "[SR WR]". iModIntro. wp_let.
-    wp_apply (upgrade_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ ts vs tw (q.[α])%I
+    wp_apply (upgrade_spec (P1 ν) (P2 l' ty.(ty_size)) _ _ _ _ _ _ ts vs tw (q.[α])%I
               with "[] [] [] SR [$Hα1 $Hα2]");
               [by iDestruct "Hpersist" as "[$ _]"| |by iExists _,_|].
     { iIntros "!# Hα".
@@ -858,7 +857,7 @@ Section arc.
     rewrite !tctx_hasty_val. destruct rc' as [[|rc'|]|]=>//=.
     iAssert (shared_arc_own rc' ty tid)%I with "[>Hrc']" as "Hrc'".
     { iDestruct "Hrc'" as "[?|$]"; last done. iApply arc_own_share; solve_ndisj. }
-    iDestruct "Hrc'" as (γs γw γsw ν t q) "(#Hpersist & Htok & Hν)".
+    iDestruct "Hrc'" as (γi γs γw γsw ν t q) "(#Hpersist & Htok & Hν)".
     wp_bind (drop_arc _). iApply (drop_arc_spec with "[] [Htok Hν]");
       [| |by iDestruct "Hpersist" as "[$?]"| |];
       [move => ??; by rewrite fractional| solve_ndisj|
@@ -919,7 +918,7 @@ Section arc.
     iApply type_deref; [solve_typing..|]; iIntros (rc'); simpl_subst.
     iIntros (tid) "#LFT #HE Hna HL Hk [Hrcx [Hrc' [Hr _]]]".
     rewrite !tctx_hasty_val [[rcx]]lock [[r]]lock. destruct rc' as [[|rc'|]|]=>//=.
-    iDestruct "Hrc'" as (γs γw γsw ν t q) "[#Hpersist Htok]". wp_bind (drop_weak _).
+    iDestruct "Hrc'" as (γi γs γw γsw ν t q) "[#Hpersist Htok]". wp_bind (drop_weak _).
     iApply (drop_weak_spec with "[] [Htok]");
       [|by iDestruct "Hpersist" as "[$?]"|by iExists _|]. solve_ndisj.
     iIntros "!> * Hdrop". wp_bind (if: _ then _ else _)%E.
@@ -966,7 +965,7 @@ Section arc.
     rewrite !tctx_hasty_val [[rcx]]lock [[r]]lock. destruct rc' as [[|rc'|]|]=>//=.
     iAssert (shared_arc_own rc' ty tid)%I with "[>Hrc']" as "Hrc'".
     { iDestruct "Hrc'" as "[?|$]"; last done. iApply arc_own_share; solve_ndisj. }
-    iDestruct "Hrc'" as (γs γw γsw ν t q) "(#Hpersist & Htok & Hν)".
+    iDestruct "Hrc'" as (γi γs γw γsw ν t q) "(#Hpersist & Htok & Hν)".
     wp_apply (try_unwrap_spec with "[] [Hν Htok]");
       [| |by iDestruct "Hpersist" as "[$?]"|iFrame; by iExists _|];
       [move => ??; by rewrite fractional|solve_ndisj|..].
@@ -1010,7 +1009,7 @@ Section arc.
                                 r ◁ box (uninit (Σ[ ty; arc ty ]).(ty_size)) ]
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
-        unlock. iFrame. iRight. iExists _, _, _. auto with iFrame. }
+        unlock. iFrame. iRight. iExists _, _, _,_. auto with iFrame. }
       iApply (type_sum_assign Σ[ ty; arc ty ]); [solve_typing..|].
       iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing.
@@ -1051,7 +1050,7 @@ Section arc.
     iMod (bor_acc_cons with "LFT Hrc Hα") as "[Hrc Hclose2]"=>//. wp_let.
     iAssert (shared_arc_own rc ty tid)%I with "[>Hrc]" as "Hrc".
     { iDestruct "Hrc" as "[Hrc|$]"=>//. by iApply arc_own_share. }
-    iDestruct "Hrc" as (γs γw γsw ν t q') "[#(Hi & Hs & #Hc) [Htok1 Htok2]]".
+    iDestruct "Hrc" as (γi γs γw γsw ν t q') "[#(Hi & Hs & #Hc) [Htok1 Htok2]]".
     wp_apply (is_unique_spec with "Hi [Htok1 $Htok2]");
       [move => ??; by rewrite fractional|solve_ndisj|by iExists _|].
     iIntros ([]) "H"; wp_if.
@@ -1072,7 +1071,7 @@ Section arc.
     - iMod ("Hclose2" with "[] [H]") as "[_ Hα]";
         [by iIntros "!> H"; iRight; iApply "H"|
          iDestruct "H" as "[H ?]"; iDestruct "H" as (?) "H";
-          iExists _, _, _, _, _, _; iFrame "∗#"|].
+          iExists _, _, _, _, _, _, _; iFrame "∗#"|].
       iMod ("Hclose1" with "Hα HL") as "HL".
       iApply (type_type _ _ _ [ rcx ◁ box (uninit 1); r ◁ box (uninit 2) ]
               with "[] LFT HE Hna HL Hk [-]"); last first.
@@ -1138,7 +1137,7 @@ Section arc.
     rewrite heap_mapsto_vec_singleton. wp_read.
     iAssert (shared_arc_own rc ty tid)%I with "[>Hrc]" as "Hrc".
     { iDestruct "Hrc" as "[Hrc|$]"=>//. by iApply arc_own_share. }
-    iDestruct "Hrc" as (γs γw γsw ν t q') "[#(Hi & Hs & #Hc) [Htok1 Htok2]]". wp_let.
+    iDestruct "Hrc" as (γi γs γw γsw ν t q') "[#(Hi & Hs & #Hc) [Htok1 Htok2]]". wp_let.
     wp_apply (try_unwrap_full_spec with "Hi [Htok1 $Htok2]");
       [move =>??; by rewrite fractional|solve_ndisj|by iExists _|..]. iIntros (x).
     pose proof (fin_to_nat_lt x). destruct (fin_to_nat x) as [|[|[]]]; last lia.
@@ -1223,7 +1222,7 @@ Section arc.
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 3!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
                 !tctx_hasty_val' //. unlock. iFrame. iRight.
-        iExists _, _, _, _, _, _. iFrame "∗#". }
+        iExists _, _, _, _, _, _, _. iFrame "∗#". }
       iApply type_letalloc_1; [solve_typing..|]. iIntros (rcold). simpl_subst.
       iApply type_let. apply arc_drop_type. solve_typing. iIntros (drop). simpl_subst.
       iApply (type_letcall ()); [solve_typing..|]. iIntros (content). simpl_subst.
