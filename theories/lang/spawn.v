@@ -31,9 +31,10 @@ Definition join : val :=
 (** The CMRA & functor we need. *)
 Class spawnG Σ := SpawnG {
   spawn_tokG :> inG Σ (exclR unitC);
-  spawn_gpsG :> gpsG Σ unitProtocol; }.
+  spawn_gpsG :> gpsG Σ unitProtocol;
+  spawn_viewG :> view_invG Σ }.
 
-Definition spawnΣ : gFunctors := #[GFunctor (exclR unitC); gpsΣ unitProtocol].
+Definition spawnΣ : gFunctors := #[GFunctor (exclR unitC); gpsΣ unitProtocol; view_invΣ].
 
 Instance subG_spawnΣ {Σ} : subG spawnΣ Σ → spawnG Σ.
 Proof. solve_inG. Qed.

@@ -5,6 +5,8 @@ From iris.bi Require Import fractional.
 From iris.algebra Require Import excl csum frac auth agree.
 From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
+From gpfsl.lang Require Import view_invariants.
+
 Set Default Proof Using "Type".
 
 (** The CMRAs we need. *)
@@ -71,8 +73,9 @@ Definition arcUR :=
 Class arcG Σ := {
   ArcStG :> inG Σ arcUR;
   ArcPrt_gpsG :> gpsG Σ unitProtocol;
+  Arc_viewInv :> view_invG Σ;
 }.
-Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol].
+Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol; view_invΣ].
 Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
 Proof. solve_inG. Qed.
 
