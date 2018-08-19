@@ -2,7 +2,7 @@ From stdpp Require Export gmultiset strings.
 From iris.algebra Require Import frac.
 From iris.base_logic.lib Require Export invariants.
 From iris.bi Require Import fractional.
-From promising Require Import base.
+From orc11 Require Import base.
 From gpfsl Require Export vprop.
 Set Default Proof Using "Type".
 

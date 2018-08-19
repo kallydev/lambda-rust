@@ -55,7 +55,7 @@ Definition spawn_interp γe γi Ψ : interpC Σ unitProtocol :=
   (λ _ c γc _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
        if b then finishEscrow γc γe γi c Ψ else True)%I.
 
-Let IW : loc → gname → Qp → unitProtocol → val → vProp :=
+Let IW : loc → gname → time → unitProtocol → val → vProp :=
   (λ _ _ _ _ v, ⌜v = #false⌝)%I.
 
 (* Accessor content for the GPS invariant *)

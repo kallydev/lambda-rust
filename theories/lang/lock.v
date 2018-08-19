@@ -20,7 +20,7 @@ Class lockG Σ := LockG {
 }.
 
 Definition lockΣ : gFunctors :=
-  #[gpsΣ unitProtocol; GFunctor (agreeR (leibnizC Qp))].
+  #[gpsΣ unitProtocol; GFunctor (agreeR (leibnizC time))].
 
 Instance subG_lockΣ {Σ} : subG lockΣ Σ → lockG Σ.
 Proof. solve_inG. Qed.

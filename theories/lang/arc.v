@@ -185,13 +185,13 @@ Section ArcInv.
             match st with
             | (Some _, None) | (None, Some (Cinl (_, 1%positive))) =>
                 (* move from 1 *)
-                ∃ t' : time, ⌜(t < t')%Qc⌝ ∗ StrDownCert γsw t'
+                ∃ t' : time, ⌜(t < t')%positive⌝ ∗ StrDownCert γsw t'
             | _ => True
             end
     )%I.
 
   Definition weak_noCAS γsw : interpCasC Σ unitProtocol :=
-    (λ _ _ t _ v, ⌜v = #(-1)⌝ ∗ ∃ t' : time, ⌜(t < t')%Qc⌝ ∗ StrDownCert γsw t')%I.
+    (λ _ _ t _ v, ⌜v = #(-1)⌝ ∗ ∃ t' : time, ⌜(t < t')%positive⌝ ∗ StrDownCert γsw t')%I.
 
   Definition StrResources lw ls t v γi γs γw γsw q Mt Dt :=
     (* writer permission and remaining reader permission *)
@@ -221,7 +221,7 @@ Section ArcInv.
             | None => False
             | Some (_, 1%positive) =>
                 (* move from 1 *)
-                ∃ t' : time, ⌜(t < t')%Qc⌝ ∗ (StrMoveCert γsw t' ∨ WkUpCert γsw t')
+                ∃ t' : time, ⌜(t < t')%positive⌝ ∗ (StrMoveCert γsw t' ∨ WkUpCert γsw t')
             | _ => True
             end
     )%I.
@@ -345,7 +345,7 @@ Section arc.
     - iIntros "[S1 S2]". iDestruct "S1" as (t1 v1) "[R1 MAX1]".
       iDestruct "S2" as (t2 v2) "[R2 MAX2]".
       iDestruct "MAX1" as %MAX1. iDestruct "MAX2" as %MAX2.
-      case (decide (t1 ≤ t2)%Qc) => [Le|/Qcnot_le_lt /Qclt_le_weak Le].
+      case (decide (t1 ≤ t2)%positive) => [Le|/Pos.lt_nle /Pos.lt_le_incl Le].
       + iExists t2, v2. iFrame "R2". iPureIntro.
         move => ? /elem_of_union [/MAX1 -> //|/MAX2//].
       + iExists t1, v1. iFrame "R1". iPureIntro.
@@ -1637,7 +1637,7 @@ Section arc.
         { iIntros "!>". by iExists (Some 1%Qp, Some $ Cinl (q', n)). }
         iAssert (|==> if decide (n = 1%positive)
                       then WeakAuth γsw (Some 1%Qp, None)
-                      else ∃ q'' : time, ⌜q' = (q + q'')%Qp⌝ ∗
+                      else ∃ q'', ⌜q' = (q + q'')%Qp⌝ ∗
                            WeakAuth γsw (Some 1%Qp, Some (Cinl (q'', Pos.pred n))))%I
           with "[Wt WA]" as ">WA".
         { case decide => NEq.
@@ -1693,7 +1693,7 @@ Section arc.
           by iDestruct (monPred_objectively_elim with "Cert") as "$". }
         iAssert (|==> if decide (n = 1%positive)
                       then WeakAuth γsw (None, None)
-                      else ∃ q'' : time, ⌜q' = (q + q'')%Qp⌝ ∗
+                      else ∃ q'', ⌜q' = (q + q'')%Qp⌝ ∗
                            WeakAuth γsw (None, Some (Cinl (q'', Pos.pred n))))%I
           with "[Wt WA]" as ">WA".
         { case decide => NEq.
@@ -1900,8 +1900,8 @@ Section arc.
           iDestruct 1 as "[Eq NC]". iDestruct "NC" as (t3 Lt3) "Cert".
           iDestruct (StrongDownAuth_Cert_include with "[$SDA $Cert]")
             as %Le3%elem_of_subseteq_singleton%MAX. exfalso.
-          apply (irreflexive_eq (R:=Qclt) t1 t1); [done|].
-          eapply Qcle_lt_trans; [exact Ext2|]. eapply Qclt_le_trans; [exact Lt3|done].
+          apply (irreflexive_eq (R:=Pos.lt) t1 t1); [done|].
+          eapply Pos.le_lt_trans; [exact Ext2|]. eapply Pos.lt_le_trans; [exact Lt3|done].
         - iIntros (??) "!> !>". iSplit; last iSplit; by iIntros "$ !>". }
       iIntros "!>" (t2 [] [_ Ext2]) "(HP2 & SW & SM & SD & oW & SDA & tok)".
       iDestruct 1 as (st) "[Eq [WA WI]]". iDestruct "Eq" as %Eq'.
@@ -2133,7 +2133,7 @@ Section arc.
         iDestruct (monPred_objectively_elim with "Cert") as "$". }
       iAssert (|==> if decide (n = 1%positive)
                     then StrongAuth γsw None
-                    else ∃ q'' : time, ⌜q' = (q + q'')%Qp⌝ ∗
+                    else ∃ q'', ⌜q' = (q + q'')%Qp⌝ ∗
                          StrongAuth γsw (Some (q'', Pos.pred n)))%I
         with "[St SA]" as ">SA".
       { case decide => NEq.
@@ -2445,7 +2445,7 @@ Section arc.
       { iExists _. iFrame "WA". do 2 (iSplitL ""; [done|]). iExists _. by iFrame "oW'". }
       iFrame "SDA SD". iSplitL "".
       { iPureIntro. move => ? /elem_of_union [/MAX ->|/elem_of_singleton -> //].
-        eapply Qclt_le_weak, Qcle_lt_trans; [|apply Lt'']. done. }
+        eapply Pos.lt_le_incl, Pos.le_lt_trans; [|apply Lt'']. done. }
       iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' R]".
       iFrame "oW WL W'". iExists _. by iFrame "R WU SeenU". }
 
@@ -2524,17 +2524,17 @@ Section arc.
         iDestruct "SI" as (t7 Ext7) "[Cert|Cert]".
         + iDestruct (StrongMoveAuth_Cert_include with "[$SMA $Cert]")
             as %Le7%elem_of_subseteq_singleton%MAX4. exfalso.
-          apply (irreflexive_eq (R:=Qclt) t4 t4); [done|].
-          eapply Qclt_le_trans; [|by apply Le7].
-          eapply Qcle_lt_trans; [|by apply Ext7].
+          apply (irreflexive_eq (R:=Pos.lt) t4 t4); [done|].
+          eapply Pos.lt_le_trans; [|by apply Le7].
+          eapply Pos.le_lt_trans; [|by apply Ext7].
           etrans; [|by apply Ext']. case decide; case decide; [done..| |].
-          move => ? /Qcnot_le_lt ?. by eapply Qclt_le_weak, Qcle_lt_trans.
-          move => ? /Qcnot_le_lt ?. by apply Qclt_le_weak.
+          move => ? /Pos.lt_nle ?. by eapply Pos.lt_le_incl, Pos.le_lt_trans.
+          move => ? /Pos.lt_nle ?. by apply Pos.lt_le_incl.
         + iDestruct (WeakUpAuth_Cert_include with "[$WUA $Cert]")
             as %Le7%elem_of_subseteq_singleton%MAX5. exfalso.
-          apply (irreflexive_eq (R:=Qclt) t5 t5); [done|].
-          eapply Qclt_le_trans; [|by apply Le7].
-          eapply Qcle_lt_trans; [|by apply Ext7].
+          apply (irreflexive_eq (R:=Pos.lt) t5 t5); [done|].
+          eapply Pos.lt_le_trans; [|by apply Le7].
+          eapply Pos.le_lt_trans; [|by apply Ext7].
           etrans; [|by apply Ext']. by case decide. }
 
     iIntros "!>" (t8 [] v8) "([_ Le] & Rs)". iDestruct "Le" as %Le.
@@ -2591,7 +2591,7 @@ Section arc.
         iMod (WeakAuth_unlock with "[$WA $WL]") as "WA".
         iDestruct "Eq" as %Eq''. rewrite -> Eq'' in Eq2. clear Eq''.
         apply Some_equiv_inj, Cinr_inj, pair_equiv_inj in Eq2 as
-          [? Eq%to_agree_inj%Qp_leibnizequiv]. subst q'.
+          [? Eq%to_agree_inj]. inversion Eq. subst q'.
         iCombine "oW" "oW'" as "oW". iModIntro. iSplitR "SDA SD oW"; [|by iFrame].
         iExists (Some 1%Qp, None). iSplitL""; [done|]. iFrame "WA".
         iSplitL""; [done|]. iDestruct (GPS_SWRawWriter_shared with "W'") as "[$ R']".
@@ -2603,7 +2603,7 @@ Section arc.
       iExists _,_,_,_. iFrame "St tok SW SM SD oW". iSplitL "".
       iExists _,_. iFrame (MAX4) "SR4". iExists _,_. iFrame "WW".
       iPureIntro. move => ? /elem_of_union [/MAX1->|/elem_of_singleton -> //].
-      by apply Qclt_le_weak.
+      by apply Pos.lt_le_incl.
   Qed.
 
   Lemma try_unwrap_full_spec {HPn : HP2} γi γs γw γsw l q tid :
@@ -2637,7 +2637,7 @@ Section arc.
         StrMoves γsw 1%Qp (Mt ∪ {[t'']}) ∗
         ⌜∀ t' : time, t' ∈ (Mt ∪ {[t'']}) → t' ⊑ t''⌝ ∗
         GPS_SWSharedWriter l t'' ((): unitProtocol) #0 γs ∗
-        ∃ q'' : time, ⌜(q + q'')%Qp =1%Qp⌝ ∗ P1 q'' ∗ view_tok γi (q''/2) ∗
+        ∃ q'', ⌜(q + q'')%Qp =1%Qp⌝ ∗ P1 q'' ∗ view_tok γi (q''/2) ∗
           GPS_SWSharedReader l t'' ((): unitProtocol) #0 q'' γs ∗
           (∃ Dt', StrDowns γsw q'' Dt' ∗ SeenActs γw (l >> 1) Dt') ∗
           agown γsw (awk_n ((Some q'', ε))))%I.
@@ -2681,7 +2681,7 @@ Section arc.
       iSplitR "SA"; last first. { iExists None. by iFrame "SA". }
       iFrame "SMA SM". iSplitL "".
       { iPureIntro. move => ? /elem_of_union [/MAX ->|/elem_of_singleton ->//].
-        eapply Qclt_le_weak, Qcle_lt_trans; [|apply Lt''].
+        eapply Pos.lt_le_incl, Pos.le_lt_trans; [|apply Lt''].
         etrans; [|apply Ext']. by case decide. }
       iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[$ R]".
       iExists q''. iFrame (Eq'') "HP tok' R oW'".
@@ -2754,15 +2754,15 @@ Section arc.
         iCombine "tok" "tokW" as "tok". iDestruct ("FR" with "tok VR") as "#$".
         iModIntro. by iFrame "tok VR".
       - iDestruct 1 as (st Eq') "[_ WI]". inversion Eq' as [Eq1]. clear Eq'.
-        iAssert (∃ t6: time, ⌜(t5 < t6)%Qc⌝ ∗ StrDownCert γsw t6)%I
+        iAssert (∃ t6: time, ⌜(t5 < t6)%positive⌝ ∗ StrDownCert γsw t6)%I
           with "[WI]" as (t6 Lt6) "Cert".
         { destruct st as [[] [cs|]]; simpl in Eq1; [|done|..|done].
           - destruct cs as [[? c']| |]; [|done..]. by lia.
           - destruct cs as [[? c']| |]; [|done..]. by destruct c'. }
         iDestruct (StrongDownAuth_Cert_include with "[$SDA $Cert]")
           as %Lt%elem_of_subseteq_singleton%MAX.
-        exfalso. apply (irreflexive_eq (R:=Qclt) t t); [done|].
-        eapply Qclt_le_trans; [|apply Lt]. eapply Qcle_lt_trans; [apply Ext'|done].
+        exfalso. apply (irreflexive_eq (R:=Pos.lt) t t); [done|].
+        eapply Pos.lt_le_trans; [|apply Lt]. eapply Pos.le_lt_trans; [apply Ext'|done].
       - by iDestruct 1 as "[% _]". }
 
     iIntros "!>" (t2 [] v2) "([_ Le] & Rs)". iDestruct "Le" as %Le.
