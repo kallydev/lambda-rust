@@ -37,4 +37,24 @@ Proof.
   iMod (bor_share N with "Hl") as "Hl"; [done|].
   iFrame "Htok". iExists γ, t, v. by iFrame "PP Hl".
 Qed.
+
+Lemma GPS_PP_Write IP l κ q (o: memOrder) t v v' s s' γ tid E
+  (FIN: model.final_st s')
+  (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E):
+  o = Relaxed ∨ o = AcqRel →
+  let VS : vProp := (∀ t' : time, ⌜(t < t')%positive⌝ -∗
+                      GPS_PP IP l κ t' s' v' γ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
+  {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_PP IP l κ t s v γ
+      ∗ ▷ if decide (AcqRel ⊑ o)%stdpp then VS else △{tid} VS }}}
+    Write o #l v' in tid @ E
+  {{{ t', RET #☠; GPS_PP IP l κ t' s' v' γ ∗ (q).[κ] }}}.
+Proof.
+  iIntros (RLX VS Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
+  iApply (GPS_PPRaw_write IP l o t v v' s s' γ Vb tid _ FIN
+          with "[$Hlc $Hproto VS]"); [solve_ndisj|done|..].
+  { iNext. case_decide.
+    - iIntros (t' Ext') "PP". iApply ("VS" $! t' Ext' with "[$PP $Hshr]").
+Abort.
+
 End gps_at_bor.
