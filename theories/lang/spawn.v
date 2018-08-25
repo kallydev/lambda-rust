@@ -47,7 +47,7 @@ Local Notation tok γ := (own γ (Excl ())).
 Implicit Types (c: loc) (Ψ : val → vProp) (v: val).
 
 Definition finishEscrow γc γe γi c Ψ :=
-  ([es ⎡ tok γe ⎤ ⇝ ((∃ t, GPS_SWRawWriter c t () #1 γc) ∗ view_tok γi (1/2)%Qp ∗
+  ([es ⎡ tok γe ⎤ ⇝ ((∃ t, GPS_SWWriter c t () #1 γc) ∗ view_tok γi (1/2)%Qp ∗
                             ∃ v, (c >> 1) ↦ v ∗ Ψ v)])%I.
 
 (* GPS protocol interpretation *)
@@ -63,11 +63,11 @@ Definition spawn_inv γc γe γi c Ψ : vProp :=
   (GPS_INV (spawn_interp γe γi Ψ) c IW γc)%I.
 
 Definition finish_handle γc γe c Ψ : vProp :=
-  (∃ γi t v, (c >> 1) ↦ v ∗ GPS_SWRawWriter c t () #0 γc
+  (∃ γi t v, (c >> 1) ↦ v ∗ GPS_SWWriter c t () #0 γc
     ∗ view_tok γi (1/2)%Qp ∗ view_inv γi N (spawn_inv γc γe γi c Ψ))%I.
 
 Definition join_handle γc γe c Ψ : vProp :=
-  (∃ γi (Ψ': val → vProp) t, GPS_SWRawReader c t () #0 γc
+  (∃ γi (Ψ': val → vProp) t, GPS_SWReader c t () #0 γc
     ∗ ⎡ † c … 2 ∗ tok γe ⎤
     ∗ view_tok γi (1/2)%Qp ∗ view_inv γi N (spawn_inv γc γe γi c Ψ')
     ∗ □ (∀ v, Ψ' v -∗ Ψ v))%I.
@@ -102,7 +102,7 @@ Proof.
   iMod (view_inv_alloc N _) as (γi) "VI".
   iMod (GPS_SWRaw_Init_vs (spawn_interp γe γi Ψ) _ _ false () with "Hc []")
     as (γc t) "[SW gpsI]". { iIntros (??). by iExists false. }
-  iDestruct (GPS_SWRawWriter_RawReader with "SW") as "#R". simpl.
+  iDestruct (GPS_SWWriter_Reader with "SW") as "#R". simpl.
   iMod ("VI" $! (spawn_inv γc γe γi l Ψ) with "[$gpsI]") as "[#Inv [tok1 tok2]]".
   wp_apply (wp_fork with "[SW tok1 Hf Hd]"); [done|..].
   - iNext. iIntros (tid'). iApply "Hf". iExists _, _, _. by iFrame.
@@ -121,7 +121,7 @@ Proof.
   wp_lam. wp_op. wp_write. wp_bind (_ <-ʳᵉˡ _)%E.
   iMod (view_inv_acc_base γi N with "[$Inv $Hf]") as "[Hf VI]"; [done|].
   iDestruct "VI" as (Vb) "[HInv Closed]".
-  iApply (GPS_SWRawWriter_rel_write_view (spawn_interp γe γi Ψ) _ IW (λ _, True)%I
+  iApply (GPS_SWRaw_SWWrite_rel_view (spawn_interp γe γi Ψ) _ IW (λ _, True)%I
             True%I (spawn_interp γe γi Ψ true c γc t tt #0) (view_tok γi (1 / 2))
             t () () _ #1  _ _ Vb
             with "[$SW $HInv $Hf HΨ Hd]"); [done|solve_ndisj|..].
@@ -147,7 +147,7 @@ Proof.
   iLöb as "IH" forall (t). wp_rec. wp_bind (!ᵃᶜ _)%E.
   iMod (view_inv_acc_base γi N with "[$Inv $Hj]") as "[Hj VI]"; [done|].
   iDestruct "VI" as (Vb) "[HInv Closed]".
-  iApply (GPS_SWRawReader_read (spawn_interp γe γi Ψ') _ IW
+  iApply (GPS_SWRaw_Read (spawn_interp γe γi Ψ') _ IW
             (spawn_interp γe γi Ψ' false c γc) _ t () _ _ _ Vb
             with "[$R $HInv]"); [solve_ndisj|by right|..].
   { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.

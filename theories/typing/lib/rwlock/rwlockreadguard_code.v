@@ -80,8 +80,8 @@ Section rwlockreadguard_functions.
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβ Hcloseα]". done.
     wp_bind (!ʳˡˣ#lx')%E.
     iMod (at_bor_acc with "LFT Hinv Hβ") as (Vb) "[INV Hcloseβ]"; [done..|].
-    iDestruct (GPS_SWSharedReader_RawReader with "R") as "#RR".
-    iApply (GPS_SWRawReader_read _ _ _ (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
+    iDestruct (GPS_SWSharedReader_Reader with "R") as "#RR".
+    iApply (GPS_SWRaw_Read _ _ _ (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
             with "[$RR $INV]"); [solve_ndisj|by left|..].
     { iIntros "!>" (t' [] v [_ Ext']) "!>". iSplit; last iSplit.
       - iDestruct 1 as (st Eqvs) "F".
@@ -102,7 +102,7 @@ Section rwlockreadguard_functions.
     set Q2: time → () → vProp Σ :=
       (λ t _, rwlock_interp γs β tyO tyS true lx' γ t () #(Z_of_rwlock_st st2))%I.
     set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
-    iApply (GPS_SWSharedWriter_CAS_int_strong (rwlock_interp γs β tyO tyS) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (rwlock_interp γs β tyO tyS) _
               rwlock_noCAS true _ _ _ _ #(Z_of_rwlock_st st2 - 1) tR () _ _ _
               P Q Q1 Q2 R _ Vb' _ ∅ with "[$R $INV H◯ Hν]");
       [solve_ndisj|solve_ndisj|by left|by left|by right|iSplitL ""|..].

@@ -132,7 +132,7 @@ Section rwlockwriteguard_functions.
       iMod (ty_share with "LFT [tyO] tok") as "[#tyS $]" ;[done|..].
       - iApply (bor_iff with "EqO tyO").
       - iIntros "!> !#". by iApply "EqS". }
-    iApply (GPS_SWRawWriter_rel_write (rwlock_interp γs β tyO tyS) _
+    iApply (GPS_SWRaw_SWWrite_rel (rwlock_interp γs β tyO tyS) _
               rwlock_noCAS (λ _, True)%I True%I
               (rwlock_interp γs β tyO tyS true lx' γ t () #(-1))
               t () () #(-1) #0 with "[$W $INV wst Hx']");
@@ -141,7 +141,7 @@ Section rwlockwriteguard_functions.
       iDestruct (rwown_global_writing_st with "g wst") as %?. subst st'.
       iMod (rwown_update_write_dealloc with "g wst") as "g".
       iModIntro. iSplitL ""; [by iIntros "!> _"|].
-      iDestruct (GPS_SWRawWriter_shared with "W") as "[W Rs]".
+      iDestruct (GPS_SWWriter_shared with "W") as "[W Rs]".
       iSplitR ""; [|done]. iExists None. iSplitL ""; [done|].
       iFrame "Share g W Rs". iApply (bor_iff with "[] Hx'").
       iIntros "!> !#". iApply bi_iff_sym. by iApply "EqO". }

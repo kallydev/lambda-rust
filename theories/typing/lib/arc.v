@@ -73,7 +73,7 @@ Section arc.
   Qed.
 
   Definition shared_arc_local l γs γw ts tw :=
-    (∃ vs vw, GPS_SWRawReader l ts () vs γs ∗ GPS_SWRawReader (l +ₗ 1) tw () vw γw)%I.
+    (∃ vs vw, GPS_SWReader l ts () vs γs ∗ GPS_SWReader (l +ₗ 1) tw () vw γw)%I.
   Global Instance shared_arc_local_persistent :
     Persistent (shared_arc_local l γs γw ts tw) := _.
   Lemma strong_shared_arc_local t q l γi γs γw γsw:
@@ -81,14 +81,14 @@ Section arc.
   Proof.
     rewrite /strong_arc. iDestruct 1 as (???) "(?&?& R &?&?&?& SeenW & ?)".
     iDestruct "SeenW" as (??) "[Rw ?]". iExists _,_,_. iFrame "Rw".
-    iDestruct (GPS_SWSharedReader_RawReader with "R") as "$".
+    iDestruct (GPS_SWSharedReader_Reader with "R") as "$".
   Qed.
   Lemma weak_shared_arc_local t q l γi γs γw γsw:
     weak_arc t q l γi γs γw γsw -∗ ∃ ts, shared_arc_local l γs γw ts t.
   Proof.
     rewrite /weak_arc. iDestruct 1 as (??) "(?&?& R &?& SeenS)".
     iDestruct "SeenS" as (??) "[Rs ?]". iExists _,_,_. iFrame "Rs".
-    iDestruct (GPS_SWSharedReader_RawReader with "R") as "$".
+    iDestruct (GPS_SWSharedReader_Reader with "R") as "$".
   Qed.
 
   (* Model of arc *)

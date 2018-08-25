@@ -182,7 +182,7 @@ Section rwlock_functions.
     iDestruct "R" as (tR vR) "R".
     wp_bind (!ʳˡˣ(LitV lx))%E.
     iMod (at_bor_acc with "LFT Hinv Hβtok1") as (Vb) "[INV Hclose'']"; [done..|].
-    iApply (GPS_SWRawReader_read _ _ _ (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
+    iApply (GPS_SWRaw_Read _ _ _ (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
       with "[$R $INV]"); [solve_ndisj|by left|..].
     { iIntros "!>" (t' [] v [_ Ext']) "!>". iSplit; last iSplit.
       - iDestruct 1 as (st Eqvs) "F".
@@ -220,7 +220,7 @@ Section rwlock_functions.
       set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
       set P : vProp Σ := (<obj> (qβ / 2).[β])%I.
       iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-      iApply (GPS_SWSharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
+      iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
                 rwlock_noCAS _ _ _ (Z_of_rwlock_st st') #(Z_of_rwlock_st st' + 1)
                 t' () _ _ P Q Q1 Q2 R _ Vb' _ (⊤ ∖ ↑rwlockN)
         with "[$R' $INV Hβtok2 rTrue]");
@@ -363,7 +363,7 @@ Section rwlock_functions.
     set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
     set P : vProp Σ := True%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-    iApply (GPS_SWSharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
                 rwlock_noCAS _ _ _ 0 #(-1) tP () _ _ P Q Q1 Q2 R _ Vb _ (⊤ ∖ ↑rwlockN)
                 with "[$R $INV rTrue]");
       [done|solve_ndisj|by left|by right|by left|iSplitL ""|..].
@@ -396,7 +396,7 @@ Section rwlock_functions.
     iIntros (b t' [] v')
             "(INV & _ &[([%[%%]] &_& Hβ & wst & W & R') | ([% _] & _)])".
     - subst b v'.
-      iMod (GPS_SWSharedWriter_revert with "W R' INV") as "[W INV]".
+      iMod (GPS_SWRaw_SharedWriter_revert with "W R' INV") as "[W INV]".
       iMod ("Hclose''" with "INV") as "Hβtok".
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iModIntro. wp_case.

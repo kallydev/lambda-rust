@@ -39,7 +39,7 @@ Section proof.
     (GPS_PPInv (lock_interp R0) l γ)%I.
 
   Definition lock_proto_lc l γ (R0 R : vProp): vProp :=
-    (□ (R ↔ R0) ∗ ∃ t v, GPS_PPRaw l t () v γ)%I.
+    (□ (R ↔ R0) ∗ ∃ t v, GPS_PP_Local l t () v γ)%I.
 
   Global Instance lock_proto_inv_ne l γ: NonExpansive (lock_proto_inv l γ).
   Proof. rewrite /lock_proto_inv =>????. apply GPS_PPInv_ne. solve_proper. Qed.
@@ -136,7 +136,7 @@ Section proof.
     wp_rec. iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
     iDestruct "lc" as (t ?) "lc".
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-    iApply (GPS_PPRaw_CAS_int_simple (lock_interp R0) _ _ _ _ _
+    iApply (GPS_PPRaw_Local_CAS_int_simple (lock_interp R0) _ _ _ _ _
                 (Z_of_bool false) #true t () True%I (λ _ _, R0)%I
                 (λ t _, lock_interp R0 false l γ t () #false)
                 (λ _ _, R0)%I (λ _ _ _, True)%I
@@ -182,8 +182,8 @@ Section proof.
     iIntros (??) "#Hproto !# * (HR & HP) HΦ". wp_let.
     iMod ("Hproto" with "HP") as (γ R0 Vb) "(#[Eq lc] & inv & Hclose)".
     iDestruct "lc" as (t v) "lc".
-    iApply (GPS_PPRaw_write (lock_interp R0) _ _ t _ #(Z_of_bool false) _ ()
-            with "[$lc $inv HR]"); [by move => []|done|by right|..].
+    iApply (GPS_PPRaw_Local_Write (lock_interp R0) _ _ t _ #(Z_of_bool false)
+              _ () with "[$lc $inv HR]"); [by move => []|done|by right|..].
     { simpl. iIntros "!>" (t' Ext') "PP' !>". iExists false.
       iSplit; [done|by iApply "Eq"]. }
     iIntros "!>" (t') "[? inv]". iMod ("Hclose" with "inv"). by iApply "HΦ".

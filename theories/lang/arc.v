@@ -138,7 +138,7 @@ Section ArcInv.
   Local Notation vProp := (vProp Σ).
 
   Definition SeenActs γ l (Mt: gset time) : vProp :=
-    (∃ t v, GPS_SWRawReader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
+    (∃ t v, GPS_SWReader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
 
   Definition WkResources lw ls t v γi γw γs γsw q Ut : vProp :=
     (* writer permission and remaining reader permission *)
@@ -166,7 +166,7 @@ Section ArcInv.
                 P2 ∗
                 (* strong resources *)
                 view_tok γi (1/2)%Qp ∗
-                (∃ ts, GPS_SWRawWriter ls ts () #0 γs) ∗
+                (∃ ts, GPS_SWWriter ls ts () #0 γs) ∗
                 (∃ Mts, StrMoves γsw 1%Qp Mts) ∗
                 (∃ Dts, StrDowns γsw 1%Qp Dts)
             | (Some qs, Some (Cinl (q, n))) => ⌜qs = 1%Qp⌝ ∗
@@ -236,7 +236,7 @@ Section ArcInv.
     (∃ v Ut, WeakTok γsw q ∗ WkResources (l >> 1) l t v γi γw γs γsw q Ut)%I.
 
   Definition fake_arc l γi γs γw γsw :=
-    (view_tok γi (1/2)%Qp ∗ (∃ ts, GPS_SWRawWriter l ts () #0 γs) ∗
+    (view_tok γi (1/2)%Qp ∗ (∃ ts, GPS_SWWriter l ts () #0 γs) ∗
     (∃ Mts, StrMoves γsw 1%Qp Mts ∗ SeenActs γs l Mts) ∗
     (∃ Dts, StrDowns γsw 1%Qp Dts ∗ SeenActs γw (l >> 1) Dts) ∗
     StrWkTok γsw 1%Qp)%I.
@@ -616,18 +616,18 @@ Section arc.
     set Qs : time → time → gname → gname → vProp :=
       (λ ts tw γs γw,
         GPS_SWSharedReader l ts (() : unitProtocol) #1 (1/2)%Qp γs ∗
-        GPS_SWRawReader l ts (() : unitProtocol) #1 γs ∗
-        GPS_SWRawReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
+        GPS_SWReader l ts (() : unitProtocol) #1 γs ∗
+        GPS_SWReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
     iMod (GPS_SWRaw_Init_vs_strong_2 _ _
           (λ γw, strong_interp P1 (l >> 1) γi γw γsw)
           (λ γs, weak_interp P2 l γi γs γsw) true _ _ () () Qs
           with "Hl1 Hl2 [-HP1' S2 SM2 SD2 SMA SDA WUA St VI]")
           as (γs γw ts tw) "INV".
     { iIntros (ts tw γs γw) "Ws Ww". simpl.
-      iDestruct (GPS_SWRawWriter_shared with "Ws") as "[Ws [Rs1 Rs2]]".
-      iDestruct (GPS_SWRawWriter_shared with "Ww") as "[Ww [Rw1 Rw2]]".
-      iDestruct (GPS_SWSharedReader_RawReader with "Rs1") as "#R1".
-      iDestruct (GPS_SWSharedReader_RawReader with "Rw2") as "#R2".
+      iDestruct (GPS_SWWriter_shared with "Ws") as "[Ws [Rs1 Rs2]]".
+      iDestruct (GPS_SWWriter_shared with "Ww") as "[Ww [Rw1 Rw2]]".
+      iDestruct (GPS_SWSharedReader_Reader with "Rs1") as "#R1".
+      iDestruct (GPS_SWSharedReader_Reader with "Rw2") as "#R2".
       iModIntro. iSplitL "SA SM1 SD1 Ws Rs1 HP1 S1 tok1"; last iSplitR "Rs2".
       - iNext. iExists stS. iSplitL ""; [done|]. iFrame "SA Ws".
         iExists (1/2)%Qp. rewrite Qp_div_2. iSplitL ""; [done|]. iFrame "HP1".
@@ -670,16 +670,16 @@ Section arc.
     set Qs : time → time → gname → gname → vProp :=
       (λ ts tw γs γw,
         GPS_SWSharedReader (l >> 1) tw (() : unitProtocol) #1 (1 / 2)%Qp γw ∗
-        GPS_SWRawReader l ts (() : unitProtocol) #0 γs ∗
-        GPS_SWRawReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
+        GPS_SWReader l ts (() : unitProtocol) #0 γs ∗
+        GPS_SWReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
     iMod (GPS_SWRaw_Init_vs_strong_2 _ _
             (λ γw, strong_interp P1 (l >> 1) γi γw γsw)
             (λ γs, weak_interp P2 l γi γs γsw) true _ _ () () Qs
             with "Hl1 Hl2 [- SMA SDA WUA WU2 Wt VI]") as (γs γw ts tw) "INV".
     { iIntros (ts tw γs γw) "Ws Ww". simpl.
-      iDestruct (GPS_SWRawWriter_shared with "Ww") as "[Ww [Rw1 Rw2]]".
-      iDestruct (GPS_SWRawWriter_RawReader with "Ws") as "#R1".
-      iDestruct (GPS_SWSharedReader_RawReader with "Rw2") as "#R2".
+      iDestruct (GPS_SWWriter_shared with "Ww") as "[Ww [Rw1 Rw2]]".
+      iDestruct (GPS_SWWriter_Reader with "Ws") as "#R1".
+      iDestruct (GPS_SWSharedReader_Reader with "Rw2") as "#R2".
       iModIntro. iSplitL "SA"; last iSplitR "Rw2".
       - iNext. iExists stS. iSplitL ""; [done|]. by iFrame "SA".
       - iNext. iExists stW. iSplitL ""; [done|].
@@ -698,7 +698,7 @@ Section arc.
 
   Lemma strong_count_spec γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    {{{ GPS_SWRawReader l t () v γs ∗ P }}}
+    {{{ GPS_SWReader l t () v γs ∗ P }}}
       strong_count [ #l] in tid
     {{{ (c : Z), RET #c; P ∗ ⌜0 < c⌝ }}}.
   Proof.
@@ -720,7 +720,7 @@ Section arc.
     set R : time → unitProtocol → val → vProp :=
       (λ t' _ v', (∃ z : Z, ⌜v' = #z ∧ 0 < z⌝) ∗
             StrongTok γsw q ∗ StrongMoveAuth γsw Mt )%I.
-    iApply (GPS_SWSharedReader_read (strong_interp P1 (l >> 1) γi γw γsw) _
+    iApply (GPS_SWRaw_SharedReader_Read (strong_interp P1 (l >> 1) γi γw γsw) _
               strong_noCAS R with "[$SR1 $IS St SMA]"); [done|by right|..].
     { iIntros "!>" (t' [] v' [_ Ext']). rewrite /StrongTok. iIntros "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI SMA". rewrite /StrongTok. iFrame "St".
@@ -750,7 +750,7 @@ Section arc.
   Lemma weak_count_spec γi γs γw γsw l t v ts (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗
     strong_arc_acc l ts γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    GPS_SWRawReader (l >> 1) t () v γw -∗
+    GPS_SWReader (l >> 1) t () v γw -∗
     {{{ P }}}
       weak_count [ #l] in tid
     {{{ (c : Z), RET #c; P ∗ ⌜-1 ≤ c⌝ }}}.
@@ -766,7 +766,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp :=
       (λ _ _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
-    iApply (GPS_SWRawReader_read (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) R with "[$RR $IW]"); [done|by right|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 Eq2]".
@@ -810,8 +810,8 @@ Section arc.
 
   Lemma clone_arc_spec {HPn: HP1} γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    (∃ t' v', GPS_SWRawReader (l >> 1) t' () v' γw) -∗
-    GPS_SWRawReader l t () v γs -∗
+    (∃ t' v', GPS_SWReader (l >> 1) t' () v' γw) -∗
+    GPS_SWReader l t () v γs -∗
     {{{ P }}} clone_arc [ #l] in tid
     {{{ t' q', RET #☠; P ∗ strong_arc t' q' l γi γs γw γsw ∗ P1 q' }}}.
   Proof.
@@ -834,7 +834,7 @@ Section arc.
       iDestruct (monPred_in_elim_vProp with "SR") as (V') "SR". by iExists V'. }
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
     (* actual read *)
-    iApply (GPS_SWSharedReader_read (strong_interp P1 (l >> 1) γi γw γsw) _
+    iApply (GPS_SWRaw_SharedReader_Read (strong_interp P1 (l >> 1) γi γw γsw) _
               strong_noCAS R with "[$SR1 $IS]"); [done|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[Eq1 _]".
@@ -889,7 +889,7 @@ Section arc.
       (λ _ _ _, StrongTok γsw q ∗ StrongMoveAuth γsw Mt ∗ StrMoves γsw q Mt)%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
             _ strong_noCAS false Relaxed Relaxed Relaxed z #(z+1) _ _ _ (q/2) _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR1 $IS St SMA SM $rTrue]");
       [done|done|by left|by left|by left|..].
@@ -943,7 +943,7 @@ Section arc.
         iPureIntro. have MAX2: ∀ t2 : time, t2 ∈ Mt → t2 ⊑ t'' by move =>? /MAX'->.
         rewrite /Mt'. case decide => ?; [|done].
          move => t5 /elem_of_union [/MAX2//|/elem_of_singleton -> //]. }
-      iDestruct (GPS_SWSharedReader_RawReader with "R1") as "#R''".
+      iDestruct (GPS_SWSharedReader_Reader with "R1") as "#R''".
       iAssert (SeenActs γs l Mt')%I as "SeenM'". { iExists _,_. iFrame "R'' MAX". }
       iMod (StrongAuth_new_tok _ q' q'' _ Eq'' with "SA") as "[SA St']".
       iAssert (StrDowns γsw (q'' / 2) Dt' ∗ StrDowns γsw (q'' / 2) ∅)%I
@@ -969,7 +969,7 @@ Section arc.
       iDestruct (GPS_SWSharedReaders_join_subjectively _ _ _ _ _ _ _ _ q''
                   with "R' [R'']") as "[R' R'']". { by iApply acq_subjective. }
       (* done with acq_mod *)
-      iDestruct (GPS_SWSharedReader_RawReader with "R'") as "#RR'".
+      iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR'".
       set Mt' := if decide (Z.to_pos z = 1%positive) then Mt ∪ {[t']} else Mt.
       iAssert (SeenActs γs l Mt')%I with "[MAX'']" as "#SeenM'".
       { iExists _, _. iFrame "RR' MAX''". }
@@ -1034,7 +1034,7 @@ Section arc.
 
   Lemma downgrade_spec γi γs γw γsw l t v ts (P : vProp) tid:
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l ts γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    GPS_SWRawReader (l >> 1) t () v γw -∗
+    GPS_SWReader (l >> 1) t () v γw -∗
     {{{ P }}} downgrade [ #l] in tid
     {{{ t' q', RET #☠; P ∗ weak_arc t' q' l γi γs γw γsw }}}.
   Proof.
@@ -1052,7 +1052,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp :=
       (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
-    iApply (GPS_SWRawReader_read (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) R with "[$WR $IW]"); [done|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
@@ -1106,7 +1106,7 @@ Section arc.
                 agown γsw (awk_n ((Some q, ε))))%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ _ z #(z+1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR $IW SDA SD oW rTrue]");
       [done|done|by left|by right|by left|..].
@@ -1203,8 +1203,8 @@ Section arc.
 
   Lemma clone_weak_spec γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ weak_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    (∃ t' v', GPS_SWRawReader l t' () v' γs) -∗
-    GPS_SWRawReader (l >> 1) t () v γw -∗
+    (∃ t' v', GPS_SWReader l t' () v' γs) -∗
+    GPS_SWReader (l >> 1) t () v γw -∗
     {{{ P }}} clone_weak [ #l] in tid
     {{{ t' q', RET #☠; P ∗ weak_arc t' q' l γi γs γw γsw }}}.
   Proof.
@@ -1221,7 +1221,7 @@ Section arc.
     iMod (arc_inv_split with "VI") as "(MA & IS & IW)".
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
-    iApply (GPS_SWRawReader_read (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) R with "[$WR $IW]"); [done|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
@@ -1274,7 +1274,7 @@ Section arc.
       (λ _ _ _, WeakTok γsw q ∗ StrongDownAuth γsw Dt)%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_strong (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) false Relaxed Relaxed Relaxed z #(z+1) _ _ _ _ _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$WR1 $IW Wt SDA $rTrue]");
       [done|done|by left|by left|by left|..].
@@ -1360,7 +1360,7 @@ Section arc.
       iDestruct (GPS_SWSharedReaders_join_subjectively _ _ _ _ _ _ _ _ q''
                   with "R' [R'']") as "[R' R'']". { by iApply acq_subjective. }
       (* done with acq_mod *)
-      iDestruct (GPS_SWSharedReader_RawReader with "R'") as "#RR".
+      iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
       iDestruct (GPS_SWSharedReaders_join with "WR2 R'") as "WRq". rewrite Qp_div_2.
 
       (* closing *)
@@ -1390,8 +1390,8 @@ Section arc.
 
   Lemma upgrade_spec {HPn: HP1} γi γs γw γsw l t v tw (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ weak_arc_acc l tw γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    (∃ t' v', GPS_SWRawReader (l >> 1) t' () v' γw) -∗
-    GPS_SWRawReader l t () v γs -∗
+    (∃ t' v', GPS_SWReader (l >> 1) t' () v' γw) -∗
+    GPS_SWReader l t () v γs -∗
     {{{ P }}} upgrade [ #l] in tid
     {{{ (b : bool) q, RET #b;
         P ∗ if b then ∃ ts, strong_arc ts q l γi γs γw γsw ∗ P1 q else True }}}.
@@ -1409,7 +1409,7 @@ Section arc.
     iMod (arc_inv_split with "VI") as "(MA & IS & IW)".
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
-    iApply (GPS_SWRawReader_read (strong_interp P1 (l >> 1) γi γw γsw) _
+    iApply (GPS_SWRaw_Read (strong_interp P1 (l >> 1) γi γw γsw) _
               strong_noCAS R with "[$RR $IS]"); [done|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[Eq1 _]".
@@ -1459,7 +1459,7 @@ Section arc.
       (λ _ _ _, WeakUpAuth γsw UtA ∗ WkUps γsw q Ut)%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_weak (strong_interp P1 (l >> 1) γi γw γsw) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS Relaxed Relaxed Relaxed z #(z+1) _ _ _ _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$RR $IS WUA WU $rTrue]");
       [done|done|by left|by left|by left|..].
@@ -1524,7 +1524,7 @@ Section arc.
       iAssert (SeenActs γs l Ut')%I with "[]" as "#SeenU'".
       { iExists _, _. iFrame "R'". iPureIntro. rewrite /Ut'. case decide; [|done].
         move => ?? /elem_of_singleton => -> //. }
-      iDestruct (GPS_SWSharedReader_RawReader with "R''") as "#RR'".
+      iDestruct (GPS_SWSharedReader_Reader with "R''") as "#RR'".
 
       (* closing *)
       iSpecialize ("Hclose1" with "tok [SMA SDA WUA IW IS]").
@@ -1570,7 +1570,7 @@ Section arc.
     iMod (arc_inv_split with "VI") as "(MA & IS & IW)".
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
-    iApply (GPS_SWSharedReader_read (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_SharedReader_Read (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[% _]".
@@ -1605,7 +1605,7 @@ Section arc.
                (∃ q'', ⌜(q + q'')%Qp = 1%Qp⌝ ∗ view_tok γi (q''/2)) ∗
                (∃ Uts, WkUps γsw 1 Uts ∗ SeenActs γs l Uts) ∗
                P2 ∗ view_tok γi (1/2) ∗
-               (∃ ts : time, GPS_SWRawWriter l ts ((): unitProtocol) #0 γs) ∗
+               (∃ ts : time, GPS_SWWriter l ts ((): unitProtocol) #0 γs) ∗
                (∃ Mts, StrMoves γsw 1%Qp Mts) ∗
                (∃ Dts, StrDowns γsw 1 Dts)
           else True)%I.
@@ -1617,7 +1617,7 @@ Section arc.
     { case decide => ?; by iFrame "tok". }
 
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_view_strong (weak_interp P2 l γi γs γsw)
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_view_strong (weak_interp P2 l γi γs γsw)
               _ (weak_noCAS γsw) true _ _ z #(z-1) _ _ _ _ _ P P' Q
               (λ _ _ _, True)%I _ Vb _ (↑histN) with "[$WR $IW $IS Wt WU SDA tok]");
       [solve_ndisj|solve_ndisj|by left|by left|..].
@@ -1714,7 +1714,7 @@ Section arc.
         + subst n. simpl in Eq'. subst q'. iSplitR "WA"; last first.
           { iExists (None,None). by iFrame "WA". }
           iSplitL "SDA";  [by iExists _|]. simpl. rewrite Eq''.
-          iDestruct (GPS_SWSharedReader_RawReader with "R'") as "#RR".
+          iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
           iFrame "W' R' HP tokS SW SM".
           iSplitL "tok'". { iExists _. by iFrame "tok'". }
           iSplitR "SD"; [iExists _; iFrame "WU SeenU'"|]. by iExists _.
@@ -1801,13 +1801,13 @@ Section arc.
     iDestruct ("Hclose1" with "tok") as "[#InVb >_]".
     (* finish with the invariant *)
 
-    iMod (GPS_SWSharedWriter_revert with "WW WR IW") as "[WW IW]".
+    iMod (GPS_SWRaw_SharedWriter_revert with "WW WR IW") as "[WW IW]".
     iDestruct "SW" as (ts) "SW".
     iSpecialize ("IS" with "InVb"). iSpecialize ("IW" with "InVb").
 
-    iMod (GPS_SWRawWriter_dealloc (weak_interp P2 l γi γs γsw) _ _ true
+    iMod (GPS_SWWriter_dealloc (weak_interp P2 l γi γs γsw) _ _ true
              with "HINV IW WW") as "[Hw _]"; [done|].
-    iMod (GPS_SWRawWriter_dealloc (strong_interp P1 (l >> 1) γi γw γsw) _ _ true
+    iMod (GPS_SWWriter_dealloc (strong_interp P1 (l >> 1) γi γw γsw) _ _ true
              with "HINV IS SW") as "[Hs _]"; [done|].
 
     iModIntro. iApply ("HΦ" with "[P2 Hw Hs]"). simpl. by iFrame "∗".
@@ -1831,7 +1831,7 @@ Section arc.
 
     set R : time → unitProtocol → val → vProp :=
       (λ t' _ v', ∃ z : Z, ⌜v' = #z ∧ -1 ≤ z⌝)%I.
-    iApply (GPS_SWRawReader_read (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_Read (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) R with "[$WR $IW]"); [solve_ndisj|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit; last iSplit.
       - iIntros "#WI !>". iFrame "WI". iDestruct "WI" as (st) "[Eq1 _]".
@@ -1860,7 +1860,7 @@ Section arc.
     iDestruct (StrongDownAuth_agree with "[$SDA $SD]") as %?. subst Dt'.
 
     set P : vProp :=
-      (P2 ∗ (∃ ts, GPS_SWRawWriter l ts ((): unitProtocol) #0 γs) ∗
+      (P2 ∗ (∃ ts, GPS_SWWriter l ts ((): unitProtocol) #0 γs) ∗
        StrMoves γsw 1 Mt ∗
        StrDowns γsw 1 Dt ∗
        agown γsw (awk_n ((Some 1%Qp, ε))) ∗
@@ -1877,7 +1877,7 @@ Section arc.
                view_tok γi (1/2) ∗
                (∃ Uts, WkUps γsw 1 Uts ∗ SeenActs γs l Uts) ∗
                P2 ∗
-               (∃ ts : time, GPS_SWRawWriter l ts ((): unitProtocol) #0 γs) ∗
+               (∃ ts : time, GPS_SWWriter l ts ((): unitProtocol) #0 γs) ∗
                (∃ Mts, StrMoves γsw 1%Qp Mts) ∗
                (∃ Dts, StrDowns γsw 1 Dts)
           else True)%I.
@@ -1889,7 +1889,7 @@ Section arc.
     { case decide => ?; by iFrame "tok". }
 
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_view_weak (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_view_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ z #(z-1) _ _ _ _ P P' Q (λ _ _ _, True)%I _ Vb
             _ (↑histN) with "[$WR $IW $IS SDA HP2 SW SM SD oW tok]");
       [solve_ndisj|solve_ndisj|by left|by left|..].
@@ -1944,7 +1944,7 @@ Section arc.
         iIntros. iSplitR "WA"; last by (iExists (None,None); iFrame "WA").
         iSplitL "SDA"; [by iExists _|]. simpl.
         iDestruct (GPS_SWSharedWriter_Reader_update with "W' R'") as "[W' R']".
-        iDestruct (GPS_SWSharedReader_RawReader with "R'") as "#R5".
+        iDestruct (GPS_SWSharedReader_Reader with "R'") as "#R5".
         iFrame "W' R' tok' HP2 SW".
         iSplitL "WU SeenU"; [iExists _; by iFrame "WU SeenU"|].
         iSplitL "SM"; by iExists _. }
@@ -2020,13 +2020,13 @@ Section arc.
     iDestruct ("Hclose1" with "tok") as "[#InVb >_]".
     (* finish with the invariant *)
 
-    iMod (GPS_SWSharedWriter_revert with "WW WR' IW") as "[WW IW]".
+    iMod (GPS_SWRaw_SharedWriter_revert with "WW WR' IW") as "[WW IW]".
     iDestruct "SW" as (ts) "SW".
     iSpecialize ("IS" with "InVb"). iSpecialize ("IW" with "InVb").
 
-    iMod (GPS_SWRawWriter_dealloc (weak_interp P2 l γi γs γsw) _ _ true
+    iMod (GPS_SWWriter_dealloc (weak_interp P2 l γi γs γsw) _ _ true
              with "HINV IW WW") as "[Hw _]"; [done|].
-    iMod (GPS_SWRawWriter_dealloc (strong_interp P1 (l >> 1) γi γw γsw) _ _ true
+    iMod (GPS_SWWriter_dealloc (strong_interp P1 (l >> 1) γi γw γsw) _ _ true
              with "HINV IS SW") as "[Hs _]"; [done|].
 
     iModIntro. iApply ("HΦ" with "[P2 Hw Hs]"). simpl. by iFrame "∗".
@@ -2049,7 +2049,7 @@ Section arc.
     iMod (arc_inv_split with "VI") as "(MA & IS & IW)".
 
     set R : time → unitProtocol → val → vProp := (λ t' _ v', ∃ z : Z, ⌜v' = #z⌝)%I.
-    iApply (GPS_SWSharedReader_read (strong_interp P1 (l >> 1) γi γw γsw) _
+    iApply (GPS_SWRaw_SharedReader_Read (strong_interp P1 (l >> 1) γi γw γsw) _
               strong_noCAS R with "[$SR $IS]"); [solve_ndisj|by left|..].
     { iIntros "!>" (t' [] v' [_ Ext']) "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI". iDestruct "SI" as (st) "[% _]".
@@ -2096,7 +2096,7 @@ Section arc.
     { case decide => ?; by iFrame "tok". }
 
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_view_strong
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_view_strong
             (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS true _ _ z #(z-1) _ _ _ _ _ P P' Q (λ _ _ _, True)%I _ Vb
             _ (↑histN) with "[$SR $IS $IW St SM SD SMA HP1 oW tok]");
@@ -2156,7 +2156,7 @@ Section arc.
         iSplitL "SMA";  [by iExists _|]. simpl. rewrite frac_op' Eq''.
         iDestruct "SeenM" as (t5 v5) "[#R5 MAX]". iDestruct "MAX" as %MAX.
         iDestruct (GPS_SWSharedWriter_latest_time_1 with "W' R5") as %Le5.
-        iDestruct (GPS_SWSharedReader_RawReader with "R'") as "#RR".
+        iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
         iFrame "W' HP R' oW".
         iSplitL "tok'". { iExists _. by iFrame (Eq'') "tok'". } iSplitL "SM".
         { iExists _. iFrame "SM". iExists _, _. iFrame "RR". iPureIntro.
@@ -2243,7 +2243,7 @@ Section arc.
     iDestruct "VI" as (Vb) "[VI Hclose1]".
     iMod (arc_inv_split with "VI") as "((SMA & SDA & WUA) & IS & IW)".
 
-    iMod (GPS_SWSharedWriter_revert (strong_interp P1 (l >> 1) γi γw γsw) 
+    iMod (GPS_SWRaw_SharedWriter_revert (strong_interp P1 (l >> 1) γi γw γsw) 
             with "SW SR IS") as "[SW IS]".
     iMod ("Hclose1" with "tok [SMA SDA WUA IW IS]") as "tok".
     { by iApply (arc_inv_join with "SMA SDA WUA IS IW"). }
@@ -2287,7 +2287,7 @@ Section arc.
       (λ _ _ _, (∃ Mt', StrongMoveAuth γsw Mt'))%I.
 
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
             _ strong_noCAS true _ _ _ 1 #0 _ _ _ _ _ P Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$SR $IS St SM SD SMA HP1 oW]");
       [solve_ndisj|solve_ndisj|by left|by left|by right|..].
@@ -2331,7 +2331,7 @@ Section arc.
       iSplitL "SMA";  [by iExists _|]. rewrite frac_op' Eq''.
       iDestruct "SeenM" as (t5 v5) "[#R5 MAX]". iDestruct "MAX" as %MAX.
       iDestruct (GPS_SWSharedWriter_latest_time_1 with "W' R5") as %Le5.
-      iDestruct (GPS_SWSharedReader_RawReader with "R'") as "#RR".
+      iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
       iFrame "W' HP R' oW ".
       iSplitL "tok'". { iExists _. by iFrame (Eq'') "tok'". } iSplitL "SM".
       { iExists _. iFrame "SM".
@@ -2371,7 +2371,7 @@ Section arc.
     iDestruct "VI" as (Vb) "[VI Hclose1]".
     iMod (arc_inv_split with "VI") as "((SMA & SDA & WUA) & IS & IW)".
 
-    iMod (GPS_SWSharedWriter_revert (strong_interp P1 (l >> 1) γi γw γsw)
+    iMod (GPS_SWRaw_SharedWriter_revert (strong_interp P1 (l >> 1) γi γw γsw)
             with "SW SR IS") as "[SW IS]".
     iMod ("Hclose1" with "tok [SMA SDA WUA IW IS]") as "tok".
     { by iApply (arc_inv_join with "SMA SDA WUA IS IW"). }
@@ -2414,7 +2414,7 @@ Section arc.
                 agown γsw (awk_n ((Some q, ε))))%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ _ 1 #(-1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
             _ (↑histN) with "[$WR $IW SDA SD oW rTrue]");
       [solve_ndisj|solve_ndisj|by left|by right|by left|..].
@@ -2469,10 +2469,10 @@ Section arc.
     clear Q Q1 Q2 R Vb DtA. iModIntro. wp_case. wp_bind (!ᵃᶜ _)%E.
     (* preparing to read *)
     iDestruct "SeenM" as (t4 v4) "[#SR4 MAX]". iDestruct "MAX" as %MAX4.
-    iDestruct (GPS_SWSharedReader_RawReader_update_max with "SR SR4") as "SR".
+    iDestruct (GPS_SWSharedReader_Reader_update_max with "SR SR4") as "SR".
     iDestruct "WS" as (Ut) "(tokW & WR2 & WU & #SeenU)".
     iDestruct "SeenU" as (t5 v5) "[#SR5 MAX]". iDestruct "MAX" as %MAX5.
-    iDestruct (GPS_SWSharedReader_RawReader_update_max with "SR SR5") as "SR".
+    iDestruct (GPS_SWSharedReader_Reader_update_max with "SR SR5") as "SR".
 
     (* opening invariant *)
     iMod (view_inv_acc_base_2 γi N with "[$INV $tok]") as "[tok VI]"; [done|].
@@ -2492,7 +2492,7 @@ Section arc.
           StrMoves γsw 1 Mt ∗ P1 1 ∗ view_tok γi 1%Qp ∗ VR)%I.
     set R' : time → unitProtocol → val → vProp :=
       (λ _ _ v'', ∃ z: Z, ⌜v'' = #z⌝)%I.
-    iApply (GPS_SWSharedReader_read_val_dealloc
+    iApply (GPS_SWRaw_SharedReader_Read_val_dealloc
               (strong_interp P1 (l >> 1) γi γw γsw) _ strong_noCAS P R R' #1
               with "[$SR $IS $St $SM $HP1 $SMA $WUA $tok $tokW $VR]");
               [solve_ndisj|..].
@@ -2544,9 +2544,9 @@ Section arc.
       iDestruct ("Hclose1" with "VR tok") as "[#InVb >_]".
       iIntros "!>".
       iApply wp_hist_inv; [done|]. iIntros "#HINV".
-      iMod (GPS_SWSharedWriter_revert with "WW WR2 IW") as "[WW IW]".
+      iMod (GPS_SWRaw_SharedWriter_revert with "WW WR2 IW") as "[WW IW]".
       iSpecialize ("IW" with "InVb").
-      iMod (GPS_SWRawWriter_dealloc (weak_interp P2 l γi γs γsw) _ _ true
+      iMod (GPS_SWWriter_dealloc (weak_interp P2 l γi γs γsw) _ _ true
              with "HINV IW WW") as "[wk _]"; [done|].
       wp_let. wp_op. wp_let. wp_op. wp_bind (_ <-ʳᵉˡ _)%E.
       iApply (wp_write_rel _ #(1) with "[wk]");
@@ -2567,14 +2567,14 @@ Section arc.
       iMod (view_inv_acc_base γi N with "[$INV $tok]") as "[tok VI]"; [done|].
       iDestruct "VI" as (Vb) "[VI Hclose1]".
       iMod (arc_inv_split with "VI") as "((SMA & SDA & WUA) & IS & IW)".
-      iMod (GPS_SWSharedWriter_revert with "WW WR2 IW") as "[WW IW]".
+      iMod (GPS_SWRaw_SharedWriter_revert with "WW WR2 IW") as "[WW IW]".
       iDestruct "SDA" as (DtA) "SDA".
 
       set Q : time → vProp :=
         (λ t'', StrongDownAuth γsw (DtA ∪ {[t'']}) ∗
                 StrDowns γsw q ((Dt ∪ {[t']}) ∪ {[t'']}) ∗
                 agown γsw (awk_n ((Some q, ε))))%I.
-      iApply (GPS_SWRawWriter_rel_write (weak_interp P2 l γi γs γsw) _
+      iApply (GPS_SWRaw_SWWrite_rel (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) Q True%I
               (weak_interp P2 l γi γs γsw true (l>>1) γw t' tt #(-1)) _ tt tt
               _ #1 with "[$WW $IW WL WU SDA SD oW tokW]"); [done|solve_ndisj|..].
@@ -2594,7 +2594,7 @@ Section arc.
           [? Eq%to_agree_inj]. inversion Eq. subst q'.
         iCombine "oW" "oW'" as "oW". iModIntro. iSplitR "SDA SD oW"; [|by iFrame].
         iExists (Some 1%Qp, None). iSplitL""; [done|]. iFrame "WA".
-        iSplitL""; [done|]. iDestruct (GPS_SWRawWriter_shared with "W'") as "[$ R']".
+        iSplitL""; [done|]. iDestruct (GPS_SWWriter_shared with "W'") as "[$ R']".
         iExists _. iFrame "tokW R' WU". iExists _,_. iFrame (MAX5) "SR5". }
       iIntros "!>" (t'') "(% & WW & IW & SDA & SD & oW)".
       iMod ("Hclose1" with "tok [SMA SDA WUA IW IS]") as "tok".
@@ -2630,7 +2630,7 @@ Section arc.
     iDestruct "SMA" as (Mt') "SMA".
     iDestruct (StrongMoveAuth_agree with "[$SMA $SM]") as %?. subst Mt'.
     iDestruct "SeenM" as (t2 v2) "[#R MAX]". iDestruct "MAX" as %MAX.
-    iDestruct (GPS_SWSharedReader_RawReader_update_max with "SR R") as "SR".
+    iDestruct (GPS_SWSharedReader_Reader_update_max with "SR R") as "SR".
     set Q: time → unitProtocol → vProp :=
       (λ t'' s'',
         StrongMoveAuth γsw (Mt ∪ {[t'']}) ∗
@@ -2648,7 +2648,7 @@ Section arc.
       (λ _ _ _, StrongTok γsw q ∗ StrongMoveAuth γsw Mt ∗ StrMoves γsw q Mt)%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
     (* here comes the CAS *)
-    iApply (GPS_SWSharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw) _
+    iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS false _ _ _ 1 #0 _ _ _ q _
             True%I Q Q1 Q2 R _ Vb _ (↑histN) with "[$SR $IS St SMA SM rTrue]");
       [solve_ndisj|solve_ndisj|by left|by right|by left|..].
@@ -2703,7 +2703,7 @@ Section arc.
     subst b v'. iDestruct "Q" as "(SMA & SM & MAX & SW & Q)". clear Q Q1 Q2 R.
     iDestruct "Q" as (q'' Eq) "(HP2 & tok' & SR & SD' & oW')".
     iDestruct (GPS_SWSharedReaders_join with "R' SR") as "R'". rewrite Eq.
-    iMod (GPS_SWSharedWriter_revert with "SW R' IS") as "[SW IS]".
+    iMod (GPS_SWRaw_SharedWriter_revert with "SW R' IS") as "[SW IS]".
     iMod ("Hclose1" with "tok [SMA SDA WUA IW IS]") as "tok".
     { iApply (arc_inv_join with "[SMA] SDA WUA IS IW"). by iExists _. }
 
@@ -2714,7 +2714,7 @@ Section arc.
     iDestruct (SeenActs_join with "SeenD'") as "SeenD".
     rewrite HPn frac_op' Eq.
     iAssert (SeenActs γs l (Mt ∪ {[t']}))%I with "[SW MAX]" as "#SeenM".
-    { iExists _, _. iDestruct (GPS_SWRawWriter_RawReader with "SW") as "$".
+    { iExists _, _. iDestruct (GPS_SWWriter_Reader with "SW") as "$".
       by iFrame "MAX". } iClear "rTrue R MAX". clear Vb MAX t2 v2 t v.
 
     iModIntro. wp_case. wp_op. wp_bind (!ᵃᶜ_)%E.
@@ -2733,7 +2733,7 @@ Section arc.
       (λ _ _, view_tok γi 1%Qp ∗ VR)%I.
     set R' : time → unitProtocol → val → vProp :=
       (λ _ _ v'', (∃ z: Z, ⌜v'' = #z⌝) ∗ agown γsw (awk_n ((Some 1%Qp, ε))))%I.
-    iApply (GPS_SWRawReader_read_val_dealloc (weak_interp P2 l γi γs γsw) _
+    iApply (GPS_SWRaw_Reader_Read_val_dealloc (weak_interp P2 l γi γs γsw) _
               (weak_noCAS γsw) P R R' #1 with "[$WR $IW oW $SDA $tok $tok' $VR]");
            [solve_ndisj|..].
     { iIntros "!>" (t5 [] [_ Ext']). iSplit; last first.
@@ -2783,7 +2783,7 @@ Section arc.
     iModIntro. subst v2. wp_op. wp_case. wp_bind (_ <- _)%E.
     iApply wp_hist_inv; [done|]. iIntros "HInv".
     iSpecialize ("IS" with "InVb").
-    iMod (GPS_SWRawWriter_dealloc (strong_interp P1 (l >> 1) γi γw γsw) _
+    iMod (GPS_SWWriter_dealloc (strong_interp P1 (l >> 1) γi γw γsw) _
               strong_noCAS true with "HInv IS SW") as "[str _]"; [done|..].
     wp_write. wp_seq. iApply ("HΦ" $! 0%fin). iFrame "str wk HP1".
   Qed.
