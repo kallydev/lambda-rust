@@ -32,8 +32,7 @@ Section mguard.
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ β, α ⊑ β ∗
-             (∃ γ R, lock_proto_lc l γ R (&{β} ((l +ₗ 1) ↦∗: ty.(ty_own) tid))
-              ∗ &at{α, mutexN} (lock_proto_inv l γ R))
+             (∃ γ, lock_proto mutexN l γ α (&{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid)))
              ∗ &{β} ((l +ₗ 1) ↦∗: ty.(ty_own) tid)
          | _ => False end;
        ty_shr κ tid l :=
@@ -95,14 +94,11 @@ Section mguard.
       iDestruct "H" as (β) "(#H⊑ & Hinv & Hown)".
       iExists β. iFrame. iSplit; last iSplit.
       + by iApply lft_incl_trans.
-      + iDestruct "Hinv" as (γ R) "[Hlc Hinv]".
-        iExists γ, R. iSplitL "Hlc".
-        * iApply lock_proto_lc_iff_proper; [|iFrame].
-          iApply bor_iff_proper. iNext. iApply heap_mapsto_pred_iff_proper.
-          iAlways; iIntros; iSplit; iIntros; by iApply "Ho".
-        * iApply (at_bor_shorten with "Hα").
-          iApply (at_bor_iff with "[] Hinv"). iIntros "!> !#".
-          by iApply (bi.iff_refl True%I).
+      + iDestruct "Hinv" as (γ) "Hproto".
+        iExists γ. iApply (lock_proto_lft_mono with "Hα").
+        iApply lock_proto_iff_proper; [|iFrame].
+        iApply bor_iff_proper. iNext. iApply heap_mapsto_pred_iff_proper.
+        iAlways; iIntros; iSplit; iIntros; by iApply "Ho".
       + iApply bor_iff; last done. iIntros "!>".
         iApply heap_mapsto_pred_iff_proper.
         iAlways; iIntros; iSplit; iIntros; by iApply "Ho".
@@ -135,27 +131,6 @@ End mguard.
 Section code.
   Context `{!typeG Σ, !lockG Σ}.
 
-  Lemma mutex_acc E l ty tid q α κ :
-    ↑histN ⊆ E → ↑lftN ⊆ E → ↑mutexN ⊆ E →
-    let R := (&{κ}((l +ₗ 1) ↦∗: ty_own ty tid))%I in
-    ⎡ lft_ctx ⎤ -∗
-    (∃ γ R0, lock_proto_lc l γ R0 R
-              ∗ &at{α, mutexN} (lock_proto_inv l γ R0))%I -∗
-    α ⊑ κ -∗
-    □ ((q).[α] ={E,↑histN}=∗
-            ∃ γ R0 Vb, lock_proto_lc l γ R0 R
-                  ∗ (monPred_in Vb → ▷ lock_proto_inv l γ R0)
-                  ∗ ((monPred_in Vb → ▷ lock_proto_inv l γ R0) ={↑histN,E}=∗ (q).[α]))%I.
-  Proof.
-    iIntros (??? R) "#LFT #Hshr #Hlincl !# Htok".
-    iDestruct "Hshr" as (γ R0) "[Hlc Hshr]". iExists γ, R0.
-    iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
-    iExists Vb. iFrame "Hlc Hproto".
-    iMod (fupd_intro_mask') as "Hclose2"; last iModIntro; first solve_ndisj.
-    iIntros "Hproto". iMod "Hclose2" as "_".
-    iMod ("Hclose1" with "Hproto") as "$". done.
-  Qed.
-
   Definition mutex_lock : val :=
     funrec: <> ["mutex"] :=
       let: "m" := !"mutex" in
@@ -179,8 +154,8 @@ Section code.
     subst g. inv_vec vlg=>g. rewrite heap_mapsto_vec_singleton.
     (* All right, we are done preparing our context. Let's get going. *)
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Hα & HL & Hclose1)"; [solve_typing..|].
-    wp_apply (acquire_spec with "[] Hα");
-      [reflexivity|done|by iApply (mutex_acc with "LFT Hshr Hακ'")|..].
+    iDestruct "Hshr" as (γ) "Hshr".
+    wp_apply (acquire_spec with "LFT [$Hshr $Hα]"); [solve_ndisj|done..|].
     iIntros "[Hcont Htok]". wp_seq. wp_op. rewrite shift_loc_0. wp_write.
     iMod ("Hclose1" with "Htok HL") as "HL".
     (* Switch back to typing mode. *)
@@ -189,7 +164,7 @@ Section code.
     (* TODO: It would be nice to say [{#}] as the last spec pattern to clear the context in there. *)
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val tctx_hasty_val' //.
       unlock. iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame "Hg".
-      iExists _. iFrame "#∗". }
+      iExists _. iFrame "#∗". iExists _. iFrame "#". }
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
   Qed.
@@ -299,8 +274,8 @@ Section code.
     destruct m as [[|lm|]|]; try done. iDestruct "Hm" as (β) "(#Hαβ & #Hshr & Hcnt)".
     (* All right, we are done preparing our context. Let's get going. *)
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Hα & HL & Hclose1)"; [solve_typing..|].
-    wp_apply (release_spec with "[] [Hα Hcnt]");
-      [reflexivity|done|by iApply (mutex_acc with "LFT Hshr Hαβ")|by iFrame|..].
+    iDestruct "Hshr" as (γ) "Hshr".
+    wp_apply (release_spec with "LFT [$Hshr $Hα $Hcnt]"); [solve_ndisj|done..|].
     iIntros "Htok". wp_seq. iMod ("Hclose1" with "Htok HL") as "HL".
     (* Switch back to typing mode. *)
     iApply (type_type _ _ _ [ g ◁ own_ptr _ _ ]
