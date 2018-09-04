@@ -5,6 +5,7 @@ From iris.bi Require Import fractional.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From gpfsl.gps Require Import middleware protocols.
+From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 Definition rwlock_st := option (() + lft * frac * positive).
@@ -189,12 +190,13 @@ Section rwlock_inv.
   Definition rwlock_noCAS : interpCasC Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
-  Definition rwlock_proto_inv l γ γs α tyO tyS : vProp :=
-    GPS_INV (rwlock_interp γs α tyO tyS) l rwlock_noCAS γ.
-  Definition rwlock_proto_lc l γ (tyO: vProp) (tyS: lft → vProp) tid ty: vProp :=
+  Definition rwlock_proto' l γ γs κ (tyO: vProp) (tyS: lft → vProp): vProp :=
+    (∃ t v, GPS_aSP_Reader rwlockN (rwlock_interp γs κ tyO tyS)
+                           rwlock_noCAS l κ t () v γ)%I.
+  Definition rwlock_proto l γ γs κ tyO tyS tid ty: vProp :=
     ((▷ □ (tyO ↔ (l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
      (▷ □ (∀ α, tyS α ↔ ty.(ty_shr) α tid (l +ₗ 1))) ∗
-      (∃ t v, GPS_SWReader l t () v γ))%I.
+      rwlock_proto' l γ γs κ tyO tyS)%I.
 
   Lemma rwlock_interp_comparable γs α tyO tyS l γ t s v (n: Z):
     rwlock_interp γs α tyO tyS true l γ t s v ∨
@@ -206,11 +208,11 @@ Section rwlock_inv.
       iExists _; iPureIntro ;(split; [done|by constructor]).
   Qed.
 
-  Global Instance rwlock_proto_lc_persistent:
-    Persistent (rwlock_proto_lc l γ tyO tyS tid ty) := _.
+  Global Instance rwlock_proto_persistent:
+    Persistent (rwlock_proto l γ γs κ tyO tyS tid ty) := _.
 
-  Global Instance rwlock_proto_lc_type_ne n l γ tyO tyS tid :
-    Proper (type_dist2 n ==> dist n) (rwlock_proto_lc l γ tyO tyS tid).
+  Global Instance rwlock_proto_type_ne n l γ γs κ tyO tyS tid :
+    Proper (type_dist2 n ==> dist n) (rwlock_proto l γ γs κ tyO tyS tid).
   Proof.
     move => ???.
     apply bi.sep_ne; [|apply bi.sep_ne]; [..|done];
@@ -222,16 +224,16 @@ Section rwlock_inv.
       apply bi.iff_ne; [done|apply ty_shr_type_dist]; [by apply type_dist2_S|done..].
   Qed.
 
-  Global Instance rwlock_proto_lc_ne l γ tyO tyS tid :
-    NonExpansive (rwlock_proto_lc l γ tyO tyS tid).
+  Global Instance rwlock_proto_ne l γ γs κ tyO tyS tid :
+    NonExpansive (rwlock_proto  l γ γs κ tyO tyS tid).
   Proof.
-    intros n ???. eapply rwlock_proto_lc_type_ne, type_dist_dist2. done.
+    intros n ???. by eapply rwlock_proto_type_ne, type_dist_dist2.
   Qed.
 
-  Lemma rwlock_proto_lc_proper E L ty1 ty2 q :
+  Lemma rwlock_proto_proper E L ty1 ty2 q :
     eqtype E L ty1 ty2 →
-    llctx_interp L q -∗ ∀ l γ tyO tyS tid, □ (elctx_interp E -∗
-    rwlock_proto_lc l γ tyO tyS tid ty1 -∗ rwlock_proto_lc l γ tyO tyS tid ty2).
+    llctx_interp L q -∗ ∀ l γ γs κ tyO tyS tid, □ (elctx_interp E -∗
+    rwlock_proto l γ γs κ tyO tyS tid ty1 -∗ rwlock_proto l γ γs κ tyO tyS tid ty2).
   Proof.
     (* TODO : this proof is essentially [solve_proper], but within the logic.
               It would easily gain from some automation. *)
@@ -254,8 +256,7 @@ Section rwlock_inv.
     (q / 2).[α] -∗
     &{α} ((l +ₗ 1) ↦∗{1}: ty_own ty tid)%I -∗
     ▷ (∃ n : Z, l ↦{1} #n ∗ ⌜-1 ≤ n⌝) ={E}=∗
-    (q / 2).[α] ∗ (∃ γ γs tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty
-                             ∗ ▷ rwlock_proto_inv l γ γs α tyO tyS).
+    (q / 2).[α] ∗ (∃ γ γs tyO tyS, rwlock_proto l γ γs α tyO tyS tid ty).
   Proof.
     iIntros "#LFT Htok Hvl H".
     set tyO : vProp := ((l +ₗ 1) ↦∗{1}: ty.(ty_own) tid)%I.

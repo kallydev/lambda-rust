@@ -2,7 +2,8 @@ From iris.proofmode Require Import tactics.
 From iris.algebra Require Import excl.
 From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
-From lrust.lifetime Require Import gps at_borrow.
+From lrust.logic Require Import gps.
+From lrust.lifetime Require Import at_borrow.
 Set Default Proof Using "Type".
 
 Definition mklock_unlocked : val := λ: ["l"], "l" <- #false.
@@ -36,15 +37,10 @@ Section proof.
                  if pb then (if b then True else R) else True)%I.
 
   Definition lock_proto N l γ κ (R : vProp): vProp :=
-    (∃ R0, □ (R ↔ R0) ∗ ∃ t v, GPS_PP N (lock_interp R0) l κ t () v γ)%I.
+    (∃ R0, □ (R ↔ R0) ∗ ∃ t v, GPS_aPP N (lock_interp R0) l κ t () v γ)%I.
 
   Global Instance lock_proto_ne N l γ κ: NonExpansive (lock_proto N l γ κ).
-  Proof.
-    rewrite /lock_proto =>????. apply bi.exist_ne => ?.
-    apply bi.sep_ne; first solve_proper.
-    do 2 (apply bi.exist_ne => ?). apply bi.sep_ne; [done|].
-    apply at_bor_ne, GPS_PPInv_ne. solve_proper.
-  Qed.
+  Proof. solve_proper. Qed.
   Global Instance lock_proto_persistent N l γ κ R:
     Persistent (lock_proto N l γ κ R) := _.
 
@@ -53,7 +49,7 @@ Section proof.
   Proof.
     iIntros "#Hincl". iDestruct 1 as (R0) "[#Eq Hproto]".
     iDestruct "Hproto" as (t v) "Hproto".
-    iExists R0. iFrame "Eq". iExists t, v. by iApply GPS_PP_lft_mono.
+    iExists R0. iFrame "Eq". iExists t, v. by iApply GPS_aPP_lft_mono.
   Qed.
 
   Lemma lock_proto_iff N l γ κ R R' :
@@ -100,7 +96,7 @@ Section proof.
     { iIntros "!>". iDestruct 1 as (v) "[Hl >Eq]". iDestruct "Eq" as (b) "%".
        subst v. by iExists _. }
     { iDestruct "Hl" as (b) "Hl". iExists _. iFrame. by iExists _. }
-    iMod (GPS_PP_Init N (lock_interp R) l κ () q (λ v, ∃ b : bool, v = #b)
+    iMod (GPS_aPP_Init N (lock_interp R) l κ () q (λ v, ∃ b : bool, v = #b)
           with "LFT Htok HINV Hl [R] []") as "[$ Hproto]"; [done|done|..].
     { iIntros (t γ v [b ?]). subst v. iExists b. iSplit; [done|]. by destruct b. }
     { iIntros "!>" (??? v). iDestruct 1 as (b) "[>? ?]". by iExists _. }
@@ -121,7 +117,7 @@ Section proof.
     iDestruct "Hproto" as (R0) "[#Eq Hproto]".
     iDestruct "Hproto" as (t v) "PP".
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-    iApply (GPS_PP_CAS_int_simple N (lock_interp R0) l κ q t () _
+    iApply (GPS_aPP_CAS_int_simple N (lock_interp R0) l κ q t () _
                 (Z_of_bool false) #true _ _ _ γ True%I (λ _ _, R0)%I
                 (λ t _, lock_interp R0 false l γ t () #false)
                 (λ _ _, R0)%I (λ _ _ _, True)%I
@@ -167,7 +163,7 @@ Section proof.
     iIntros "#LFT !#" (Φ) "(HR & #Hproto & Htok) HΦ". wp_let.
     iDestruct "Hproto" as (R0) "[#Eq Hproto]".
     iDestruct "Hproto" as (t v) "PP".
-    iApply (GPS_PP_Write N (lock_interp R0) l κ q _ t _ #(Z_of_bool false) _ ()
+    iApply (GPS_aPP_Write N (lock_interp R0) l κ q _ t _ #(Z_of_bool false) _ ()
               with "[$LFT $Htok $PP HR]"); [by move => []|done..|by right| |].
     { simpl. iIntros "!>" (t' Ext') "PP' !>". iExists false.
       iSplit; [done|by iApply "Eq"]. }
