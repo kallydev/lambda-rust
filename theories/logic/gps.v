@@ -64,11 +64,11 @@ Lemma GPS_aSP_Read IP IPC l κ q R (o: memOrder) t s v γ tid E
       ∗ if decide (AcqRel ⊑ o)%stdpp then R t' s' v' else ▽{tid} R t' s' v' }}}.
 Proof.
   iIntros (Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
-  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
   iApply (GPS_SWRaw_Read IP l IPC R o t s v γ tid Vb
           with "[$Hlc $Hproto $VS]"); [solve_ndisj|done|..].
   iNext. iIntros (t' s' v') "(Ext & Hlc' & Hproto & R)".
-  iMod ("Hclose1" with "Hproto") as "Htok".
+  iMod ("Hclose" with "Hproto") as "Htok".
   iApply ("Post" $! t' s' v' with "[$Ext $Hlc' $Hshr $Htok $R]").
 Qed.
 
@@ -86,21 +86,126 @@ Lemma GPS_aSP_SWWrite_rel IP IPC l κ q Q Q1 Q2 t s s' v v' γ tid E
       ∗ (q).[κ] ∗ Q t' }}}.
 Proof.
   iIntros (VS Φ) "(#LFT & Htok & [W #Hshr] & VS) Post".
-  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
   iApply (GPS_SWRaw_SWWrite_rel IP l IPC Q Q1 Q2 t s s' v v' γ tid Vb
           with "[$W $Hproto $VS]"); [done|solve_ndisj|..].
   iNext. iIntros (t') "(Ext & R' & Hproto & Q)".
-  iMod ("Hclose1" with "Hproto") as "Htok".
+  iMod ("Hclose" with "Hproto") as "Htok".
   iApply ("Post" $! t' with "[$Ext $R' $Hshr $Htok $Q]").
 Qed.
 
-(*
-GPS_SWRaw_SharedWriter_CAS_int_weak
-GPS_SWRaw_SharedWriter_revert
-GPS_SWRaw_SharedWriter_CAS_int_strong
-GPS_SWSharedReaders_join
-GPS_SWWriter_shared
-*)
+Lemma GPS_aSP_SharedWriter_CAS_int_weak
+  IP IPC l κ q orf or ow (vr: Z) (vw: val) t s v γ P Q Q1 Q2 R E E' tid
+  (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
+  (SUBE: E' ⊆ E ∖ ↑N) (RLXF: orf = Relaxed ∨ orf = AcqRel)
+  (RLXR: or = Relaxed ∨ or = AcqRel) (RLXW: ow = Relaxed ∨ ow = AcqRel) :
+  let VSC : vProp :=
+    (<obj> ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
+            (IP true l γ t' s' v' ∨ IP false l γ t' s' v' ∨ IPC l γ t' s' v') -∗
+            ⌜∃ vl, v' = #vl ∧ lit_comparable vr vl⌝)%I in
+  let VS : vProp :=
+    (∀ t' s', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
+        ((▷ (P -∗ IPC l γ t' s' #vr ={E ∖ ↑N}=∗ False)) ∧
+         ((<obj> (▷ IP true l γ t' s' #vr ={E ∖ ↑N}=∗ ▷ Q1 t' s' ∗ ▷ Q2 t' s')) ∗
+         (P -∗ ▷ Q2 t' s' ={E ∖ ↑N}=∗ ▷ GPS_SWSharedWriter l t' s' #vr γ ∗
+            ∃ s'', ⌜s' ⊑ s''⌝ ∗
+              (∀ t'' , ⌜(t' < t'')%positive⌝ -∗
+                  ▷ GPS_SWSharedWriter l t'' s'' vw γ ={E ∖ ↑N}=∗
+                  (<obj> (▷ Q1 t' s' ={E ∖ ↑N}=∗ ▷ IP false l γ t' s' #vr)) ∗
+                  |={E ∖ ↑N,E'}▷=> Q t'' s'' ∗ IP true l γ t'' s'' vw))) ) ∧
+        ▷ (∀ (v: lit), ⌜lit_neq vr v⌝ -∗
+        <obj> ((IP false l γ t' s' #v ={E ∖ ↑N}=∗ IP false l γ t' s' #v ∗ R t' s' v) ∧
+               (IP true l γ t' s' #v ={E ∖ ↑N}=∗ IP true l γ t' s' #v ∗ R t' s' v) ∧
+               (IPC l γ t' s' #v ={E ∖ ↑N}=∗ IPC l γ t' s' #v ∗ R t' s' v))))%I in
+  {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Reader IP IPC l κ t s v γ
+      ∗ (▷ VSC)
+      ∗ (if decide (AcqRel ⊑ ow)%stdpp then VS else △{tid} VS)
+      ∗ (if decide (AcqRel ⊑ ow)%stdpp then P  else △{tid} P) }}}
+    CAS #l #vr vw orf or ow in tid @ E
+  {{{ (b: bool) t' s' (v': lit), RET #b;
+      (q).[κ] ∗ ⌜s ⊑ s'⌝
+      ∗ ( (⌜b = true  ∧ v' = LitInt vr ∧ (t < t')%positive⌝
+            ∗ GPS_aSP_Reader IP IPC l κ t' s' vw γ
+            ∗ if decide (AcqRel ⊑ or)%stdpp then Q t' s' else ▽{tid} Q t' s')
+        ∨ (⌜b = false ∧ lit_neq vr v' ∧ (t ≤ t')%positive⌝
+            ∗ GPS_aSP_Reader IP IPC l κ t' s' #v' γ
+            ∗ (if decide (AcqRel ⊑ orf)%stdpp
+               then R t' s' v' else ▽{tid} (R t' s' v'))
+            ∗ (if decide (AcqRel ⊑ ow)%stdpp then P else △{tid} P) ) ) }}}.
+Proof.
+  iIntros (VSC VS Φ) "(#LFT & Htok & #[Hlc Hshr] & VSC & VS & P) Post".
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
+  iApply (GPS_SWRaw_SharedWriter_CAS_int_weak IP l IPC orf or ow vr vw t s v γ
+            P Q Q1 Q2 R tid Vb with "[$Hlc $Hproto $VSC $VS $P]");
+    [done|solve_ndisj|done|done|done|..].
+  iIntros "!>" (b t' s' v') "(Hproto & Ext & CASE)".
+  iMod ("Hclose" with "Hproto") as "Htok".
+  iApply ("Post" $! b t' s' v' with "[-$Htok $Ext]").
+  iDestruct "CASE" as "[?|?]"; [iLeft|iRight]; iFrame "Hshr ∗".
+Qed.
+
+Lemma GPS_aSP_SharedWriter_CAS_int_strong
+  IP IPC l κ q qs (dropR: bool) orf or ow (vr: Z) (vw: val) t s v γ
+  P Q Q1 Q2 R E E' tid
+  (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
+  (SUBE: E' ⊆ E ∖ ↑N) (RLXF: orf = Relaxed ∨ orf = AcqRel)
+  (RLXR: or = Relaxed ∨ or = AcqRel) (RLXW: ow = Relaxed ∨ ow = AcqRel) :
+  let VSC : vProp :=
+    (<obj> ∀ t' s' v', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
+            (IP true l γ t' s' v' ∨ IP false l γ t' s' v') -∗
+            ⌜∃ vl, v' = #vl ∧ lit_comparable vr vl⌝)%I in
+  let VS : vProp :=
+    (∀ t' s', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
+      ((<obj> (▷ IP true l γ t' s' #vr ={E ∖ ↑N}=∗ ▷ Q1 t' s' ∗ ▷ Q2 t' s')) ∗
+       (P -∗ ▷ Q2 t' s' ={E ∖ ↑N}=∗ ▷ GPS_SWSharedWriter l t' s' #vr γ ∗
+          ∃ s'', ⌜s' ⊑ s''⌝ ∗
+            (∀ t'' , ⌜(t' < t'')%positive⌝ -∗ ▷ GPS_SWSharedWriter l t'' s'' vw γ -∗
+              (if dropR then ▷ GPS_SWSharedReader l t'' s'' vw qs γ else True) ={E ∖ ↑N}=∗
+              (<obj> (▷ Q1 t' s' ={E ∖ ↑N}=∗ ▷ IP false l γ t' s' #vr)) ∗
+              |={E ∖ ↑N,E'}▷=> Q t'' s'' ∗ IP true l γ t'' s'' vw)) ) ∧
+      ▷ (∀ (v: lit), ⌜lit_neq vr v⌝ -∗
+        <obj> ((IP false l γ t' s' #v ={E ∖ ↑N}=∗ IP false l γ t' s' #v ∗ R t' s' v) ∧
+               (IP true l γ t' s' #v ={E ∖ ↑N}=∗ IP true l γ t' s' #v ∗ R t' s' v))))%I in
+  {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_SharedReader IP IPC l κ t s v qs γ
+      ∗ (▷ VSC)
+      ∗ (if decide (AcqRel ⊑ ow)%stdpp then VS else △{tid} VS)
+      ∗ (if decide (AcqRel ⊑ ow)%stdpp then P  else △{tid} P) }}}
+    CAS #l #vr vw orf or ow in tid @ E
+  {{{ (b: bool) t' s' (v': lit), RET #b;
+      (q).[κ] ∗ ⌜s ⊑ s'⌝
+      ∗ ( (⌜b = true  ∧ v' = LitInt vr ∧ (t < t')%positive⌝
+            (* TODO: GPS_aSP_Reader here *)
+            ∗ (if dropR then True else GPS_aSP_SharedReader IP IPC l κ t' s' vw qs γ)
+            ∗ if decide (AcqRel ⊑ or)%stdpp then Q t' s' else ▽{tid} Q t' s')
+        ∨ (⌜b = false ∧ lit_neq vr v' ∧ (t ≤ t')%positive⌝
+            ∗ GPS_aSP_SharedReader IP IPC l κ t' s' #v' qs γ
+            ∗ (if decide (AcqRel ⊑ orf)%stdpp then R t' s' v' else ▽{tid} (R t' s' v'))
+            ∗ (if decide (AcqRel ⊑ ow)%stdpp then P else △{tid} P) ) ) }}}.
+Proof.
+  iIntros (VSC VS Φ) "(#LFT & Htok & [Hlc #Hshr] & VSC & VS & P) Post".
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
+  iApply (GPS_SWRaw_SharedWriter_CAS_int_strong IP l IPC dropR orf or ow vr vw
+            t s v qs γ P Q Q1 Q2 R tid Vb with "[$Hlc $Hproto $VS $VSC $P]");
+    [done|solve_ndisj|done|done|done|..].
+  iIntros "!>" (b t' s' v') "(Hproto & Ext & CASE)".
+  iMod ("Hclose" with "Hproto") as "Htok".
+  iApply ("Post" $! b t' s' v' with "[-$Htok $Ext]").
+  iDestruct "CASE" as "[CASE|?]"; [iLeft|iRight]; last iFrame "Hshr ∗".
+  iDestruct "CASE" as "($ & R & $)". destruct dropR; [done|]. by iFrame "R Hshr".
+Qed.
+
+Lemma GPS_aSP_SharedWriter_revert IP IPC l κ q t t' s s' v v' γ E
+  (SUB1: ↑lftN ⊆ E) (SUB2: ↑N ⊆ E):
+  ⎡ lft_ctx ⎤ -∗ (q).[κ] -∗
+  GPS_aSP_SharedWriter IP IPC l κ t s v γ -∗
+  GPS_SWSharedReader l t' s' v' 1%Qp γ ={E}=∗
+  (q).[κ] ∗ GPS_aSP_Writer IP IPC l κ t s v γ.
+Proof.
+  iIntros "#LFT Htok [W #Hshr] SR".
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
+  iMod (GPS_SWRaw_SharedWriter_revert with "W SR Hproto") as "[$ Hproto]".
+  iMod ("Hclose" with "Hproto") as "$". by iFrame "Hshr".
+Qed.
 
 End gps_at_bor_SP.
 
