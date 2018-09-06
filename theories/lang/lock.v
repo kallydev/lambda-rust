@@ -96,10 +96,11 @@ Section proof.
     { iIntros "!>". iDestruct 1 as (v) "[Hl >Eq]". iDestruct "Eq" as (b) "%".
        subst v. by iExists _. }
     { iDestruct "Hl" as (b) "Hl". iExists _. iFrame. by iExists _. }
-    iMod (GPS_aPP_Init N (lock_interp R) l κ () q (λ v, ∃ b : bool, v = #b)
+    iMod (GPS_aPP_Init N (lock_interp R) l κ () q (λ v, ⌜∃ b : bool, v = #b⌝)%I
           with "LFT Htok HINV Hl [R] []") as "[$ Hproto]"; [done|done|..].
-    { iIntros (t γ v [b ?]). subst v. iExists b. iSplit; [done|]. by destruct b. }
-    { iIntros "!>" (??? v). iDestruct 1 as (b) "[>? ?]". by iExists _. }
+    { iIntros (t γ v) "#Eqb". iDestruct "Eqb" as (b) "Eqb". iExists b.
+      iFrame "Eqb". by destruct b. }
+    { iIntros "!>" (??? v). iDestruct 1 as (b) "[? ?]". by iExists _. }
     iDestruct "Hproto" as (γ t v) "Hproto".
     iModIntro. iExists γ, R. iSplit; [|by iExists _, _].
     iIntros "!#". by iApply (bi.iff_refl True%I).

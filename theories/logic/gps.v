@@ -23,17 +23,17 @@ Definition GPS_aSP_SharedWriter IP IPC l κ t s v γ : vProp :=
 Lemma GPS_aSP_Init IP IPC l κ s q P (Q: time → val → gname → vProp) E
   (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E):
   ⎡ lft_ctx ⎤ -∗ (q).[κ] -∗ ▷ ⎡ hist_inv ⎤ -∗
-  &{κ} (∃ v, l ↦ v ∗ ⌜P v⌝) -∗
-  (∀ t γ v, ⌜P v⌝ -∗ GPS_SWWriter l t s v γ -∗ ▷ IP true l γ t s v ∗ Q t v γ) -∗
-  (□ ∀ t γ s v, ▷ IP true l γ t s v ={↑histN}=∗ ⌜P v⌝) ={E}=∗
+  &{κ} (∃ v, l ↦ v ∗ P v) -∗
+  (∀ t γ v, ▷ P v -∗ GPS_SWWriter l t s v γ ={E}=∗ ▷ IP true l γ t s v ∗ Q t v γ) -∗
+  (□ ∀ t γ s v, ▷ IP true l γ t s v ={↑histN}=∗ ▷ P v) ={E}=∗
   (q).[κ] ∗ ∃ γ t v, GPS_aSP_Reader IP IPC l κ t s v γ ∗ Q t v γ.
 Proof.
   iIntros "#LFT Htok #HINV Hl HP #HP2".
   iMod (bor_acc_cons with "LFT Hl Htok") as "[Hl Hclose]"; first done.
-  iDestruct "Hl" as (v) ">[Hl #P]".
+  iDestruct "Hl" as (v) "[>Hl P]".
   set Q' : time → gname → vProp :=
     (λ t γ, Q t v γ ∗ GPS_SWReader l t s v γ)%I.
-  iMod (GPS_SWRaw_Init_vs_strong IP l IPC true _ _ Q' with "Hl [HP]")
+  iMod (GPS_SWRaw_Init_vs_strong IP l IPC true _ _ Q' with "Hl [HP P]")
     as (γ t) "[Inv [Q R]]".
   { iIntros (t γ) "W". iDestruct (GPS_SWWriter_Reader with "W") as "#$".
     by iApply ("HP" with "P W"). }
@@ -231,15 +231,15 @@ Proof. iIntros "#Hincl". iDestruct 1 as "[$ Inv]". by iApply at_bor_shorten. Qed
 
 Lemma GPS_aPP_Init IP l κ s q P E (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E):
   ⎡ lft_ctx ⎤ -∗ (q).[κ] -∗ ▷ ⎡ hist_inv ⎤ -∗
-  &{κ} (∃ v, l ↦ v ∗ ⌜P v⌝) -∗
-  (∀ t γ v, ⌜P v⌝ -∗ ▷ IP true l γ t s v) -∗
-  (□ ∀ t γ s v, ▷ IP true l γ t s v ={↑histN}=∗ ⌜P v⌝) ={E}=∗
+  &{κ} (∃ v, l ↦ v ∗ P v) -∗
+  (∀ t γ v, ▷ P v -∗ ▷ IP true l γ t s v) -∗
+  (□ ∀ t γ s v, ▷ IP true l γ t s v ={↑histN}=∗ ▷ P v) ={E}=∗
   (q).[κ] ∗ ∃ γ t v, GPS_aPP IP l κ t s v γ.
 Proof.
   iIntros "#LFT Htok #HINV Hl HP #HP2".
   iMod (bor_acc_cons with "LFT Hl Htok") as "[Hl Hclose]"; first done.
-  iDestruct "Hl" as (v) ">[Hl #P]".
-  iMod (GPS_PPRaw_Init_vs IP l true with "Hl [HP]") as (γ t) "[PP Inv]".
+  iDestruct "Hl" as (v) "[>Hl P]".
+  iMod (GPS_PPRaw_Init_vs IP l true with "Hl [HP P]") as (γ t) "[PP Inv]".
   { iIntros (t γ). by iApply "HP". }
   iMod ("Hclose" with "[] Inv") as "[Hl Htok]".
   { iIntros "!> Inv".
