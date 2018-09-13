@@ -225,7 +225,7 @@ Section rwlock_inv.
   Qed.
 
   Global Instance rwlock_proto_ne l γ γs κ tyO tyS tid :
-    NonExpansive (rwlock_proto  l γ γs κ tyO tyS tid).
+    NonExpansive (rwlock_proto l γ γs κ tyO tyS tid).
   Proof.
     intros n ???. by eapply rwlock_proto_type_ne, type_dist_dist2.
   Qed.
