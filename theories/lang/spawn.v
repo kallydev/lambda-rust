@@ -71,21 +71,14 @@ Definition join_handle γc γe c Ψ : vProp :=
     ∗ view_tok γi (1/2)%Qp
     ∗ □ (∀ v, Ψ' v -∗ Ψ v))%I.
 
-Lemma spawn_inv_contractive n γc γe γi c :
-  Proper (pointwise_relation val (dist_later n) ==> dist n)
-         (λ Ψ, GPS_INV (spawn_interp γe γi Ψ) c IW γc).
-Proof.
-  move => ???. apply GPS_INV_ne => b ?????. apply bi.exist_ne => b'.
-  apply bi.sep_ne; [done|]. destruct b'; [|done].
-  solve_contractive.
-Qed.
-
 Global Instance finish_handle_contractive n γc γe c :
   Proper (pointwise_relation val (dist_later n) ==> dist n) (finish_handle γc γe c).
 Proof.
   move => ???. do 3 (apply bi.exist_ne => ?).
   apply bi.sep_ne; [done|]. apply bi.sep_ne; [|done].
-  apply bi.sep_ne; [done|]. apply view_inv_ne. by apply spawn_inv_contractive.
+  apply GPS_vSP_Writer_contractive. destruct n; [done|].
+  simpl => ??????. apply bi.exist_ne => b'.
+  apply bi.sep_ne; [done|]. destruct b'; [|done]. solve_proper.
 Qed.
 Global Instance join_handle_ne n γc γe c :
   Proper (pointwise_relation val (dist n) ==> dist n) (join_handle γc γe c).

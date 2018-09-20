@@ -22,6 +22,18 @@ Definition GPS_vSP_SharedReader IP IPC l t s v q γ γi : vProp :=
 Definition GPS_vSP_SharedWriter IP IPC l t s v γ γi : vProp :=
   (GPS_SWSharedWriter l t s v γ ∗ view_inv γi N (GPS_INV IP l IPC γ))%I.
 
+Global Instance GPS_vSP_Writer_contractive IPC l t s v γ γi :
+  Contractive (λ IP, GPS_vSP_Writer IP IPC l t s v γ γi).
+Proof.
+  move => n ???. apply bi.sep_ne; [done|]. apply view_inv_contractive.
+  destruct n; [done|]. by apply GPS_INV_ne.
+Qed.
+
+Global Instance GPS_vSP_Writer_ne IPC l t s v γ γi :
+  NonExpansive (λ IP, GPS_vSP_Writer IP IPC l t s v γ γi).
+Proof. apply contractive_ne. by apply _. Qed.
+
+
 Lemma GPS_vSP_SWWriter_Reader IP IPC l t s v γ γi:
   GPS_vSP_Writer IP IPC l t s v γ γi -∗ GPS_vSP_Reader IP IPC l t s v γ γi.
 Proof.
