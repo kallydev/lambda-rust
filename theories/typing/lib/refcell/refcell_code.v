@@ -136,9 +136,6 @@ Section refcell_functions.
     cont: "k" [] :=
       delete [ #1; "x"];; return: ["r"].
 
-  (* FIXME : HACK *)
-  Local Hint Opaque ref : typeclass_instances.
-
   Lemma refcell_try_borrow_type ty `{!TyWf ty} :
     typed_val refcell_try_borrow
       (fn(∀ α, ∅; &shr{α}(refcell ty)) → option (ref α ty)).
