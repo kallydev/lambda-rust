@@ -1,5 +1,4 @@
 From iris.proofmode Require Import tactics.
-From iris.bi Require Import big_op.
 From lrust.lang Require Import memcpy.
 From lrust.lifetime Require Import na_borrow.
 From lrust.typing Require Export type.

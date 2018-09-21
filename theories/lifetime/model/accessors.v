@@ -1,7 +1,6 @@
 From lrust.lifetime Require Export primitive.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.bi Require Import big_op.
 Set Default Proof Using "Type".
 
 Section accessors.

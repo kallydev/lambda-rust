@@ -88,7 +88,7 @@ Section rwlockwriteguard.
       iDestruct "H" as (γs β) "(Hb & #H⊑ & Hown & Hinv)".
       iExists γs, β. iFrame "Hown". iSplitL "Hb"; last iSplitR "Hinv".
       + iApply bor_iff; last done.
-        iIntros "!>!#". iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
+        iNext; iAlways; iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
         iExists vl; iFrame; by iApply "Ho".
       + by iApply lft_incl_trans.
       + iDestruct "Hinv" as (γ tyO tyS) "(W & lc & inv)".

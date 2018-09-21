@@ -1,7 +1,6 @@
 From lrust.lifetime Require Export primitive.
 From lrust.lifetime Require Import faking.
 From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 

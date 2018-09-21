@@ -1,4 +1,3 @@
-From iris.bi Require Import big_op.
 From iris.algebra Require Import frac.
 From iris.program_logic Require Import adequacy.
 From gpfsl.lang Require Import na_invariants adequacy.

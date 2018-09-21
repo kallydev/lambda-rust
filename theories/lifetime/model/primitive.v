@@ -76,9 +76,6 @@ Qed.
 Global Instance own_bor_into_sep κ x x1 x2 :
   IsOp x x1 x2 → IntoSep (own_bor  κ x) (own_bor κ x1) (own_bor κ x2).
 Proof. rewrite /IsOp /IntoSep=>->. by rewrite own_bor_op. Qed.
-Global Instance own_bor_into_and κ x x1 x2 p :
-  IsOp x x1 x2 → IntoAnd p (own_bor  κ x) (own_bor κ x1) (own_bor κ x2).
-Proof. rewrite /IsOp /IntoAnd=>->. by rewrite own_bor_op sep_and. Qed.
 Lemma own_bor_valid κ x : own_bor κ x -∗ ✓ x.
 Proof. iDestruct 1 as (γs) "[#? Hx]". by iApply own_valid. Qed.
 Lemma own_bor_valid_2 κ x y : own_bor κ x -∗ own_bor κ y -∗ ✓ (x ⋅ y).
@@ -110,11 +107,8 @@ Proof.
 Qed.
 Global Instance own_cnt_into_sep κ x x1 x2 :
   IsOp x x1 x2 → IntoSep (own_cnt κ x) (own_cnt κ x1) (own_cnt κ x2).
-Proof. rewrite /IsOp /IntoSep=> /leibniz_equiv_iff->. by rewrite -own_cnt_op. Qed.
-Global Instance own_cnt_into_and κ x x1 x2 p :
-  IsOp x x1 x2 → IntoAnd p (own_cnt κ x) (own_cnt κ x1) (own_cnt κ x2).
 Proof.
-  rewrite /IsOp /IntoAnd=> /leibniz_equiv_iff->. by rewrite own_cnt_op sep_and.
+  rewrite /IsOp /IntoSep=> /leibniz_equiv_iff->. by rewrite -own_cnt_op.
 Qed.
 Lemma own_cnt_valid κ x : own_cnt κ x -∗ ✓ x.
 Proof. iDestruct 1 as (γs) "[#? Hx]". by iApply own_valid. Qed.
@@ -147,11 +141,8 @@ Proof.
 Qed.
 Global Instance own_inh_into_sep κ x x1 x2 :
   IsOp x x1 x2 → IntoSep (own_inh κ x) (own_inh κ x1) (own_inh κ x2).
-Proof. rewrite /IsOp /IntoSep=> /leibniz_equiv_iff->. by rewrite -own_inh_op. Qed.
-Global Instance own_inh_into_and κ x x1 x2 p :
-  IsOp x x1 x2 → IntoAnd p (own_inh κ x) (own_inh κ x1) (own_inh κ x2).
 Proof.
-  rewrite /IsOp /IntoAnd=> /leibniz_equiv_iff->. by rewrite own_inh_op sep_and.
+  rewrite /IsOp /IntoSep=> /leibniz_equiv_iff->. by rewrite -own_inh_op.
 Qed.
 Lemma own_inh_valid κ x : own_inh κ x -∗ ✓ x.
 Proof. iDestruct 1 as (γs) "[#? Hx]". by iApply own_valid. Qed.

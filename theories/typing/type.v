@@ -1,4 +1,4 @@
-From gpfsl.lang Require Export na na_invariants view_invariants.
+From gpfsl.lang Require Export na na_invariants view_invariants notation.
 From lrust.lifetime Require Export frac_borrow.
 From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.

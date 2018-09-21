@@ -1,5 +1,4 @@
 From iris.proofmode Require Import tactics.
-From iris.bi Require Import big_op.
 From lrust.lang Require Import spawn.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing.
@@ -15,7 +14,7 @@ Section join_handle.
 
   Program Definition join_handle (ty : type) :=
     {| ty_size := 1;
-       ty_own tid vl :=
+       ty_own _ vl :=
          match vl return _ with
          | [ #(LitLoc l) ] => ∃ γc γe, join_handle spawnN γc γe l (join_inv ty)
          | _ => False

@@ -1,6 +1,5 @@
 From lrust.lifetime Require Import borrow accessors.
 From iris.algebra Require Import csum auth frac gmap agree gset.
-From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 

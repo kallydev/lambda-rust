@@ -1,7 +1,6 @@
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import list.
 From iris.bi Require Import fractional.
-From gpfsl.lang Require Import notation.
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
