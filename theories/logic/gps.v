@@ -72,6 +72,27 @@ Proof.
   iApply ("Post" $! t' s' v' with "[$Ext $Hlc' $Hshr $Htok $R]").
 Qed.
 
+Lemma GPS_aSP_SWWrite IP IPC l κ q R o t s s' v v' γ tid E
+  (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
+  (RLX: o = Relaxed ∨ o = AcqRel) (Exts: s ⊑ s') :
+  let WVS: vProp :=
+  (∀ t', ⌜(t < t')%positive⌝ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
+  {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Writer IP IPC l κ t s v γ
+      ∗ ▷ (if decide (AcqRel ⊑ o)%stdpp then WVS else △{tid} WVS)
+      ∗ ▷ <obj> (IP true l γ t s v ={E ∖ ↑N}=∗ IPC l γ t s v ∗ R) }}}
+    Write o #l v' in tid @ E
+  {{{ t', RET #☠; ⌜(t < t')%positive⌝ ∗ GPS_aSP_Writer IP IPC l κ t' s' v' γ
+      ∗ (q).[κ] ∗ R }}}.
+Proof.
+  iIntros (VS Φ) "(#LFT & Htok & [W #Hshr] & VS) Post".
+  iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose]"; [done..|].
+  iApply (GPS_SWRaw_SWWrite IP l IPC R o t s s' v v' γ tid Vb
+          with "[$W $Hproto $VS]"); [done|solve_ndisj|done|..].
+  iNext. iIntros (t') "(Ext & W & Hproto & R)".
+  iMod ("Hclose" with "Hproto") as "Htok".
+  iApply ("Post" $! t' with "[$Ext $W $Hshr $Htok $R]").
+Qed.
+
 Lemma GPS_aSP_SWWrite_rel IP IPC l κ q Q Q1 Q2 t s s' v v' γ tid E
   (DISJ: histN ## N) (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
   (Exts: s ⊑ s') :
@@ -81,7 +102,7 @@ Lemma GPS_aSP_SWWrite_rel IP IPC l κ q Q Q1 Q2 t s s' v v' γ tid E
                      |={E ∖ ↑N}=> (IP true l γ t' s' v' ∗ Q t'))%I in
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Writer IP IPC l κ t s v γ
       ∗ ▷ WVS ∗ ▷ <obj> (IP true l γ t s v ={E ∖ ↑N}=∗ Q1 ∗ Q2) }}}
-    Write AcqRel #l v' in tid @ E
+    #l <-ʳᵉˡ v' in tid @ E
   {{{ t', RET #☠; ⌜(t < t')%positive⌝ ∗ GPS_aSP_Reader IP IPC l κ t' s' v' γ
       ∗ (q).[κ] ∗ Q t' }}}.
 Proof.
