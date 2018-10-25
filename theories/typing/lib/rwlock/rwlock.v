@@ -5,6 +5,7 @@ From iris.bi Require Import fractional.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From gpfsl.gps Require Import middleware protocols.
+From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 Definition rwlock_st := option (() + lft * frac * positive).
@@ -189,12 +190,13 @@ Section rwlock_inv.
   Definition rwlock_noCAS : interpCasC Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
-  Definition rwlock_proto_inv l γ γs α tyO tyS : vProp :=
-    GPS_INV (rwlock_interp γs α tyO tyS) l rwlock_noCAS γ.
-  Definition rwlock_proto_lc l γ (tyO: vProp) (tyS: lft → vProp) tid ty: vProp :=
+  Definition rwlock_proto' l γ γs κ (tyO: vProp) (tyS: lft → vProp): vProp :=
+    (∃ t v, GPS_aSP_Reader rwlockN (rwlock_interp γs κ tyO tyS)
+                           rwlock_noCAS l κ t () v γ)%I.
+  Definition rwlock_proto l γ γs κ tyO tyS tid ty: vProp :=
     ((▷ □ (tyO ↔ (l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
      (▷ □ (∀ α, tyS α ↔ ty.(ty_shr) α tid (l +ₗ 1))) ∗
-      (∃ t v, GPS_SWReader l t () v γ))%I.
+      rwlock_proto' l γ γs κ tyO tyS)%I.
 
   Lemma rwlock_interp_comparable γs α tyO tyS l γ t s v (n: Z):
     rwlock_interp γs α tyO tyS true l γ t s v ∨
@@ -206,11 +208,11 @@ Section rwlock_inv.
       iExists _; iPureIntro ;(split; [done|by constructor]).
   Qed.
 
-  Global Instance rwlock_proto_lc_persistent:
-    Persistent (rwlock_proto_lc l γ tyO tyS tid ty) := _.
+  Global Instance rwlock_proto_persistent:
+    Persistent (rwlock_proto l γ γs κ tyO tyS tid ty) := _.
 
-  Global Instance rwlock_proto_lc_type_ne n l γ tyO tyS tid :
-    Proper (type_dist2 n ==> dist n) (rwlock_proto_lc l γ tyO tyS tid).
+  Global Instance rwlock_proto_type_ne n l γ γs κ tyO tyS tid :
+    Proper (type_dist2 n ==> dist n) (rwlock_proto l γ γs κ tyO tyS tid).
   Proof.
     move => ???.
     apply bi.sep_ne; [|apply bi.sep_ne]; [..|done];
@@ -222,16 +224,16 @@ Section rwlock_inv.
       apply bi.iff_ne; [done|apply ty_shr_type_dist]; [by apply type_dist2_S|done..].
   Qed.
 
-  Global Instance rwlock_proto_lc_ne l γ tyO tyS tid :
-    NonExpansive (rwlock_proto_lc l γ tyO tyS tid).
+  Global Instance rwlock_proto_ne l γ γs κ tyO tyS tid :
+    NonExpansive (rwlock_proto l γ γs κ tyO tyS tid).
   Proof.
-    intros n ???. eapply rwlock_proto_lc_type_ne, type_dist_dist2. done.
+    intros n ???. by eapply rwlock_proto_type_ne, type_dist_dist2.
   Qed.
 
-  Lemma rwlock_proto_lc_proper E L ty1 ty2 q :
+  Lemma rwlock_proto_proper E L ty1 ty2 q :
     eqtype E L ty1 ty2 →
-    llctx_interp L q -∗ ∀ l γ tyO tyS tid, □ (elctx_interp E -∗
-    rwlock_proto_lc l γ tyO tyS tid ty1 -∗ rwlock_proto_lc l γ tyO tyS tid ty2).
+    llctx_interp L q -∗ ∀ l γ γs κ tyO tyS tid, □ (elctx_interp E -∗
+    rwlock_proto l γ γs κ tyO tyS tid ty1 -∗ rwlock_proto l γ γs κ tyO tyS tid ty2).
   Proof.
     (* TODO : this proof is essentially [solve_proper], but within the logic.
               It would easily gain from some automation. *)
@@ -251,13 +253,12 @@ Section rwlock_inv.
 
   Lemma rwlock_proto_create l q tid α ty E (SUB: lftE ⊆ E):
     ⎡ lft_ctx ⎤ -∗
-    (q / 2).[α] -∗
+    (q).[α] -∗ ▷ ⎡ hist_inv ⎤ -∗
     &{α} ((l +ₗ 1) ↦∗{1}: ty_own ty tid)%I -∗
-    ▷ (∃ n : Z, l ↦{1} #n ∗ ⌜-1 ≤ n⌝) ={E}=∗
-    (q / 2).[α] ∗ (∃ γ γs tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty
-                             ∗ ▷ rwlock_proto_inv l γ γs α tyO tyS).
+    &{α} (∃ n : Z, l ↦{1} #n ∗ ⌜-1 ≤ n⌝) ={E}=∗
+    (q).[α] ∗ (∃ γ γs tyO tyS, rwlock_proto l γ γs α tyO tyS tid ty).
   Proof.
-    iIntros "#LFT Htok Hvl H".
+    iIntros "#LFT [Htok Htok'] #HINV Hvl H".
     set tyO : vProp := ((l +ₗ 1) ↦∗{1}: ty.(ty_own) tid)%I.
     set tyS : lft → vProp := (λ α', ty.(ty_shr) α' tid (l +ₗ 1))%I.
     iAssert (□ (tyO ↔ (l +ₗ 1) ↦∗{1}: ty.(ty_own) tid))%I as "#EqO".
@@ -266,55 +267,83 @@ Section rwlock_inv.
     { iIntros "!#" (?). by iApply (bi.iff_refl True%I). }
     iAssert (□ (∀ κ q' E', ⌜lftE ⊆ E'⌝ -∗ &{κ} tyO -∗
                            (q').[κ] ={E'}=∗ (□ tyS κ) ∗ (q').[κ]))%I as "#Share".
-    { iIntros "!#" (????) "tyO tok". by iMod (ty_share with "LFT tyO tok") as "[#? $]". }
-    iDestruct "H" as ([|n|[]]) "[>Hn >%]"; try lia.
-    - iFrame "Htok".
-      iMod (own_alloc (st_global None : rwlockR)) as (γs) "Hst". done.
-      iMod (GPS_SWRaw_Init_vs_strong (rwlock_interp γs α tyO tyS) _ rwlock_noCAS
-                  true _ () (λ t, GPS_SWReader l t ((): unitProtocol) #0)%I
-                  with "Hn [Hvl Hst]") as (γ t) "[inv R]".
-      { iIntros (??) "W !>". iDestruct (GPS_SWWriter_Reader with "W") as "#$".
-        iNext. iExists None. iFrame "Share". iSplit; [done|].
-        iFrame "Hvl Hst". iApply (GPS_SWWriter_shared with "W"). }
-      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _, _.
-    - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
-      iMod (own_alloc (st_global (Some $ inr (ν, (1/2)%Qp, n)))) as (γs) "Hst".
-      { by apply auth_auth_valid. }
-      iMod (rebor _ _ (α ⊓ ν) with "LFT [] Hvl") as "[Hvl Hh]". done.
-      { iApply lft_intersect_incl_l. }
-      iDestruct (lft_intersect_acc with "Htok Htok1") as (q') "[Htok Hclose]".
-      iMod (ty_share with "LFT Hvl Htok") as "[#Hshr Htok]". done.
-      iDestruct ("Hclose" with "Htok") as "[$ Htok]".
-      iMod (GPS_SWRaw_Init_vs_strong (rwlock_interp γs α tyO tyS) _ rwlock_noCAS
-              true _ () (λ t, GPS_SWReader l t (() : unitProtocol) #(Z.pos n))%I
-                        with "Hn [-]") as (γ t) "[inv R]".
-      { iIntros (??) "W !>". iDestruct (GPS_SWWriter_Reader with "W") as "#$".
-        iExists (Some $ inr (ν, (1/2)%Qp, n)). iFrame "Share". iSplitL ""; [done|].
-        iFrame "Hst". iDestruct (GPS_SWWriter_shared with "W") as "[$ [R ?]]".
-        iExists _. iFrame "Hshr Htok2 Hhν R". iSplitR ""; [|by rewrite Qp_div_2].
-        iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]". }
-      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". by iExists _,_.
-    - iMod (own_alloc (st_global (Some $ inl ()))) as (γs) "Hst".
-      { by apply auth_auth_valid. }
-      iFrame "Htok".
-      iMod (GPS_SWRaw_Init_vs_strong (rwlock_interp γs α tyO tyS) _ rwlock_noCAS
-              true _ () (λ t, GPS_SWWriter l t (() : unitProtocol) #(-1))%I
-                        with "Hn [Hvl Hst]") as (γ t) "[inv W]".
-      { iIntros (??) "$ !> !>". iExists (Some $ inl ()). iSplitL ""; [done|].
-        iFrame "Share Hst". }
-      iExists γ, γs, tyO, tyS. iModIntro. iFrame "inv EqO EqS". iExists _, _.
-      by iDestruct (GPS_SWWriter_Reader with "W") as "#$".
+    { iIntros "!#" (????) "tyO tok".
+      by iMod (ty_share with "LFT tyO tok") as "[#? $]". }
+    iMod (bor_acc_cons with "LFT H Htok") as "[H Hclose]"; [done|].
+    set P : gname → val → vProp :=
+      (λ γs v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝ ∗
+               ⎡ own γs (st_global st : rwlockR) ⎤ ∗
+               match st with
+                | None => (* Not locked. *)
+                      &{α}tyO
+                | Some (inr (ν, q, n)) => (* Locked for read. *)
+                      ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
+                        ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
+                        (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
+                        q'.[ν]
+                | _ => (* Locked for write. *) True
+               end)%I.
+    iAssert (|={E}=> ∃ γs, (q).[α] ∗ &{α} (∃ v, l ↦{1} v ∗ P γs v))%I
+      with "[H Htok' Hvl Hclose]" as "H".
+    { iDestruct "H" as ([|n|[]]) "[>Hn >%]"; try lia.
+      - iMod (own_alloc (st_global None : rwlockR)) as (γs) "Hst"; [done|].
+        iExists γs. iFrame "Htok'".
+        iMod ("Hclose" with "[] [-]") as "[$ $]"; [..|done].
+        + iIntros "!>". iDestruct 1 as (v) "[>Hl P]".
+          iDestruct "P" as (st) "[>% _]". subst v. iExists _. iFrame "Hl".
+          iIntros "!> !> !%". destruct st as [[|[[]]]|]; simpl; lia.
+        + iExists _. iFrame "Hn". iExists None. by iFrame "Hst Hvl".
+      - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]"; [done|].
+        iMod (own_alloc (st_global (Some $ inr (ν, (1/2)%Qp, n)))) as (γs) "Hst".
+        { by apply auth_auth_valid. }
+        iMod (rebor _ _ (α ⊓ ν) with "LFT [] Hvl") as "[Hvl Hh]"; [done|..].
+        { iApply lft_intersect_incl_l. }
+        iDestruct (lft_intersect_acc with "Htok' Htok1") as (q') "[Htok Hclose2]".
+        iMod (ty_share with "LFT Hvl Htok") as "[#Hshr Htok]"; [done|].
+        iDestruct ("Hclose2" with "Htok") as "[$ Htok]".
+        iExists γs. iMod ("Hclose" with "[] [-]") as "[$ $]"; [..|done].
+        + iIntros "!>". iDestruct 1 as (v) "[>Hl P]".
+          iDestruct "P" as (st) "[>% _]". subst v. iExists _. iFrame "Hl".
+          iIntros "!> !> !%". destruct st as [[|[[]]]|]; simpl; lia.
+        + iExists _. iFrame "Hn". iExists (Some $ inr (ν, (1/2)%Qp, n)).
+          iSplitL ""; [done|]. iFrame "Hst". iExists _.
+          iFrame "Hshr Htok2 Hhν". iSplitR ""; [|by rewrite Qp_div_2].
+          iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]".
+      - iMod (own_alloc (st_global (Some $ inl ()))) as (γs) "Hst".
+        { by apply auth_auth_valid. }
+        iExists γs. iFrame "Htok'".
+        iMod ("Hclose" with "[] [-]") as "[$ $]"; [..|done].
+        + iIntros "!>". iDestruct 1 as (v) "[>Hl P]".
+          iDestruct "P" as (st) "[>% _]". subst v. iExists _. iFrame "Hl".
+          iIntros "!> !> !%". destruct st as [[|[[]]]|]; simpl; lia.
+        + iExists _. iFrame "Hn". iExists (Some $ inl ()). iSplitL ""; [done|].
+          by iFrame "Hst". }
+    iMod "H" as (γs) "[Htok H]".
+    iMod (GPS_aSP_Init rwlockN (rwlock_interp γs α tyO tyS) rwlock_noCAS
+              l α () _ (P γs) (λ _ _ _, True)%I
+              with "LFT Htok HINV H [] []") as "[$ Hproto]";
+          [solve_ndisj|done|..].
+    { iIntros (t γ v) "P W". iSplitR ""; [|done].
+      iDestruct "P" as (st) "[>% [Hst H]]". subst v. iExists _.
+      iFrame "Share Hst". iSplitL ""; [done|].
+      destruct st as [[|[[] n]]|]; [done|..].
+      - iDestruct (GPS_SWWriter_shared with "W") as "[$ R]".
+        iIntros "!> !>". iDestruct "H" as (q') "(H† & Hinh & HtyS & #Eqq & Htok')".
+        iExists q'. iFrame "H† Hinh HtyS Eqq Htok'". iDestruct "Eqq" as %Eqq.
+        rewrite -Eqq. iDestruct "R" as "[? $]".
+      - iFrame "H". by iDestruct (GPS_SWWriter_shared with "W") as "[$ $]". }
+    { iIntros "!#" (t γ s v) "Int !> !>".
+      iDestruct "Int" as (st) "(#Eq & Hshr & Hst & Int)". iExists st.
+      iFrame "Eq Hst". destruct st as [[|[[] n]]|]; [done|..].
+      - iDestruct "Int" as "[W Int]".
+        iDestruct "Int" as (q') "(H† & Hinh & HtyS & Eqq & Htok' & R)".
+        iExists q'. iFrame "H† Hinh HtyS Eqq Htok'".
+      - iDestruct "Int" as "[$ _]". }
+    iDestruct "Hproto" as (γ t v) "[R _]".
+    iExists γ, γs, tyO, tyS. iIntros "!>".
+    iFrame "EqO EqS". iExists _, _. iFrame "R".
   Qed.
 
-  Lemma rwlock_proto_destroy b l γ γs α tyO tyS :
-    ⎡ hist_inv ⎤ -∗ ▷?b rwlock_proto_inv l γ γs α tyO tyS
-    ={↑histN}=∗ ∃ (z : Z), l ↦ #z ∗ ⌜-1 ≤ z⌝.
-  Proof.
-    iIntros "#hInv inv".
-    iMod (GPS_INV_dealloc with "hInv inv") as (t s v) "[Hl F]"; [done|].
-    iDestruct "F" as (st) "[>% _]". subst v. iExists _. iFrame "Hl".
-    iPureIntro. destruct st as [[|[[??]?]]| ]; simpl; try omega. lia.
-  Qed.
 
   Lemma rwlock_interp_read_acq l t s v γ γs α tyO tyS tid:
     (▽{tid} rwlock_interp γs α tyO tyS false l γ t s v : vProp) -∗
@@ -346,9 +375,7 @@ Section rwlock.
                          | _ => False
                          end)%I;
        ty_shr κ tid l :=
-        (∃ α, κ ⊑ α
-          ∗ ∃ γ γs tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty
-                    ∗ &at{α,rwlockN}(rwlock_proto_inv l γ γs α tyO tyS))%I |}.
+        (∃ α, κ ⊑ α ∗ ∃ γ γs tyO tyS, rwlock_proto l γ γs α tyO tyS tid ty)%I |}.
   Next Obligation.
     iIntros (??[|[[]|]]); try iIntros "[? []]". rewrite ty_size_eq.
     iIntros "[_ [_ %]] !% /=". congruence.
@@ -359,26 +386,15 @@ Section rwlock.
     iDestruct "H" as ([|[[| |n]|]vl]) "[H↦ [#hInv H]]"; try iDestruct "H" as ">[]".
     iDestruct "H" as "[>% Hown]".
     iMod ("Hclose" $! ((∃ n:Z, l ↦ #n ∗ ⌜-1 ≤ n⌝) ∗
-            (l +ₗ 1) ↦∗: ty.(ty_own) tid) with "[] [-]")%I as "[H [Htok Htok']]".
+            (l +ₗ 1) ↦∗: ty.(ty_own) tid) with "[] [-]")%I as "[H Htok]".
     { iIntros "!> [Hn Hvl] !>". iDestruct "Hn" as (n') "[Hn >%]".
       iDestruct "Hvl" as (vl') "[H↦ Hvl]".
       iExists (#n'::vl'). rewrite heap_mapsto_vec_cons. iFrame "∗% hInv". }
     { iNext. rewrite heap_mapsto_vec_cons. iDestruct "H↦" as "[Hn Hvl]".
       iSplitL "Hn"; [eauto|iExists _; iFrame]. }
     iMod (bor_sep with "LFT H") as "[Hn Hvl]". done.
-    iMod (bor_acc_cons with "LFT Hn Htok") as "[H Hclose]". done.
-    iAssert ((q / 2).[κ] ∗
-                ∃ γ γs tyO tyS, rwlock_proto_lc l γ tyO tyS tid ty
-                      ∗ ▷ rwlock_proto_inv l γ γs κ tyO tyS)%I with "[> -Hclose]"
-      as "[$ HQ]"; last first.
-    { iDestruct "HQ" as (γ γs tyO tyS) "[lc HQ]".
-      iMod ("Hclose" with "[] HQ") as "[Hb $]".
-      - iIntros "!> H".
-        iMod (rwlock_proto_destroy true with "hInv H") as (n') "[Hl ?]".
-        iExists _. by iFrame.
-      - iExists κ. iSplitR. by iApply lft_incl_refl.
-        iExists _,_,_,_. iFrame "lc". iApply bor_share; try done. solve_ndisj. }
-    by iApply (rwlock_proto_create with "LFT Htok' Hvl H").
+    iMod (rwlock_proto_create with "LFT Htok hInv Hvl Hn") as "[$ Hproto]". done.
+    iExists κ. iFrame "Hproto". by iApply lft_incl_refl.
   Qed.
   Next Obligation.
     iIntros (?????) "#Hκ H". iDestruct "H" as (α) "[#??]".
@@ -392,7 +408,7 @@ Section rwlock.
   Proof.
     constructor;
       solve_proper_core ltac:(fun _ => exact: type_dist2_S
-                            || (eapply rwlock_proto_lc_type_ne; try reflexivity)
+                            || (eapply rwlock_proto_type_ne; try reflexivity)
                             || f_type_equiv || f_equiv).
   Qed.
 
@@ -409,14 +425,14 @@ Section rwlock.
               It would easily gain from some automation. *)
     iIntros (ty1 ty2 EQ qL) "HL". generalize EQ. rewrite eqtype_unfold=>EQ'.
     iDestruct (EQ' with "HL") as "#EQ'".
-    iDestruct (rwlock_proto_lc_proper with "HL") as "#Hty1ty2"; first done.
+    iDestruct (rwlock_proto_proper with "HL") as "#Hty1ty2"; first done.
     iIntros "!# #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hshr)".
     iSplit; [|iSplit; iIntros "!# * H"].
     - iPureIntro. simpl. congruence.
     - destruct vl as [|[[]|]]; try done. iDestruct "H" as "[$ [$ H]]".
       by iApply "Hown".
     - iDestruct "H" as (α) "[Ha H]". iExists α. iFrame "Ha".
-      iDestruct "H" as (????) "[lc H]". iExists _,_,_,_. iFrame "H".
+      iDestruct "H" as (????) "lc". iExists _,_,_,_.
       by iApply ("Hty1ty2" with "HE lc").
   Qed.
   Lemma rwlock_mono' E L ty1 ty2 :
@@ -439,7 +455,7 @@ Section rwlock.
   Proof.
     move=>???????/=. apply bi.exist_mono=>?. apply bi.sep_mono_r.
     do 4 apply bi.exist_mono=>?.
-    apply bi.sep_mono_l, bi.sep_mono; last apply bi.sep_mono_l;
+    apply bi.sep_mono; last apply bi.sep_mono_l;
       apply bi.later_mono; iIntros "#H !#".
     - iSplit; iIntros "H1".
       + iDestruct ("H" with "H1") as (?) "[??]".
