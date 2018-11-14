@@ -176,7 +176,7 @@ Section rwlock_functions.
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)";
       [solve_typing..|].
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". done.
-    iDestruct (lft_tok_split_unit (qβ/2) (qβ/2) β with "[Hβtok]")
+    iDestruct (lft_tok_split_obj (qβ/2) (qβ/2) β with "[Hβtok]")
       as "[Hβtok1 Hβtok2]". { by rewrite Qp_div_2. }
     iDestruct "Hinv" as (γ γs tyO tyS) "((EqO & EqS & R) & Hinv)".
     iDestruct "R" as (tR vR) "R".

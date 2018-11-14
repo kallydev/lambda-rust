@@ -1,6 +1,7 @@
 # LAMBDA-RUST COQ DEVELOPMENT
 
-This is the Coq development accompanying lambda-Rust.
+This is the Coq development accompanying lambda-Rust, in the
+weak-memory setting..
 
 ## Prerequisites
 
@@ -31,9 +32,6 @@ CPU cores.
 
 ## Structure
 
-* The folder [lang](theories/lang) contains the formalization of the lambda-Rust
-  core language, including the theorem showing that programs with data races get
-  stuck.
 * The folder [lifetime](theories/lifetime) proves the rules of the lifetime
   logic, including derived constructions like (non-)atomic persistent borrows.
   * The subfolder [model](theories/lifetime/model) proves the core rules, which
@@ -58,9 +56,9 @@ CPU cores.
 
 ### Type System Rules
 
-The files in [typing](theories/typing) prove semantic versions of the proof
-rules given in the paper.  Notice that mutable borrows are called "unique
-borrows" in the Coq development.
+The files in [typing](theories/typing) prove semantic versions of the
+proof rules given in the original RustBelt paper.  Notice that mutable
+borrows are called "unique borrows" in the Coq development.
 
 | Proof Rule            | File            | Lemma                 |
 |-----------------------|-----------------|-----------------------|
@@ -93,37 +91,65 @@ borrows" in the Coq development.
 | F-endlft              | programs.v      | type_endlft           |
 | F-call                | function.v      | type_call'            |
 
-Some of these lemmas are called `something'` because the version without the `'` is a derived, more speicalized form used together with our eauto-based `solve_typing` tactic.  You can see this tactic in action in the [examples](theories/typing/examples) subfolder.
+Some of these lemmas are called `something'` because the version
+without the `'` is a derived, more specialized form used together with
+our eauto-based `solve_typing` tactic.  You can see this tactic in
+action in the [examples](theories/typing/examples) subfolder.
 
 ### Lifetime Logic Rules
 
 The files in [lifetime](theories/lifetime) prove the lifetime logic, with the
 core rules being proven in the [model](theories/lifetime/model) subfolder and
 then sealed behind a module signature in
-[lifetime.v](theories/lifetime/lifetime.v).
+[lifetime.v](theories/lifetime/lifetime.v). The interface of the core
+lifetime logic is in [lifetime_sig.v](theories/lifetime/lifetime_sig.v).
 
-
-| Proof Rule        | File                | Lemma                |
-|-------------------|---------------------|----------------------|
-| LftL-begin        | model/creation.v    | lft_create           |
-| LftL-tok-fract    | model/primitive.v   | lft_tok_fractional   |
-| LftL-not-own-end  | model/primitive.v   | lft_tok_dead         |
-| LftL-end-persist  | model/definitions.v | lft_dead_persistent  |
-| LftL-borrow       | model/borrow.v      | bor_create           |
-| LftL-bor-split    | model/bor_sep.v     | bor_sep              |
-| LftL-bor-acc      | lifetime.v          | bor_acc              |
-| LftL-bor-shorten  | model/primitive.v   | bor_shorten          |
-| LftL-incl-isect   | model/primitive.v   | lft_intersect_incl_l |
-| LftL-incl-glb     | model/primitive.v   | lft_incl_glb         |
-| LftL-tok-inter    | model/primitive.v   | lft_tok_sep          |
-| LftL-end-inter    | model/primitive.v   | lft_dead_or          |
-| LftL-tok-unit     | model/primitive.v   | lft_tok_static       |
-| LftL-end-unit     | model/primitive.v   | lft_dead_static      |
-| LftL-reborrow     | lifetime.v          | rebor                |
-| LftL-bor-fracture | frac_borrow.v       | bor_fracture         |
-| LftL-fract-acc    | frac_borrow.v       | frac_bor_atomic_acc  |
-| LftL-bor-na       | na_borrow.v         | bor_na               |
-| LftL-na-acc       | na_borrow.v         | na_bor_acc           |
+| Proof Rule                 | File                 | Lemma                 |
+|----------------------------|----------------------|-----------------------|
+| LftL-begin                 | model/creation.v     | lft_create            |
+| LftL-tok-fract             | model/primitive.v    | lft_tok_fractional    |
+| LftL-tok-fract-obj         | model/primitive.v    | lft_tok_split_obj     |
+| LftL-tok-comp              | model/primitive.v    | lft_tok_sep           |
+| LftL-tok-unit              | model/primitive.v    | lft_tok_static        |
+| LftL-not-own-end           | model/primitive.v    | lft_tok_dead          |
+| LftL-end-comp              | model/primitive.v    | lft_dead_or           |
+| LftL-end-unit              | model/primitive.v    | lft_dead_static       |
+| LftL-borrow                | model/borrow.v       | bor_create            |
+| LftL-bor-sep               | model/bor_sep.v      | bor_sep, bor_combine  |
+| LftL-bor-fake              | model/faking.v       | bor_fake              |
+| LftL-bor-acc-strong        | model/accessors.v    | bor_acc_strong        |
+| LftL-bor-acc-atomic-strong | model/accessors.v    | bor_acc_atomic_strong |
+| LftL-bor-idx               | model/primitive.v    | bor_unfold_idx        |
+| LftL-idx-shorten           | model/primitive.v    | idx_bor_shorten       |
+| LftL-idx-acc               | model/accessors.v    | idx_bor_acc           |
+| LftL-idx-bor-unnest        | model/reborrow.v     | idx_bor_unnest        |
+| LftL-idx-bor-iff           | model/reborrow.v     | idx_bor_iff           |
+| LftL-bor-in-at             | model/in_at_borrow.v | in_at_bor_share       |
+| LftL-in-at-acc             | model/in_at_borrow.v | in_at_bor_acc         |
+| LftL-in-at-shorten         | model/in_at_borrow.v | in_at_bor_shorten     |
+| LftL-in-at-iff             | model/in_at_borrow.v | in_at_bor_iff         |
+| LftL-incl-isect            | model/primitive.v    | lft_intersect_incl_l  |
+| LftL-incl-glb              | model/primitive.v    | lft_incl_glb          |
+| LftL-fract-lincl           | frac_borrow.v        | frac_bor_lft_incl     |
+| LftL-bor-shorten           | lifetime.v           | bor_shorten           |
+| LftL-reborrow              | lifetime.v           | rebor                 |
+| LftL-bor-unnest            | lifetime.v           | bor_unnest            |
+| LftL-bor-acc-cons          | lifetime.v           | bor_acc_cons          |
+| LftL-bor-acc               | lifetime.v           | bor_acc               |
+| LftL-bor-freeze            | lifetime.v           | bor_exists            |
+| LftL-bor-iff               | lifetime.v           | bor_iff               |
+| LftL-bor-at                | at_borrow.v          | at_bor_share          |
+| LftL-at-acc                | at_borrow.v          | at_bor_acc            |
+| LftL-at-shorten            | at_borrow.v          | at_bor_shorten        |
+| LftL-at-iff                | at_borrow.v          | at_bor_iff            |
+| LftL-bor-na                | na_borrow.v          | bor_na                |
+| LftL-na-acc                | na_borrow.v          | na_bor_acc            |
+| LftL-na-shorten            | na_borrow.v          | na_bor_shorten        |
+| LftL-na-iff                | na_borrow.v          | na_bor_iff            |
+| LftL-bor-fracture          | frac_borrow.v        | bor_fracture'         |
+| LftL-fract-acc             | frac_borrow.v        | frac_bor_acc          |
+| LftL-fract-shorten         | frac_borrow.v        | frac_bor_shorten      |
+| LftL-fract-iff             | frac_borrow.v        | frac_bor_iff          |
 
 ## For Developers: How to update the Iris dependency
 

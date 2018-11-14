@@ -283,14 +283,12 @@ Proof.
   rewrite -sep_or_r -pure_or. do 2 f_equiv. set_solver.
 Qed.
 
-Lemma lft_tok_dead q κ : q.[κ] -∗ <subj> [† κ] -∗ False.
+Lemma lft_tok_dead q κ : q.[κ] -∗ [† κ] -∗ False.
 Proof.
-  (* FIXME iris : FromExists / IntoExists for subjectively
-     Idem for objectively. *)
-  rewrite /lft_tok /lft_dead /= monPred_subjectively_unfold. iIntros "H".
-  iDestruct 1 as (V0 Λ' V') "(% & % & H')".
+  rewrite /lft_tok /lft_dead. iIntros "H".
+  iDestruct 1 as (Λ' V')  "(% & #? & H')".
   iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
-  iDestruct "H" as (V'') "[_' H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
+  iDestruct "H" as (V'') "[#? H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
@@ -320,7 +318,7 @@ Qed.
 Global Instance lft_tok_as_fractional κ q :
   AsFractional (q.[κ]) (λ q, q.[κ])%I q.
 Proof. split. done. apply _. Qed.
-Lemma lft_tok_split_unit `{LatBottom Lat bot} q1 q2 κ :
+Lemma lft_tok_split_obj `{LatBottom Lat bot} q1 q2 κ :
   (q1 + q2).[κ] -∗ q1.[κ] ∗ <obj> q2.[κ].
 Proof.
   rewrite /lft_tok. rewrite -monPred_objectively_big_sepMS_entails -big_sepMS_sepMS.
@@ -416,18 +414,6 @@ Proof.
   - iDestruct 1 as (κ') "[? Hraw]". iDestruct "Hraw" as (s) "[??]".
     iExists (κ', s). by iFrame.
   - iDestruct 1 as ([κ' s]) "[[??]?]". iExists κ'. iFrame. iExists s. by iFrame.
-Qed.
-
-Lemma bor_iff κ P P' : ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
-Proof.
-  rewrite !bor_unfold_idx. iIntros "#HPP' HP". iDestruct "HP" as (i) "[??]".
-  iExists i. iFrame. by iApply (idx_bor_iff with "HPP'").
-Qed.
-
-Lemma bor_shorten κ κ' P : κ ⊑ κ' -∗ &{κ'}P -∗ &{κ}P.
-Proof.
-  rewrite /bor. iIntros "#Hκκ'". iDestruct 1 as (i) "[#? ?]".
-  iExists i. iFrame. by iApply (lft_incl_trans with "Hκκ'").
 Qed.
 
 Lemma idx_bor_shorten κ κ' i P : κ ⊑ κ' -∗ &{κ',i}P -∗ &{κ,i}P.

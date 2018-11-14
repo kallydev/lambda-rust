@@ -232,9 +232,9 @@ Proof.
   { iMod (bor_acc_strong with "LFT [Hbor] []") as (?) "(_ & Hbor & _)";
       [done| |iApply (lft_tok_static 1)|].
     - rewrite /bor. iExists static. iFrame. iApply lft_incl_refl.
-    - iDestruct "Hbor" as ">Hbor". iApply bor_shorten.
-      + iApply lft_intersect_incl_l.
-      + rewrite bor_unfold_idx /=. auto. }
+    - iDestruct "Hbor" as ">Hbor". rewrite bor_unfold_idx /=.
+      iExists i. iFrame. iApply idx_bor_shorten; [|done].
+      iApply lft_intersect_incl_l. }
   rewrite /idx_bor /bor. destruct i as [κ0 i].
   iDestruct "HP" as "[Hκκ0 HP]". iDestruct "HP" as (P') "[HPP' HP']".
   iMod (raw_bor_shorten _ _ (κ0 ⊓ κ'0) with "LFT Hbor") as "Hbor";

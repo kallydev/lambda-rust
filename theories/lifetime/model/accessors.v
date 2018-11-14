@@ -151,8 +151,8 @@ Proof.
   iDestruct "Hinv" as "[Hinv Hclose']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
-    iDestruct (lft_tok_dead with "Htok [H†]") as "[]".
-    by rewrite monPred_subjectively_unfold /=. }
+    iDestruct "H†" as (V) "H†".
+    iDestruct (lft_tok_dead $! (Vtok⊔V) with "Htok H†") as "[]". }
   rewrite [in _ Vκ]lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iMod (bor_open_internal with "Hs Halive Hbor Htok") as (V) "(% & Halive & Hf & HP)".
@@ -248,8 +248,9 @@ Proof.
   iDestruct "Hinv" as "[Hinv Hclose'']".
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
-    iDestruct (lft_tok_dead with "Htok [H†]") as "[]".
-    by rewrite monPred_subjectively_unfold /=. }
+    iDestruct (monPred_in_intro with "Htok") as (Vtok) "[_ Htok]".
+    iDestruct "H†" as (V) "H†". iAssert ⎡False⎤%I as %[]. iModIntro.
+    iApply (lft_tok_dead $! (Vtok⊔V) with "Htok H†"). }
   rewrite [in _ Vκ]lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iCombine "Hbor Htok" as "HborHtok".

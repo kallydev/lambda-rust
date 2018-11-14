@@ -84,7 +84,7 @@ Section frac_bor.
       iDestruct "Hφ" as (q q' q'' ?? Hsum) "(Hφ1 & Htok & Hφ2 & _)".
       destruct (decide (0 < q')%Qc).
       { iExFalso. rewrite -(embed_pure False). iModIntro ⎡_⎤%I.
-        iApply (lft_tok_dead with "Htok [H†]"). iApply "H†". }
+        iApply (lft_tok_dead_subj with "Htok [H†]"). iApply "H†". }
       destruct (Qcle_lt_or_eq 0 q') as [|<-]; [done|done|].
       rewrite Qcplus_0_r in Hsum. destruct (decide (0 < q'')%Qc).
       { iDestruct ("Hfrac" with "[Hφ1 Hφ2]") as "H".
@@ -115,7 +115,7 @@ Section frac_bor.
     iIntros (?) "#LFT Hfrac Hκ".
     iDestruct "Hfrac" as (γ κ' V0 φ') "#(Hκκ' & HV0 & Hφ' & Hfrac & Hshr)".
     iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". done.
-    rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_unit.
+    rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_obj.
     iDestruct "Hκ" as "[Hκ1 Hκ2]".
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
     iCombine "H HV0" as "HH".

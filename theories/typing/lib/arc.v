@@ -126,7 +126,8 @@ Section arc.
     { rewrite -embed_or. iNext. by iApply "H". }
     iIntros "!> !# Hν".
     iMod (inv_open with "INV") as "[[H†|[>$ Hvs]] Hclose]"; [set_solver|..].
-    { iDestruct "H†" as (?) ">H†". iDestruct (lft_tok_dead with "Hν [H†]") as "[]".
+    { iDestruct "H†" as (?) ">H†".
+      iDestruct (lft_tok_dead_subj with "Hν [H†]") as "[]".
       rewrite monPred_subjectively_unfold. by iExists _. }
     iDestruct (monPred_in_elim with "Inc [Hvs]") as "Hvs";
       first by rewrite -monPred_at_later.
@@ -139,7 +140,7 @@ Section arc.
     iIntros "{$Hν} !>". iMod ("Hclose" with "[Hν]") as "_"; [|done].
     iLeft. iDestruct (monPred_in_intro with "Hν") as (?) "[? ?]".
     iNext. by iExists _.
-    Unshelve. by move => ??; iApply lft_tok_split_unit.
+    Unshelve. by move => ??; iApply lft_tok_split_obj.
   Qed.
 
   Program Definition arc (ty : type) :=
@@ -180,7 +181,7 @@ Section arc.
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
       { rewrite bor_unfold_idx. iExists _. by iFrame. }
       iClear "H↦ Hinv Hpb".
-      rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_unit with "Htok") as "[$ Htok]".
+      rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       remember ((full_arc_own _ _ _ ∨ shared_arc_own _ _ _)%I) as X.
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; first solve_ndisj.
@@ -319,7 +320,7 @@ Section arc.
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
       { rewrite bor_unfold_idx. iExists _. by iFrame. }
       iClear "H↦ Hinv Hpb".
-      rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_unit with "Htok") as "[$ Htok]".
+      rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; first solve_ndisj.
       iDestruct "HP" as (γi γs γw γsw ν tw q') "[#Hpersist H]".
@@ -671,7 +672,7 @@ Section arc.
     iApply type_assign; [solve_typing..|].
     iApply type_delete; [solve_typing..|].
     iApply type_jump; solve_typing.
-    Unshelve. by move => ??; iApply lft_tok_split_unit.
+    Unshelve. by move => ??; iApply lft_tok_split_obj.
   Qed.
 
   Definition weak_clone : val :=
@@ -828,7 +829,7 @@ Section arc.
       iApply (type_sum_unit (option (arc ty))); [solve_typing..|].
       iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing.
-      Unshelve. by move => ??; iApply lft_tok_split_unit.
+      Unshelve. by move => ??; iApply lft_tok_split_obj.
   Qed.
 
   (* Code : drop *)

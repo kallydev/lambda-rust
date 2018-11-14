@@ -40,7 +40,7 @@ Section util.
     iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - rewrite -(Qp_div_2 q).
-      iDestruct (lft_tok_split_unit with "Htok") as "[$ Htok]".
+      iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       rewrite monPred_objectively_unfold. iSpecialize ("Htok" $! V).
       iApply (monPred_in_elim with "Hin"). iModIntro.
       iMod (bor_later_tok with "LFT [Hbtok] Htok") as "Hdelay"; first solve_ndisj.
@@ -71,7 +71,7 @@ Section util.
     iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - rewrite -(Qp_div_2 q).
-      iDestruct (lft_tok_split_unit with "Htok") as "[$ Htok]".
+      iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       rewrite monPred_objectively_unfold. iSpecialize ("Htok" $! V).
       iApply (monPred_in_elim with "Hin"). iModIntro.
       iMod (bor_unnest with "LFT [Hbtok]") as "Hb"; first solve_ndisj.

@@ -101,10 +101,10 @@ Module Type lifetime_sig.
 
   (** Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2, q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
-  Parameter lft_tok_split_unit :
+  Parameter lft_tok_split_obj :
     ∀ `{LatBottom Lat} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ <obj> q2.[κ].
   Parameter lft_dead_or : ∀ κ1 κ2, [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
-  Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ <subj> [† κ] -∗ False.
+  Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q, (q.[static])%I.
   Parameter lft_dead_static : [† static] -∗ False.
 
@@ -114,9 +114,6 @@ Module Type lifetime_sig.
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ `{LatBottom Lat} E κ P,
     ↑lftN  ⊆ E → ⎡lft_ctx⎤ -∗ <subj>[†κ] ={E}=∗ &{κ}P.
-
-  Parameter bor_iff : ∀ κ P P', ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
-  Parameter bor_shorten : ∀ κ κ' P, κ ⊑ κ' -∗ &{κ'}P -∗ &{κ}P.
 
   Parameter bor_sep : ∀ `{LatBottom Lat} E κ P Q, ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
     &{κ}(P ∗ Q) ={E}=∗ &{κ}P ∗ &{κ}Q.
@@ -159,7 +156,7 @@ Module Type lifetime_sig.
      inheritance). Hence, we actually get that the consequence view
      shift happens at a view which is larger than the current view.
      See the comment in accessors.v for why the consequence VS only
-     gets the dead token under the objective modality. *)
+     gets the dead token under the subjectively modality. *)
   Parameter bor_acc_atomic_strong : ∀ E κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗

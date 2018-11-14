@@ -29,6 +29,21 @@ Section derived.
 Context `{invG Σ, lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
+Lemma lft_tok_dead_subj q κ :
+  q.[κ] -∗ <subj> [† κ] -∗ False.
+Proof.
+  iStartProof (iProp _). iIntros "% ?" (V) "-> H†".
+  iDestruct "H†" as (?) "H†".
+  iApply (lft_tok_dead $! (_⊔_) with "[$] [$]").
+Qed.
+
+Lemma bor_shorten κ κ' P :
+  κ ⊑ κ' -∗ &{κ'}P -∗ &{κ}P.
+Proof.
+  rewrite !bor_unfold_idx. iIntros "#?".
+  iDestruct 1 as (i) "[??]". iExists i. iFrame. by iApply idx_bor_shorten.
+Qed.
+
 Lemma bor_acc_atomic_cons E κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
@@ -117,6 +132,13 @@ Proof.
   iIntros (?) "#LFT H". rewrite bi.or_alt.
   (* The (A:=...) is needed due to Coq bug #5458 *)
   iMod (bor_exists (A:=bool) with "LFT H") as ([]) "H"; auto.
+Qed.
+
+Lemma bor_iff κ P P' :
+  ▷ □ (P ↔ P') -∗ &{κ}P -∗ &{κ}P'.
+Proof.
+  rewrite !bor_unfold_idx. iIntros "#?".
+  iDestruct 1 as (i) "[??]". iExists i. iFrame. by iApply idx_bor_iff.
 Qed.
 
 Lemma bor_iff_proper κ P P' :
