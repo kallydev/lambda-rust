@@ -25,8 +25,7 @@ Section rwlockreadguard.
              α ⊑ β ∗ q.[ν] ∗ rwown γs (reading_st q ν) ∗
              □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
              (∃ γ tyO tyS, (∃ t n, GPS_SWSharedReader l t () #n q γ) ∗
-                  rwlock_proto_lc l γ tyO tyS tid ty ∗
-                  &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
+                  rwlock_proto l γ γs β tyO tyS tid ty)
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -68,7 +67,7 @@ Section rwlockreadguard.
   Global Instance rwlockreadguard_type_contractive α : TypeContractive (rwlockreadguard α).
   Proof.
     constructor;
-      solve_proper_core ltac:(fun _ => exact: type_dist2_S || (eapply rwlock_proto_lc_type_ne; try reflexivity) ||
+      solve_proper_core ltac:(fun _ => exact: type_dist2_S || (eapply rwlock_proto_type_ne; try reflexivity) ||
                                               f_type_equiv || f_contractive || f_equiv).
   Qed.
   Global Instance rwlockreadguard_ne α : NonExpansive (rwlockreadguard α).
@@ -81,7 +80,7 @@ Section rwlockreadguard.
   Proof.
     iIntros (α1 α2 Hα ty1 ty2 Hty q) "HL".
     iDestruct (proj1 Hty with "HL") as "#Hty". iDestruct (Hα with "HL") as "#Hα".
-    iDestruct (rwlock_proto_lc_proper with "HL") as "#Hty1ty2"; first done.
+    iDestruct (rwlock_proto_proper with "HL") as "#Hty1ty2"; first done.
     iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
     iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [|iSplit; iAlways].
     - done.
@@ -91,8 +90,8 @@ Section rwlockreadguard.
       + iApply ty_shr_mono; last by iApply "Hs".
         iApply lft_intersect_mono. done. iApply lft_incl_refl.
       + by iApply lft_incl_trans.
-      + iDestruct "Hinv" as (γ tyO tyS) "(R & lc & inv)".
-        iExists γ, tyO, tyS. iFrame "R inv". by iApply ("Hty1ty2" with "HE lc").
+      + iDestruct "Hinv" as (γ tyO tyS) "(R & inv)".
+        iExists γ, tyO, tyS. iFrame "R". by iApply ("Hty1ty2" with "HE").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "[Hf Hshr]". iExists l'.
       iFrame. iApply ty_shr_mono; last by iApply "Hs".
       iApply lft_intersect_mono. done. iApply lft_incl_refl.

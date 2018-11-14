@@ -26,12 +26,12 @@ Section type_soundness.
 
   Theorem type_soundness `{typePreG Σ} (main : val) σ t :
     (∀ `{typeG Σ}, typed_val main main_type) →
-    rtc step ([(main [exit_cont] at init_tview)%E], mkGB ∅ ∅ ∅) (t, σ) →
+    rtc erased_step ([(main [exit_cont] at init_tview)%E], mkGB ∅ ∅ ∅) (t, σ) →
     (* nonracing_threadpool t σ ∧ *)   (* TODO : prove DRF theorem *)
     (∀ e 𝓥, (e at 𝓥)%E ∈ t → is_Some (to_val e) ∨ reducible (e at 𝓥) σ).
   Proof.
     intros Hmain Hrtc.
-    cut (adequate NotStuck (main [exit_cont]%E at init_tview) (mkGB ∅ ∅ ∅) (λ _, True)).
+    cut (adequate NotStuck (main [exit_cont]%E at init_tview) (mkGB ∅ ∅ ∅) (λ _ _, True)).
     { (* split. by eapply adequate_nonracing. *)
       intros.
       edestruct (adequate_not_stuck NotStuck (main [exit_cont]%E at init_tview))
@@ -64,7 +64,7 @@ End type_soundness.
 
 Theorem type_soundness_closed (main : val) σ t :
   (∀ `{typeG typeΣ}, typed_val main main_type) →
-  rtc step ([(main [exit_cont] at init_tview)%E], mkGB ∅ ∅ ∅) (t, σ) →
+  rtc erased_step ([(main [exit_cont] at init_tview)%E], mkGB ∅ ∅ ∅) (t, σ) →
   (* nonracing_threadpool t σ ∧ *)   (* TODO : prove DRF theorem *)
   (∀ e 𝓥, (e at 𝓥)%E ∈ t → is_Some (to_val e) ∨ reducible (e at 𝓥) σ).
 Proof. intros. eapply @type_soundness; try done. apply _. Qed.

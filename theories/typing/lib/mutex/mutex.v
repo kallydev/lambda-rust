@@ -31,8 +31,7 @@ Section mutex.
                          ⌜∃ b, z = Z_of_bool b⌝ ∗ ty.(ty_own) tid vl'
                        | _ => False end;
        ty_shr κ tid l := ∃ κ', κ ⊑ κ' ∗
-        ∃ γ R, lock_proto_lc l γ R (&{κ'}((l +ₗ 1) ↦∗: ty.(ty_own) tid))
-                ∗ &at{κ, mutexN} (lock_proto_inv l γ R)
+        ∃ γ, lock_proto mutexN l γ κ (&{κ'}((l +ₗ 1) ↦∗: ty.(ty_own) tid))
     |}%I.
   Next Obligation.
     iIntros (??[|[[]|]]); try iIntros "[? []]". rewrite ty_size_eq.
@@ -54,24 +53,17 @@ Section mutex.
     { iNext. iSplitL "Hl"; first by eauto.
       iExists vl. iFrame. }
     clear b vl. iMod (bor_sep with "LFT Hbor") as "[Hl Hbor]"; first done.
-    iMod (bor_acc_cons with "LFT Hl Htok") as "[>Hl Hclose]"; first done.
-    iDestruct "Hl" as (b) "Hl".
-    iMod (lock_proto_create _ _ _ false with "Hl [Hbor]") as (γ) "[Hlc Hproto]".
-    { destruct b; [done|by iExact "Hbor"]. }
-    iMod ("Hclose" with "[] Hproto") as "[Hl Htok]".
-    { clear b. iIntros "!> Hproto". simpl.
-      iMod (lock_proto_destroy true with "hInv Hproto") as (b) "[Hl _]"; [done|].
-      iExists _. by iFrame. }
-    iFrame "Htok". iExists κ.
-    iMod (bor_share mutexN with "Hl") as "Hl"; [solve_ndisj..|].
-    iSplitL ""; [iApply lft_incl_refl|]. iExists γ, _. by iFrame.
+    iMod (lock_proto_create mutexN l q κ (&{κ}((l +ₗ 1) ↦∗: ty.(ty_own) tid))%I
+            with "LFT Htok hInv Hl [Hbor]")
+       as "[$ Hproto]"; [solve_ndisj|done..|].
+    iExists κ. iFrame "Hproto ". by iApply lft_incl_refl.
   Qed.
   Next Obligation.
     iIntros (ty κ κ' tid l) "#Hincl H".
     iDestruct "H" as (κ'') "(#Hlft & #Hlck)".
-    iDestruct "Hlck" as (γ R) "[Hlc Hproto]".
+    iDestruct "Hlck" as (γ) "Hproto".
     iExists _. iSplit; [by iApply lft_incl_trans|].
-    iExists _, _. iFrame "Hlc". by iApply at_bor_shorten.
+    iExists γ. by iApply lock_proto_lft_mono.
   Qed.
 
   Global Instance mutex_wf ty `{!TyWf ty} : TyWf (mutex ty) :=
@@ -99,9 +91,9 @@ Section mutex.
     - iIntros "!# * Hvl". destruct vl as [|[[| |n]|]vl]; try done.
       simpl. iDestruct "Hvl" as "[$ [$ Hvl]]". by iApply "Howni".
     - iIntros "!# * Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
-      iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ R) "[Hlc Hbor]".
-      iExists γ, R. iFrame "Hbor".
-      iApply lock_proto_lc_iff_proper; [|iFrame].
+      iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ) "Hproto".
+      iExists γ.
+      iApply lock_proto_iff_proper; [|iFrame].
       iApply bor_iff_proper. iApply heap_mapsto_pred_iff_proper.
       iNext. iAlways; iIntros; iSplit; iIntros; by iApply "Howni".
   Qed.
@@ -121,9 +113,8 @@ Section mutex.
     Send ty → Sync (mutex ty).
   Proof.
     iIntros (???? l) "Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
-    iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ R) "[Hlc Hbor]".
-    iExists γ, R. iFrame "Hbor".
-    iApply lock_proto_lc_iff_proper; [|iFrame].
+    iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ) "Hproto".
+    iExists γ. iApply lock_proto_iff_proper; [|iFrame].
     iApply bor_iff_proper. iApply heap_mapsto_pred_iff_proper.
     iNext. iAlways; iIntros; iSplit; iIntros; by iApply send_change_tid.
   Qed.

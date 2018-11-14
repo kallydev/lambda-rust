@@ -6,6 +6,7 @@ From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing option.
 From lrust.typing.lib.rwlock Require Import rwlock rwlockreadguard rwlockwriteguard.
 From gpfsl.gps Require Import middleware protocols.
+From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 (** SYNCHRONIZATION CONDITIONS of rwlock *)
@@ -178,23 +179,22 @@ Section rwlock_functions.
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". done.
     iDestruct (lft_tok_split_obj (qβ/2) (qβ/2) β with "[Hβtok]")
       as "[Hβtok1 Hβtok2]". { by rewrite Qp_div_2. }
-    iDestruct "Hinv" as (γ γs tyO tyS) "((EqO & EqS & R) & Hinv)".
+    iDestruct "Hinv" as (γ γs tyO tyS) "(EqO & EqS & R)".
     iDestruct "R" as (tR vR) "R".
     wp_bind (!ʳˡˣ(LitV lx))%E.
-    iMod (at_bor_acc with "LFT Hinv Hβtok1") as (Vb) "[INV Hclose'']"; [done..|].
-    iApply (GPS_SWRaw_Read _ _ _ (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
-      with "[$R $INV]"); [solve_ndisj|by left|..].
+    iApply (GPS_aSP_Read rwlockN _ _ _ β _
+              (λ _ _ v, ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝)%I
+              with "[$LFT $Hβtok1 $R]"); [solve_ndisj|done..|by left| |].
     { iIntros "!>" (t' [] v [_ Ext']) "!>". iSplit; last iSplit.
       - iDestruct 1 as (st Eqvs) "F".
         iIntros "!>". iSplitR ""; iExists st; [by iFrame "F"|done].
       - iDestruct 1 as (st Eqvs) "F".
         iIntros "!>". iSplitR ""; iExists st; [by iFrame "F"|done].
       - iIntros (Eqvs) "!>". iSplit; [done|]. by iExists (Some (inl ())). }
-    iIntros "!>" (t' [] v') "(_ & #R' & INV & Int)".
+    iIntros "!>" (t' [] v') "(_ & #R' & Hβtok1 & Int)".
     iDestruct (acq_exist with "Int") as (st') "Int".
     iDestruct (acq_pure_elim with "Int") as %?. subst v'.
-    iMod ("Hclose''" with "INV") as "Hβtok1".
-    iModIntro. wp_let. wp_op; case_bool_decide as Hm1; wp_if.
+    wp_let. wp_op; case_bool_decide as Hm1; wp_if.
     - iDestruct (monPred_objectively_elim with "Hβtok2") as "Hβtok2".
       iMod ("Hclose'" with "[$]") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iApply (type_type _ _ _
@@ -205,7 +205,6 @@ Section rwlock_functions.
         [solve_typing..|]; first last.
       simpl. iApply type_jump; solve_typing.
     - wp_op. wp_bind (CAS _ _ _ _ _ _).
-      iMod (at_bor_acc with "LFT Hinv Hβtok1") as (Vb') "[INV Hclose'']"; [done..|].
       set Q : time → () → vProp Σ :=
         (λ t _, (qβ / 2).[β] ∗
           (∃ qν ν, (qν).[ν] ∗
@@ -220,11 +219,12 @@ Section rwlock_functions.
       set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
       set P : vProp Σ := (<obj> (qβ / 2).[β])%I.
       iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-      iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
-                rwlock_noCAS _ _ _ (Z_of_rwlock_st st') #(Z_of_rwlock_st st' + 1)
-                t' () _ _ P Q Q1 Q2 R _ Vb' _ (⊤ ∖ ↑rwlockN)
-        with "[$R' $INV Hβtok2 rTrue]");
-        [done|solve_ndisj|by left|by right|by left|iSplitL ""|..].
+
+      iApply (GPS_aSP_SharedWriter_CAS_int_weak rwlockN (rwlock_interp γs β tyO tyS)
+                rwlock_noCAS _ β _ _ _ _ (Z_of_rwlock_st st') #(Z_of_rwlock_st st' + 1)
+                t' () _ _ P Q Q1 Q2 R _ (⊤ ∖ ↑rwlockN)
+                with "[$LFT $Hβtok1 $R' Hβtok2 rTrue]");
+        [solve_ndisj|done..|by left|by right|by left|iSplitL ""|].
       { iIntros "!> !>" (?? v1 ?) "[F|[F|F]]".
         - iApply rwlock_interp_comparable. by iLeft.
         - iApply rwlock_interp_comparable. by iRight.
@@ -282,10 +282,9 @@ Section rwlock_functions.
             iIntros "Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
 
       iNext. simpl.
-      iIntros (b t2 [] v2) "(INV&_&[([%[%%]]&_& Hβtok2 & Hβ) | ([% _] &_&_& P)])".
+      iIntros (b t2 [] v2) "(Hβtok1&_& [([%[%%]]&_& Hβtok2 & Hβ) | ([% _] &_&_& P)])".
       + subst b v2. iDestruct "Hβ" as (q' ν) "(Hν & Hshr & Hreading & #H† & R3)".
-        iMod ("Hclose''" with "INV") as "Hβtok1".
-        iModIntro. wp_case.
+        wp_case.
         iMod ("Hclose'" with "[$]") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
         iApply (type_type  _ _ _
                    [ x ◁ box (&shr{α}(rwlock ty)); r ◁ box (uninit 2);
@@ -298,20 +297,20 @@ Section rwlock_functions.
           iSplitL "Hshr".
           - iApply ty_shr_mono; last done.
             iApply lft_intersect_mono; first done. iApply lft_incl_refl.
-          - iExists _,_,_. iFrame "EqO EqS Hinv". iSplitL "R3"; by iExists _,_. }
+          - iExists _,_,_. iSplitL "R3"; first by iExists _,_.
+            iFrame "EqO EqS". by iExists _, _. }
         iApply (type_sum_assign (option $ rwlockreadguard α ty)); [solve_typing..|].
         simpl. iApply type_jump; solve_typing.
       + subst b.
         iDestruct (rel_objectively_elim with "P") as "Hβtok2".
         iDestruct (monPred_objectively_elim with "Hβtok2") as "Hβtok2".
-        iMod ("Hclose''" with "INV") as "Hβtok1".
-        iModIntro. wp_case. iMod ("Hclose'" with "[$]") as "Hα".
+        wp_case. iMod ("Hclose'" with "[$]") as "Hα".
         iMod ("Hclose" with "Hα HL") as "HL".
         iSpecialize ("Hk" with "[]"); first solve_typing.
         iApply ("Hk" $! [#] with "Hna HL").
         rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame.
         iExists _. iSplit. done. iExists _. iFrame "Hαβ".
-        iExists _,_,_,_. iFrame "EqO EqS Hinv". by iExists _,_.
+        iExists _,_,_,_. iFrame "EqO EqS". by iExists _,_.
   Qed.
 
   (* Acquiring a write lock. *)
@@ -346,12 +345,12 @@ Section rwlock_functions.
     rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "(Hx & Hx' & Hr)". destruct x' as [[|lx|]|]; try done.
     iDestruct "Hx'" as (β) "#[Hαβ Hinv]".
-    iDestruct "Hinv" as (γ γs tyO tyS) "((EqO & EqS & R) & Hinv)".
+    iDestruct "Hinv" as (γ γs tyO tyS) "(EqO & EqS & R)".
     iDestruct "R" as (tP vP) "R".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". done.
     wp_bind (CAS _ _ _ _ _ _).
-    iMod (at_bor_acc with "LFT Hinv Hβtok") as (Vb) "[INV Hclose'']"; try done.
+
     set Q : time → () → vProp Σ :=
       (λ t _, &{β}tyO ∗ rwown γs writing_st ∗
          GPS_SWSharedWriter lx t (() : unitProtocol) #(-1) γ ∗
@@ -360,21 +359,19 @@ Section rwlock_functions.
         (λ t _, rwlock_interp γs β tyO tyS false lx γ t () #0)%I.
     set Q2: time → () → vProp Σ :=
         (λ t _, rwlock_interp γs β tyO tyS true lx γ t () #0)%I.
-    set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
-    set P : vProp Σ := True%I.
     iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
-    iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (rwlock_interp γs β tyO tyS) _
-                rwlock_noCAS _ _ _ 0 #(-1) tP () _ _ P Q Q1 Q2 R _ Vb _ (⊤ ∖ ↑rwlockN)
-                with "[$R $INV rTrue]");
-      [done|solve_ndisj|by left|by right|by left|iSplitL ""|..].
+    iApply (GPS_aSP_SharedWriter_CAS_int_weak rwlockN
+              (rwlock_interp γs β tyO tyS) rwlock_noCAS _ β qβ _ _ _
+              0 #(-1) tP () _ _ True%I Q Q1 Q2 (λ _ _ _, True)%I _ (⊤ ∖ ↑rwlockN)
+              with "[$LFT $Hβtok $R rTrue]");
+      [solve_ndisj|done..|by left|by right|by left|iSplitL ""|].
     { iIntros "!> !>" (?? v1 ?) "[F|[F|F]]".
         - iApply rwlock_interp_comparable. by iLeft.
         - iApply rwlock_interp_comparable. by iRight.
         - iDestruct "F" as %?. subst v1. iExists (-1). iSplit; [done|].
           iPureIntro. by constructor. }
-    { simpl. iSplitL ""; last first.
-      { rewrite -(bi.True_sep' P). iApply (rel_sep_objectively with "[$rTrue]").
-        by iModIntro. } rewrite -(bi.True_sep' (∀ _ _, _)%I).
+    { simpl. iSplitL ""; last done.
+      rewrite -(bi.True_sep' (∀ _ _, _)%I).
       iApply (rel_sep_objectively with "[$rTrue]"). 
       iIntros "!>" (t1 [] [_ Ext1]). iSplit; last first; last iSplitL ""; last iSplitL "".
       { iIntros "!>" (v ?) "!>". iSplit; last iSplit; by iIntros "$". }
@@ -394,12 +391,12 @@ Section rwlock_functions.
 
     iNext. simpl.
     iIntros (b t' [] v')
-            "(INV & _ &[([%[%%]] &_& Hβ & wst & W & R') | ([% _] & _)])".
-    - subst b v'.
-      iMod (GPS_SWRaw_SharedWriter_revert with "W R' INV") as "[W INV]".
-      iMod ("Hclose''" with "INV") as "Hβtok".
+            "(Hβtok & _ &[([%[%%]] &_& Hβ & wst & W & R') | ([% _] & _)])".
+    - subst b v'. iDestruct "R" as "[R AT]".
+      iMod (GPS_aSP_SharedWriter_revert with "LFT Hβtok [$W $AT] R'") as "[Hβtok W]";
+        [done..|].
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
-      iModIntro. wp_case.
+      wp_case.
       iApply (type_type  _ _ _
                    [ x ◁ box (&shr{α}(rwlock ty)); r ◁ box (uninit 2);
                      #lx ◁ rwlockwriteguard α ty]
@@ -407,14 +404,14 @@ Section rwlock_functions.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
                 tctx_hasty_val' //. iFrame "Hx Hr".
         iExists γs, β. iSplitL "Hβ"; [by iApply (bor_iff with "[$EqO] Hβ")|].
-        iFrame "Hαβ wst". iExists _,_,_. iFrame "EqO EqS Hinv".
-        iSplitL "W". by iExists _. by iExists _,_. }
+        iFrame "Hαβ wst". iExists _,_,_. iSplitL "W".
+        - iExists _. iDestruct "W" as "[$ _]".
+        - iFrame "EqO EqS". iExists _,_. iFrame "R AT". }
       iApply (type_sum_assign (option $ rwlockwriteguard α ty)); [solve_typing..|].
       simpl. iApply type_jump; solve_typing.
     - subst b.
-      iMod ("Hclose''" with "INV") as "Hβtok".
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
-      iModIntro. wp_case.
+      wp_case.
       iApply (type_type _ _ _
               [ x ◁ box (&shr{α}(rwlock ty)); r ◁ box (uninit 2) ]
               with "[] LFT HE Hna HL Hk"); first last.

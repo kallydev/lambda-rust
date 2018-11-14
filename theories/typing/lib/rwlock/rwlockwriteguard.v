@@ -25,8 +25,7 @@ Section rwlockwriteguard.
            ∃ γs β, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
              α ⊑ β ∗ rwown γs writing_st ∗
              (∃ γ tyO tyS, (∃ t, GPS_SWWriter l t () #(-1) γ) ∗
-                  rwlock_proto_lc l γ tyO tyS tid ty ∗
-                  &at{β,rwlockN}(rwlock_proto_inv l γ γs β tyO tyS))
+                  rwlock_proto l γ γs β tyO tyS tid ty)
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -70,7 +69,7 @@ Section rwlockwriteguard.
   Global Instance rwlockwriteguard_type_contractive α : TypeContractive (rwlockwriteguard α).
   Proof.
     constructor;
-      solve_proper_core ltac:(fun _ => exact: type_dist2_S || (eapply rwlock_proto_lc_type_ne; try reflexivity) ||
+      solve_proper_core ltac:(fun _ => exact: type_dist2_S || (eapply rwlock_proto_type_ne; try reflexivity) ||
                                               f_type_equiv || f_contractive || f_equiv).
   Qed.
   Global Instance rwlockwriteguard_ne α : NonExpansive (rwlockwriteguard α).
@@ -81,7 +80,7 @@ Section rwlockwriteguard.
   Proof.
     intros α1 α2 Hα ty1 ty2 Hty. generalize Hty. rewrite eqtype_unfold. iIntros (Hty' q) "HL".
     iDestruct (Hty' with "HL") as "#Hty". iDestruct (Hα with "HL") as "#Hα".
-    iDestruct (rwlock_proto_lc_proper with "HL") as "#Hty1ty2"; first done.
+    iDestruct (rwlock_proto_proper with "HL") as "#Hty1ty2"; first done.
     iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
     iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [done|iSplit; iAlways].
     - iIntros (tid [|[[]|][]]) "H"; try done.
@@ -91,8 +90,8 @@ Section rwlockwriteguard.
         iNext; iAlways; iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
         iExists vl; iFrame; by iApply "Ho".
       + by iApply lft_incl_trans.
-      + iDestruct "Hinv" as (γ tyO tyS) "(W & lc & inv)".
-        iExists γ, tyO, tyS. iFrame "W inv". by iApply ("Hty1ty2" with "HE lc").
+      + iDestruct "Hinv" as (γ tyO tyS) "(W & inv)".
+        iExists γ, tyO, tyS. iFrame "W". by iApply ("Hty1ty2" with "HE").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "H". iExists l'.
       iDestruct "H" as "[$ #H]". iIntros "!# * % Htok".
       iMod (lft_incl_acc with "[] Htok") as (q') "[Htok Hclose]"; first solve_ndisj.

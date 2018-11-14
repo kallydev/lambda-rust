@@ -6,6 +6,7 @@ From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From lrust.typing.lib.rwlock Require Import rwlock rwlockwriteguard.
 From gpfsl.gps Require Import middleware.
+From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 Section rwlockwriteguard_functions.
@@ -119,24 +120,24 @@ Section rwlockwriteguard_functions.
     iDestruct "HT" as "[Hx Hx']".
     destruct x' as [[|lx'|]|]; try done. simpl.
     iDestruct "Hx'" as (γs β) "(Hx' & #Hαβ & wst & Hinv)".
-    iDestruct "Hinv" as (γ tyO tyS) "(W & (#EqO & #EqS & #R) & #Hinv)".
+    iDestruct "Hinv" as (γ tyO tyS) "(W & #EqO & #EqS & #R)".
     iDestruct "W" as (t) "W".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)";
       [solve_typing..|].
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβ Hcloseα]". done.
     wp_bind (#lx' <-ʳᵉˡ #0)%E.
-    iMod (at_bor_acc with "LFT Hinv Hβ") as (Vb) "[INV Hcloseβ]"; [done..|].
     iAssert (▷ □ (∀ κ q' E', ⌜lftE ⊆ E'⌝ -∗ &{κ} tyO -∗
                       (q').[κ] ={E'}=∗ (□ tyS κ) ∗ (q').[κ]))%I as "#Share".
     { iIntros "!> !#" (κ???) "tyO tok".
       iMod (ty_share with "LFT [tyO] tok") as "[#tyS $]" ;[done|..].
       - iApply (bor_iff with "EqO tyO").
       - iIntros "!> !#". by iApply "EqS". }
-    iApply (GPS_SWRaw_SWWrite_rel (rwlock_interp γs β tyO tyS) _
-              rwlock_noCAS (λ _, True)%I True%I
+    iApply (GPS_aSP_SWWrite_rel rwlockN (rwlock_interp γs β tyO tyS)
+              rwlock_noCAS _ β qβ (λ _, True)%I True%I
               (rwlock_interp γs β tyO tyS true lx' γ t () #(-1))
-              t () () #(-1) #0 with "[$W $INV wst Hx']");
-              [done|solve_ndisj|iSplitR""|..].
+              t () () #(-1) #0 with "[$LFT $Hβ $W wst Hx']");
+      [solve_ndisj|done..|iSplitL ""; last iSplitR ""|].
+    { iDestruct "R" as (??) "[R $]". }
     { iIntros "!>" (t' Ext') "W". iDestruct 1 as (st' Eqv) "[_ [g INT]]".
       iDestruct (rwown_global_writing_st with "g wst") as %?. subst st'.
       iMod (rwown_update_write_dealloc with "g wst") as "g".
@@ -146,9 +147,8 @@ Section rwlockwriteguard_functions.
       iFrame "Share g W Rs". iApply (bor_iff with "[] Hx'").
       iIntros "!> !#". iApply bi_iff_sym. by iApply "EqO". }
     { by iIntros "!> !> $". }
-    iIntros "!>" (?) "(_ & R' & INV & _)".
-    iMod ("Hcloseβ" with "INV") as "Hβ".
-    iModIntro. wp_seq. iMod ("Hcloseα" with "Hβ") as "Hα".
+    iIntros "!>" (?) "(_ & R' & Hβ & _)".
+    wp_seq. iMod ("Hcloseα" with "Hβ") as "Hα".
     iMod ("Hclose" with "Hα HL") as "HL".
     iApply (type_type _ _ _ [ x ◁ box (uninit 1)]
             with "[] LFT HE Hna HL Hk"); first last.
