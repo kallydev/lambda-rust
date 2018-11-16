@@ -1,6 +1,6 @@
-# RMRM (RustBelt Meets Relaxed Memory) COQ DEVELOPMENT
+# RBrlx (RustBelt Relaxed) COQ DEVELOPMENT
 
-This is the Coq development accompanying RMRM.
+This is the Coq development accompanying RBrlx.
 
 ## Prerequisites
 
