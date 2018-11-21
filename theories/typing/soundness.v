@@ -67,4 +67,6 @@ Theorem type_soundness_closed (main : val) σ t :
   rtc erased_step ([(main [exit_cont] at init_tview)%E], mkGB ∅ ∅) (t, σ) →
   (* nonracing_threadpool t σ ∧ *)   (* TODO : prove DRF theorem *)
   (∀ e 𝓥, (e at 𝓥)%E ∈ t → is_Some (to_val e) ∨ reducible (e at 𝓥) σ).
-Proof. intros. eapply @type_soundness; try done. apply _. Qed.
+Proof.
+  intros. eapply @type_soundness; try done. apply _.
+Qed.
