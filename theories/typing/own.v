@@ -366,7 +366,3 @@ Hint Resolve own_mono' own_proper' box_mono' box_proper'
 (* By setting the priority high, we make sure copying is tried before
    moving. *)
 Hint Resolve read_own_move | 100 : lrust_typing.
-
-Hint Extern 100 (_ ≤ _) => simpl; lia : lrust_typing.
-Hint Extern 100 (@eq Z _ _) => simpl; lia : lrust_typing.
-Hint Extern 100 (@eq nat _ _) => simpl; lia : lrust_typing.

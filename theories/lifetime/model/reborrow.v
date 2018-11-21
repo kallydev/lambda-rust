@@ -49,7 +49,7 @@ Proof.
   iIntros (? HV'κ' ? Iinv Hκκ' Haliveκ') "#HQ (HI & Hκ) HQV' #Hislice Hκalive' Hvs".
   rewrite lft_vs_unfold. iDestruct "Hvs" as (Vκ'' n) "(>% & >Hn● & Hvs)".
   iMod (own_cnt_update with "Hn●") as "[Hn● H◯]".
-  { apply auth_update_alloc, (nat_local_update _ 0 (S n) 1); omega. }
+  { apply auth_update_alloc, (nat_local_update _ 0 (S n) 1); lia. }
   iAssert (idx_bor_own (κ, i) V ∧ ▷ Q V')%I with "[>HQV']" as "Hi".
   { iApply fupd_except_0. iModIntro. iSplit; [|done]. iApply timeless.
     iApply "HQ"; auto. }
