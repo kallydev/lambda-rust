@@ -40,7 +40,7 @@ Section own.
     - by rewrite right_id Nat.add_0_r.
     - iSplit. by iIntros "[[]?]". by iIntros "[]".
     - rewrite hist_freeable_op_eq. f_equiv. apply Qp_eq.
-      rewrite /= -Qcmult_plus_distr_l -Z2Qc_inj_add /Z.add. do 3 f_equal. lia.
+      rewrite /= -Qcmult_plus_distr_l -Z2Qc_inj_add /Z.add /=. do 3 f_equal. lia.
   Qed.
 
   (* Make sure 'simpl' doesn't unfold. *)

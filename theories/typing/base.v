@@ -30,7 +30,6 @@ Hint Extern 100 (_ ≤ _) => simpl; first [done|lia] : lrust_typing.
 Hint Extern 100 (@eq Z _ _) => simpl; first [done|lia] : lrust_typing.
 Hint Extern 100 (@eq nat _ _) => simpl; first [done|lia] : lrust_typing.
 
-
 (* Compatibility layer between lrust and gpfsl. *)
 
 Notation "x '+ₗ' y" := (location.shift x y)

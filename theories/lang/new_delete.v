@@ -24,7 +24,7 @@ Section specs.
   Proof.
     iIntros (?? Φ) "_ HΦ". wp_lam. wp_op; case_bool_decide.
     - wp_if. assert (n = 0) as -> by lia. iApply "HΦ".
-      rewrite heap_mapsto_vec_nil. auto.
+      rewrite own_loc_na_vec_nil. auto.
     - wp_if. wp_alloc l as "H↦" "H†". lia. iApply "HΦ". subst sz. iFrame.
   Qed.
 
