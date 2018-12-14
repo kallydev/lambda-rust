@@ -1,6 +1,7 @@
 From iris.algebra Require Import frac.
 From iris.program_logic Require Import adequacy.
-From gpfsl.lang Require Import na_invariants adequacy.
+From gpfsl.base_logic Require Import adequacy.
+From gpfsl.logic Require Import na_invariants.
 From lrust.lang Require Import notation.
 From lrust.lifetime Require Import lifetime frac_borrow.
 From lrust.typing Require Import typing.

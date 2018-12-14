@@ -3,7 +3,7 @@ From iris.algebra Require Import frac.
 From iris.base_logic.lib Require Export invariants.
 From iris.bi Require Import fractional.
 From orc11 Require Import base.
-From gpfsl Require Export vprop.
+From gpfsl.base_logic Require Export vprop.
 Set Default Proof Using "Type".
 
 Definition lftN : namespace := nroot .@ "lft".

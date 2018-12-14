@@ -2,8 +2,7 @@ From iris.base_logic.lib Require Export invariants.
 From iris.algebra Require Import auth gmap agree.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
-From gpfsl Require Import vprop.
-From gpfsl.lang Require Import lattice_cmra.
+From gpfsl.base_logic Require Import vprop lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
 

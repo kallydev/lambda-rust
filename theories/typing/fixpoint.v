@@ -1,4 +1,4 @@
-From gpfsl.lang Require Import proofmode.
+From gpfsl.logic Require Import proofmode.
 From lrust.typing Require Export lft_contexts type bool.
 Set Default Proof Using "Type".
 Import uPred.

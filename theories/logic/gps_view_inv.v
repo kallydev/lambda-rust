@@ -1,7 +1,7 @@
 From iris.base_logic.lib Require Import invariants.
 From iris.proofmode Require Import tactics.
 From lrust.lang Require Import notation.
-From gpfsl.lang Require Import view_invariants.
+From gpfsl.logic Require Import view_invariants.
 From gpfsl.gps Require Import middleware.
 
 Section gps_view_SP.

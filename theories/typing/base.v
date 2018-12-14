@@ -1,5 +1,5 @@
 From lrust.lifetime Require Export frac_borrow.
-From gpfsl.lang Require Import na.
+From gpfsl.base_logic Require Import na.
 
 Create HintDb lrust_typing.
 Create HintDb lrust_typing_merge.

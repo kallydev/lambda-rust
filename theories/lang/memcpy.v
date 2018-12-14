@@ -1,5 +1,5 @@
 From lrust.lang Require Export notation.
-From gpfsl.lang Require Import proofmode.
+From gpfsl.logic Require Import proofmode.
 Set Default Proof Using "Type".
 
 Definition memcpy : val :=

@@ -1,4 +1,4 @@
-From gpfsl.lang Require Import proofmode.
+From gpfsl.logic Require Import proofmode.
 From lrust.lang Require Export notation.
 From lrust.lang Require Import memcpy.
 Set Default Proof Using "Type".

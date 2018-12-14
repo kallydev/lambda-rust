@@ -5,7 +5,7 @@ From iris.bi Require Import fractional.
 From iris.algebra Require Import excl csum frac auth agree.
 From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
-From gpfsl.lang Require Import view_invariants.
+From gpfsl.logic Require Import view_invariants.
 
 Set Default Proof Using "Type".
 

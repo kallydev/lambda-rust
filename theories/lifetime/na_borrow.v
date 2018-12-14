@@ -1,5 +1,5 @@
 From lrust.lifetime Require Export lifetime.
-From gpfsl.lang Require Export na_invariants.
+From gpfsl.logic Require Export na_invariants.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type".
 

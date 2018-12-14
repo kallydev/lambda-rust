@@ -1,4 +1,4 @@
-From gpfsl.lang Require Export proofmode.
+From gpfsl.logic Require Export proofmode.
 From iris.proofmode Require Import tactics.
 From lrust.typing Require Import type lft_contexts.
 Set Default Proof Using "Type".

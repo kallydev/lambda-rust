@@ -4,7 +4,7 @@ From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
 From iris.algebra Require Import excl csum frac auth agree.
 From lrust.lang Require Import notation new_delete arc_cmra.
-From gpfsl.lang Require Import view_invariants.
+From gpfsl.logic Require Import view_invariants.
 From gpfsl.gps Require Import middleware protocols.
 Set Default Proof Using "Type".
 

@@ -1,7 +1,7 @@
 From iris.algebra Require Import csum auth frac gmap agree gset.
 From lrust.lifetime.model Require Import boxes.
 From lrust.lifetime Require Export lifetime_sig.
-From gpfsl.lang Require Export lattice_cmra.
+From gpfsl.base_logic Require Export lattice_cmra.
 Set Default Proof Using "Type".
 Import uPred.
 Implicit Types (Lat : latticeT) (E : coPset).

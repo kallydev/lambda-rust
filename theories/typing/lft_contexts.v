@@ -2,7 +2,7 @@ From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
 From lrust.typing Require Export base.
 From lrust.lifetime Require Import frac_borrow.
-From gpfsl.lang Require Import history.
+From gpfsl.base_logic Require Import history.
 Set Default Proof Using "Type".
 
 Definition elctx_elt : Type := lft * lft.
