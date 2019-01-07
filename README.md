@@ -33,11 +33,11 @@ CPU cores.
 
 * The folder [lang](theories/lang) contains the formalization of abstract
   specifications for several data structures in the [ORC11] relaxed memory
-  semantics. These data structures are the building blocks for the RMRM's
+  semantics. These data structures are the building blocks for the RBrlx's
   version of Rust libraries.
   * The repository [ORC11] formalizes the operational relaxed memory semantics
-    employed by RMRM.
-  * The repository [GPFSL] formalizes the actual language of RMRM, as well as
+    employed by RBrlx.
+  * The repository [GPFSL] formalizes the actual language of RBrlx, as well as
     the logic for general verification of programs written that language. The
     language combines ORC11 with an CPS-style expression language (following
     that of lambda-Rust).
@@ -167,8 +167,8 @@ lifetime logic is in [lifetime_sig.v](theories/lifetime/lifetime_sig.v).
 
 * Do the change in [GPFSL], push it.
 * Wait for CI to publish a new Iris version on the opam archive.
-* In RMRM, change opam to depend on the new version.
-* Run `make build-dep` (in RMRM) to install the new version of Iris.
+* In RBrlx, change opam to depend on the new version.
+* Run `make build-dep` (in RBrlx) to install the new version of Iris.
 * You may have to do `make clean` as Coq will likely complain about .vo file
   mismatches.
 
