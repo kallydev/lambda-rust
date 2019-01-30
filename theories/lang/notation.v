@@ -3,18 +3,6 @@ From gpfsl.lang Require Export notation.
 Notation Newlft := (Lit LitPoison) (only parsing).
 Notation Endlft := Skip (only parsing).
 
-Notation "'let:' x := e1 'in' e2" :=
-  ((Lam (@cons binder x%bind nil) e2%E) (@cons expr e1%E nil))
-  (at level 102, x at level 1, e1, e2 at level 150) : expr_scope.
-Notation "e1 ;; e2" := (let: <> := e1 in e2)%E
-  (at level 100, e2 at level 200, format "e1  ;;  e2") : expr_scope.
-(* These are not actually values, but we want them to be pretty-printed. *)
-Notation "'let:' x := e1 'in' e2" :=
-  (LamV (@cons binder x%bind nil) e2%E (@cons expr e1%E nil))
-  (at level 102, x at level 1, e1, e2 at level 150) : val_scope.
-Notation "e1 ;; e2" := (let: <> := e1 in e2)%V
-  (at level 100, e2 at level 200, format "e1  ;;  e2") : val_scope.
-
 Notation "'funrec:' f xl := e" := (rec: f ("return"::xl) := e)%E
   (only parsing, at level 102, f, xl at level 1, e at level 200) : expr_scope.
 Notation "'funrec:' f xl := e" := (rec: f ("return"::xl) := e)%V
