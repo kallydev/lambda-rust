@@ -134,7 +134,7 @@ Section frac_bor.
              then ⎡own γ (mk_Qp _ H)⎤ else True)%I with "[Hown]" as "[>Hown1 Hown2]".
     { destruct (decide (0 < qφ0 + qφ1)%Qc) as [|[]]; last by apply Qcplus_pos_nonneg.
       destruct decide as [|[]]; first last.
-      { assert (0 < / 2)%Qc by reflexivity.
+      { assert (0 < / 2)%Qc by reflexivity. unfold Qcdiv.
         auto using Qcplus_pos_nonneg, Qcplus_pos_pos, Qcmult_pos_pos. }
       rewrite -bi.later_sep -embed_sep -own_op frac_op' monPred_at_embed. iNext.
       rewrite [(_ + _)%Qp](_ : _ = {| Qp_car := qφ0 + qφ1 |}) //.
