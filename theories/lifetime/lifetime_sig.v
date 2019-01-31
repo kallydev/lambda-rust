@@ -75,7 +75,7 @@ Module Type lifetime_sig.
   Global Declare Instance lft_dead_persistent κ : Persistent [†κ].
   Global Declare Instance lft_incl_persistent κ κ' : Persistent (κ ⊑ κ').
   Global Declare Instance idx_bor_persistent κ i P : Persistent (&{κ, i}P).
-  Global Declare Instance in_at_bor_persistent : Persistent (&in_at{κ}P).
+  Global Declare Instance in_at_bor_persistent κ P : Persistent (&in_at{κ}P).
 
   Global Declare Instance lft_tok_timeless q κ : Timeless q.[κ].
   Global Declare Instance lft_dead_timeless κ : Timeless [†κ].
@@ -93,7 +93,7 @@ Module Type lifetime_sig.
   Global Declare Instance idx_bor_proper κ i : Proper ((≡) ==> (≡)) (idx_bor κ i).
   Global Declare Instance in_at_bor_ne κ n : Proper (dist n ==> dist n) (in_at_bor κ).
   Global Declare Instance in_at_bor_contractive κ : Contractive (in_at_bor κ).
-  Global Declare Instance in_at_bor_proper : Proper ((≡) ==> (≡)) (in_at_bor κ).
+  Global Declare Instance in_at_bor_proper κ : Proper ((≡) ==> (≡)) (in_at_bor κ).
 
   Global Declare Instance lft_tok_fractional κ : Fractional (λ q, q.[κ])%I.
   Global Declare Instance lft_tok_as_fractional κ q :

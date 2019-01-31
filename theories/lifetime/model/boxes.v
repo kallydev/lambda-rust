@@ -47,11 +47,11 @@ Section box_defs.
                          box_own_prop γ (Φ γ) ∗ inv N (slice_inv γ (Φ γ)))%I.
 End box_defs.
 
-Instance: Params (@box_own_prop) 4.
-Instance: Params (@box_own_auth) 4.
-Instance: Params (@slice_inv) 4.
-Instance: Params (@slice) 6.
-Instance: Params (@box) 6.
+Instance: Params (@box_own_prop) 4 := {}.
+Instance: Params (@box_own_auth) 4 := {}.
+Instance: Params (@slice_inv) 4 := {}.
+Instance: Params (@slice) 6 := {}.
+Instance: Params (@box) 6 := {}.
 
 Section box.
 Context `{invG Σ, boxG Lat Σ} (N : namespace).

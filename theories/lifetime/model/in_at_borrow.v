@@ -21,7 +21,7 @@ Definition in_at_bor {Σ Lat} `{invG Σ, lftG Lat E0 Σ} κ P :=
                ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
                ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
-Instance in_at_bor_params : Params (@in_at_bor) 5.
+Instance in_at_bor_params : Params (@in_at_bor) 5 := {}.
 
 Section in_at.
 Context `{invG Σ, lftG Lat E0 Σ}.
