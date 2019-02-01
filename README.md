@@ -6,14 +6,14 @@ This is the Coq development accompanying RBrlx.
 
 This version is known to compile with:
 
- - Coq 8.7.2 / 8.8.0
+ - Coq 8.7.2 / 8.8.2
  - A development version of [GPFSL].
 
 The easiest way to install the correct versions of the dependencies is through
 opam (1.2.2 or newer).  You will need the Coq and Iris opam repositories:
 
     opam repo add coq-released https://coq.inria.fr/opam/released
-    opam repo add iris-dev https://gitlab.mpi-sws.org/FP/opam-dev.git
+    opam repo add iris-dev https://gitlab.mpi-sws.org/iris/opam.git
 
 Once you got opam set up, run `make build-dep` to install the right versions
 of the dependencies.
@@ -172,5 +172,5 @@ lifetime logic is in [lifetime_sig.v](theories/lifetime/lifetime_sig.v).
 * You may have to do `make clean` as Coq will likely complain about .vo file
   mismatches.
 
-  [GPFSL]: https://gitlab.mpi-sws.org/FP/gpfsl/
-  [ORC11]: https://gitlab.mpi-sws.org/FP/orc11/
+  [GPFSL]: https://gitlab.mpi-sws.org/iris/gpfsl/
+  [ORC11]: https://gitlab.mpi-sws.org/iris/orc11/
