@@ -3,8 +3,7 @@ From iris.proofmode Require Import tactics.
 From iris.algebra Require Import excl.
 From lrust.lang Require Import notation.
 From gpfsl.logic Require Import view_invariants.
-From gpfsl.gps Require Import middleware protocols escrows.
-From lrust.logic Require Import gps_view_inv.
+From gpfsl.gps Require Import surface protocols escrows.
 
 Set Default Proof Using "Type".
 
