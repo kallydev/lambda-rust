@@ -46,13 +46,13 @@ Proof.
         iSplitR; [iApply box_alloc|]. rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
       rewrite lft_vs_unfold. iExists bot, 0. iSplit=>//. iFrame "Hcnt Hcnt'". auto. }
-  set (A' := union_with (λ x _, Some x) A (to_gmap (false, bot) (dom _ κ))).
+  set (A' := union_with (λ x _, Some x) A (gset_to_gmap (false, bot) (dom _ κ))).
   iMod (own_update _ _ (● to_alftUR A' ⋅ _) with "HA") as "[HA _]".
   { apply auth_update_alloc.
     assert (to_alftUR A'
-      ≡ to_gmap (Cinr (to_agree $ to_latT bot)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
-    { intros Λ. rewrite lookup_op lookup_to_gmap !lookup_fmap lookup_union_with
-        lookup_to_gmap.
+      ≡ gset_to_gmap (Cinr (to_agree $ to_latT bot)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
+    { intros Λ. rewrite lookup_op lookup_gset_to_gmap !lookup_fmap lookup_union_with
+        lookup_gset_to_gmap.
       destruct (A !! Λ) eqn:EQ.
       - apply (elem_of_dom_2 (D:=gset atomic_lft)) in EQ.
         rewrite [X in _ ≡ X ⋅ _]option_guard_False; last set_solver. by destruct mguard.
@@ -61,7 +61,7 @@ Proof.
         + rewrite !option_guard_True; set_solver.
         + rewrite !option_guard_False; set_solver. }
     eapply op_local_update_discrete=>HA Λ. specialize (HA Λ).
-    rewrite lookup_op lookup_to_gmap !lookup_fmap.
+    rewrite lookup_op lookup_gset_to_gmap !lookup_fmap.
     destruct (A !! Λ) eqn:EQ.
     - apply (elem_of_dom_2 (D:=gset atomic_lft)) in EQ.
       rewrite option_guard_False; [by destruct p as [[]?]|set_solver].
@@ -74,25 +74,25 @@ Proof.
   rewrite /own_ilft_auth /to_ilftUR fmap_insert dom_insert_L. iFrame "HI".
   iNext. iApply @big_sepS_insert; first by apply not_elem_of_dom. iSplitR "Hinv".
   - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
-    + rewrite lookup_union_with lookup_to_gmap option_guard_True in HAΛ;
+    + rewrite lookup_union_with lookup_gset_to_gmap option_guard_True in HAΛ;
         [by destruct (A!!Λ)|by apply gmultiset_elem_of_dom].
     + unfold lft_inv. iExists bot. iSplit; last first.
       { destruct Haliveordead.
         * iLeft. by iDestruct "Hdeadandalive" as "[_ $]".
         * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
-      iPureIntro=>Λ?. rewrite lookup_union_with lookup_to_gmap option_guard_True;
+      iPureIntro=>Λ?. rewrite lookup_union_with lookup_gset_to_gmap option_guard_True;
         [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply lat_bottom_sqsubseteq.
   - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
     iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
     + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).
-      rewrite lookup_union_with. by destruct (A !! Λ), (to_gmap _ _ !! Λ).
+      rewrite lookup_union_with. by destruct (A !! Λ), (gset_to_gmap _ _ !! Λ).
     + iDestruct "Hinv" as "[[Hinv Hin]|[Hinv Hin]]".
       * iLeft. iFrame. iDestruct "Hin" as %Hin. iPureIntro.
         intros Λ HΛ. specialize (Hin Λ HΛ). rewrite lookup_union_with.
-        by destruct (A !! Λ), (to_gmap _ _ !! Λ).
+        by destruct (A !! Λ), (gset_to_gmap _ _ !! Λ).
       * iRight. iFrame. iDestruct "Hin" as %(Λ & HΛ & HA). iPureIntro.
         exists Λ. split; first done. rewrite lookup_union_with.
-        by destruct (A !! Λ), (to_gmap _ _ !! Λ).
+        by destruct (A !! Λ), (gset_to_gmap _ _ !! Λ).
 Qed.
 
 Lemma raw_bor_fake E κ P :

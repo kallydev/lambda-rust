@@ -108,7 +108,7 @@ Lemma exists_Vs A (K : gset lft) :
     ([∗ set] κ ∈ K, lft_inv_alive κ (Vs κ) ∗ ⌜lft_alive_in A κ⌝ ∨
                     lft_inv_dead κ (Vs κ) ∗ ⌜lft_dead_in A κ⌝).
 Proof.
-  induction (collection_wf K) as [K _ IH]. iIntros "HK".
+  induction (set_wf K) as [K _ IH]. iIntros "HK".
   destruct (decide (K = ∅)) as [->|].
   { iExists (λ _, inhabitant). repeat (iSplit; [by auto|]). by rewrite !big_sepS_empty. }
   destruct (minimal_exists_L (⊂) K) as (κ & HκK & Hκmin); first done.
