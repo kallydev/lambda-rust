@@ -390,7 +390,7 @@ Proof.
     iSpecialize ("HQ" with "[//]"). rewrite -monPred_at_later.
     iApply "HPP'V". iApply ("HvsQ" with "HQ H†"). }
   iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
-  iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame. 
+  iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame.
   iNext. rewrite -!fmap_delete -fmap_insert -(fmap_insert _ _ _ (Bor_in Vb)).
   rewrite /lft_bor_alive. iExists _. iFrame "Hbox H●".
   rewrite big_sepM_insert. by rewrite big_sepM_delete.

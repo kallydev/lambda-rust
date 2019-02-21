@@ -31,7 +31,7 @@ Proof.
   iAssert (own_cnt κ (◯ 0)) with "[Hcnt']" as "Hcnt'".
   { rewrite /own_cnt. iExists γs. by iFrame. }
   iAssert (∀ o, lft_inh κ o True)%I with "[Hinh]" as "Hinh".
-  { iIntros (o). rewrite /lft_inh. iExists ∅. rewrite to_gmap_empty.
+  { iIntros (o). rewrite /lft_inh. iExists ∅. rewrite gset_to_gmap_empty.
     iSplitL; [|iApply box_alloc]. rewrite /own_inh. iExists γs. by iFrame. }
   iAssert (lft_inv_dead κ bot ∧ lft_inv_alive κ bot)%I
     with "[-HA HI Hinv]" as "Hdeadandalive".

@@ -19,7 +19,7 @@ Module Export lft_notation.
 End lft_notation.
 
 Definition static : lft := (∅ : gmultiset _).
-Instance lft_intersect : Meet lft := union.
+Instance lft_intersect : Meet lft := disj_union.
 
 Inductive bor_state {Lat} :=
   | Bor_in (V : Lat)
@@ -137,7 +137,7 @@ Section defs.
    Definition lft_inh (κ : lft) (s : option Lat) (Pi : monPred) : iProp :=
      (∃ E : gset slice_name,
        own_inh κ (● GSet E) ∗
-       box inhN (to_gmap s E) Pi)%I.
+       box inhN (gset_to_gmap s E) Pi)%I.
 
    Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → Lat → iProp)
        (Vs : lft → Lat) (I : gmap lft lft_names) : iProp :=

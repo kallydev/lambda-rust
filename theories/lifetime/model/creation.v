@@ -65,7 +65,7 @@ Lemma lfts_kill A (I : gmap lft lft_names) (K K' : gset lft) (Vs : lft → Lat) 
     ={↑borN ∪ ↑inhN ∪ E0}=∗ Iinv K' ∗ [∗ set] κ ∈ K, lft_inv_dead κ (Vs κ).
 Proof.
   intros Iinv HVs. revert K'.
-  induction (collection_wf K) as [K _ IH]=> K' HKK' HKK'I HK.
+  induction (set_wf K) as [K _ IH]=> K' HKK' HKK'I HK.
   iIntros "[HI Halive] HK".
   pose (Kalive := filter (lft_alive_in A) K).
   destruct (decide (Kalive = ∅)) as [HKalive|].
