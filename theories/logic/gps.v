@@ -295,7 +295,7 @@ Proof.
 Qed.
 
 Lemma GPS_aPP_Write IP l κ q (o: memOrder) t v v' s s' γ tid E
-  (FIN: model.final_st s') (DISJ: histN ## N)
+  (FIN: final_st s') (DISJ: histN ## N)
   (SUB1: ↑lftN ⊆ E) (SUB2: ↑histN ⊆ E) (SUB3: ↑N ⊆ E)
   (RLX: o = Relaxed ∨ o = AcqRel) :
   let VS : vProp :=
