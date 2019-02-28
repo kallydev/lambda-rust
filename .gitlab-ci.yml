@@ -37,7 +37,6 @@ build-coq.8.8.2:
   variables:
     OPAM_PINS: "coq version 8.8.2"
     OPAM_PKG: "coq-lambda-rust"
-    TIMING_PROJECT: "lambda-rust"
     TIMING_CONF: "coq-8.8.2"
   tags:
   - fp-timing
