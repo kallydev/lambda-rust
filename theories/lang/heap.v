@@ -19,13 +19,14 @@ Definition heap_freeableUR : ucmraT :=
   gmapUR block (prodR fracR (gmapR Z (exclR unitC))).
 
 Definition heapΣ : gFunctors := #[ GFunctor (authR heapUR); GFunctor (authR heap_freeableUR) ].
-Hint Extern 10 (subG _ _) => solve_subG_with heapΣ : typeclass_instances.
+Local Hint Extern 10 (subG _ _) => solve_subG_with heapΣ : typeclass_instances.
 
 Class heapG Σ := HeapG {
-  heap_subG :> subG heapΣ Σ;
+  heap_subG : subG heapΣ Σ;
   heap_name : gname;
   heap_freeable_name : gname
 }.
+Local Existing Instance heap_subG.
 
 Definition to_lock_stateR (x : lock_state) : lock_stateR :=
   match x with RSt n => Cinr n | WSt => Cinl (Excl ()) end.

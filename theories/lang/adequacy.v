@@ -5,7 +5,8 @@ From lrust.lang Require Import proofmode notation.
 Set Default Proof Using "Type".
 
 Definition lrustΣ : gFunctors := #[invΣ; heapΣ].
-Hint Extern 10 (subG _ _) => solve_subG_with lrustΣ : typeclass_instances.
+Local Hint Extern 10 (subG _ _) => solve_subG_with heapΣ : typeclass_instances.
+Local Hint Extern 10 (subG _ _) => solve_subG_with lrustΣ : typeclass_instances.
 
 Definition lrust_adequacy Σ `{!subG lrustΣ Σ} e σ φ :
   (∀ `{!lrustG Σ}, True ⊢ WP e {{ v, ⌜φ v⌝ }}) →

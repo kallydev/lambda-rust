@@ -9,7 +9,7 @@ Set Default Proof Using "Type".
 
 Definition fullΣ : gFunctors :=
   #[lrustΣ; lftΣ; typeΣ].
-Hint Extern 10 (subG _ _) => solve_subG_with fullΣ : typeclass_instances.
+Local Hint Extern 10 (subG _ _) => solve_subG_with fullΣ : typeclass_instances.
 
 Section type_soundness.
   Definition exit_cont : val := λ: [<>], #☠.

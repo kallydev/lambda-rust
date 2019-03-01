@@ -7,6 +7,7 @@ Set Default Proof Using "Type".
 
 Definition typeΣ : gFunctors :=
   #[na_invΣ; frac_borΣ].
+(* This is needed in most typing files, not just locally *)
 Hint Extern 10 (subG _ _) => solve_subG_with typeΣ : typeclass_instances.
 
 Class typeG Σ := TypeG {
