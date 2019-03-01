@@ -7,24 +7,16 @@ From lrust.typing Require Import typing.
 
 Set Default Proof Using "Type".
 
-Class typePreG Σ := PreTypeG {
-  type_heapG :> lrustPreG Σ;
-  type_lftG :> lftPreG Σ;
-  type_preG_na_invG :> na_invG Σ;
-  type_frac_borrowG :> frac_borG Σ
-}.
-
-Definition typeΣ : gFunctors :=
-  #[lrustΣ; lftΣ; na_invΣ; GFunctor (constRF fracR)].
-Instance subG_typePreG {Σ} : subG typeΣ Σ → typePreG Σ.
-Proof. solve_inG. Qed.
+Definition fullΣ : gFunctors :=
+  #[lrustΣ; lftΣ; typeΣ].
+Hint Extern 10 (subG _ _) => solve_subG_with fullΣ : typeclass_instances.
 
 Section type_soundness.
   Definition exit_cont : val := λ: [<>], #☠.
 
   Definition main_type `{!typeG Σ} := (fn(∅) → unit)%T.
 
-  Theorem type_soundness `{!typePreG Σ} (main : val) σ t :
+  Theorem type_soundness `{!subG fullΣ Σ} (main : val) σ t :
     (∀ `{!typeG Σ}, typed_val main main_type) →
     rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
     nonracing_threadpool t σ ∧
@@ -36,7 +28,7 @@ Section type_soundness.
       intros. by eapply (adequate_not_stuck _ (main [exit_cont]%E)). }
     apply: lrust_adequacy=>?. iIntros "_".
     iMod lft_init as (?) "#LFT". done.
-    iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _ _).
+    iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
     iApply (Hmain _ [] [] $! tid with "LFT [] Htl [] []").
     { by rewrite /elctx_interp big_sepL_nil. }

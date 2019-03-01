@@ -68,7 +68,7 @@ Section lft_contexts.
     Proper ((≡ₚ) ==> eq ==> (⊣⊢)) llctx_interp.
   Proof. intros ????? ->. by apply big_opL_permutation. Qed.
 
-  Lemma lctx_equalize_lft qL κ1 κ2 `{!frac_borG Σ} :
+  Lemma lctx_equalize_lft qL κ1 κ2 `{!subG frac_borΣ Σ} :
     lft_ctx -∗ llctx_elt_interp (κ1 ⊑ₗ [κ2]%list) qL ={⊤}=∗
       elctx_elt_interp (κ1 ⊑ₑ κ2) ∗ elctx_elt_interp (κ2 ⊑ₑ κ1).
   Proof.

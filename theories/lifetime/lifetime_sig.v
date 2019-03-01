@@ -9,14 +9,14 @@ Definition lftN : namespace := nroot .@ "lft".
 
 Module Type lifetime_sig.
   (** CMRAs needed by the lifetime logic  *)
-  (* We can't instantie the module parameters with inductive types, so we
+
+  Parameter lftΣ : gFunctors.
+
+  (* We can't instantiate the module parameters with inductive types, so we
      have aliases here. *)
   Parameter lftG' : gFunctors → Set.
   Global Notation lftG := lftG'.
   Existing Class lftG'.
-  Parameter lftPreG' : gFunctors → Set.
-  Global Notation lftPreG := lftPreG'.
-  Existing Class lftPreG'.
 
   (** Definitions *)
   Parameter lft : Type.
@@ -152,9 +152,6 @@ Module Type lifetime_sig.
 
   End properties.
 
-  Parameter lftΣ : gFunctors.
-  Global Declare Instance subG_lftPreG Σ : subG lftΣ Σ → lftPreG Σ.
-
-  Parameter lft_init : ∀ `{!invG Σ, !lftPreG Σ} E, ↑lftN ⊆ E →
+  Parameter lft_init : ∀ `{!invG Σ, !subG lftΣ Σ} E, ↑lftN ⊆ E →
     (|={E}=> ∃ _ : lftG Σ, lft_ctx)%I.
 End lifetime_sig.

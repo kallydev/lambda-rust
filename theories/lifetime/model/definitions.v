@@ -40,34 +40,17 @@ Definition ilftUR := gmapUR lft (agreeR lft_namesC).
 Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateC)).
 Definition inhUR := gset_disjUR slice_name.
 
-Class lftG Σ := LftG {
-  lft_box :> boxG Σ;
-  alft_inG :> inG Σ (authR alftUR);
-  alft_name : gname;
-  ilft_inG :> inG Σ (authR ilftUR);
-  ilft_name : gname;
-  lft_bor_inG :> inG Σ (authR borUR);
-  lft_cnt_inG :> inG Σ (authR natUR);
-  lft_inh_inG :> inG Σ (authR inhUR);
-}.
-Definition lftG' := lftG.
-
-Class lftPreG Σ := LftPreG {
-  lft_preG_box :> boxG Σ;
-  alft_preG_inG :> inG Σ (authR alftUR);
-  ilft_preG_inG :> inG Σ (authR ilftUR);
-  lft_preG_bor_inG :> inG Σ (authR borUR);
-  lft_preG_cnt_inG :> inG Σ (authR natUR);
-  lft_preG_inh_inG :> inG Σ (authR inhUR);
-}.
-Definition lftPreG' := lftPreG.
-
 Definition lftΣ : gFunctors :=
   #[ boxΣ; GFunctor (authR alftUR); GFunctor (authR ilftUR);
      GFunctor (authR borUR); GFunctor (authR natUR); GFunctor (authR inhUR) ].
-Instance subG_lftPreG Σ :
-  subG lftΣ Σ → lftPreG Σ.
-Proof. solve_inG. Qed.
+Hint Extern 10 (subG _ _) => solve_subG_with lftΣ : typeclass_instances.
+
+Class lftG Σ := LftG {
+  lft_subG :> subG lftΣ Σ;
+  alft_name : gname;
+  ilft_name : gname;
+}.
+Definition lftG' := lftG.
 
 Definition bor_filled (s : bor_state) : bool :=
   match s with Bor_in => true | _ => false end.
@@ -95,17 +78,17 @@ Section defs.
   Definition own_bor (κ : lft)
       (x : authR borUR) : iProp Σ :=
     (∃ γs,
-      own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
+      own ilft_name (◯ {[ κ := to_agree γs ]} : authR ilftUR) ∗
       own (bor_name γs) x)%I.
 
   Definition own_cnt (κ : lft) (x : authR natUR) : iProp Σ :=
     (∃ γs,
-      own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
+      own ilft_name (◯ {[ κ := to_agree γs ]} : authR ilftUR) ∗
       own (cnt_name γs) x)%I.
 
   Definition own_inh (κ : lft) (x : authR inhUR) : iProp Σ :=
     (∃ γs,
-      own ilft_name (◯ {[ κ := to_agree γs ]}) ∗
+      own ilft_name (◯ {[ κ := to_agree γs ]} : authR ilftUR) ∗
       own (inh_name γs) x)%I.
 
   Definition bor_cnt (κ : lft) (s : bor_state) : iProp Σ :=
