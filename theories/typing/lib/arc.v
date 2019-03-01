@@ -14,7 +14,7 @@ Definition arc_shrN := arcN .@ "shr".
 Definition arc_endN := arcN .@ "end".
 
 Section arc.
-  Context `{!typeG Σ, !arcG Σ}.
+  Context `{!typeG Σ, !subG arcΣ Σ}.
 
   (* Preliminary definitions. *)
   Let P1 ν q := (q.[ν])%I.
