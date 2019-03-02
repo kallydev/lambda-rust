@@ -8,16 +8,15 @@ Set Default Proof Using "Type".
 Definition lftN : namespace := nroot .@ "lft".
 
 Module Type lifetime_sig.
-  (** Library assumptions  *)
-  Parameter lftΣ : gFunctors.
-  Notation lftPreG Σ := (subG lftΣ Σ).
-
-  (** Library assumptions + instance names *)
+  (** CMRAs needed by the lifetime logic  *)
   (* We can't instantie the module parameters with inductive types, so we
      have aliases here. *)
   Parameter lftG' : gFunctors → Set.
   Global Notation lftG := lftG'.
   Existing Class lftG'.
+  Parameter lftPreG' : gFunctors → Set.
+  Global Notation lftPreG := lftPreG'.
+  Existing Class lftPreG'.
 
   (** Definitions *)
   Parameter lft : Type.
@@ -152,6 +151,9 @@ Module Type lifetime_sig.
         ([†κ'] ={↑lftN}=∗ [†κ])) -∗ κ ⊑ κ'.
 
   End properties.
+
+  Parameter lftΣ : gFunctors.
+  Global Declare Instance subG_lftPreG Σ : subG lftΣ Σ → lftPreG Σ.
 
   Parameter lft_init : ∀ `{!invG Σ, !lftPreG Σ} E, ↑lftN ⊆ E →
     (|={E}=> ∃ _ : lftG Σ, lft_ctx)%I.

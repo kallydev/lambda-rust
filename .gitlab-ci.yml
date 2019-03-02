@@ -29,7 +29,7 @@ variables:
 build-iris.dev:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.9.0   coq-iris.dev git git+https://gitlab.mpi-sws.org/FP/iris-coq.git#ralf/const-rf"
+    OPAM_PINS: "coq version 8.9.0   coq-iris.dev git git+https://gitlab.mpi-sws.org/FP/iris-coq.git#9c04e2b4517bf79b9e02b531a976d44f298dd594"
     TIMING_CONF: "coq-8.9.0"
   tags:
   - fp-timing

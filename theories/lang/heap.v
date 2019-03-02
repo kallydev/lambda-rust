@@ -18,15 +18,9 @@ Definition heapUR : ucmraT :=
 Definition heap_freeableUR : ucmraT :=
   gmapUR block (prodR fracR (gmapR Z (exclR unitC))).
 
-(** Library assumptions *)
-Definition heapΣ : gFunctors := #[ GFunctor (authR heapUR); GFunctor (authR heap_freeableUR) ].
-Notation heapPreG Σ := (subG heapΣ Σ).
-(** Instance for [own] *)
-Local Hint Extern 10 (inG _ _) => solve_inG_with id heapΣ : typeclass_instances.
-
-(** Library assumptions + instance gnames *)
 Class heapG Σ := HeapG {
-  heap_pre  :> heapPreG Σ;
+  heap_inG :> inG Σ (authR heapUR);
+  heap_freeable_inG :> inG Σ (authR heap_freeableUR);
   heap_name : gname;
   heap_freeable_name : gname
 }.
@@ -60,7 +54,7 @@ Section definitions.
     match n with O => ∅ | S n => <[i0 := Excl ()]>(inter (i0+1) n) end.
 
   Definition heap_freeable_def (l : loc) (q : Qp) (n: nat) : iProp Σ :=
-    own heap_freeable_name (◯ {[ l.1 := (q, inter (l.2) n) ]} : authR heap_freeableUR).
+    own heap_freeable_name (◯ {[ l.1 := (q, inter (l.2) n) ]}).
   Definition heap_freeable_aux : seal (@heap_freeable_def). by eexists. Qed.
   Definition heap_freeable := unseal heap_freeable_aux.
   Definition heap_freeable_eq : @heap_freeable = @heap_freeable_def :=

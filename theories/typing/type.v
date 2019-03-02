@@ -5,7 +5,6 @@ From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
 Set Default Proof Using "Type".
 
-(** See [soundness.v] for the functor list and init lemma *)
 Class typeG Σ := TypeG {
   type_heapG :> lrustG Σ;
   type_lftG :> lftG Σ;

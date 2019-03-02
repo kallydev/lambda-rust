@@ -6,7 +6,6 @@ From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type".
 Import uPred.
 
-(** See [adequacy.v] for the functor list and init lemma *)
 Class lrustG Σ := LRustG {
   lrustG_invG : invG Σ;
   lrustG_gen_heapG :> heapG Σ
