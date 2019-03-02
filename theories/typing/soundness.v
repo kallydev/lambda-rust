@@ -7,16 +7,17 @@ From lrust.typing Require Import typing.
 
 Set Default Proof Using "Type".
 
-Class typePreG Σ := PreTypeG {
-  type_heapG :> lrustPreG Σ;
-  type_lftG :> lftPreG Σ;
-  type_preG_na_invG :> na_invG Σ;
-  type_frac_borrowG :> frac_borG Σ
-}.
-
-Definition typeΣ : gFunctors :=
-  #[lrustΣ; lftΣ; na_invΣ; GFunctor (constRF fracR)].
-Instance subG_typePreG {Σ} : subG typeΣ Σ → typePreG Σ.
+(** Library assumptions *)
+Definition typeΣ : gFunctors := #[lrustΣ; lftΣ; na_invΣ; frac_borΣ].
+Notation typePreG Σ := (subG typeΣ Σ).
+(** Instances for sub-libraries *)
+Local Instance typePreG_lrust Σ : typePreG Σ → lrustPreG Σ.
+Proof. solve_inG. Qed.
+Local Instance typePreG_lft Σ : typePreG Σ → lftPreG Σ.
+Proof. solve_inG. Qed.
+Local Instance typePreG_na_inv Σ : typePreG Σ → na_invG Σ.
+Proof. solve_inG. Qed.
+Local Instance typePreG_frac_bor Σ : typePreG Σ → frac_borG Σ.
 Proof. solve_inG. Qed.
 
 Section type_soundness.

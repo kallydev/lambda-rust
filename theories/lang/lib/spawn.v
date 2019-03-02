@@ -27,12 +27,11 @@ Definition join : val :=
     else
       "join" ["c"].
 
-(** The CMRA & functor we need. *)
-Class spawnG Σ := SpawnG { spawn_tokG :> inG Σ (exclR unitC) }.
+(** Library assumptions *)
 Definition spawnΣ : gFunctors := #[GFunctor (exclR unitC)].
-
-Instance subG_spawnΣ {Σ} : subG spawnΣ Σ → spawnG Σ.
-Proof. solve_inG. Qed.
+Notation spawnG Σ := (subG spawnΣ Σ).
+(** Instance for [own] *)
+Local Hint Extern 10 (inG _ _) => solve_inG_with id spawnΣ : typeclass_instances.
 
 (** Now we come to the Iris part of the proof. *)
 Section proof.

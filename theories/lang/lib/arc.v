@@ -99,8 +99,7 @@ Definition try_unwrap_full : val :=
       else #1
     else #2.
 
-(** The CMRA we need. *)
-(* Not bundling heapG, as it may be shared with other users. *)
+(** Library assumptions *)
 
 (* See rc.v for understanding the structure of this CMRA.
    The only additional thing is the [optionR (exclR unitC))], used to handle
@@ -108,11 +107,11 @@ Definition try_unwrap_full : val :=
 Definition arc_stR :=
   prodUR (optionUR (csumR (prodR (prodR fracR positiveR) (optionR (exclR unitC)))
                           (exclR unitC))) natUR.
-Class arcG Σ :=
-  RcG :> inG Σ (authR arc_stR).
 Definition arcΣ : gFunctors := #[GFunctor (authR arc_stR)].
-Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
-Proof. solve_inG. Qed.
+Notation arcG Σ := (subG arcΣ Σ).
+(** Instance for [own] *)
+Local Hint Extern 10 (inG _ _) => solve_inG_with id arcΣ : typeclass_instances.
+
 
 Section def.
   Context `{!lrustG Σ, !arcG Σ} (P1 : Qp → iProp Σ) (P2 : iProp Σ) (N : namespace).
