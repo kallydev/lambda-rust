@@ -7,7 +7,6 @@ Set Default Proof Using "Type".
 (** We want to keep these instances local, which means we have to repeat them in
 every model file that needs it. *)
 Local Existing Instance lftPreG_box.
-Local Hint Extern 10 (inG _ _) => solve_inG_with id lftΣ : typeclass_instances.
 
 Section faking.
 Context `{!invG Σ, !lftG Σ}.

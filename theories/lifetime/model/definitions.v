@@ -54,7 +54,16 @@ Notation lftPreG Σ := (subG lftΣ Σ).
 Local Instance lftPreG_box Σ : lftPreG Σ → boxG Σ.
 Proof. solve_inG. Qed.
 (** Instance for [own] *)
-Local Hint Extern 10 (inG _ _) => solve_inG_with id lftΣ : typeclass_instances.
+Instance lftPreG_1 Σ : lftPreG Σ → inG Σ (authR alftUR).
+Proof. solve_inG. Qed.
+Instance lftPreG_2 Σ : lftPreG Σ → inG Σ (authR ilftUR).
+Proof. solve_inG. Qed.
+Instance lftPreG_3 Σ : lftPreG Σ → inG Σ (authR borUR).
+Proof. solve_inG. Qed.
+Instance lftPreG_4 Σ : lftPreG Σ → inG Σ (authR natUR).
+Proof. solve_inG. Qed.
+Instance lftPreG_5 Σ : lftPreG Σ → inG Σ (authR inhUR).
+Proof. solve_inG. Qed.
 
 (** Library assumptions + instance names *)
 Class lftG Σ := LftG {
