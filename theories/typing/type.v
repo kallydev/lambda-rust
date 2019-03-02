@@ -5,15 +5,12 @@ From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
 Set Default Proof Using "Type".
 
-Definition typeΣ : gFunctors :=
-  #[na_invΣ; frac_borΣ].
-(* This is needed in most typing files, not just locally *)
-Hint Extern 10 (subG _ _) => solve_subG_with typeΣ : typeclass_instances.
-
+(** See [soundness.v] for the functor list and init lemma *)
 Class typeG Σ := TypeG {
   type_heapG :> lrustG Σ;
   type_lftG :> lftG Σ;
-  type_subG :> subG typeΣ Σ;
+  type_na_invG :> na_invG Σ;
+  type_frac_borrowG :> frac_borG Σ
 }.
 
 Definition lftE : coPset := ↑lftN.

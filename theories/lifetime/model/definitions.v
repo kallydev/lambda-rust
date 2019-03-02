@@ -40,13 +40,25 @@ Definition ilftUR := gmapUR lft (agreeR lft_namesC).
 Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateC)).
 Definition inhUR := gset_disjUR slice_name.
 
-Definition lftΣ : gFunctors :=
-  #[ boxΣ; GFunctor (authR alftUR); GFunctor (authR ilftUR);
-     GFunctor (authR borUR); GFunctor (authR natUR); GFunctor (authR inhUR) ].
-Hint Extern 10 (subG _ _) => solve_subG_with lftΣ : typeclass_instances.
+(** Library assumptions *)
+Definition lftΣ : gFunctors := #[
+  boxΣ;
+  GFunctor (authR alftUR);
+  GFunctor (authR ilftUR);
+  GFunctor (authR borUR);
+  GFunctor (authR natUR);
+  GFunctor (authR inhUR)
+].
+Notation lftPreG Σ := (subG lftΣ Σ).
+(** Instances for sub-libraries *)
+Local Instance lftPreG_box Σ : lftPreG Σ → boxG Σ.
+Proof. solve_inG. Qed.
+(** Instance for [own] *)
+Local Hint Extern 10 (inG _ _) => solve_inG_with id lftΣ : typeclass_instances.
 
+(** Library assumptions + instance names *)
 Class lftG Σ := LftG {
-  lft_subG :> subG lftΣ Σ;
+  lftG_pre :> lftPreG Σ;
   alft_name : gname;
   ilft_name : gname;
 }.

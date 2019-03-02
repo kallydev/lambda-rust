@@ -6,6 +6,11 @@ From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type".
 Import uPred.
 
+(** We want to keep these instances local, which means we have to repeat them in
+every model file that needs it. *)
+Local Existing Instance lftPreG_box.
+Local Hint Extern 10 (inG _ _) => solve_inG_with id lftΣ : typeclass_instances.
+
 Section primitive.
 Context `{!invG Σ, !lftG Σ}.
 Implicit Types κ : lft.
@@ -18,7 +23,7 @@ Proof.
   by move=> /Some_pair_included [_] /Some_included_total /to_agree_included=>->.
 Qed.
 
-Lemma lft_init `{!subG lftΣ Σ} E :
+Lemma lft_init `{!lftPreG Σ} E :
   ↑lftN ⊆ E → (|={E}=> ∃ _ : lftG Σ, lft_ctx)%I.
 Proof.
   iIntros (?). rewrite /lft_ctx.

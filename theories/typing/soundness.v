@@ -7,16 +7,25 @@ From lrust.typing Require Import typing.
 
 Set Default Proof Using "Type".
 
-Definition fullΣ : gFunctors :=
-  #[lrustΣ; lftΣ; typeΣ].
-Local Hint Extern 10 (subG _ _) => solve_subG_with fullΣ : typeclass_instances.
+(** Library assumptions *)
+Definition typeΣ : gFunctors := #[lrustΣ; lftΣ; na_invΣ; frac_borΣ].
+Notation typePreG Σ := (subG typeΣ Σ).
+(** Instances for sub-libraries *)
+Local Instance typePreG_lrust Σ : typePreG Σ → lrustPreG Σ.
+Proof. solve_inG. Qed.
+Local Instance typePreG_lft Σ : typePreG Σ → lftPreG Σ.
+Proof. solve_inG. Qed.
+Local Instance typePreG_na_inv Σ : typePreG Σ → na_invG Σ.
+Proof. solve_inG. Qed.
+Local Instance typePreG_frac_bor Σ : typePreG Σ → frac_borG Σ.
+Proof. solve_inG. Qed.
 
 Section type_soundness.
   Definition exit_cont : val := λ: [<>], #☠.
 
   Definition main_type `{!typeG Σ} := (fn(∅) → unit)%T.
 
-  Theorem type_soundness `{!subG fullΣ Σ} (main : val) σ t :
+  Theorem type_soundness `{!typePreG Σ} (main : val) σ t :
     (∀ `{!typeG Σ}, typed_val main main_type) →
     rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
     nonracing_threadpool t σ ∧
@@ -28,7 +37,7 @@ Section type_soundness.
       intros. by eapply (adequate_not_stuck _ (main [exit_cont]%E)). }
     apply: lrust_adequacy=>?. iIntros "_".
     iMod lft_init as (?) "#LFT". done.
-    iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _).
+    iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
     iApply (Hmain _ [] [] $! tid with "LFT [] Htl [] []").
     { by rewrite /elctx_interp big_sepL_nil. }
@@ -52,7 +61,7 @@ End type_soundness.
 (* Soundness theorem when no other CMRA is needed. *)
 
 Theorem type_soundness_closed (main : val) σ t :
-  (∀ `{!typeG fullΣ}, typed_val main main_type) →
+  (∀ `{!typeG typeΣ}, typed_val main main_type) →
   rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
   nonracing_threadpool t σ ∧
   (∀ e, e ∈ t → is_Some (to_val e) ∨ reducible e σ).

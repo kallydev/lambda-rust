@@ -4,6 +4,11 @@ From iris.algebra Require Import csum auth frac gmap agree gset.
 From iris.base_logic.lib Require Import boxes.
 Set Default Proof Using "Type".
 
+(** We want to keep these instances local, which means we have to repeat them in
+every model file that needs it. *)
+Local Existing Instance lftPreG_box.
+Local Hint Extern 10 (inG _ _) => solve_inG_with id lftΣ : typeclass_instances.
+
 Section accessors.
 Context `{!invG Σ, !lftG Σ}.
 Implicit Types κ : lft.

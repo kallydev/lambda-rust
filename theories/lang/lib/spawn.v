@@ -27,12 +27,15 @@ Definition join : val :=
     else
       "join" ["c"].
 
-(** The CMRA & functor we need. *)
+(** Library assumptions *)
 Definition spawnΣ : gFunctors := #[GFunctor (exclR unitC)].
+Notation spawnG Σ := (subG spawnΣ Σ).
+(** Instance for [own] *)
+Local Hint Extern 10 (inG _ _) => solve_inG_with id spawnΣ : typeclass_instances.
 
 (** Now we come to the Iris part of the proof. *)
 Section proof.
-Context `{!lrustG Σ, !subG spawnΣ Σ} (N : namespace).
+Context `{!lrustG Σ, !spawnG Σ} (N : namespace).
 
 Definition spawn_inv (γf γj : gname) (c : loc) (Ψ : val → iProp Σ) : iProp Σ :=
   (own γf (Excl ()) ∗ own γj (Excl ()) ∨

@@ -4,11 +4,18 @@ From lrust.lang Require Export heap.
 From lrust.lang Require Import proofmode notation.
 Set Default Proof Using "Type".
 
+(** Library assumptions *)
 Definition lrustΣ : gFunctors := #[invΣ; heapΣ].
-Local Hint Extern 10 (subG _ _) => solve_subG_with heapΣ : typeclass_instances.
-Local Hint Extern 10 (subG _ _) => solve_subG_with lrustΣ : typeclass_instances.
+Notation lrustPreG Σ := (subG lrustΣ Σ).
+(** Instances for sub-libraries *)
+Local Instance lrustPreG_iris Σ : lrustPreG Σ → invPreG Σ.
+Proof. solve_inG. Qed.
+Local Instance lrustPreG_heap Σ : lrustPreG Σ → heapPreG Σ.
+Proof. solve_inG. Qed.
+(** "heap" has no init lemma, so we need the instance for [own] *)
+Local Hint Extern 10 (inG _ _) => solve_inG_with id heapΣ : typeclass_instances.
 
-Definition lrust_adequacy Σ `{!subG lrustΣ Σ} e σ φ :
+Definition lrust_adequacy Σ `{!lrustPreG Σ} e σ φ :
   (∀ `{!lrustG Σ}, True ⊢ WP e {{ v, ⌜φ v⌝ }}) →
   adequate NotStuck e σ (λ v _, φ v).
 Proof.

@@ -99,8 +99,7 @@ Definition try_unwrap_full : val :=
       else #1
     else #2.
 
-(** The CMRA we need. *)
-(* Not bundling heapG, as it may be shared with other users. *)
+(** Library assumptions *)
 
 (* See rc.v for understanding the structure of this CMRA.
    The only additional thing is the [optionR (exclR unitC))], used to handle
@@ -109,9 +108,13 @@ Definition arc_stR :=
   prodUR (optionUR (csumR (prodR (prodR fracR positiveR) (optionR (exclR unitC)))
                           (exclR unitC))) natUR.
 Definition arcΣ : gFunctors := #[GFunctor (authR arc_stR)].
+Notation arcG Σ := (subG arcΣ Σ).
+(** Instance for [own] *)
+Local Hint Extern 10 (inG _ _) => solve_inG_with id arcΣ : typeclass_instances.
+
 
 Section def.
-  Context `{!lrustG Σ, !subG arcΣ Σ} (P1 : Qp → iProp Σ) (P2 : iProp Σ) (N : namespace).
+  Context `{!lrustG Σ, !arcG Σ} (P1 : Qp → iProp Σ) (P2 : iProp Σ) (N : namespace).
 
   Definition arc_tok γ q : iProp Σ :=
     own γ (◯ (Some $ Cinl (q, 1%positive, None), 0%nat)).
@@ -155,7 +158,7 @@ Section arc.
      this is the lifetime token), and P2 is the thing that is owned by the
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
-  Context `{!lrustG Σ, !subG arcΣ Σ} (P1 : Qp → iProp Σ) {HP1:Fractional P1}
+  Context `{!lrustG Σ, !arcG Σ} (P1 : Qp → iProp Σ) {HP1:Fractional P1}
           (P2 : iProp Σ) (N : namespace).
 
   Instance P1_AsFractional q : AsFractional (P1 q) P1 q.
