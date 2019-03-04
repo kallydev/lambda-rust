@@ -7,7 +7,7 @@ Set Default Proof Using "Type".
 
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
-Definition frac_bor `{invG Σ, lftG Lat E0 Σ, frac_borG Σ} κ
+Definition frac_bor `{!invG Σ, !lftG Lat E0 Σ, !frac_borG Σ} κ
         (φ : Qp → monPred _ _) : monPred _ _ :=
   (* First, we close up to a bunch of things: iff, lifetime inclusion and view
      inclusion. We also existentially bind γ, the ghost name of receipts. *)

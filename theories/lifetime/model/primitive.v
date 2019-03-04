@@ -5,7 +5,7 @@ From lrust.lifetime.model Require Export definitions boxes.
 Set Default Proof Using "Type".
 Import uPred.
 
-Lemma lft_init `{invG Σ, !lftPreG Lat Σ} E E0 :
+Lemma lft_init `{!invG Σ, !lftPreG Lat Σ} E E0 :
   ↑lftN ⊆ E → ↑lftN ## E0 → (|={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx)%I.
 Proof.
   iIntros (? HE0). rewrite /lft_ctx.
@@ -19,7 +19,7 @@ Proof.
 Qed.
 
 Section primitive.
-Context `{invG Σ, lftG Lat E0 Σ}.
+Context `{!invG Σ, !lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 Lemma to_borUR_included (B : gmap slice_name (bor_state Lat)) i s :

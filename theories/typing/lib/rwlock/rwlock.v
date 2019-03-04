@@ -44,7 +44,7 @@ Notation st_global st:= (● rwlock_to_st st).
 Notation st_local st := (◯ rwlock_to_st st).
 
 Section rwlock_inv.
-  Context `{typeG Σ, rwlockG Σ}.
+  Context `{!typeG Σ, !rwlockG Σ}.
   Local Notation vProp := (vProp Σ).
 
   (* Cmra operations *)
@@ -357,7 +357,7 @@ Section rwlock_inv.
 End rwlock_inv.
 
 Section rwlock.
-  Context `{typeG Σ, rwlockG Σ}.
+  Context `{!typeG Σ, !rwlockG Σ}.
 
   (* Original Rust type (we ignore poisoning):
      pub struct RwLock<T: ?Sized> {

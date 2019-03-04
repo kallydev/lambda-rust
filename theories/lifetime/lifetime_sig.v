@@ -30,20 +30,20 @@ Module Type lifetime_sig.
   Context {Σ : gFunctors} {Lat}.
   Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
 
-  Parameter lft_ctx : ∀ `{invG Σ, lftG Lat E0 Σ}, iProp Σ.
+  Parameter lft_ctx : ∀ `{!invG Σ, !lftG Lat E0 Σ}, iProp Σ.
 
-  Parameter lft_tok : ∀ `{lftG Lat E0 Σ} (q : Qp) (κ : lft), monPred.
-  Parameter lft_dead : ∀ `{lftG Lat E0 Σ} (κ : lft), monPred.
+  Parameter lft_tok : ∀ `{!lftG Lat E0 Σ} (q : Qp) (κ : lft), monPred.
+  Parameter lft_dead : ∀ `{!lftG Lat E0 Σ} (κ : lft), monPred.
 
-  Parameter lft_incl : ∀ `{invG Σ, lftG Lat E0 Σ} (κ κ' : lft), monPred.
-  Parameter bor : ∀ `{invG Σ, lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
+  Parameter lft_incl : ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ κ' : lft), monPred.
+  Parameter bor : ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ `{lftG Lat E0 Σ} (i : bor_idx), monPred.
+  Parameter idx_bor_own : ∀ `{!lftG Lat E0 Σ} (i : bor_idx), monPred.
   Parameter idx_bor :
-    ∀ `{invG Σ, lftG Lat E0 Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
+    ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
 
-  Parameter in_at_bor : ∀ `{invG Σ, lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
+  Parameter in_at_bor : ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
   End defs.
 
   (** Notation *)
@@ -58,7 +58,7 @@ Module Type lifetime_sig.
   Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
   Section properties.
-  Context `{invG Σ, lftG Lat E0 Σ}.
+  Context `{!invG Σ, !lftG Lat E0 Σ}.
 
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -191,7 +191,7 @@ Module Type lifetime_sig.
   Parameter lftΣ : latticeT → gFunctors.
   Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Lat Σ.
 
-  Parameter lft_init : ∀ `{invG Σ, !lftPreG Lat Σ} E E0,
+  Parameter lft_init : ∀ `{!invG Σ, !lftPreG Lat Σ} E E0,
       ↑lftN ⊆ E → ↑lftN ## E0 →
       (|={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx)%I.
 End lifetime_sig.

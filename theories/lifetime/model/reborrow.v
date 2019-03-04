@@ -29,7 +29,7 @@ Proof.
 Qed.
 
 Section reborrow.
-Context `{invG Σ, lftG Lat E0 Σ, LatBottom Lat}.
+Context `{!invG Σ, !lftG Lat E0 Σ, LatBottom Lat}.
 Implicit Types κ : lft.
 
 (* Notice that taking lft_inv for both κ and κ' already implies

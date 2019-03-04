@@ -26,7 +26,7 @@ Instance lft_inhabited : Inhabited lft := populate static.
 Canonical lftC := leibnizC lft.
 
 Section derived.
-Context `{invG Σ, lftG Lat E0 Σ}.
+Context `{!invG Σ, !lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 Lemma lft_tok_dead_subj q κ :
