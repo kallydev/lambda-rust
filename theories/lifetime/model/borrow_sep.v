@@ -1,6 +1,6 @@
 From lrust.lifetime Require Export primitive.
 From lrust.lifetime Require Export faking reborrow.
-From iris.algebra Require Import csum auth frac gmap agree.
+From iris.algebra Require Import csum auth excl frac gmap agree.
 From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 
@@ -55,7 +55,7 @@ Proof.
   iDestruct "Hinv" as (Pb Pi) "(H & Hvs & Hinh)".
   iDestruct "H" as (B) "[[Hbox >Hown] HB]".
   iDestruct (own_bor_valid_2 with "Hown Hbor")
-      as %[EQB%to_borUR_included _]%auth_valid_discrete_2.
+      as %[EQB%to_borUR_included _]%auth_both_valid.
   iAssert (▷ ⌜V' ⊑ Vκ⌝)%I with "[#]" as ">%".
   { iNext. rewrite big_sepM_lookup //. simpl. by iDestruct "HB" as %?. }
   iMod (slice_delete_full _ _ true with "Hslice Hbox")
@@ -149,9 +149,9 @@ Proof.
   iDestruct "Hinv" as (Pb Pi) "(H & Hvs & Hinh)".
   iDestruct "H" as (B) "[[Hbox >Hown] HB]".
   iDestruct (own_bor_valid_2 with "Hown Hbor1")
-      as %[EQB1%to_borUR_included _]%auth_valid_discrete_2.
+      as %[EQB1%to_borUR_included _]%auth_both_valid.
   iDestruct (own_bor_valid_2 with "Hown Hbor2")
-      as %[EQB2%to_borUR_included _]%auth_valid_discrete_2.
+      as %[EQB2%to_borUR_included _]%auth_both_valid.
   iAssert ⌜j1 ≠ j2⌝%I with "[#]" as %Hj1j2.
   { iIntros (->).
     iDestruct (own_bor_valid_2 with "Hbor1 Hbor2") as %Hj1j2%auth_valid_discrete.

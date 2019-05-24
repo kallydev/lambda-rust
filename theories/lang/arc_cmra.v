@@ -194,15 +194,15 @@ Section ArcGhost.
   Lemma arc_ghost_move_self_main_valid Mt1 Mt2 q:
     ✓ (moveSAuth Mt1 ⋅ moveSMain q Mt2) → Mt2 = Mt1.
   Proof.
-    rewrite pair_op right_id_L.
-    move => [/= /auth_valid_discrete_2 [/Some_included
+    rewrite pair_op right_id.
+    move => [/= /auth_both_valid [/Some_included
             [[_ /= /to_agree_inj /to_latT_inj /leibniz_equiv_iff //]|
               /prod_included[_ /to_agree_included /to_latT_inj /leibniz_equiv_iff //]]_]_].
   Qed.
 
   Lemma arc_ghost_move_self_cert_valid Mt1 Mt2:
     ✓ (moveSAuth Mt1 ⋅ certS Mt2) → Mt2 ⊆ Mt1.
-  Proof. rewrite pair_op => [[_ /auth_valid_discrete_2 [/latT_included // _]]]. Qed.
+  Proof. rewrite pair_op => [[_ /auth_both_valid [/latT_included // _]]]. Qed.
 
   Lemma StrongMoveAuth_agree γ Mt q Mt':
     StrongMoveAuth γ Mt ∗ StrMoves γ q Mt' -∗ ⌜Mt = Mt'⌝.
@@ -259,7 +259,7 @@ Section ArcGhost.
     ✓ (moveOAuth Mt1 ⋅ moveOMain 1%Qp Mt2) → Mt2 = Mt1.
   Proof.
     rewrite pair_op.
-    move => [/= /auth_valid_discrete_2 [/Some_included
+    move => [/= /auth_both_valid [/Some_included
               [[/= _ /to_latT_inj /leibniz_equiv_iff //]|
               /prod_included [/= /frac_included /= // _]]]].
   Qed.
@@ -267,8 +267,8 @@ Section ArcGhost.
   Lemma arc_ghost_move_other_cert_valid Mt1 Mt2:
     ✓ (moveOAuth Mt1 ⋅ certO Mt2) → Mt2 ⊆ Mt1.
   Proof.
-    rewrite pair_op right_id_L.
-    move => [/= _ /auth_valid_discrete_2 [/latT_included // ]].
+    rewrite pair_op right_id.
+    move => [/= _ /auth_both_valid [/latT_included // ]].
   Qed.
 
   Lemma StrongDownAuth_agree γ Dt Dt':
@@ -342,7 +342,7 @@ Section ArcGhost.
     apply prod_update; [|rewrite /= !right_id //].
     setoid_rewrite pair_op. rewrite /=.
     apply prod_update; [rewrite /= !right_id //|].
-    rewrite /= 2!pair_op /= 2!right_id_L left_id_L. rewrite -2!lat_op_join'.
+    rewrite /= 2!pair_op /= 2!right_id left_id. rewrite -2!lat_op_join'.
     apply prod_update; simpl.
     - apply auth_update, option_local_update, prod_local_update_2.
       rewrite (cmra_comm_L (to_latT Dt1)) (cmra_comm_L (to_latT Dt2)).
@@ -385,7 +385,7 @@ Section ArcGhost.
     - apply auth_update, option_local_update, prod_local_update_2.
       rewrite -2!lat_op_join' (cmra_comm_L (to_latT Ut1)) (cmra_comm_L (to_latT Ut2)).
       by apply op_local_update_discrete.
-    - rewrite -lat_op_join' right_id_L left_id_L. apply auth_update_alloc.
+    - rewrite -lat_op_join' right_id left_id. apply auth_update_alloc.
       rewrite cmra_comm_L -{2}(right_id_L ε op (to_latT Ut')).
       by apply op_local_update_discrete.
   Qed.
@@ -397,7 +397,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "oA".
     iDestruct (own_valid with "oA")
-      as %[[[[|INCL]%option_included _]%auth_valid_discrete_2 _] _]; [done|].
+      as %[[[[|INCL]%option_included _]%auth_both_valid _] _]; [done|].
     iPureIntro. destruct INCL as [q1 [[q' n] [Eq1 [Eq2 Eq3]]]].
     inversion Eq1. subst q1. exists q', n. split; [done|].
     destruct Eq3 as [[Eq3 Eq4]|[[q'' Le1] Le2%pos_included]%prod_included].
@@ -413,7 +413,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "oA".
     iDestruct (own_valid with "oA")
-      as %[[_ [[_ INCL]%prod_included VALID]%auth_valid_discrete_2] _].
+      as %[[_ [[_ INCL]%prod_included VALID]%auth_both_valid] _].
     iPureIntro. destruct st as [st' st]. simpl in *.
     apply option_included in INCL as [|[q1 [qn [Eq1 [Eq2 Eq3]]]]]; [done|].
     subst st. inversion Eq1. subst q1. destruct Eq3 as [Eq3|INCL].
@@ -539,7 +539,7 @@ Section ArcGhost.
     WeakAuth γ (iS, st) ∗ agown γ (awk_n ((Some q, ε))) -∗ ∃ q', ⌜iS = Some q'⌝.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
-    iDestruct (own_valid with "own") as %[[_ [VAL _]%auth_valid_discrete_2] _].
+    iDestruct (own_valid with "own") as %[[_ [VAL _]%auth_both_valid] _].
     iPureIntro. move : VAL => /prod_included /= [/option_included [//|[?[? [?[??]]]]] _].
     subst iS. by eexists.
   Qed.
@@ -548,8 +548,9 @@ Section ArcGhost.
     WeakAuth γ (iS, st) -∗ ⌜st ≠ Some CsumBot⌝.
   Proof.
     iIntros "own".
-    iDestruct (@own_valid _ arcUR with "own") as %[[_ [_ [_ VAL]]%auth_valid_discrete] _].
-    simpl in VAL. iPureIntro. by destruct st as [[| |]|].
+    iDestruct (@own_valid _ arcUR with "own") as %[[_ Hvl] _].
+    iPureIntro. move : Hvl. rewrite auth_auth_valid => [[_ ?]].
+    by destruct st as [[| |]|].
   Qed.
 
   Lemma WeakAuth_drop_strong γ st:
@@ -607,7 +608,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iDestruct (@own_valid _ arcUR with "own")
-      as %[[_ [[_ [?|INCL]%option_included]%prod_included [_ VAL]]%auth_valid_discrete_2] _];
+      as %[[_ [[_ [?|INCL]%option_included]%prod_included [_ VAL]]%auth_both_valid] _];
       [done|]. iPureIntro.
     destruct INCL as (x & y & Eq1 & Eq2 & INCL). simpl in *. inversion Eq1.
     subst x st. destruct INCL as [Eq|INCL].

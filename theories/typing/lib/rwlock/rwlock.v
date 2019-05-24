@@ -1,6 +1,6 @@
 From Coq.QArith Require Import Qcanon.
 From iris.proofmode Require Import tactics.
-From iris.algebra Require Import auth csum frac agree.
+From iris.algebra Require Import auth excl csum frac agree.
 From iris.bi Require Import fractional.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
@@ -107,7 +107,7 @@ Section rwlock_inv.
         ∨ (∃ q0, q' = (q + q0)%Qp) ∧ n = (1 + Pos.pred n)%positive)⌝.
   Proof.
     iIntros "m r". iCombine "m" "r" as "mr".
-    iDestruct (own_valid with "mr") as %[INCL VAL]%auth_valid_discrete_2.
+    iDestruct (own_valid with "mr") as %[INCL VAL]%auth_both_valid.
     iPureIntro. destruct st as [[[]|[[]]]|].
     - move : INCL =>
         /Some_included [Eq|/csum_included [//|[[?[?[??//]]]|[?[?[?[??//]]]]]]].
@@ -155,7 +155,7 @@ Section rwlock_inv.
     ⌜st = (Some (inl tt))⌝.
   Proof.
     iIntros "m w". iCombine "m" "w" as "mw".
-    iDestruct (own_valid with "mw") as %[INCL VAL]%auth_valid_discrete_2.
+    iDestruct (own_valid with "mw") as %[INCL VAL]%auth_both_valid.
     iPureIntro. destruct st as [[[]|[[]]]|]; [done|..].
     - move : INCL =>
         /Some_included [Eq|/csum_included [//|[[?[?[?[Eq _]]]]|[?[?[?[??//]]]]]]];
@@ -286,7 +286,8 @@ Section rwlock_inv.
     iAssert (|={E}=> ∃ γs, (q).[α] ∗ &{α} (∃ v, l ↦{1} v ∗ P γs v))%I
       with "[H Htok' Hvl Hclose]" as "H".
     { iDestruct "H" as ([|n|[]]) "[>Hn >%]"; try lia.
-      - iMod (own_alloc (st_global None : rwlockR)) as (γs) "Hst"; [done|].
+      - iMod (own_alloc (st_global None : rwlockR)) as (γs) "Hst";
+          first by apply auth_auth_valid.
         iExists γs. iFrame "Htok'".
         iMod ("Hclose" with "[] [-]") as "[$ $]"; [..|done].
         + iIntros "!>". iDestruct 1 as (v) "[>Hl P]".

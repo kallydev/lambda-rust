@@ -604,11 +604,12 @@ Section arc.
       iMod (own_alloc (A:=arcUR)) as (γ) "Own"; last by iExists γ.
       rewrite 5!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
-      rewrite /=. split; [done|]. rewrite 2!pair_op 2!right_id_L.
-      rewrite /= 3!left_id right_id. do 2 setoid_rewrite pair_op.
-      rewrite /= 9!left_id_L right_id_L. split; split; simpl; try done.
-      by rewrite 3!left_id pair_op 2!right_id_L right_id /=.
-      by rewrite left_id pair_op right_id_L. by rewrite /= right_id_L. }
+      rewrite /= 2!pair_op /= !left_id /=. split.
+      { by split; apply auth_both_valid. }
+      do 2 setoid_rewrite pair_op. rewrite /= !left_id !right_id.
+      split; split; [..|by apply auth_both_valid|by apply auth_auth_valid];
+        (split; [by apply auth_both_valid|rewrite /= right_id]);
+        [|rewrite left_id]; by apply auth_auth_valid. }
     iDestruct "Own" as (γsw)
       "(SA & St & WA & SMA & [SM1 SM2] & SDA & [SD1 SD2] & WUA & WU & [S1 S2])".
     iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
@@ -660,10 +661,12 @@ Section arc.
       iMod (own_alloc (A:=arcUR)) as (γ) "?"; last by iExists γ.
       rewrite 4!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
-      rewrite /=. split; [done|]. rewrite 2!pair_op 2!right_id_L /= 3!left_id.
-      do 2 setoid_rewrite pair_op. rewrite /= 4!left_id_L right_id_L 4!left_id.
-      split; split; simpl; try done. by rewrite right_id pair_op right_id_L.
-      by rewrite left_id_L pair_op right_id_L. by rewrite right_id_L 3!left_id_L. }
+      rewrite /= 2!pair_op /= !left_id /=. split.
+      { by split; apply auth_both_valid. }
+      do 2 setoid_rewrite pair_op. rewrite /= !left_id !right_id.
+      split; split; [..|by apply auth_both_valid|by apply auth_auth_valid];
+        (split; [by apply auth_both_valid|rewrite /= right_id]);
+        [|rewrite left_id]; by apply auth_auth_valid. }
     iDestruct "Own" as (γsw) "(SA & WA & Wt & SMA & SM & SDA & SD & WUA & [WU1 WU2])".
     iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
       first by rewrite -Qp_plus_assoc 2!Qp_div_2.
