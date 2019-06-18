@@ -11,12 +11,12 @@ Implicit Types Lat : latticeT.
 (** The CMRAs we need. *)
 Class boxG Lat Σ :=
   boxG_inG :> inG Σ (prodR
-    (authR (optionUR (exclR (optionC (latC Lat)))))
-    (optionR (agreeR (laterC (Lat -c> iPreProp Σ))))).
+    (authR (optionUR (exclR (optionO (latO Lat)))))
+    (optionR (agreeR (laterO (Lat -d> iPreProp Σ))))).
 
 Definition boxΣ Lat : gFunctors := #[
-   GFunctor (authR (optionUR (exclR (optionC (latC Lat)))) *
-   optionRF (agreeRF (▶ (Lat -c> ∙))) ) ].
+   GFunctor (authR (optionUR (exclR (optionO (latO Lat)))) *
+   optionRF (agreeRF (▶ (Lat -d> ∙))) ) ].
 
 Instance subG_stsΣ Lat Σ : subG (boxΣ Lat) Σ → boxG Lat Σ.
 Proof. solve_inG. Qed.
@@ -32,7 +32,7 @@ Section box_defs.
     own γ (a, ε).
 
   Definition box_own_prop (γ : slice_name) (P : monPred) : iProp :=
-    own γ (ε, Some (to_agree (Next (iProp_unfold ∘ P : _ -c> _)))).
+    own γ (ε, Some (to_agree (Next (iProp_unfold ∘ P : _ -d> _)))).
 
   Definition slice_inv (γ : slice_name) (P : monPred) : iProp :=
     (∃ o, box_own_auth γ (● Excl' o) ∗ from_option (P ∘ of_latT) True o)%I.
@@ -111,7 +111,7 @@ Proof.
   rewrite /box_own_prop -own_op own_valid prod_validI /= and_elim_r.
   rewrite option_validI /= agree_validI agree_equivI later_equivI /=.
   iIntros "#HQ". iApply monPred_equivI. iIntros (V).
-  iApply iProp_unfold_equivI. rewrite ofe_fun_equivI. iNext. iApply "HQ".
+  iApply iProp_unfold_equivI. rewrite discrete_fun_equivI. iNext. iApply "HQ".
 Qed.
 
 Lemma box_alloc : box N ∅ True%I.
@@ -125,7 +125,7 @@ Lemma slice_insert_empty E q f Q P :
 Proof.
   iDestruct 1 as (Φ) "[#HeqP Hf]".
   iMod (own_alloc_cofinite (● Excl' None ⋅ ◯ Excl' None,
-    Some (to_agree (Next ((λ V, iProp_unfold (Q V)) : _ -c> _)))) (dom _ f))
+    Some (to_agree (Next ((λ V, iProp_unfold (Q V)) : _ -d> _)))) (dom _ f))
     as (γ) "[Hdom Hγ]". { split; [by apply auth_both_valid|done]. }
   rewrite pair_split. iDestruct "Hγ" as "[[Hγ Hγ'] #HγQ]".
   iDestruct "Hdom" as % ?%not_elem_of_dom.

@@ -1900,7 +1900,7 @@ Section arc.
       iSplitR "HP2 SW SM SD oW SDA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (t2 [] [_ Ext2]). iSplit.
         - iIntros "!> (_&_&_&_&_&SDA&_)".
-          iDestruct 1 as "[Eq NC]". iDestruct "NC" as (t3 Lt3) "Cert".
+          iDestruct 1 as "[Eq NO]". iDestruct "NO" as (t3 Lt3) "Cert".
           iDestruct (StrongDownAuth_Cert_include with "[$SDA $Cert]")
             as %Le3%elem_of_subseteq_singleton%MAX. exfalso.
           apply (irreflexive_eq (R:=Pos.lt) t1 t1); [done|].

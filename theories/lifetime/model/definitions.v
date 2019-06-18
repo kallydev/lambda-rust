@@ -27,19 +27,19 @@ Inductive bor_state {Lat} :=
   | Bor_rebor (κ : lft) (V : Lat).
 Arguments bor_state : clear implicits.
 
-Canonical Structure bor_stateC Lat := leibnizC (bor_state Lat).
+Canonical Structure bor_stateO Lat := leibnizO (bor_state Lat).
 
 Record lft_names := LftNames {
   bor_name : gname;
   cnt_name : gname;
   inh_name : gname
 }.
-Canonical lft_namesC := leibnizC lft_names.
+Canonical lft_namesO := leibnizO lft_names.
 
-Definition lft_stateR Lat := csumR (prodR fracR (latR Lat)) (agreeR (latC Lat)).
+Definition lft_stateR Lat := csumR (prodR fracR (latR Lat)) (agreeR (latO Lat)).
 Definition alftUR Lat := gmapUR atomic_lft (lft_stateR Lat).
-Definition ilftUR := gmapUR lft (agreeR lft_namesC).
-Definition borUR Lat := gmapUR slice_name (exclR (bor_stateC Lat)).
+Definition ilftUR := gmapUR lft (agreeR lft_namesO).
+Definition borUR Lat := gmapUR slice_name (exclR (bor_stateO Lat)).
 Definition inhUR := gset_disjUR slice_name.
 
 Class lftG Lat E0 Σ := LftG {

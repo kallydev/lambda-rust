@@ -25,7 +25,7 @@ Set Default Proof Using "Type".
   i.e. the caller being unique. A persistent certificate is issued when the
   authority is updated. A fraction of the authority must have seen all certificates. *)
 Definition move_selfUR :=
-  prodUR (authUR (optionUR (prodR fracR (agreeR (latC (gset_Lat time))))))
+  prodUR (authUR (optionUR (prodR fracR (agreeR (latO (gset_Lat time))))))
         (authUR (latUR (gset_Lat time))).
 
 (* This cmra tracks what the arc has asked the other to do, e.g., the weak arc
@@ -54,7 +54,7 @@ Definition move_otherUR :=
 
 Definition weak_stUR :=
   prodUR (optionUR fracR)
-         (optionUR (csumR (prodR fracR positiveR) (prodR (exclR unitC) (agreeR fracC)))).
+         (optionUR (csumR (prodR fracR positiveR) (prodR (exclR unitO) (agreeR fracO)))).
 
 (* This cmra tracks states of the strong counter:
   - None: no strong arc, v = 0.
