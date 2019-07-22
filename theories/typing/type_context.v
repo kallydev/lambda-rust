@@ -8,11 +8,13 @@ Bind Scope expr_scope with path.
 (* TODO: Consider making this a pair of a path and the rest. We could
    then e.g. formulate tctx_elt_hasty_path more generally. *)
 Inductive tctx_elt `{!typeG Σ} : Type :=
+| TCtx_val (v : val) (ty : simple_type)
 | TCtx_hasty (p : path) (ty : type)
 | TCtx_blocked (p : path) (κ : lft) (ty : type).
 
 Notation tctx := (list tctx_elt).
 
+Notation "v ◁ᵥ ty" := (TCtx_val v ty%list%T) (at level 70).
 Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 70).
 Notation "p ◁{ κ } ty" := (TCtx_blocked p κ ty)
    (at level 70, format "p  ◁{ κ }  ty").
@@ -21,32 +23,30 @@ Section type_context.
   Context `{!typeG Σ}.
   Implicit Types T : tctx.
 
-  Fixpoint eval_path (p : path) : option val :=
+  Fixpoint eval_path (p : path) : option loc :=
     match p with
     | BinOp OffsetOp e (Lit (LitInt n)) =>
       match eval_path e with
-      | Some (#(LitLoc l)) => Some (#(l +ₗ n))
+      | Some l => Some (l +ₗ n)
       | _ => None
       end
-    | e => to_val e
+    | Lit (LitLoc l) => Some l
+    | _ => None
     end.
 
-  Lemma eval_path_of_val (v : val) :
-    eval_path v = Some v.
-  Proof. destruct v. done. simpl. rewrite (decide_left _). done. Qed.
+  Lemma eval_path_of_loc (l : loc) :
+    eval_path #l = Some l.
+  Proof. done. Qed.
 
-  Lemma wp_eval_path E p v :
-    eval_path p = Some v → (WP p @ E {{ v', ⌜v' = v⌝ }})%I.
+  Lemma wp_eval_path E p l :
+    eval_path p = Some l → (WP p @ E {{ v', ⌜v' = #l⌝ }})%I.
   Proof.
-    revert v; induction p; intros v; try done.
-    { intros [=]. by iApply wp_value. }
-    { move=> /of_to_val=> ?. by iApply wp_value. }
+    revert l; induction p; intros v; try done.
+    { destruct l; intros [=]. iApply wp_value. by subst. }
     simpl. destruct op; try discriminate; [].
     destruct p2; try (intros ?; by iApply wp_value); [].
     destruct l; try (intros ?; by iApply wp_value); [].
     destruct (eval_path p1); try done.
-    destruct v0; try discriminate; [].
-    destruct l; try discriminate; [].
     intros [=<-]. wp_bind p1. iApply (wp_wand with "[]").
     { iApply IHp1. done. }
     iIntros (v) "%". subst v. wp_op. done.
@@ -57,26 +57,26 @@ Section type_context.
   Proof.
     intros Hpv. revert v Hpv.
     induction p as [| | |[] p IH [|[]| | | | | | | | | |] _| | | | | | | |]=>//.
-    - unfold eval_path=>? /of_to_val <-. apply is_closed_of_val.
-    - simpl. destruct (eval_path p) as [[[]|]|]; intros ? [= <-].
+    - simpl. destruct (eval_path p) => //. intros ? [= <-].
       specialize (IH _ eq_refl). apply _.
   Qed.
 
   (** Type context element *)
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
     match x with
-    | p ◁ ty => ∃ v, ⌜eval_path p = Some v⌝ ∗ ty.(ty_own) tid [v]
-    | p ◁{κ} ty => ∃ v, ⌜eval_path p = Some v⌝ ∗
-                             ([†κ] ={⊤}=∗ ty.(ty_own) tid [v])
+    | v ◁ᵥ ty => ty.(st_own) tid v
+    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own) tid l
+    | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝ ∗
+                             ([†κ] ={⊤}=∗ ty.(ty_own) tid l)
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
   Global Arguments tctx_elt_interp : simpl never.
 
-  Lemma tctx_hasty_val tid (v : val) ty :
-    tctx_elt_interp tid (v ◁ ty) ⊣⊢ ty.(ty_own) tid [v].
+  Lemma tctx_hasty_val tid (l : loc) ty :
+    tctx_elt_interp tid (#l ◁ ty) ⊣⊢ ty.(ty_own) tid l.
   Proof.
-    rewrite /tctx_elt_interp eval_path_of_val. iSplit.
+    rewrite /tctx_elt_interp eval_path_of_loc. iSplit.
     - iIntros "H". iDestruct "H" as (?) "[EQ ?]".
       iDestruct "EQ" as %[=->]. done.
     - iIntros "?". iExists _. auto.
@@ -87,20 +87,20 @@ Section type_context.
     tctx_elt_interp tid (p1 ◁ ty) ≡ tctx_elt_interp tid (p2 ◁ ty).
   Proof. intros Hp. rewrite /tctx_elt_interp /=. setoid_rewrite Hp. done. Qed.
 
-  Lemma tctx_hasty_val' tid p (v : val) ty :
-    eval_path p = Some v →
-    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own) tid [v].
+  Lemma tctx_hasty_val' tid p (l : loc) ty :
+    eval_path p = Some l →
+    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own) tid l.
   Proof.
     intros ?. rewrite -tctx_hasty_val. apply tctx_elt_interp_hasty_path.
-    rewrite eval_path_of_val. done.
+    rewrite eval_path_of_loc. done.
   Qed.
 
   Lemma wp_hasty E tid p ty Φ :
     tctx_elt_interp tid (p ◁ ty) -∗
-    (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [v] -∗ Φ v) -∗
+    (∀ l, ⌜eval_path p = Some l⌝ -∗ ty.(ty_own) tid l -∗ Φ #l) -∗
     WP p @ E {{ Φ }}.
   Proof.
-    iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".
+    iIntros "Hty HΦ". iDestruct "Hty" as (l) "[% Hown]".
     iApply (wp_wand with "[]"). { iApply wp_eval_path. done. }
     iIntros (v') "%". subst v'. iApply ("HΦ" with "[] Hown"). by auto.
   Qed.
@@ -134,16 +134,22 @@ Section type_context.
   Proof. rewrite /tctx_interp /= right_id //. Qed.
 
   (** Copy typing contexts *)
+  Definition tctx_elt_copy (x : tctx_elt) :=
+     match x with
+     | TCtx_val v ty => true
+     | TCtx_hasty p ty => ty.(ty_copy)
+     | TCtx_blocked p κ ty => ty.(ty_copy)
+     end.
+
   Class CopyC (T : tctx) :=
-    copyc_persistent tid : Persistent (tctx_interp tid T).
-  Global Existing Instances copyc_persistent.
+    copyc_persistent : Forall tctx_elt_copy T.
 
   Global Instance tctx_nil_copy : CopyC [].
-  Proof. rewrite /CopyC. apply _. Qed.
+  Proof. constructor. Qed.
 
   Global Instance tctx_ty_copy T p ty :
     CopyC T → Copy ty → CopyC ((p ◁ ty) :: T).
-  Proof. intros ???. rewrite tctx_interp_cons. apply _. Qed.
+  Proof. intros ??. constructor => //. by rewrite /= copy_ty_copy.  Qed.
 
   (** Send typing contexts *)
   Class SendC (T : tctx) :=
@@ -201,24 +207,25 @@ Section type_context.
     tctx_incl E L T1 T2 → tctx_incl E L (T1++T) (T2++T).
   Proof. by intros; apply tctx_incl_app. Qed.
 
-  Lemma copy_tctx_incl E L p `{!Copy ty} :
-    tctx_incl E L [p ◁ ty] [p ◁ ty; p ◁ ty].
-  Proof. iIntros (??) "_ _ $ * [#$ $] //". Qed.
+  (* TODO: is it a problem that the following two do not hold anymore? *)
+  (* Lemma copy_tctx_incl E L p `{!Copy ty} : *)
+  (*   tctx_incl E L [p ◁ ty] [p ◁ ty; p ◁ ty]. *)
+  (* Proof. iIntros (??) "_ _ $ * [#$ $] //". Qed. *)
 
-  Lemma copy_elem_of_tctx_incl E L T p `{!Copy ty} :
-    p ◁ ty ∈ T → tctx_incl E L T ((p ◁ ty) :: T).
-  Proof.
-    remember (p ◁ ty). induction 1 as [|???? IH]; subst.
-    - apply (tctx_incl_frame_r _ [_] [_;_]), copy_tctx_incl, _.
-    - etrans. by apply (tctx_incl_frame_l [_]), IH, reflexivity.
-      apply contains_tctx_incl, submseteq_swap.
-  Qed.
+  (* Lemma copy_elem_of_tctx_incl E L T p `{!Copy ty} : *)
+  (*   p ◁ ty ∈ T → tctx_incl E L T ((p ◁ ty) :: T). *)
+  (* Proof. *)
+  (*   remember (p ◁ ty). induction 1 as [|???? IH]; subst. *)
+  (*   - apply (tctx_incl_frame_r _ [_] [_;_]), copy_tctx_incl, _. *)
+  (*   - etrans. by apply (tctx_incl_frame_l [_]), IH, reflexivity. *)
+  (*     apply contains_tctx_incl, submseteq_swap. *)
+  (* Qed. *)
 
   Lemma subtype_tctx_incl E L p ty1 ty2 :
     subtype E L ty1 ty2 → tctx_incl E L [p ◁ ty1] [p ◁ ty2].
   Proof.
     iIntros (Hst ??) "#LFT #HE HL [H _]".
-    iDestruct "H" as (v) "[% H]". iDestruct (Hst with "HL HE") as "#(_ & Ho & _)". 
+    iDestruct "H" as (v) "[% H]". iDestruct (Hst with "HL HE") as "#(_ & Ho & _)".
     iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%". by iApply "Ho".
   Qed.
 
@@ -230,14 +237,14 @@ Section type_context.
     tctx_extract_hasty E L p ty T T' →
     tctx_extract_hasty E L p ty (x::T) (x::T').
   Proof. unfold tctx_extract_hasty=>->. apply contains_tctx_incl, submseteq_swap. Qed.
-  Lemma tctx_extract_hasty_here_copy E L p1 p2 ty ty' T :
-    p1 = p2 → Copy ty → subtype E L ty ty' →
-    tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) ((p2 ◁ ty)::T).
-  Proof.
-    intros -> ??. apply (tctx_incl_frame_r _ [_] [_;_]).
-    etrans; first by apply copy_tctx_incl, _.
-    by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl.
-  Qed.
+  (* Lemma tctx_extract_hasty_here_copy E L p1 p2 ty ty' T : *)
+  (*   p1 = p2 → Copy ty → subtype E L ty ty' → *)
+  (*   tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) ((p2 ◁ ty)::T). *)
+  (* Proof. *)
+  (*   intros -> ??. apply (tctx_incl_frame_r _ [_] [_;_]). *)
+  (*   etrans; first by apply copy_tctx_incl, _. *)
+  (*   by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl. *)
+  (* Qed. *)
   Lemma tctx_extract_hasty_here E L p1 p2 ty ty' T :
     p1 = p2 → subtype E L ty ty' → tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) T.
   Proof.
@@ -311,7 +318,7 @@ Section type_context.
   Qed.
 End type_context.
 
-Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing.
+(* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *)
 Hint Resolve tctx_extract_hasty_here | 20 : lrust_typing.
 Hint Resolve tctx_extract_hasty_further | 50 : lrust_typing.
 Hint Resolve tctx_extract_blocked_here tctx_extract_blocked_cons
