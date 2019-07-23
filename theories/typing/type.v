@@ -20,12 +20,17 @@ Definition thread_id := na_inv_pool_name.
 
 Record type `{!typeG Σ} :=
   { ty_size : nat;
-    ty_own : thread_id → list val → iProp Σ;
+    ty_own_val : thread_id → list val → iProp Σ;
+    ty_own_place : thread_id → loc → iProp Σ;
     ty_shr : lft → thread_id → loc → iProp Σ;
 
     ty_shr_persistent κ tid l : Persistent (ty_shr κ tid l);
 
-    ty_size_eq tid vl : ty_own tid vl -∗ ⌜length vl = ty_size⌝;
+    ty_size_eq tid vl : ty_own_val tid vl -∗ ⌜length vl = ty_size⌝;
+
+    ty_deref tid l : ty_own_place tid l -∗ l↦∗: ty_own_val tid;
+    ty_ref tid l vl : l↦∗vl -∗ ty_own_val tid vl -∗ ty_own_place tid l;
+
     (* The mask for starting the sharing does /not/ include the
        namespace N, for allowing more flexibility for the user of
        this type (typically for the [own] type). AFAIK, there is no
@@ -40,17 +45,19 @@ Record type `{!typeG Σ} :=
        we can have emp == sum [].
      *)
     ty_share E κ l tid q : lftE ⊆ E →
-      lft_ctx -∗ &{κ} (l ↦∗: ty_own tid) -∗ q.[κ] ={E}=∗
+      lft_ctx -∗ &{κ} (ty_own_place tid l) -∗ q.[κ] ={E}=∗
       ty_shr κ tid l ∗ q.[κ];
     ty_shr_mono κ κ' tid l :
       κ' ⊑ κ -∗ ty_shr κ tid l -∗ ty_shr κ' tid l
   }.
 Existing Instance ty_shr_persistent.
 Instance: Params (@ty_size) 2 := {}.
-Instance: Params (@ty_own) 2 := {}.
+Instance: Params (@ty_own_val) 2 := {}.
+Instance: Params (@ty_own_place) 2 := {}.
 Instance: Params (@ty_shr) 2 := {}.
 
-Arguments ty_own {_ _} !_ _ _ / : simpl nomatch.
+Arguments ty_own_val {_ _} !_ _ _ / : simpl nomatch.
+Arguments ty_own_place {_ _} !_ _ _ / : simpl nomatch.
 
 Class TyWf `{!typeG Σ} (ty : type) := { ty_lfts : list lft; ty_wf_E : elctx }.
 Arguments ty_lfts {_ _} _ {_}.
@@ -120,7 +127,8 @@ Existing Instance st_own_persistent.
 Instance: Params (@st_own) 2 := {}.
 
 Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
-  {| ty_size := 1; ty_own := st.(st_own);
+  {| ty_size := 1; ty_own_val := st.(st_own);
+     ty_own_place tid l := (l ↦∗: st.(st_own) tid)%I;
      (* [st.(st_own) tid vl] needs to be outside of the fractured
          borrow, otherwise I do not know how to prove the shr part of
          [subtype_shr_mono]. *)
@@ -128,6 +136,10 @@ Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
                (∃ vl, &frac{κ} (λ q, l ↦∗{q} vl) ∗ ▷ st.(st_own) tid vl)%I
   |}.
 Next Obligation. intros. apply st_size_eq. Qed.
+Next Obligation. done. Qed.
+Next Obligation.
+  iIntros (?? st tid l vl) "Hl Hown". iExists _. iFrame.
+Qed.
 Next Obligation.
   iIntros (?? st E κ l tid ??) "#LFT Hmt Hκ".
   iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
@@ -142,6 +154,18 @@ Next Obligation.
 Qed.
 
 Coercion ty_of_st : simple_type >-> type.
+
+Record complex_type `{!typeG Σ} :=
+  { ct_size : nat;
+    ct_own : thread_id → loc → iProp Σ;
+  }.
+Instance: Params (@ct_own) 2 := {}.
+
+Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
+  {| ty_size := 1;
+     ty_own_val tid vl := (∀ l, l ↦∗ vl -∗ ct.(ct_own) tid l)%I;
+     ty_own_place := ct.(ct_own);
+  |}.
 
 Delimit Scope lrust_type_scope with T.
 Bind Scope lrust_type_scope with type.
