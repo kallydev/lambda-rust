@@ -161,11 +161,12 @@ Record complex_type `{!typeG Σ} :=
   }.
 Instance: Params (@ct_own) 2 := {}.
 
-Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
-  {| ty_size := 1;
-     ty_own_val tid vl := (∀ l, l ↦∗ vl -∗ ct.(ct_own) tid l)%I;
-     ty_own_place := ct.(ct_own);
-  |}.
+(* Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type := *)
+(*   {| ty_size := 1; *)
+(*      ty_own_val tid vl := (∀ l, l ↦∗ vl -∗ ct.(ct_own) tid l)%I; *)
+(*      ty_own_place := ct.(ct_own); *)
+(*   |}. *)
+
 
 Delimit Scope lrust_type_scope with T.
 Bind Scope lrust_type_scope with type.
@@ -177,40 +178,44 @@ Section ofe.
   Inductive type_equiv' (ty1 ty2 : type) : Prop :=
     Type_equiv :
       ty1.(ty_size) = ty2.(ty_size) →
-      (∀ tid vs, ty1.(ty_own) tid vs ≡ ty2.(ty_own) tid vs) →
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) →
+      (∀ tid l, ty1.(ty_own_place) tid l ≡ ty2.(ty_own_place) tid l) →
       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡ ty2.(ty_shr) κ tid l) →
       type_equiv' ty1 ty2.
   Instance type_equiv : Equiv type := type_equiv'.
   Inductive type_dist' (n : nat) (ty1 ty2 : type) : Prop :=
     Type_dist :
       ty1.(ty_size) = ty2.(ty_size) →
-      (∀ tid vs, ty1.(ty_own) tid vs ≡{n}≡ ty2.(ty_own) tid vs) →
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ ty2.(ty_own_val) tid vs) →
+      (∀ tid l, ty1.(ty_own_place) tid l ≡{n}≡ ty2.(ty_own_place) tid l) →
       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) →
       type_dist' n ty1 ty2.
   Instance type_dist : Dist type := type_dist'.
 
   Let T := prodO
-    (prodO natO (thread_id -d> list val -d> iProp Σ))
+    (prodO (prodO natO (thread_id -d> list val -d> iProp Σ)) (thread_id -d> loc -d> iProp Σ))
     (lft -d> thread_id -d> loc -d> iProp Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
-    (∀ tid vl, x.1.2 tid vl -∗ ⌜length vl = x.1.1⌝) ∧
+    (∀ tid vl, x.1.1.2 tid vl -∗ ⌜length vl = x.1.1.1⌝) ∧
+    (∀ tid l, x.1.2 tid l -∗ l↦∗: x.1.1.2 tid) ∧
+    (∀ tid l vl, l↦∗vl -∗ x.1.1.2 tid vl -∗ x.1.2 tid l) ∧
     (∀ E κ l tid q, lftE ⊆ E →
-      lft_ctx -∗ &{κ} (l ↦∗: λ vs, x.1.2 tid vs) -∗
+      lft_ctx -∗ &{κ} (x.1.2 tid l) -∗
       q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧
     (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
 
   Definition type_unpack (ty : type) : T :=
-    (ty.(ty_size), λ tid vl, (ty.(ty_own) tid vl), ty.(ty_shr)).
+    (ty.(ty_size), λ tid vl, (ty.(ty_own_val) tid vl),λ tid l, (ty.(ty_own_place) tid l), ty.(ty_shr)).
   Program Definition type_pack (x : T) (H : P x) : type :=
-    {| ty_size := x.1.1; ty_own tid vl := x.1.2 tid vl; ty_shr := x.2 |}.
-  Solve Obligations with by intros [[??] ?] (?&?&?&?).
+    {| ty_size := x.1.1.1; ty_own_val tid vl := x.1.1.2 tid vl; ty_own_place tid l := x.1.2 tid l; ty_shr := x.2 |}.
+  Solve Obligations with by intros [[[??]?] ?] (?&?&?&?&?&?).
 
   Definition type_ofe_mixin : OfeMixin type.
   Proof.
     apply (iso_ofe_mixin type_unpack).
-    - split; [by destruct 1|by intros [[??] ?]; constructor].
-    - split; [by destruct 1|by intros [[??] ?]; constructor].
+    - split; [by destruct 1|by intros [[[??]?] ?]; constructor].
+    - split; [by destruct 1|by intros [[[??]?] ?]; constructor].
   Qed.
   Canonical Structure typeO : ofeT := OfeT type type_ofe_mixin.
 
@@ -218,10 +223,15 @@ Section ofe.
   Proof. intros ?? EQ. apply EQ. Qed.
   Global Instance ty_size_proper : Proper ((≡) ==> eq) ty_size.
   Proof. intros ?? EQ. apply EQ. Qed.
-  Global Instance ty_own_ne n:
-    Proper (dist n ==> eq ==> eq ==> dist n) ty_own.
+  Global Instance ty_own_val_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ty_own_val.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
-  Global Instance ty_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own.
+  Global Instance ty_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_val.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_place_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ty_own_place.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_place_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_place.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
   Global Instance ty_shr_ne n :
     Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ty_shr.
@@ -234,7 +244,7 @@ Section ofe.
   Proof.
     apply (iso_cofe_subtype' P type_pack type_unpack).
     - by intros [].
-    - split; [by destruct 1|by intros [[??] ?]; constructor].
+    - split; [by destruct 1|by intros [[[??]?] ?]; constructor].
     - by intros [].
     - (* TODO: automate this *)
       repeat apply limit_preserving_and; repeat (apply limit_preserving_forall; intros ?).
@@ -242,21 +252,23 @@ Section ofe.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty. apply Hty. by rewrite Hty.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
   Qed.
 
   Inductive st_equiv' (ty1 ty2 : simple_type) : Prop :=
     St_equiv :
-      (∀ tid vs, ty1.(ty_own) tid vs ≡ ty2.(ty_own) tid vs) →
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) →
       st_equiv' ty1 ty2.
   Instance st_equiv : Equiv simple_type := st_equiv'.
   Inductive st_dist' (n : nat) (ty1 ty2 : simple_type) : Prop :=
     St_dist :
-      (∀ tid vs, ty1.(ty_own) tid vs ≡{n}≡ (ty2.(ty_own) tid vs)) →
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ (ty2.(ty_own_val) tid vs)) →
       st_dist' n ty1 ty2.
   Instance st_dist : Dist simple_type := st_dist'.
 
   Definition st_unpack (ty : simple_type) : thread_id -d> list val -d> iProp Σ :=
-    λ tid vl, ty.(ty_own) tid vl.
+    λ tid vl, ty.(ty_own_val) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
   Proof.
@@ -276,134 +288,137 @@ Section ofe.
   Proof.
     intros n ?? EQ. constructor; try apply EQ. done.
     - simpl. intros; repeat f_equiv. apply EQ.
+    - simpl. intros; repeat f_equiv. apply EQ.
   Qed.
   Global Instance ty_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st.
   Proof. apply (ne_proper _). Qed.
+
+  (* TODO: also prove NonExpansive for complex type? *)
 End ofe.
 
-(** Special metric for type-nonexpansive and Type-contractive functions. *)
-Section type_dist2.
-  Context `{!typeG Σ}.
+(* (** Special metric for type-nonexpansive and Type-contractive functions. *) *)
+(* Section type_dist2. *)
+(*   Context `{!typeG Σ}. *)
 
-  (* Size and shr are n-equal, but own is only n-1-equal.
-     We need this to express what shr has to satisfy on a Type-NE-function:
-     It may only depend contractively on own. *)
-  (* TODO: Find a better name for this metric. *)
-  Inductive type_dist2 (n : nat) (ty1 ty2 : type) : Prop :=
-    Type_dist2 :
-      ty1.(ty_size) = ty2.(ty_size) →
-      (∀ tid vs, dist_later n (ty1.(ty_own) tid vs) (ty2.(ty_own) tid vs)) →
-      (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) →
-      type_dist2 n ty1 ty2.
+(*   (* Size and shr are n-equal, but own is only n-1-equal. *)
+(*      We need this to express what shr has to satisfy on a Type-NE-function: *)
+(*      It may only depend contractively on own. *) *)
+(*   (* TODO: Find a better name for this metric. *) *)
+(*   Inductive type_dist2 (n : nat) (ty1 ty2 : type) : Prop := *)
+(*     Type_dist2 : *)
+(*       ty1.(ty_size) = ty2.(ty_size) → *)
+(*       (∀ tid vs, dist_later n (ty1.(ty_own) tid vs) (ty2.(ty_own) tid vs)) → *)
+(*       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) → *)
+(*       type_dist2 n ty1 ty2. *)
 
-  Global Instance type_dist2_equivalence : Equivalence (type_dist2 n).
-  Proof.
-    constructor.
-    - by constructor.
-    - intros ?? Heq; constructor; symmetry; eapply Heq.
-    - intros ??? Heq1 Heq2; constructor; etrans; (eapply Heq1 || eapply Heq2).
-  Qed.
+(*   Global Instance type_dist2_equivalence : Equivalence (type_dist2 n). *)
+(*   Proof. *)
+(*     constructor. *)
+(*     - by constructor. *)
+(*     - intros ?? Heq; constructor; symmetry; eapply Heq. *)
+(*     - intros ??? Heq1 Heq2; constructor; etrans; (eapply Heq1 || eapply Heq2). *)
+(*   Qed. *)
 
-  Definition type_dist2_later (n : nat) ty1 ty2 : Prop :=
-    match n with O => True | S n => type_dist2 n ty1 ty2 end.
-  Arguments type_dist2_later !_ _ _ /.
+(*   Definition type_dist2_later (n : nat) ty1 ty2 : Prop := *)
+(*     match n with O => True | S n => type_dist2 n ty1 ty2 end. *)
+(*   Arguments type_dist2_later !_ _ _ /. *)
 
-  Global Instance type_dist2_later_equivalence n :
-    Equivalence (type_dist2_later n).
-  Proof. destruct n as [|n]. by split. apply type_dist2_equivalence. Qed.
+(*   Global Instance type_dist2_later_equivalence n : *)
+(*     Equivalence (type_dist2_later n). *)
+(*   Proof. destruct n as [|n]. by split. apply type_dist2_equivalence. Qed. *)
 
-  (* The hierarchy of metrics:
-     dist n → type_dist2 n → dist_later n → type_dist2_later. *)
-  Lemma type_dist_dist2 n ty1 ty2 : dist n ty1 ty2 → type_dist2 n ty1 ty2.
-  Proof. intros EQ. split; intros; try apply dist_dist_later; apply EQ. Qed.
-  Lemma type_dist2_dist_later n ty1 ty2 : type_dist2 n ty1 ty2 → dist_later n ty1 ty2.
-  Proof.
-    intros EQ. destruct n; first done. split; intros; try apply EQ.
-    apply dist_S, EQ.
-  Qed.
-  Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2.
-  Proof. destruct n; first done. exact: type_dist_dist2. Qed.
-  Lemma type_dist2_dist n ty1 ty2 : type_dist2 (S n) ty1 ty2 → dist n ty1 ty2.
-  Proof. move=>/type_dist2_dist_later. done. Qed.
-  Lemma type_dist2_S n ty1 ty2 : type_dist2 (S n) ty1 ty2 → type_dist2 n ty1 ty2.
-  Proof. intros. apply type_dist_dist2, type_dist2_dist. done. Qed.
+(*   (* The hierarchy of metrics: *)
+(*      dist n → type_dist2 n → dist_later n → type_dist2_later. *) *)
+(*   Lemma type_dist_dist2 n ty1 ty2 : dist n ty1 ty2 → type_dist2 n ty1 ty2. *)
+(*   Proof. intros EQ. split; intros; try apply dist_dist_later; apply EQ. Qed. *)
+(*   Lemma type_dist2_dist_later n ty1 ty2 : type_dist2 n ty1 ty2 → dist_later n ty1 ty2. *)
+(*   Proof. *)
+(*     intros EQ. destruct n; first done. split; intros; try apply EQ. *)
+(*     apply dist_S, EQ. *)
+(*   Qed. *)
+(*   Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2. *)
+(*   Proof. destruct n; first done. exact: type_dist_dist2. Qed. *)
+(*   Lemma type_dist2_dist n ty1 ty2 : type_dist2 (S n) ty1 ty2 → dist n ty1 ty2. *)
+(*   Proof. move=>/type_dist2_dist_later. done. Qed. *)
+(*   Lemma type_dist2_S n ty1 ty2 : type_dist2 (S n) ty1 ty2 → type_dist2 n ty1 ty2. *)
+(*   Proof. intros. apply type_dist_dist2, type_dist2_dist. done. Qed. *)
 
-  Lemma ty_size_type_dist n : Proper (type_dist2 n ==> eq) ty_size.
-  Proof. intros ?? EQ. apply EQ. Qed.
-  Lemma ty_own_type_dist n:
-    Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own.
-  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
-  Lemma ty_shr_type_dist n :
-    Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_shr.
-  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
-End type_dist2.
+(*   Lemma ty_size_type_dist n : Proper (type_dist2 n ==> eq) ty_size. *)
+(*   Proof. intros ?? EQ. apply EQ. Qed. *)
+(*   Lemma ty_own_type_dist n: *)
+(*     Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own. *)
+(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
+(*   Lemma ty_shr_type_dist n : *)
+(*     Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_shr. *)
+(*   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
+(* End type_dist2. *)
 
-(** Type-nonexpansive and Type-contractive functions. *)
-(* Note that TypeContractive is neither weaker nor stronger than Contractive, because
-   (a) it allows the dependency of own on shr to be non-expansive, and
-   (b) it forces the dependency of shr on own to be doubly-contractive.
-   It would be possible to weaken this so that no double-contractivity is required.
-   However, then it is no longer possible to write TypeContractive as just a
-   Proper, which makes it significantly more annoying to use.
-   For similar reasons, TypeNonExpansive is incomparable to NonExpansive.
-*)
-Notation TypeNonExpansive T := (∀ n, Proper (type_dist2 n ==> type_dist2 n) T).
-Notation TypeContractive T := (∀ n, Proper (type_dist2_later n ==> type_dist2 n) T).
+(* (** Type-nonexpansive and Type-contractive functions. *) *)
+(* (* Note that TypeContractive is neither weaker nor stronger than Contractive, because *)
+(*    (a) it allows the dependency of own on shr to be non-expansive, and *)
+(*    (b) it forces the dependency of shr on own to be doubly-contractive. *)
+(*    It would be possible to weaken this so that no double-contractivity is required. *)
+(*    However, then it is no longer possible to write TypeContractive as just a *)
+(*    Proper, which makes it significantly more annoying to use. *)
+(*    For similar reasons, TypeNonExpansive is incomparable to NonExpansive. *)
+(* *) *)
+(* Notation TypeNonExpansive T := (∀ n, Proper (type_dist2 n ==> type_dist2 n) T). *)
+(* Notation TypeContractive T := (∀ n, Proper (type_dist2_later n ==> type_dist2 n) T). *)
 
-Section type_contractive.
-  Context `{!typeG Σ}.
+(* Section type_contractive. *)
+(*   Context `{!typeG Σ}. *)
 
-  Lemma type_ne_dist_later T :
-    TypeNonExpansive T → ∀ n, Proper (type_dist2_later n ==> type_dist2_later n) T.
-  Proof. intros Hf [|n]; last exact: Hf. hnf. by intros. Qed.
+(*   Lemma type_ne_dist_later T : *)
+(*     TypeNonExpansive T → ∀ n, Proper (type_dist2_later n ==> type_dist2_later n) T. *)
+(*   Proof. intros Hf [|n]; last exact: Hf. hnf. by intros. Qed. *)
 
-  (* From the above, it easily follows that TypeNonExpansive functions compose with
-     TypeNonExpansive and with TypeContractive functions. *)
-  Lemma type_ne_ne_compose T1 T2 :
-    TypeNonExpansive T1 → TypeNonExpansive T2 → TypeNonExpansive (T1 ∘ T2).
-  Proof. intros NE1 NE2 ? ???; simpl. apply: NE1. exact: NE2. Qed.
+(*   (* From the above, it easily follows that TypeNonExpansive functions compose with *)
+(*      TypeNonExpansive and with TypeContractive functions. *) *)
+(*   Lemma type_ne_ne_compose T1 T2 : *)
+(*     TypeNonExpansive T1 → TypeNonExpansive T2 → TypeNonExpansive (T1 ∘ T2). *)
+(*   Proof. intros NE1 NE2 ? ???; simpl. apply: NE1. exact: NE2. Qed. *)
 
-  Lemma type_contractive_compose_right T1 T2 :
-    TypeContractive T1 → TypeNonExpansive T2 → TypeContractive (T1 ∘ T2).
-  Proof. intros HT1 HT2 ? ???. apply: HT1. exact: type_ne_dist_later. Qed.
+(*   Lemma type_contractive_compose_right T1 T2 : *)
+(*     TypeContractive T1 → TypeNonExpansive T2 → TypeContractive (T1 ∘ T2). *)
+(*   Proof. intros HT1 HT2 ? ???. apply: HT1. exact: type_ne_dist_later. Qed. *)
 
-  Lemma type_contractive_compose_left T1 T2 :
-    TypeNonExpansive T1 → TypeContractive T2 → TypeContractive (T1 ∘ T2).
-  Proof. intros HT1 HT2 ? ???; simpl. apply: HT1. exact: HT2. Qed.
+(*   Lemma type_contractive_compose_left T1 T2 : *)
+(*     TypeNonExpansive T1 → TypeContractive T2 → TypeContractive (T1 ∘ T2). *)
+(*   Proof. intros HT1 HT2 ? ???; simpl. apply: HT1. exact: HT2. Qed. *)
 
-  (* Show some more relationships between properties. *)
-  Lemma type_contractive_type_ne T :
-    TypeContractive T → TypeNonExpansive T.
-  Proof.
-    intros HT ? ???. apply type_dist_dist2, dist_later_dist, type_dist2_dist_later, HT. done.
-  Qed.
+(*   (* Show some more relationships between properties. *) *)
+(*   Lemma type_contractive_type_ne T : *)
+(*     TypeContractive T → TypeNonExpansive T. *)
+(*   Proof. *)
+(*     intros HT ? ???. apply type_dist_dist2, dist_later_dist, type_dist2_dist_later, HT. done. *)
+(*   Qed. *)
 
-  Lemma type_contractive_ne T :
-    TypeContractive T → NonExpansive T.
-  Proof.
-    intros HT ? ???. apply dist_later_dist, type_dist2_dist_later, HT, type_dist_dist2. done.
-  Qed.
+(*   Lemma type_contractive_ne T : *)
+(*     TypeContractive T → NonExpansive T. *)
+(*   Proof. *)
+(*     intros HT ? ???. apply dist_later_dist, type_dist2_dist_later, HT, type_dist_dist2. done. *)
+(*   Qed. *)
 
-  (* Simple types *)
-  Global Instance ty_of_st_type_ne n :
-    Proper (dist_later n ==> type_dist2 n) ty_of_st.
-  Proof.
-    intros ???. constructor.
-    - done.
-    - intros. destruct n; first done; simpl. f_equiv. done.
-    - intros. solve_contractive.
-  Qed.
-End type_contractive.
+(*   (* Simple types *) *)
+(*   Global Instance ty_of_st_type_ne n : *)
+(*     Proper (dist_later n ==> type_dist2 n) ty_of_st. *)
+(*   Proof. *)
+(*     intros ???. constructor. *)
+(*     - done. *)
+(*     - intros. destruct n; first done; simpl. f_equiv. done. *)
+(*     - intros. solve_contractive. *)
+(*   Qed. *)
+(* End type_contractive. *)
 
-(* Tactic automation. *)
-Ltac f_type_equiv :=
-  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_type_dist); try reflexivity) |
-          match goal with | |- @dist_later ?A _ ?n ?x ?y =>
-                            destruct n as [|n]; [exact I|change (@dist A _ n x y)]
-          end ].
-Ltac solve_type_proper :=
-  constructor;
-  solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv).
+(* (* Tactic automation. *) *)
+(* Ltac f_type_equiv := *)
+(*   first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_type_dist); try reflexivity) | *)
+(*           match goal with | |- @dist_later ?A _ ?n ?x ?y => *)
+(*                             destruct n as [|n]; [exact I|change (@dist A _ n x y)] *)
+(*           end ]. *)
+(* Ltac solve_type_proper := *)
+(*   constructor; *)
+(*   solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv). *)
 
 
 Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
@@ -413,13 +428,13 @@ Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   end.
 
 Class Copy `{!typeG Σ} (t : type) := {
-  copy_persistent tid vl : Persistent (t.(ty_own) tid vl);
+  copy_persistent tid vl : Persistent (t.(ty_own_val) tid vl);
   copy_shr_acc κ tid E F l q :
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
     lft_ctx -∗ t.(ty_shr) κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗
        ∃ q', na_own tid (F ∖ shr_locsE l t.(ty_size)) ∗
-         ▷(l ↦∗{q'}: t.(ty_own) tid) ∗
-      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'}: t.(ty_own) tid
+         ▷(l ↦∗{q'}: t.(ty_own_val) tid) ∗
+      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'}: t.(ty_own_val) tid
                                   ={E}=∗ na_own tid F ∗ q.[κ])
 }.
 Existing Instances copy_persistent.
@@ -432,7 +447,7 @@ Global Instance lst_copy_cons `{!typeG Σ} ty tys :
   Copy ty → LstCopy tys → LstCopy (ty :: tys) := List.Forall_cons _ _ _.
 
 Class Send `{!typeG Σ} (t : type) :=
-  send_change_tid tid1 tid2 vl : t.(ty_own) tid1 vl -∗ t.(ty_own) tid2 vl.
+  send_change_tid tid1 tid2 vl : t.(ty_own_val) tid1 vl -∗ t.(ty_own_val) tid2 vl.
 Instance: Params (@Send) 2 := {}.
 
 Class LstSend `{!typeG Σ} (tys : list type) := lst_send : Forall Send tys.
@@ -500,9 +515,9 @@ Section type.
 
   Global Instance copy_equiv : Proper (equiv ==> impl) Copy.
   Proof.
-    intros ty1 ty2 [EQsz%leibniz_equiv EQown EQshr] Hty1. split.
-    - intros. rewrite -EQown. apply _.
-    - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQown.
+    intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. split.
+    - intros. rewrite -EQownval. apply _.
+    - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQownval.
       apply copy_shr_acc.
   Qed.
 
@@ -532,7 +547,7 @@ Section type.
 
   Global Instance sync_equiv : Proper (equiv ==> impl) Sync.
   Proof.
-    intros ty1 ty2 [EQsz%leibniz_equiv EQown EQshr] Hty1.
+    intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1.
     rewrite /Send=>????. rewrite -!EQshr. auto.
   Qed.
 
@@ -545,7 +560,8 @@ End type.
 
 Definition type_incl `{!typeG Σ} (ty1 ty2 : type) : iProp Σ :=
     (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
-     (□ ∀ tid vl, ty1.(ty_own) tid vl -∗ ty2.(ty_own) tid vl) ∗
+     (* from this follows ty1.(ty_own_place) -∗ ty2.(ty_own_place) *)
+     (□ ∀ tid vl, ty1.(ty_own_val) tid vl -∗ ty2.(ty_own_val) tid vl) ∗
      (□ ∀ κ tid l, ty1.(ty_shr) κ tid l -∗ ty2.(ty_shr) κ tid l))%I.
 Instance: Params (@type_incl) 2 := {}.
 (* Typeclasses Opaque type_incl. *)
@@ -564,7 +580,7 @@ Section subtyping.
 
   Global Instance type_incl_ne : NonExpansive2 type_incl.
   Proof.
-    intros n ?? [EQsz1%leibniz_equiv EQown1 EQshr1] ?? [EQsz2%leibniz_equiv EQown2 EQshr2].
+    intros n ?? [EQsz1%leibniz_equiv EQownval1 EQownplace1 EQshr1] ?? [EQsz2%leibniz_equiv EQownval2 EQownplace2 EQshr2].
     rewrite /type_incl. repeat ((by auto) || f_equiv).
   Qed.
 
@@ -581,6 +597,14 @@ Section subtyping.
     iSplit; iAlways; iIntros.
     - iApply "Ho23". iApply "Ho12". done.
     - iApply "Hs23". iApply "Hs12". done.
+  Qed.
+
+  Lemma type_incl_place ty1 ty2 :
+    type_incl ty1 ty2 -∗ □ ∀ tid l, ty1.(ty_own_place) tid l -∗ ty2.(ty_own_place) tid l.
+  Proof.
+    iIntros "(% & #Ho & #Hs) !#" (tid l) "Hp".
+    iDestruct (ty_deref with "Hp") as (vl) "[Hmt Hvl]".
+    iApply (ty_ref with "Hmt"). by iApply "Ho".
   Qed.
 
   Lemma subtype_refl E L ty : subtype E L ty ty.
@@ -617,7 +641,7 @@ Section subtyping.
     eqtype E L ty1 ty2 ↔
     (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
-      (□ ∀ tid vl, ty1.(ty_own) tid vl ↔ ty2.(ty_own) tid vl) ∗
+      (□ ∀ tid vl, ty1.(ty_own_val) tid vl ↔ ty2.(ty_own_val) tid vl) ∗
       (□ ∀ κ tid l, ty1.(ty_shr) κ tid l ↔ ty2.(ty_shr) κ tid l)))%I).
   Proof.
     split.
@@ -682,6 +706,8 @@ Section subtyping.
     iIntros "!#" (??) "?". by iApply "Hst".
   Qed.
 
+  (* TODO: prove this for complex type as well? *)
+
   Lemma subtype_weaken E1 E2 L1 L2 ty1 ty2 :
     E1 ⊆+ E2 → L1 ⊆+ L2 →
     subtype E1 L1 ty1 ty2 → subtype E2 L2 ty1 ty2.
@@ -697,7 +723,7 @@ Section type_util.
   Context `{!typeG Σ}.
 
   Lemma heap_mapsto_ty_own l ty tid :
-    l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
+    l ↦∗: ty_own_val ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own_val ty tid vl.
   Proof.
     iSplit.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]".
