@@ -157,10 +157,11 @@ Coercion ty_of_st : simple_type >-> type.
 
 Record complex_type `{!typeG Σ} :=
   { ct_size : nat;
+    ct_copy : bool;
     ct_own : thread_id → loc → iProp Σ;
     ct_shr : lft → thread_id → loc → iProp Σ;
 
-    ct_own_val tid vl := (∀ l, l ↦∗ vl -∗ ct_own tid l)%I;
+    ct_own_val tid vl := (□?ct_copy (∀ l, l ↦∗ vl -∗ ct_own tid l))%I;
 
     ct_shr_persistent κ tid l : Persistent (ct_shr κ tid l);
     ct_size_eq tid vl : ct_own_val tid vl -∗ ⌜length vl = ct_size⌝;
@@ -180,7 +181,10 @@ Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
 Next Obligation. iIntros (?? ct κ tid l). apply ct_shr_persistent. Qed.
 Next Obligation. iIntros (?? ct tid vl). iApply ct_size_eq. Qed.
 Next Obligation. iIntros (?? ct tid l). iApply ct_deref. Qed.
-Next Obligation. iIntros (?? ct tid l vl) "H↦ Hov". by iApply "Hov". Qed.
+Next Obligation.
+  iIntros (?? ct tid l vl) "H↦ Hov".
+  rewrite/ct_own_val. case (ct_copy ct)=>/=; by iApply "Hov".
+Qed.
 Next Obligation. iIntros (?? ct E κ l tid q)=>ctx. by iApply ct_share. Qed.
 Next Obligation. iIntros (?? ct κ κ' tid l). iApply ct_shr_mono. Qed.
 

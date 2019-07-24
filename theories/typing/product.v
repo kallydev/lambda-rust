@@ -15,8 +15,12 @@ Section product.
      convertible, but products are opaque in some hint DBs, so this does make a
      difference. *)
   Program Definition unit0 : type :=
-    {| ty_size := 0; ty_own tid vl := ⌜vl = []⌝%I; ty_shr κ tid l := True%I |}.
+    {| ty_size := 0; ty_own_val tid vl := ⌜vl = []⌝%I;
+       ty_own_place tid l := (l ↦∗ [])%I;
+       ty_shr κ tid l := True%I |}.
   Next Obligation. iIntros (tid vl) "%". by subst. Qed.
+  Next Obligation. iIntros (??) "?". iExists _. by iFrame. Qed.
+  Next Obligation. by iIntros (???) "?->". Qed.
   Next Obligation. by iIntros (??????) "_ _ $". Qed.
   Next Obligation. by iIntros (????) "_ $". Qed.
 
@@ -37,8 +41,8 @@ Section product.
 
   Lemma split_prod_mt tid ty1 ty2 q l :
     (l ↦∗{q}: λ vl,
-       ∃ vl1 vl2, ⌜vl = vl1 ++ vl2⌝ ∗ ty1.(ty_own) tid vl1 ∗ ty2.(ty_own) tid vl2)%I
-       ⊣⊢ l ↦∗{q}: ty1.(ty_own) tid ∗ (l +ₗ ty1.(ty_size)) ↦∗{q}: ty2.(ty_own) tid.
+       ∃ vl1 vl2, ⌜vl = vl1 ++ vl2⌝ ∗ ty1.(ty_own_val) tid vl1 ∗ ty2.(ty_own_val) tid vl2)%I
+       ⊣⊢ l ↦∗{q}: ty1.(ty_own_val) tid ∗ (l +ₗ ty1.(ty_size)) ↦∗{q}: ty2.(ty_own_val) tid.
   Proof.
     iSplit; iIntros "H".
     - iDestruct "H" as (vl) "[H↦ H]". iDestruct "H" as (vl1 vl2) "(% & H1 & H2)".
@@ -53,8 +57,9 @@ Section product.
 
   Program Definition product2 (ty1 ty2 : type) :=
     {| ty_size := ty1.(ty_size) + ty2.(ty_size);
-       ty_own tid vl := (∃ vl1 vl2,
-         ⌜vl = vl1 ++ vl2⌝ ∗ ty1.(ty_own) tid vl1 ∗ ty2.(ty_own) tid vl2)%I;
+       ty_own_val tid vl := (∃ vl1 vl2,
+         ⌜vl = vl1 ++ vl2⌝ ∗ ty1.(ty_own_val) tid vl1 ∗ ty2.(ty_own_val) tid vl2)%I;
+       ty_own_place tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
        ty_shr κ tid l :=
          (ty1.(ty_shr) κ tid l ∗
           ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I |}.
@@ -64,7 +69,21 @@ Section product.
     iDestruct "H1" as %->. iDestruct "H2" as %->. done.
   Qed.
   Next Obligation.
-    intros ty1 ty2 E κ l tid q ?. iIntros "#LFT /=H Htok". rewrite split_prod_mt.
+    iIntros (ty1 ty2 tid l) "(P1 & P2)".
+    iPoseProof (ty1.(ty_deref) with "P1") as "V1".
+    iPoseProof (ty2.(ty_deref) with "P2") as "V2".
+    by rewrite split_prod_mt; iFrame.
+  Qed.
+  Next Obligation.
+    iIntros (ty1 ty2 tid l vl) "Hl H".
+    iDestruct "H" as (vl1 vl2) "(-> & O1 & O2)".
+    rewrite heap_mapsto_vec_app. iDestruct "Hl" as "(L1 & L2)".
+    iDestruct (ty1.(ty_size_eq) with "O1") as %->.
+    iSplitL "L1 O1"; first by iApply (ty1.(ty_ref) with "L1").
+    by iApply (ty2.(ty_ref) with "L2").
+  Qed.
+  Next Obligation.
+    intros ty1 ty2 E κ l tid q ?. iIntros "#LFT /=H Htok".
     iMod (bor_sep with "LFT H") as "[H1 H2]"; first solve_ndisj.
     iMod (ty1.(ty_share) with "LFT H1 Htok") as "[? Htok]"; first solve_ndisj.
     iMod (ty2.(ty_share) with "LFT H2 Htok") as "[? Htok]"; first solve_ndisj.
@@ -75,9 +94,9 @@ Section product.
     iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
 
-  Global Instance product2_type_ne n:
-    Proper (type_dist2 n ==> type_dist2 n ==> type_dist2 n) product2.
-  Proof. solve_type_proper. Qed.
+  (* Global Instance product2_type_ne n: *)
+  (*   Proper (type_dist2 n ==> type_dist2 n ==> type_dist2 n) product2. *)
+  (* Proof. solve_type_proper. Qed. *)
 
   Global Instance product2_ne :
     NonExpansive2 product2.
@@ -163,8 +182,8 @@ Section product.
     ty_outlives_E (product [ty1; ty2]) ϝ = ty_outlives_E ty1 ϝ ++ ty_outlives_E ty2 ϝ.
   Proof. rewrite /product /ty_outlives_E /= fmap_app //. Qed.
 
-  Global Instance product_type_ne n: Proper (Forall2 (type_dist2 n) ==> type_dist2 n) product.
-  Proof. intros ??. induction 1=>//=. by f_equiv. Qed.
+  (* Global Instance product_type_ne n: Proper (Forall2 (type_dist2 n) ==> type_dist2 n) product. *)
+  (* Proof. intros ??. induction 1=>//=. by f_equiv. Qed. *)
   Global Instance product_ne : NonExpansive product.
   Proof. intros ??. induction 1=>//=. by f_equiv. Qed.
   Global Instance product_mono E L:
