@@ -158,14 +158,33 @@ Coercion ty_of_st : simple_type >-> type.
 Record complex_type `{!typeG Σ} :=
   { ct_size : nat;
     ct_own : thread_id → loc → iProp Σ;
+    ct_shr : lft → thread_id → loc → iProp Σ;
+
+    ct_own_val tid vl := (∀ l, l ↦∗ vl -∗ ct_own tid l)%I;
+
+    ct_shr_persistent κ tid l : Persistent (ct_shr κ tid l);
+    ct_size_eq tid vl : ct_own_val tid vl -∗ ⌜length vl = ct_size⌝;
+    ct_deref tid l : ct_own tid l -∗ l↦∗: ct_own_val tid;
+
+    ct_share E κ l tid q : lftE ⊆ E →
+      lft_ctx -∗ &{κ} (ct_own tid l) -∗ q.[κ] ={E}=∗
+      ct_shr κ tid l ∗ q.[κ];
+    ct_shr_mono κ κ' tid l :
+      κ' ⊑ κ -∗ ct_shr κ tid l -∗ ct_shr κ' tid l
   }.
 Instance: Params (@ct_own) 2 := {}.
 
 Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
-  {| ty_size := 1;
-     ty_own_val tid vl := (∀ l, l ↦∗ vl -∗ ct.(ct_own) tid l)%I;
-     ty_own_place := ct.(ct_own);
-  |}.
+  {| ty_size := ct.(ct_size); ty_own_val := ct.(ct_own_val);
+     ty_own_place := ct.(ct_own); ty_shr := ct.(ct_shr) |}.
+Next Obligation. iIntros (?? ct κ tid l). apply ct_shr_persistent. Qed.
+Next Obligation. iIntros (?? ct tid vl). iApply ct_size_eq. Qed.
+Next Obligation. iIntros (?? ct tid l). iApply ct_deref. Qed.
+Next Obligation. iIntros (?? ct tid l vl) "H↦ Hov". by iApply "Hov". Qed.
+Next Obligation. iIntros (?? ct E κ l tid q)=>ctx. by iApply ct_share. Qed.
+Next Obligation. iIntros (?? ct κ κ' tid l). iApply ct_shr_mono. Qed.
+
+Coercion ty_of_ct : complex_type >-> type.
 
 Delimit Scope lrust_type_scope with T.
 Bind Scope lrust_type_scope with type.
