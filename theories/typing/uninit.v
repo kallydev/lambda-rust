@@ -36,13 +36,10 @@ Section uninit.
   Lemma uninit0_own_place n tid l :
     ty_own_place (uninit0 n) tid l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
   Proof.
-    iSplit.
-    - iIntros "Hvl".
-      iInduction n as [|n] "IH"; first by iExists []; iFrame.
-      rewrite /uninit0 replicate_S replicate_cons_app.
-      Check (prod_app _ _ (replicate n uninit_1) [uninit_1]).
-      (* TODO George: I don't know how to rewrite using the above. *)
-  Admitted.
+    rewrite place_val_equiv /heap_mapsto_vec.
+    by iSplit; iIntros "H"; iDestruct "H" as (vl) "H";
+       iExists vl; rewrite uninit0_own_val.
+  Qed.
 
   (* We redefine uninit as an alias of uninit0, so that ty_size and ty_own
      compute directly.  We re-use the sharing from the product as that saves a whole

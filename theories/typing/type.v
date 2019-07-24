@@ -491,6 +491,15 @@ Global Instance lst_sync_cons `{!typeG Σ} ty tys :
 Section type.
   Context `{!typeG Σ}.
 
+  (** General type lemmas *)
+  Lemma place_val_equiv ty tid l :
+   ty_own_place ty tid l ⊣⊢ l ↦∗: ty_own_val ty tid.
+  Proof.
+    iSplit. iApply ty.(ty_deref).
+    iIntros "H". iDestruct "H" as (vl) "(Hl & Hown)".
+    by iApply (ty.(ty_ref) with "Hl").
+  Qed.
+
   (** Copy types *)
   Lemma shr_locsE_shift l n m :
     shr_locsE l (n + m) = shr_locsE l n ∪ shr_locsE (l +ₗ n) m.
