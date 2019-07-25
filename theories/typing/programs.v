@@ -84,7 +84,7 @@ Section typing.
               (∀ v, na_own tid ⊤ -∗ llctx_interp L qL -∗
                      ty.(ty_own_val) tid [v] -∗ tctx_interp tid T2 -∗ Φ v) -∗
               WP e {{ Φ }})%I.
-  Global Arguments typed_val_expr _ _ _ _%E _.
+  Global Arguments typed_val_expr _ _ _%T _%E _%T _%T.
 
   Global Instance typed_val_expr_mono E L:
     Proper (flip (tctx_incl E L) ==> eq ==> (subtype E L) ==> (tctx_incl E L) ==> (⊢))
