@@ -161,10 +161,9 @@ Record complex_type `{!typeG Σ} :=
     ct_own : thread_id → loc → iProp Σ;
     ct_shr : lft → thread_id → loc → iProp Σ;
 
-    ct_own_val tid vl := (□?ct_copy (∀ l, l ↦∗ vl -∗ ct_own tid l))%I;
+    ct_own_val tid vl := (⌜length vl = ct_size⌝ ∗ □?ct_copy (∀ l, l ↦∗ vl -∗ ct_own tid l))%I;
 
     ct_shr_persistent κ tid l : Persistent (ct_shr κ tid l);
-    ct_size_eq tid vl : ct_own_val tid vl -∗ ⌜length vl = ct_size⌝;
     ct_deref tid l : ct_own tid l -∗ l↦∗: ct_own_val tid;
 
     ct_share E κ l tid q : lftE ⊆ E →
@@ -179,10 +178,10 @@ Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
   {| ty_size := ct.(ct_size); ty_own_val := ct.(ct_own_val);
      ty_own_place := ct.(ct_own); ty_shr := ct.(ct_shr) |}.
 Next Obligation. iIntros (?? ct κ tid l). apply ct_shr_persistent. Qed.
-Next Obligation. iIntros (?? ct tid vl). iApply ct_size_eq. Qed.
+Next Obligation. by iIntros (?? ct tid vl) "(H & _)". Qed.
 Next Obligation. iIntros (?? ct tid l). iApply ct_deref. Qed.
 Next Obligation.
-  iIntros (?? ct tid l vl) "H↦ Hov".
+  iIntros (?? ct tid l vl) "H↦ (Hl & Hov)".
   rewrite/ct_own_val. case (ct_copy ct)=>/=; by iApply "Hov".
 Qed.
 Next Obligation. iIntros (?? ct E κ l tid q)=>ctx. by iApply ct_share. Qed.
