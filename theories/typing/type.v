@@ -456,7 +456,7 @@ Class Copy `{!typeG Σ} (t : type) := {
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
     lft_ctx -∗ t.(ty_shr) κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗
        ∃ q', na_own tid (F ∖ shr_locsE l t.(ty_size)) ∗
-         ▷(l ↦∗{q'}: t.(ty_own_val) tid) ∗
+         ▷(l ↦∗{q'}: (λ vl, □ t.(ty_own_val) tid vl)) ∗
       (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'}: t.(ty_own_val) tid
                                   ={E}=∗ na_own tid F ∗ q.[κ])
 }.

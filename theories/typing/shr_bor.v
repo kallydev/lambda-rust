@@ -9,7 +9,7 @@ Section shr_bor.
   Program Definition shr_bor (κ : lft) (ty : type) : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ty.(ty_shr) κ tid l
+         | [ #(LitLoc l) ] => ▷ ty.(ty_shr) κ tid l
          | _ => False
          end%I |}.
   Next Obligation. by iIntros (κ ty tid [|[[]|][]]) "H". Qed.
@@ -43,14 +43,14 @@ Section shr_bor.
     Proper (lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) shr_bor.
   Proof. intros ??[] ??[]. by split; apply shr_mono. Qed.
 
-  Global Instance shr_type_contractive κ : TypeContractive (shr_bor κ).
-  Proof.
-    intros n ???. apply: ty_of_st_type_ne. destruct n; first done.
-    solve_type_proper.
-  Qed.
+  (* Global Instance shr_type_contractive κ : TypeContractive (shr_bor κ). *)
+  (* Proof. *)
+  (*   intros n ???. apply: ty_of_st_type_ne. destruct n; first done. *)
+  (*   solve_type_proper. *)
+  (* Qed. *)
 
-  Global Instance shr_ne κ : NonExpansive (shr_bor κ).
-  Proof. apply type_contractive_ne, _. Qed.
+  (* Global Instance shr_ne κ : NonExpansive (shr_bor κ). *)
+  (* Proof. apply type_contractive_ne, _. Qed. *)
 
   Global Instance shr_send κ ty :
     Sync ty → Send (shr_bor κ ty).
@@ -70,30 +70,41 @@ Section typing.
     eqtype E L ty1 ty2 → eqtype E L (&shr{κ}ty1) (&shr{κ}ty2).
   Proof. by intros; apply shr_proper. Qed.
 
-  Lemma tctx_reborrow_shr E L p ty κ κ' :
-    lctx_lft_incl E L κ' κ →
-    tctx_incl E L [p ◁ &shr{κ}ty] [p ◁ &shr{κ'}ty; p ◁{κ} &shr{κ}ty].
-  Proof.
-    iIntros (Hκκ' tid ?) "#LFT #HE HL [H _]". iDestruct (Hκκ' with "HL HE") as "#Hκκ'".
-    iFrame. rewrite /tctx_interp /=.
-    iDestruct "H" as ([[]|]) "[% #Hshr]"; try done. iModIntro. iSplit.
-    - iExists _. iSplit. done. by iApply (ty_shr_mono with "Hκκ' Hshr").
-    - iSplit=> //. iExists _. auto.
-  Qed.
-
-  Lemma read_shr E L κ ty :
-    Copy ty → lctx_lft_alive E L κ → typed_read E L (&shr{κ}ty) ty (&shr{κ}ty).
+  Lemma read_shr E L κ ty p:
+    Copy ty → lctx_lft_alive E L κ →
+    typed_read E L [p ◁ &shr{κ}ty] (!p) ty [p ◁ &shr{κ}ty].
   Proof.
     iIntros (Hcopy Halive) "!#".
-    iIntros ([[]|] tid F qL ?) "#LFT #HE Htl HL #Hshr"; try done.
+    iIntros (Φ tid F qL ?) "#LFT #HE Htl HL HT HΦ".
+    rewrite ->tctx_interp_singleton. wp_bind p.
+    iApply (wp_hasty with "[$]"). iIntros (l ?) "Hl".
+    iDestruct "Hl" as ([|[[|l'|]|] []]) "/= [? #Hshr]" => //.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
-    iMod (copy_shr_acc with "LFT Hshr Htl Hκ") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
+    rewrite heap_mapsto_vec_singleton. iApply wp_fupd. wp_read.
+    iMod (copy_shr_acc with "LFT Hshr [$Htl] [$Hκ]") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
     { rewrite ->shr_locsE_shrN. solve_ndisj. }
-    iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro. iExists _, _, _.
-    iFrame "∗#". iSplit; first done. iIntros "Hmt".
-    iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]"; first by iExists _; iFrame.
-    iApply ("Hclose" with "Hκ").
+    iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro.
+    iApply ("HΦ" with "[$] [Hown]"); iModIntro => //.
+    iIntros "Hmt". iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]". by iExists _; iFrame.
+    iMod ("Hclose" with "Hκ") as "$". iModIntro.
+    rewrite tctx_interp_singleton -heap_mapsto_vec_singleton.
+    iExists _. iSplit => //. iExists [_] => /=. by iFrame.
+  Qed.
+
+  Lemma read_reborrow_shr E L κ κ' ty p:
+    lctx_lft_incl E L κ' κ →
+    typed_read E L [p ◁ &shr{κ}ty] p (&shr{κ'}ty) [p ◁ &shr{κ}ty].
+  Proof.
+    iIntros (Hκκ' Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
+    iDestruct (Hκκ' with "HL HE") as "#Hκκ'".
+    rewrite ->tctx_interp_singleton.
+    iApply (wp_hasty with "[$]"). iIntros (l) "% Hv".
+    iDestruct "Hv" as ([|[[|l'|]|] []]) "/= [? #Hshr]" => //.
+    iApply ("HΦ" with "[$]"). by iApply ty_shr_mono.
+    iIntros "!# Hl". iModIntro. iFrame.
+    rewrite tctx_interp_singleton. iExists _. iSplit => //.
+    iExists [_] => /=. by iFrame.
   Qed.
 End typing.
 
-Hint Resolve shr_mono' shr_proper' read_shr : lrust_typing.
+Hint Resolve shr_mono' shr_proper' read_reborrow_shr read_shr : lrust_typing.
