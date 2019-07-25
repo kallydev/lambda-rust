@@ -487,7 +487,14 @@ Section type.
   Context `{!typeG Σ}.
 
   (** General type lemmas *)
-
+  (** We would also like to have the following lemma for [ty_own_val], i.e.
+   [ty_own_val ty tid vl ⊣⊢ (∀ l, l ↦∗ vl -∗ ty_own_place ty tid l)]
+   The direction [⊢] is [ty_ref], but [⊣] is hard to prove, e.g. for types like [int].
+   To be able to prove [⊣] you need instantiate the magic wand with l ↦∗ vl,
+   but where to get this ↦∗ from?
+   One idea would be to make the ↦∗ here a disjunction of the real ↦∗ and a ghost ↦∗,
+   which you can allocate at any time. This would probably work, but would also require
+   quite a few changes and one would need to be careful when to use the real ↦∗ and when to use the disjunction ↦∗. *)
   Lemma ty_own_place_val_equiv ty tid l :
    ty_own_place ty tid l ⊣⊢ l ↦∗: ty_own_val ty tid.
   Proof.
