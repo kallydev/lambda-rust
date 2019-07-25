@@ -46,3 +46,6 @@ Notation "'letalloc:' x <- e1 'in' e2" :=
 Notation "'letalloc:' x <-{ n } ! e1 'in' e2" :=
   ((Lam (@cons binder x%E%E%E nil) (x <-{n%Z%V%L} !e1 ;; e2)) [new [ #n]])%E
   (at level 102, x at level 1, e1, e2 at level 150) : expr_scope.
+Notation "'letlocal:' x : n 'in' e" :=
+  ((Lam (@cons binder x%E%E%E nil) e) [new [ #n]])%E
+  (at level 102, x at level 1, e at level 150) : expr_scope.
