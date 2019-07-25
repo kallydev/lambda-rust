@@ -446,7 +446,7 @@ Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
 
 Class Copy `{!typeG Σ} (t : type) := {
   copy_own tid l : t.(ty_own_place) tid l -∗
-      ∃ vl, ⌜length vl = t.(ty_size)⌝ ∗ l↦∗vl ∗ □ (∀ l', l'↦∗vl -∗ t.(ty_own_place) tid l');
+      ∃ vl, l↦∗vl ∗ □ (t.(ty_own_val) tid vl);
   copy_shr_acc κ tid E F l q :
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
     lft_ctx -∗ t.(ty_shr) κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗
@@ -559,16 +559,14 @@ Section type.
   Global Instance copy_equiv : Proper (equiv ==> impl) Copy.
   Proof.
     intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. split.
-    - intros. setoid_rewrite <-EQownplace. rewrite -EQsz. by apply copy_own.
+    - intros. setoid_rewrite <-EQownval. rewrite -EQownplace. by apply copy_own.
     - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQownval.
       apply copy_shr_acc.
   Qed.
 
   Global Program Instance ty_of_st_copy st : Copy (ty_of_st st).
   Next Obligation.
-    iIntros (st tid l). iDestruct 1 as (vl) "[Hmt #Hown]". iExists _. iFrame.
-    iDestruct (st_size_eq with "Hown") as %->. iSplit => //. iIntros "!#" (l') "Hl'".
-    iExists _. by iFrame.
+    iIntros (st tid l). iDestruct 1 as (vl) "[Hmt #Hown]". iExists _. iFrame. by iModIntro.
   Qed.
   Next Obligation.
     iIntros (st κ tid E ? l q ? HF) "#LFT #Hshr Htok Hlft".
