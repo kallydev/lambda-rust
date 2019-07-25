@@ -155,6 +155,21 @@ Section typing.
     iMod ("Hclose'" with "[H↦ Hown]") as "[$ Htok]". by iExists _; iFrame.
     by iMod ("Hclose" with "Htok") as "($ & $ & $)".
   Qed.
+
+  (* TODO: have something like the following: *)
+  Lemma type_path {E L} p ty T T':
+    tctx_extract_hasty E L p ty T T' →
+    typed_val_expr E L T p (&uniq{κ} ty) T'.
+  Proof.
+    unfold tctx_extract_hasty. iIntros (-> Φ tid qL) "_ _ Htl HL HT HΦ".
+    rewrite tctx_interp_cons. iDestruct "HT" as "[Hp HT']".
+    (* $$ [? _]". *)
+    iApply (wp_hasty with "[$]"). iIntros (l) "_ Hv".
+    iApply ("HΦ" with "[$] [$] [Hv] HT'").
+    iDestruct (ty_deref with "Hv") as "?".
+    rewrite tctx_interp_singleton. iExists v. iFrame. by rewrite eval_path_of_val.
+  Qed.
+
 End typing.
 
 Hint Resolve uniq_mono' uniq_proper' write_uniq read_uniq : lrust_typing.

@@ -569,6 +569,13 @@ Section type.
   Qed.
 
   (** Send and Sync types *)
+  Lemma send_place_change_tid t tid1 tid2 l `{!Send t} :
+    t.(ty_own_place) tid1 l -∗ t.(ty_own_place) tid2 l.
+  Proof.
+    rewrite !place_val_equiv. iDestruct 1 as (vl) "[Hmt Hvl]".
+    iExists _. iFrame. by iApply send_change_tid.
+  Qed.
+
   Global Instance send_equiv : Proper (equiv ==> impl) Send.
   Proof.
     intros ty1 ty2 [EQsz%leibniz_equiv EQown EQshr] Hty1.
