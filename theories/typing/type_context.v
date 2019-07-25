@@ -60,7 +60,9 @@ Section type_context.
     match x with
     | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l
     | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝ ∗
-                             ([†κ] ={⊤}=∗ ty.(ty_own_place) tid l)
+       (* The later here is necessary to prove type_borrow_path.
+          TODO: discuss whether this is a good idea *)
+                             ([†κ] ={⊤}=∗ ▷ ty.(ty_own_place) tid l)
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
@@ -288,7 +290,7 @@ Section type_context.
      useless. *)
 
   Class UnblockTctx (κ : lft) (T1 T2 : tctx) : Prop :=
-    unblock_tctx : ∀ tid, [†κ] -∗ tctx_interp tid T1 ={⊤}=∗ tctx_interp tid T2.
+    unblock_tctx : ∀ tid, [†κ] -∗ tctx_interp tid T1 ={⊤}=∗ ▷ tctx_interp tid T2.
 
   Global Instance unblock_tctx_nil κ : UnblockTctx κ [] [].
   Proof. by iIntros (tid) "_ $". Qed.

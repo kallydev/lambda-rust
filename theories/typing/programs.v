@@ -242,8 +242,7 @@ Section typing_rules.
     iExists Λ. iSplit; first done. iFrame. done.
   Qed.
 
-  (* TODO: It should be possible to show this while taking only one step.
-     Right now, we could take two. *)
+  (* We need the two steps here *)
   Lemma type_endlft E L C T1 T2 κ κs e :
     Closed [] e → UnblockTctx κ T1 T2 →
     typed_body E L C T2 e -∗ typed_body E ((κ ⊑ₗ κs) :: L) C T1 (Endlft ;; e).
@@ -253,8 +252,10 @@ Section typing_rules.
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
     iApply (wp_mask_mono _ (↑lftN)); first done.
     iApply (wp_step_fupd with "Hend"). done. set_solver. wp_seq.
-    iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
-    iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.
+    iIntros "#Hdead !>".
+    iMod (Hub with "[] HT") as "HT".
+    { simpl in *. subst κ. rewrite -lft_dead_or. auto. }
+    wp_seq. by iApply ("He" with "LFT HE Htl HL HC [> -]").
   Qed.
 
   (** Typing of statements *)

@@ -106,7 +106,7 @@ Section typing.
     eqtype E L ty1 ty2 → eqtype E L (&uniq{κ}ty1) (&uniq{κ}ty2).
   Proof. by intros; apply uniq_proper. Qed.
 
-  Lemma type_path {E L} p ty T T' κ:
+  Lemma type_borrow_path {E L} p ty T T' κ:
     tctx_extract_hasty E L p ty T T' →
     typed_val_expr E L T p (&uniq{κ} ty) ((p ◁{κ} ty) :: T').
   Proof.
@@ -116,45 +116,9 @@ Section typing.
     iMod (bor_create _ κ with "[//] Hv") as "[Hbor Hend]" => //.
     iApply ("HΦ" with "[$] [$] [Hbor] [Hend HT']").
     - iSplit => //. iIntros (l') "Hl' /=". iExists _. by iFrame.
-    - rewrite tctx_interp_cons. iFrame. iExists _. iSplit => //.
-  (* TODO: ask ralf how to prove this or add a later to tctx_elt_interp *)
-  Admitted.
-
-  (* TODO: implement reborrowing as a typed val expr or as a typed_read? probably should be typed_read *)
-  (* Lemma type_reborrow_uniq {E L} p ty T T': *)
-  (*   lctx_lft_incl E L κ' κ → tctx_extract_hasty E L p ty T T' → *)
-  (*   typed_val_expr E L T p (&uniq{κ} ty) T'. *)
-  (* Proof. *)
-  (*   unfold tctx_extract_hasty. iIntros (-> Φ tid qL) "_ _ Htl HL HT HΦ". *)
-  (*   rewrite tctx_interp_cons. iDestruct "HT" as "[Hp HT']". *)
-  (*   (* $$ [? _]". *) *)
-  (*   iApply (wp_hasty with "[$]"). iIntros (l) "_ Hv". *)
-  (*   iApply ("HΦ" with "[$] [$] [Hv] HT'"). *)
-  (*   iDestruct (ty_deref with "Hv") as "?". *)
-  (*   rewrite tctx_interp_singleton. iExists v. iFrame. by rewrite eval_path_of_val. *)
-  (* Qed. *)
-
-
-  (* Lemma tctx_reborrow_uniq E L p ty κ κ' : *)
-  (*   lctx_lft_incl E L κ' κ → *)
-  (*   tctx_incl E L [p ◁ &uniq{κ}ty] [p ◁ &uniq{κ'}ty; p ◁{κ'} &uniq{κ}ty]. *)
-  (* Proof. *)
-  (*   iIntros (Hκκ' tid ?) "#LFT HE HL H". iDestruct (Hκκ' with "HL HE") as "#Hκκ'". *)
-  (*   iFrame. rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton. *)
-  (*   iDestruct "H" as (l) "[% Hb]"; try done. simpl. *)
-  (*   iDestruct "Hb" as (l') "[? Hb]". *)
-  (*   iMod (rebor with "LFT Hκκ' Hb") as "[Hb Hext]". done. iModIntro. *)
-  (*   iSplitL "Hb"; iExists _; iSplit; auto. *)
-  (* Qed. *)
-
-  (* Lemma tctx_extract_hasty_reborrow E L p ty ty' κ κ' T : *)
-  (*   lctx_lft_incl E L κ' κ → eqtype E L ty ty' → *)
-  (*   tctx_extract_hasty E L p (&uniq{κ'}ty) ((p ◁ &uniq{κ}ty')::T) *)
-  (*                      ((p ◁{κ'} &uniq{κ}ty')::T). *)
-  (* Proof. *)
-  (*   intros. apply (tctx_incl_frame_r _ [_] [_;_]). rewrite tctx_reborrow_uniq //. *)
-  (*   by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl, uniq_mono'. *)
-  (* Qed. *)
+    - rewrite tctx_interp_cons. iFrame. iExists _. by iSplit.
+  (* TODO: ask ralf there is a better way to prove this without adding a later to tctx_elt_interp *)
+  Qed.
 
   Lemma read_uniq E L κ ty p:
     Copy ty → lctx_lft_alive E L κ → typed_read E L [p ◁ &uniq{κ}ty] (!p) ty [p ◁ &uniq{κ}ty].
@@ -171,6 +135,26 @@ Section typing.
     iMod ("Hclose" with "Htok") as "($ & $ & $)".
     iModIntro. rewrite tctx_interp_singleton. iExists _. iSplit => //. simpl. iExists _. iFrame.
     by rewrite heap_mapsto_vec_singleton.
+  Qed.
+
+  (* TODO: is this a good idea to do reborrowing as a typed read? *)
+  Lemma read_reborrow_uniq E L κ κ' ty p:
+    lctx_lft_incl E L κ' κ →
+    typed_read E L [p ◁ &uniq{κ}ty] p (&uniq{κ'}ty) [p ◁{κ'} &uniq{κ}ty].
+  Proof.
+    iIntros (Hκκ' Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
+    iDestruct (Hκκ' with "HL HE") as "#Hκκ'".
+    rewrite tctx_interp_singleton. iApply wp_fupd.
+    iApply (wp_hasty with "[$]"). iIntros (l) "% Hv". simpl.
+    iDestruct "Hv" as (l') "[Hl' Hb]".
+    iMod (rebor with "LFT Hκκ' Hb") as "[Hb Hext]"; first solve_ndisj.
+    iModIntro. iApply ("HΦ" with "[$] [Hb]").
+    - iModIntro. iSplit => //. iIntros (?) "?". simpl. iExists _. iFrame.
+    - iIntros "!# Hl". iModIntro. iFrame.
+      rewrite tctx_interp_singleton. iExists _. iSplit => //.
+      iIntros "Hdead". iApply (fupd_mask_mono F) => //.
+      iMod ("Hext" with "Hdead") as "?". iIntros "!# !#". simpl.
+      iExists _. iFrame.
   Qed.
 
   Lemma write_uniq E L κ ty p:
@@ -192,5 +176,4 @@ Section typing.
   Qed.
 End typing.
 
-Hint Resolve uniq_mono' uniq_proper' write_uniq read_uniq : lrust_typing.
-(* Hint Resolve tctx_extract_hasty_reborrow | 10 : lrust_typing. *)
+Hint Resolve uniq_mono' uniq_proper' write_uniq read_reborrow_uniq read_uniq : lrust_typing.
