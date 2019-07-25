@@ -157,11 +157,10 @@ Coercion ty_of_st : simple_type >-> type.
 
 Record complex_type `{!typeG Σ} :=
   { ct_size : nat;
-    ct_copy : bool;
     ct_own : thread_id → loc → iProp Σ;
     ct_shr : lft → thread_id → loc → iProp Σ;
 
-    ct_own_val tid vl := (⌜length vl = ct_size⌝ ∗ □?ct_copy (∀ l, l ↦∗ vl -∗ ct_own tid l))%I;
+    ct_own_val tid vl := (⌜length vl = ct_size⌝ ∗ (∀ l, l ↦∗ vl -∗ ct_own tid l))%I;
 
     ct_shr_persistent κ tid l : Persistent (ct_shr κ tid l);
     ct_deref tid l : ct_own tid l -∗ l↦∗: ct_own_val tid;
@@ -180,10 +179,7 @@ Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
 Next Obligation. iIntros (?? ct κ tid l). apply ct_shr_persistent. Qed.
 Next Obligation. by iIntros (?? ct tid vl) "(H & _)". Qed.
 Next Obligation. iIntros (?? ct tid l). iApply ct_deref. Qed.
-Next Obligation.
-  iIntros (?? ct tid l vl) "H↦ (Hl & Hov)".
-  rewrite/ct_own_val. case (ct_copy ct)=>/=; by iApply "Hov".
-Qed.
+Next Obligation. iIntros (?? ct tid l vl) "H↦ (Hl & Hov)". by iApply "Hov". Qed.
 Next Obligation. iIntros (?? ct E κ l tid q)=>ctx. by iApply ct_share. Qed.
 Next Obligation. iIntros (?? ct κ κ' tid l). iApply ct_shr_mono. Qed.
 
@@ -449,7 +445,8 @@ Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   end.
 
 Class Copy `{!typeG Σ} (t : type) := {
-  copy_persistent tid vl : Persistent (t.(ty_own_val) tid vl);
+  copy_own tid l : t.(ty_own_place) tid l -∗
+      ∃ vl, ⌜length vl = t.(ty_size)⌝ ∗ l↦∗vl ∗ □ (∀ l', l'↦∗vl -∗ t.(ty_own_place) tid l');
   copy_shr_acc κ tid E F l q :
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
     lft_ctx -∗ t.(ty_shr) κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗
@@ -458,7 +455,6 @@ Class Copy `{!typeG Σ} (t : type) := {
       (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'}: t.(ty_own_val) tid
                                   ={E}=∗ na_own tid F ∗ q.[κ])
 }.
-Existing Instances copy_persistent.
 Instance: Params (@Copy) 2 := {}.
 
 Class LstCopy `{!typeG Σ} (tys : list type) := lst_copy : Forall Copy tys.
@@ -491,12 +487,22 @@ Section type.
   Context `{!typeG Σ}.
 
   (** General type lemmas *)
-  Lemma place_val_equiv ty tid l :
+
+  Lemma ty_own_place_val_equiv ty tid l :
    ty_own_place ty tid l ⊣⊢ l ↦∗: ty_own_val ty tid.
   Proof.
     iSplit. iApply ty.(ty_deref).
     iIntros "H". iDestruct "H" as (vl) "(Hl & Hown)".
     by iApply (ty.(ty_ref) with "Hl").
+  Qed.
+
+  Lemma ct_place_impl_val ty1 ty2 tid1 tid2 vl :
+    ty1.(ct_size) = ty2.(ct_size) →
+     □ (∀ l, ct_own ty1 tid1 l -∗ ct_own ty2 tid2 l) -∗
+     ty_own_val ty1 tid1 vl -∗ ty_own_val ty2 tid2 vl.
+  Proof.
+    iIntros (Hsz) "#Hp [? Hl]".
+    rewrite Hsz. iFrame. by iIntros (?) "?"; iApply "Hp"; iApply "Hl".
   Qed.
 
   (** Copy types *)
@@ -546,12 +552,17 @@ Section type.
   Global Instance copy_equiv : Proper (equiv ==> impl) Copy.
   Proof.
     intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. split.
-    - intros. rewrite -EQownval. apply _.
+    - intros. setoid_rewrite <-EQownplace. rewrite -EQsz. by apply copy_own.
     - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQownval.
       apply copy_shr_acc.
   Qed.
 
   Global Program Instance ty_of_st_copy st : Copy (ty_of_st st).
+  Next Obligation.
+    iIntros (st tid l). iDestruct 1 as (vl) "[Hmt #Hown]". iExists _. iFrame.
+    iDestruct (st_size_eq with "Hown") as %->. iSplit => //. iIntros "!#" (l') "Hl'".
+    iExists _. by iFrame.
+  Qed.
   Next Obligation.
     iIntros (st κ tid E ? l q ? HF) "#LFT #Hshr Htok Hlft".
     iDestruct (na_own_acc with "Htok") as "[$ Htok]"; first solve_ndisj.
@@ -569,10 +580,16 @@ Section type.
   Qed.
 
   (** Send and Sync types *)
+  Lemma send_ct t :
+    (∀ tid1 tid2 l, t.(ct_own) tid1 l -∗ t.(ct_own) tid2 l) → Send t.
+  Proof.
+    move => Hc ???. iApply ct_place_impl_val => //. iIntros "!#" (l).  by iApply Hc.
+  Qed.
+
   Lemma send_place_change_tid t tid1 tid2 l `{!Send t} :
     t.(ty_own_place) tid1 l -∗ t.(ty_own_place) tid2 l.
   Proof.
-    rewrite !place_val_equiv. iDestruct 1 as (vl) "[Hmt Hvl]".
+    rewrite !ty_own_place_val_equiv. iDestruct 1 as (vl) "[Hmt Hvl]".
     iExists _. iFrame. by iApply send_change_tid.
   Qed.
 
@@ -644,6 +661,15 @@ Section subtyping.
     iApply (ty_ref with "Hmt"). by iApply "Ho".
   Qed.
 
+  Lemma type_incl_ct (ty1 ty2 : complex_type) :
+    ty1.(ct_size) = ty2.(ct_size) →
+     (□ ∀ tid l, ty1.(ty_own_place) tid l -∗ ty2.(ty_own_place) tid l) -∗
+     (□ ∀ κ tid l, ty1.(ty_shr) κ tid l -∗ ty2.(ty_shr) κ tid l) -∗ type_incl ty1 ty2.
+  Proof.
+    iIntros (Hsz) "#Hp #Hs". iSplit => //. iSplit; iIntros "!# //" (??).
+    by iApply ct_place_impl_val.
+  Qed.
+
   Lemma subtype_refl E L ty : subtype E L ty ty.
   Proof. iIntros (?) "_ !# _". iApply type_incl_refl. Qed.
   Global Instance subtype_preorder E L : PreOrder (subtype E L).
@@ -703,6 +729,20 @@ Section subtyping.
       + done.
       + iIntros "!#* H". by iApply "Hown".
       + iIntros "!#* H". by iApply "Hshr".
+  Qed.
+
+  Lemma eqtype_unfold_place E L ty1 ty2 :
+    eqtype E L ty1 ty2 →
+    (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
+      (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
+      (□ ∀ tid l, ty1.(ty_own_place) tid l ↔ ty2.(ty_own_place) tid l) ∗
+      (□ ∀ κ tid l, ty1.(ty_shr) κ tid l ↔ ty2.(ty_shr) κ tid l)))%I).
+  Proof.
+    rewrite eqtype_unfold. iIntros (Heq qL) "?".
+    iDestruct (Heq with "[$]") as "#Heq". iIntros "!# ?".
+    iDestruct ("Heq" with "[$]") as "($ & #Hid & $)".
+    iIntros "!#" (tid l). rewrite !ty_own_place_val_equiv.
+    by iSplit; iDestruct 1 as (?) "[??]"; iExists _; iFrame; iApply "Hid".
   Qed.
 
   Lemma eqtype_refl E L ty : eqtype E L ty ty.

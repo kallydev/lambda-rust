@@ -356,7 +356,7 @@ Section typing_rules.
     iIntros "!# Hl !#". iFrame. by iApply (ty_ref with "Hl Hvl").
   Qed.
 
-  Lemma read_place E L p ty :
+  Lemma read_place_move E L p ty :
     typed_read E L [p ◁ ty] p ty [p ◁ uninit (ty.(ty_size))].
   Proof.
     iIntros (Φ ??? _) "!# _ _ Htk HL HT HΦ". rewrite ->tctx_interp_singleton.
@@ -370,5 +370,5 @@ Section typing_rules.
 End typing_rules.
 
 Hint Resolve read_place_copy | 20 : lrust_typing.
-Hint Resolve write_place read_place | 50 : lrust_typing.
+Hint Resolve write_place read_place_move | 50 : lrust_typing.
 Hint Opaque typed_read typed_write : lrust_typing.
