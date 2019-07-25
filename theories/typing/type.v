@@ -445,6 +445,11 @@ Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   end.
 
 Class Copy `{!typeG Σ} (t : type) := {
+  (* Another possible definition for this would be [Persistent (t.(ty_own_val) tid vl)].
+   However, we would not be able to prove this for complex types as [ty_own_val] is defined
+   via a magic wand, which is not persistent without a modality in front. An option would be
+   to add a boolean [ct_copy] to complex type and put □?ct_copy in the definition of [ty_own_val],
+   but then it is not possible to decide to set this boolean for e.g. products. *)
   copy_own tid l : t.(ty_own_place) tid l -∗
       ∃ vl, l↦∗vl ∗ □ (t.(ty_own_val) tid vl);
   copy_shr_acc κ tid E F l q :

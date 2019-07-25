@@ -351,7 +351,7 @@ Section typing_rules.
   Proof.
     iIntros (Φ ??? _) "!# _ _ Htk HL HT HΦ". rewrite ->tctx_interp_singleton.
     iApply (wp_hasty with "HT"). iIntros (l Hp) "Hl".
-    iDestruct (ty_deref with "Hl") as (vl) "[Hmt #Hvl]".
+    iDestruct (copy_own with "Hl") as (vl) "[Hmt #Hvl]".
     iApply ("HΦ" with "[$] [$]"). rewrite tctx_interp_singleton tctx_hasty_loc' //.
     iIntros "!# Hl !#". iFrame. by iApply (ty_ref with "Hl Hvl").
   Qed.
