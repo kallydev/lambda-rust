@@ -35,7 +35,7 @@ Section uninit.
 
   Lemma uninit0_own_place n tid l :
     ty_own_place (uninit0 n) tid l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
-  Proof. rewrite place_val_equiv. by setoid_rewrite uninit0_own_val. Qed.
+  Proof. rewrite ty_own_place_val_equiv. by setoid_rewrite uninit0_own_val. Qed.
 
   (* We redefine uninit as an alias of uninit0, so that ty_size and ty_own
      compute directly.  We re-use the sharing from the product as that saves a whole
