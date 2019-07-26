@@ -123,17 +123,18 @@ Section typing.
   Lemma read_uniq E L κ ty p:
     Copy ty → lctx_lft_alive E L κ → typed_read E L [p ◁ &uniq{κ}ty] (!p) ty [p ◁ &uniq{κ}ty].
   Proof.
-    iIntros (Hcopy Halive) "!#".
-    iIntros (Φ tid F qL ?) "#LFT #HE Htl HL Hown HΦ". rewrite ->tctx_interp_singleton.
-    wp_bind p. iApply (wp_hasty with "Hown"). iIntros (l ?). simpl. iDestruct 1 as (l') "[Hl' Hown]".
+    move => Hcopy Halive. apply typed_read_deref.
+    iIntros (tid F qL l ?) "#LFT #HE Htl HL".
+    simpl. iDestruct 1 as (l') "[Hl' Hown]".
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
     iMod (bor_acc with "LFT Hown Hκ") as "[Hp Hclose']"; first solve_ndisj.
-    rewrite heap_mapsto_vec_singleton.
-    wp_read. iDestruct (copy_own with "Hp") as (vl) "[H↦ #Hvl]".
-    iApply ("HΦ" with "[$] [$]"). iIntros "!# H↦". iFrame.
-    iMod ("Hclose'" with "[H↦]") as "[? Htok]". by iApply (ty_ref with "H↦").
+    rewrite heap_mapsto_vec_singleton. iExists _, _. iFrame.
+    iIntros "!# !#".
+    iDestruct (copy_own with "Hp") as (vl) "[H↦ #Hvl]".
+    iExists _, _. iFrame "Hvl∗". iIntros "Hl !# !# Hl'".
+    iMod ("Hclose'" with "[Hl']") as "[? Htok]". by iApply (ty_ref with "Hl'").
     iMod ("Hclose" with "Htok") as "($ & $ & $)".
-    iModIntro. rewrite tctx_interp_singleton. iExists _. iSplit => //. simpl. iExists _. iFrame.
+    iModIntro. iExists _. iFrame.
     by rewrite heap_mapsto_vec_singleton.
   Qed.
 
