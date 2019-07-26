@@ -115,6 +115,40 @@ Section typing.
        WP p @ F {{ Φ }})%I.
   Global Arguments typed_write _ _ _%T _%E _%T _%T.
 
+  Lemma typed_write_direct E L ty1 p ty ty2:
+    (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
+      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
+      ∃ vl, ⌜length vl = ty.(ty_size)⌝ ∗ l ↦∗ vl ∗
+        ▷ (ty.(ty_own_place) tid l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
+       typed_write E L [p ◁ ty1] p ty [p ◁ ty2].
+  Proof.
+    iIntros (Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
+    rewrite tctx_interp_singleton. iApply wp_fupd.
+    iApply (wp_hasty with "HT"). iIntros (l ?) "HT".
+    iMod (Hwrt with "[//] [$] [$] HL HT") as (vl) "(% & Hmt & Hcl)".
+    iApply ("HΦ" with "[//] Hmt"). iIntros "!# !# ?".
+    iMod ("Hcl" with "[$]") as "[$ ?]".
+    by rewrite tctx_interp_singleton tctx_hasty_loc'.
+  Qed.
+
+  Lemma typed_write_deref E L ty1 p ty ty2:
+    (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
+      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
+      ∃ (l' : loc) q, l ↦{q} #l' ∗ ▷ (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗
+        ▷ (ty.(ty_own_place) tid l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l)))%I →
+       typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2].
+  Proof.
+    iIntros (Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
+    rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
+    iApply (wp_hasty with "HT"). iIntros (l ?) "HT".
+    iMod (Hwrt with "[//] [$] [$] HL HT") as (l' q) "[Hmt Hwrt]".
+    wp_read. iDestruct "Hwrt" as (vl) "Hwrt".
+    iMod ("Hwrt" with "[$]") as "(% & Hmt & Hcl)". iModIntro.
+    iApply ("HΦ" with "[//] [$]"). iIntros "!# ?".
+    iMod ("Hcl" with "[$]") as "[$ ?]".
+    by rewrite tctx_interp_singleton tctx_hasty_loc'.
+  Qed.
+
   (* Technically speaking, we could remvoe the vl quantifiaction here and use
      mapsto_pred instead (i.e., l ↦∗: ty.(ty_own) tid). However, that would
      make work for some of the provers way harder, since they'd have to show
@@ -339,12 +373,12 @@ Section typing_rules.
     ty.(ty_size) = ty'.(ty_size) →
     typed_write E L [p ◁ ty'] p ty [p ◁ ty].
   Proof.
-    iIntros (Hsz Φ ??? _) "!# _ _ HL HT HΦ". rewrite tctx_interp_singleton.
-    iApply (wp_hasty with "HT"). iIntros (l Hp) "Hl".
-    iDestruct (ty_deref with "Hl") as (vl) "[Hmt Hl]".
+    move => Hsz. apply typed_write_direct.
+    iIntros (tid F qL l ?) "_ _ $ HT !#".
+    iDestruct (ty_deref with "HT") as (vl) "[Hmt Hl]".
     iDestruct (ty_size_eq with "Hl") as %?.
-    iApply ("HΦ" with "[%] [$]"). congruence. rewrite tctx_interp_singleton tctx_hasty_loc' //.
-    iIntros "!# $". by iFrame.
+    iExists _. iFrame. iSplit; first by iPureIntro; congruence.
+    by iIntros "!# ?".
   Qed.
 
   Lemma read_place_copy E L p ty `{!Copy ty} :
