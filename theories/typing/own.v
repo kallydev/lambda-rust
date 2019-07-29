@@ -46,33 +46,31 @@ Section own.
   Global Opaque freeable_sz.
 
   Program Definition own_ptr (n : nat) (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
-         match vl return _ with
-         | [ #(LitLoc l) ] =>
+    {| ct_size := 1;
+       ct_own tid l := (∃ (l' : loc),
          (* We put a later in front of the †{q}, because we cannot use
             [ty_size_eq] on [ty] at step index 0, which would in turn
             prevent us to prove [subtype_own].
 
             Since this assertion is timeless, this should not cause
             problems. *)
-           ▷ (l ↦∗: ty.(ty_own) tid ∗ freeable_sz n ty.(ty_size) l)
-         | _ => False
-         end%I;
-       ty_shr κ tid l :=
+           l ↦∗[ #l'] ∗
+             ▷ (ty.(ty_own_place) tid l' ∗ freeable_sz n ty.(ty_size) l'))%I;
+       ct_shr κ tid l :=
          (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
                             ty.(ty_shr) κ tid l' ∗ q.[κ]))%I |}.
-  Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
+  Next Obligation.
+    iIntros (????) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists _.
+    iFrame. iSplit => //. iIntros (?) "?". iExists _. by iFrame.
+  Qed.
   Next Obligation.
     move=>n ty N κ l tid ?? /=. iIntros "#LFT Hshr Htok".
-    iMod (bor_exists with "LFT Hshr") as (vl) "Hb"; first solve_ndisj.
+    iMod (bor_exists with "LFT Hshr") as (l') "Hb"; first solve_ndisj.
     iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
-    destruct vl as [|[[|l'|]|][]];
-      try (iMod (bor_persistent with "LFT Hb2 Htok") as "[>[]_]"; solve_ndisj).
-    iFrame. iExists l'. rewrite heap_mapsto_vec_singleton.
     rewrite bi.later_sep.
     iMod (bor_sep with "LFT Hb2") as "[Hb2 _]"; first solve_ndisj.
+    iFrame. iExists l'. rewrite heap_mapsto_vec_singleton.
     iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "$"; first solve_ndisj.
     iApply delay_sharing_later; done.
   Qed.
@@ -93,12 +91,15 @@ Section own.
   Lemma own_type_incl n m ty1 ty2 :
     ▷ ⌜n = m⌝ -∗ ▷ type_incl ty1 ty2 -∗ type_incl (own_ptr n ty1) (own_ptr m ty2).
   Proof.
-    iIntros "#Heq (#Hsz & #Ho & #Hs)". iSplit; first done. iSplit; iAlways.
-    - iIntros (?[|[[| |]|][]]) "H"; try done. simpl.
-      iDestruct "H" as "[Hmt H†]". iNext. iDestruct ("Hsz") as %<-.
-      iDestruct "Heq" as %->. iFrame. iApply (heap_mapsto_pred_wand with "Hmt").
-      iApply "Ho".
-    - iIntros (???) "H". iDestruct "H" as (l') "[Hfb #Hvs]".
+    iIntros "#Heq Hty".
+    iDestruct (type_incl_place with "Hty") as "#Hp".
+    iDestruct "Hty" as "(#Hsz & _ & #Hs)".
+    iApply type_incl_ct => //; iModIntro.
+    - iIntros (? l). simpl.
+      iDestruct 1 as (l') "[Hmt [Hmt2 H†]]". iExists _. iFrame.
+      iNext. iDestruct ("Hsz") as %<-. iDestruct "Heq" as %->.
+      iFrame. by iApply "Hp".
+    - iIntros (???) "H". simpl. iDestruct "H" as (l') "[Hfb #Hvs]".
       iExists l'. iFrame. iIntros "!#". iIntros (F' q) "% Htok".
       iMod ("Hvs" with "[%] Htok") as "Hvs'". done. iModIntro. iNext.
       iMod "Hvs'" as "[Hshr $]". iApply ("Hs" with "Hshr").
@@ -122,24 +123,25 @@ Section own.
     n1 = n2 → eqtype E L ty1 ty2 → eqtype E L (own_ptr n1 ty1) (own_ptr n2 ty2).
   Proof. intros -> *. by apply own_proper. Qed.
 
-  Global Instance own_type_contractive n : TypeContractive (own_ptr n).
-  Proof. solve_type_proper. Qed.
+  (* Global Instance own_type_contractive n : TypeContractive (own_ptr n). *)
+  (* Proof. solve_type_proper. Qed. *)
 
-  Global Instance own_ne n : NonExpansive (own_ptr n).
-  Proof. apply type_contractive_ne, _. Qed.
+  (* Global Instance own_ne n : NonExpansive (own_ptr n). *)
+  (* Proof. apply type_contractive_ne, _. Qed. *)
 
   Global Instance own_send n ty :
     Send ty → Send (own_ptr n ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[[| |]|][]]) "H"; try done.
-    iDestruct "H" as "[Hm $]". iNext. iApply (heap_mapsto_pred_wand with "Hm").
-    iIntros (vl) "?". by iApply Hsend.
+    move => Hsend. apply send_ct.
+    iIntros (tid1 tid2 l). simpl. iDestruct 1 as (?) "[?[??]]".
+    iExists _. iFrame. iNext. by iApply send_place_change_tid.
   Qed.
 
   Global Instance own_sync n ty :
     Sync ty → Sync (own_ptr n ty).
   Proof.
-    iIntros (Hsync κ tid1 tid2 l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
+    iIntros (Hsync κ tid1 tid2 l) "H". simpl.
+    iDestruct "H" as (l') "[Hm #Hshr]".
     iExists _. iFrame "Hm". iAlways. iIntros (F q) "% Htok".
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iModIntro. iNext.
     iMod "Hfin" as "{Hshr} [Hshr $]". by iApply Hsync.
