@@ -753,6 +753,24 @@ Section subtyping.
     by iSplit; iDestruct 1 as (?) "[??]"; iExists _; iFrame; iApply "Hid".
   Qed.
 
+  (* Equivalence only if both ty1 and ty2 are complex types *)
+  Lemma eqtype_unfold_place_ct E L (ty1 ty2 : complex_type) :
+    eqtype E L ty1 ty2 ↔
+    (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
+      (⌜ty1.(ct_size) = ty2.(ct_size)⌝ ∗
+      (□ ∀ tid l, ty1.(ct_own) tid l ↔ ty2.(ct_own) tid l) ∗
+      (□ ∀ κ tid l, ty1.(ct_shr) κ tid l ↔ ty2.(ct_shr) κ tid l)))%I).
+  Proof.
+    split; first by apply eqtype_unfold_place.
+    iIntros (Heq). apply eqtype_unfold.
+    iIntros (qL) "?".
+    iDestruct (Heq with "[$]") as "#Heq". iIntros "!# ?".
+    iDestruct ("Heq" with "[$]") as "(% & #Hid & $)". iClear "Heq".
+    iSplit=>//. iIntros "!>" (tid vl). iSplit;
+    by iIntros "H"; iApply ct_place_impl_val=>//;
+       iIntros "!>" (l) "H"; iApply "Hid".
+  Qed.
+
   Lemma eqtype_refl E L ty : eqtype E L ty ty.
   Proof. by split. Qed.
 
