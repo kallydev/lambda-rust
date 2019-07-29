@@ -56,25 +56,27 @@ Section type_context.
   Qed.
 
   (** Type context element *)
+  Definition local_freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
     match x with
-    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l
-    | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝ ∗
+    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size)
+    | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝  ∗
        (* The later here is necessary to prove type_borrow_path.
           TODO: discuss whether this is a good idea *)
                              ([†κ] ={⊤}=∗ ▷ ty.(ty_own_place) tid l)
+                             ∗ local_freeable l ty.(ty_size)
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
   Global Arguments tctx_elt_interp : simpl never.
 
   Lemma tctx_hasty_loc tid (l : loc) ty :
-    tctx_elt_interp tid (#l ◁ ty) ⊣⊢ ty.(ty_own_place) tid l.
+    tctx_elt_interp tid (#l ◁ ty) ⊣⊢ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size).
   Proof.
     rewrite /tctx_elt_interp /=. iSplit.
-    - iIntros "H". iDestruct "H" as (?) "[EQ ?]".
-      iDestruct "EQ" as %[=->]. done.
-    - iIntros "?". iExists _. auto.
+    - iIntros "H". iDestruct "H" as (?) "[EQ [? ?]]".
+      iDestruct "EQ" as %[=->]. by iFrame.
+    - iIntros "[? ?]". iExists _. iSplit => //. by iFrame.
   Qed.
 
   Lemma tctx_elt_interp_hasty_path p1 p2 ty tid :
@@ -84,19 +86,19 @@ Section type_context.
 
   Lemma tctx_hasty_loc' tid p (l : loc) ty :
     eval_path p = Some l →
-    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own_place) tid l.
+    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size).
   Proof.
     intros ?. rewrite -tctx_hasty_loc. by apply tctx_elt_interp_hasty_path.
   Qed.
 
   Lemma wp_hasty E tid p ty Φ :
     tctx_elt_interp tid (p ◁ ty) -∗
-    (∀ l, ⌜eval_path p = Some l⌝ -∗ ty.(ty_own_place) tid l -∗ Φ #l) -∗
+    (∀ l, ⌜eval_path p = Some l⌝ -∗ ty.(ty_own_place) tid l -∗ local_freeable l ty.(ty_size) -∗ Φ #l) -∗
     WP p @ E {{ Φ }}.
   Proof.
-    iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".
+    iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% [Hown Hfree]]".
     iApply (wp_wand with "[]"). { iApply wp_eval_path. done. }
-    iIntros (v') "%". subst v'. iApply ("HΦ" with "[] Hown"). by auto.
+    iIntros (v') "%". subst v'. iApply ("HΦ" with "[] Hown Hfree"). by auto.
   Qed.
 
   Lemma closed_hasty tid p ty : tctx_elt_interp tid (p ◁ ty) -∗ ⌜Closed [] p⌝.
@@ -157,7 +159,7 @@ Section type_context.
   Proof.
     iIntros (HT Hty ??). rewrite !tctx_interp_cons.
     iIntros "[Hty HT]". iSplitR "HT".
-    - iDestruct "Hty" as (?) "[% Hty]". iExists _. iSplit; first done.
+    - iDestruct "Hty" as (?) "[% [Hty Hf]]". iExists _. iSplit; first done. iFrame.
       by iApply send_place_change_tid.
     - by iApply HT.
   Qed.
@@ -218,9 +220,9 @@ Section type_context.
     subtype E L ty1 ty2 → tctx_incl E L [p ◁ ty1] [p ◁ ty2].
   Proof.
     iIntros (Hst ??) "#LFT #HE HL [H _]".
-    iDestruct "H" as (v) "[% H]".
-    iDestruct (type_incl_unfold_place with "[HL]") as "#(_ & #Hp & _)". by iApply (Hst with "HL").
-    iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%". by iApply "Hp".
+    iDestruct "H" as (v) "[% [? ?]]".
+    iDestruct (type_incl_unfold_place with "[HL]") as (->) "#(#Hp & _)". by iApply (Hst with "HL").
+    iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%∗". by iApply "Hp".
   Qed.
 
   (* Extracting from a type context. *)
@@ -300,8 +302,8 @@ Section type_context.
     UnblockTctx κ ((p ◁{κ} ty)::T1) ((p ◁ ty)::T2).
   Proof.
     iIntros (H12 tid) "#H†". rewrite !tctx_interp_cons. iIntros "[H HT1]".
-    iMod (H12 with "H† HT1") as "$". iDestruct "H" as (v) "[% H]".
-    iExists (v). by iMod ("H" with "H†") as "$".
+    iMod (H12 with "H† HT1") as "$". iDestruct "H" as (v) "[% [H Hf]]".
+    iExists (v). iMod ("H" with "H†") as "$". by iFrame.
   Qed.
 
   Global Instance unblock_tctx_cons κ T1 T2 x :

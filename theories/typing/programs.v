@@ -116,37 +116,39 @@ Section typing.
   Global Arguments typed_write _ _ _%T _%E _%T _%T.
 
   Lemma typed_write_direct E L ty1 p ty ty2:
+    ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
       ∃ vl, ⌜length vl = ty.(ty_size)⌝ ∗ l ↦∗ vl ∗
         ▷ (ty.(ty_own_place) tid l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
        typed_write E L [p ◁ ty1] p ty [p ◁ ty2].
   Proof.
-    iIntros (Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
+    iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd.
-    iApply (wp_hasty with "HT"). iIntros (l ?) "HT".
+    iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf".
     iMod (Hwrt with "[//] [$] [$] HL HT") as (vl) "(% & Hmt & Hcl)".
     iApply ("HΦ" with "[//] Hmt"). iIntros "!# !# ?".
     iMod ("Hcl" with "[$]") as "[$ ?]".
-    by rewrite tctx_interp_singleton tctx_hasty_loc'.
+    rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
   Qed.
 
   Lemma typed_write_deref E L ty1 p ty ty2:
+    ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
       ∃ (l' : loc) q, l ↦{q} #l' ∗ ▷ (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗
         ▷ (ty.(ty_own_place) tid l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l)))%I →
        typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2].
   Proof.
-    iIntros (Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
+    iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
-    iApply (wp_hasty with "HT"). iIntros (l ?) "HT".
+    iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf".
     iMod (Hwrt with "[//] [$] [$] HL HT") as (l' q) "[Hmt Hwrt]".
     wp_read. iDestruct "Hwrt" as (vl) "Hwrt".
     iMod ("Hwrt" with "[$]") as "(% & Hmt & Hcl)". iModIntro.
     iApply ("HΦ" with "[//] [$]"). iIntros "!# ?".
     iMod ("Hcl" with "[$]") as "[$ ?]".
-    by rewrite tctx_interp_singleton tctx_hasty_loc'.
+    rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
   Qed.
 
   (* Technically speaking, we could remvoe the vl quantifiaction here and use
@@ -164,37 +166,39 @@ Section typing.
   Global Arguments typed_read _ _ _%T _%E _%T _%T.
 
   Lemma typed_read_direct E L ty1 p ty ty2:
+    ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
       ∃ vl q, l ↦∗{q} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
         ▷ (l ↦∗{q} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
        typed_read E L [p ◁ ty1] p ty [p ◁ ty2].
   Proof.
-    iIntros (Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
+    iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd.
-    iApply (wp_hasty with "HT"). iIntros (l ?) "HT".
+    iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf".
     iMod (Hrd with "[//] [$] [$] [$] HL HT") as (vl q) "(Hmt & Hown & Hcl)".
     iApply ("HΦ" with "Hmt [$]"). iIntros "!# !# ?".
     iMod ("Hcl" with "[$]") as "[$ [$ ?]]".
-    by rewrite tctx_interp_singleton tctx_hasty_loc'.
+    rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
   Qed.
 
   Lemma typed_read_deref E L ty1 p ty ty2:
+    ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
       ∃ (l':loc) q, l↦{q}#l' ∗ ▷ ∃ vl q', l↦{q}#l' ={F}=∗ l' ↦∗{q'} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
         ▷ (l' ↦∗{q'} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
        typed_read E L [p ◁ ty1] !p ty [p ◁ ty2].
   Proof.
-    iIntros (Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
+    iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
-    iApply (wp_hasty with "HT"). iIntros (l ?) "HT".
+    iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf".
     iMod (Hrd with "[//] [$] [$] [$] HL HT") as (l' q) "(Hmt & Hrd)".
     wp_read. iDestruct "Hrd" as (vl q') "Hrd".
     iMod ("Hrd" with "[$]") as "(Hmt & Hown & Hcl)".
     iApply ("HΦ" with "Hmt [$]"). iIntros "!# !# ?".
     iMod ("Hcl" with "[$]") as "[$ [$ ?]]".
-    by rewrite tctx_interp_singleton tctx_hasty_loc'.
+    rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
   Qed.
 End typing.
 
@@ -237,9 +241,9 @@ Section typing_rules.
   Proof.
     iIntros (HC) "He". iIntros (tid) "#? #? ????".
     wp_bind (new _). iApply wp_new => //. lia.
-    iIntros "!#" (l) "[_ Hl]". wp_let. iApply ("He" with "[//] [//] [$] [$] [$]").
-    rewrite tctx_interp_cons tctx_hasty_loc. iFrame. iExists _. iFrame.
-    rewrite repeat_length Nat2Z.id //.
+    iIntros "!#" (l) "[Hf Hl]". wp_let. iApply ("He" with "[//] [//] [$] [$] [$]").
+    rewrite tctx_interp_cons tctx_hasty_loc Nat2Z.id /=. iFrame.
+    iExists _. iFrame. rewrite repeat_length //.
   Qed.
 
   (* Lemma type_let' E L T1 T2 (T : tctx) C xb e e' : *)
@@ -296,6 +300,21 @@ Section typing_rules.
     unfold tctx_extract_ctx. iIntros (? He ->) "?". iApply type_seq'; last done.
     iApply He.
   Qed.
+
+  Lemma type_endlocal {E L} C T (n : Z) e ty p :
+    Closed [] e → n = ty.(ty_size) →
+    typed_body E L C T e -∗
+    typed_body E L C ((p ◁ ty)::T) (endlocal: p : n ;; e)%E.
+  Proof.
+    iIntros (HC Hsz) "He". iIntros (tid) "#? #? ???".
+    rewrite tctx_interp_cons. iIntros "[Hp HT]".
+    wp_bind p. iApply (wp_hasty with "Hp"). iIntros (l ?) "Hp Hf".
+    iDestruct (ty_deref with "Hp") as (vl) "[Hmt Hval]".
+    iDestruct (ty_size_eq with "Hval") as %Hsz'.
+    wp_bind (delete _). iApply (wp_delete with "[$Hmt Hf]"). congruence. by rewrite Hsz Hsz'.
+    iIntros "!# _". wp_seq. by iApply ("He" with "[//] [//] [$] [$] [$]").
+  Qed.
+
 
   Lemma type_newlft {E L C T} κs e :
     Closed [] e →
@@ -407,7 +426,7 @@ Section typing_rules.
     ty.(ty_size) = ty'.(ty_size) →
     typed_write E L [p ◁ ty'] p ty [p ◁ ty].
   Proof.
-    move => Hsz. apply typed_write_direct.
+    move => Hsz. apply typed_write_direct => //.
     iIntros (tid F qL l ?) "_ _ $ HT !#".
     iDestruct (ty_deref with "HT") as (vl) "[Hmt Hl]".
     iDestruct (ty_size_eq with "Hl") as %?.
@@ -418,7 +437,7 @@ Section typing_rules.
   Lemma read_place_copy E L p ty `{!Copy ty} :
     typed_read E L [p ◁ ty] p ty [p ◁ ty].
   Proof.
-    apply typed_read_direct. iIntros (???? _) "_ _ $ $ HT".
+    apply typed_read_direct => //. iIntros (???? _) "_ _ $ $ HT".
     iDestruct (copy_own with "HT") as (vl) "[Hmt #Hvl]".
     iModIntro. iExists _, _. iFrame "Hvl∗".
     iIntros "!# Hl !#". by iApply (ty_ref with "Hl Hvl").
@@ -427,7 +446,7 @@ Section typing_rules.
   Lemma read_place_move E L p ty :
     typed_read E L [p ◁ ty] p ty [p ◁ uninit (ty.(ty_size))].
   Proof.
-    apply typed_read_direct. iIntros (???? _) "_ _ $ $ HT".
+    apply typed_read_direct => //. iIntros (???? _) "_ _ $ $ HT".
     iDestruct (ty_deref with "HT") as (vl) "[Hmt Hvl]".
     iDestruct (ty_size_eq with "Hvl") as %?.
     iModIntro. iExists _, _. iFrame "Hvl∗".
