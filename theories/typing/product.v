@@ -181,7 +181,6 @@ Section product.
       by iMod ("Hclose1" with "Htl H↦1") as "[$$]".
   Qed.
 
-  (* TODO: rewrite using lemmas for ct *)
   Global Instance product2_send `{!Send ty1} `{!Send ty2} :
     Send (product2 ty1 ty2).
   Proof.
@@ -243,16 +242,10 @@ Section typing.
 
   Global Instance prod2_assoc E L : Assoc (eqtype E L) product2.
   Proof.
-    intros ???. apply eqtype_unfold. iIntros (?) "_ !# _".
-    iSplit; first by rewrite /= assoc. iSplit; iIntros "!# *";
-    rewrite/ty_own_val/=/ct_own_val/= assoc; iSplit; try iIntros "[$ H]" (l) "Hmt".
-    by iDestruct ("H" with "Hmt") as "(A & B & C)";
-        rewrite shift_loc_assoc_nat; iFrame.
-    by iDestruct ("H" with "Hmt") as "((A & B) & C)";
-        rewrite shift_loc_assoc_nat; iFrame.
-    by iDestruct 1 as "((A & B) & C)";
-        rewrite shift_loc_assoc_nat; iFrame.
-    by iDestruct 1 as "((A & B) & C)";
+    intros ???. apply eqtype_unfold_place_ct. iIntros (?) "_ !# _".
+    iSplit; first by rewrite /= assoc.
+    iSplit; iIntros "!# *"; rewrite /= assoc; iSplit;
+      by iDestruct 1 as "[[A B] C]";
         rewrite shift_loc_assoc_nat; iFrame.
   Qed.
 
