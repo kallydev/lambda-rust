@@ -24,6 +24,9 @@ Section sum.
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
+  Global Instance emp0_copy : Copy emp0.
+  Proof. split; by [iIntros (tid l) "F" | iIntros (????????) "_ F"]. Qed.
+
   Definition is_pad i tyl (vl : list val) : iProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
@@ -190,11 +193,21 @@ Section sum.
   Global Instance sum_copy tyl : LstCopy tyl → Copy (sum tyl).
   Proof.
     intros HFA. split.
-    - intros tid vl.
-      cut (∀ i vl', Persistent (ty_own (nth i tyl emp0) tid vl')). by apply _.
-      intros. apply @copy_persistent.
-      edestruct nth_in_or_default as [| ->]; [by eapply List.Forall_forall| ].
-      split; first by apply _. iIntros (????????) "? []".
+    - intros tid l. rewrite/ty_own_val/=/ct_own_val/=.
+      iDestruct 1 as (i) "(Hval & Hds & Hpad)".
+      have ICo: Copy (nth i tyl emp0).
+      { edestruct nth_in_or_default as [| ->]; [by eapply List.Forall_forall| ]. eapply _. }
+      iDestruct (copy_own with "Hval") as (vl) "[Hval #Hov]".
+      iDestruct "Hpad" as (pad) "[Hp #Hpad]".
+      iExists (#i :: vl ++ pad).
+      setoid_rewrite heap_mapsto_vec_cons. setoid_rewrite heap_mapsto_vec_app.
+      iDestruct (ty_size_eq with "Hov") as "<-".
+      rewrite cons_length app_length. iFrame. iSplitL "Hpad".
+      { iDestruct (ty_size_eq with "Hov") as "->". iDestruct "Hpad" as "<-". done. }
+      iIntros "!>" (l') "(Hds & Hval & Hp)".
+      iExists i. iFrame. iSplitL "Hval".
+      by iApply (ty_ref with "Hval").
+      by iExists pad; iDestruct (ty_size_eq with "Hov") as "<-"; iFrame.
     - intros κ tid E F l q ? HF.
       iIntros "#LFT #H Htl [Htok1 Htok2]".
       setoid_rewrite split_sum_mt. iDestruct "H" as (i) "[Hshr0 Hshr]".
