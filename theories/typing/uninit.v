@@ -33,6 +33,12 @@ Section uninit.
   (*     simpl. iExists [v], vl. auto. *)
   (* Qed. *)
 
+  Lemma uninit0_own_val n tid vl :
+      ty_own_val (uninit0 n) tid vl -∗ ⌜length vl = n⌝.
+  Proof.
+    by iIntros "Hvl"; iDestruct (ty_size_eq with "Hvl") as "->"; rewrite uninit0_sz.
+  Qed.
+
   Lemma uninit0_own_place n tid l :
     ty_own_place (uninit0 n) tid l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
   Proof.
@@ -85,10 +91,8 @@ Section uninit.
       rewrite uninit0_sz in B. iPoseProof (B with "Lft Shr Hno Hκ") as "B"; try done.
       iMod "B" as (q vl) "B". iModIntro. iExists q, vl.
       iDestruct "B" as "($ & $ & Hov & $)".
-      simpl.
-
-    (* rewrite uninit0_sz in B. setoid_rewrite uninit0_own_val in B. done. *)
-  Admitted.
+      by rewrite uninit0_own_val.
+  Qed.
 
   Global Instance uninit_send n : Send (uninit n).
   Proof. iIntros (???) "?". done. Qed.
