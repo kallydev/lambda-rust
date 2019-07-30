@@ -74,37 +74,52 @@ Section typing.
     Copy ty → lctx_lft_alive E L κ →
     typed_read E L [p ◁ &shr{κ}ty] (!p) ty [p ◁ &shr{κ}ty].
   Proof.
-    iIntros (Hcopy Halive) "!#".
-    iIntros (Φ tid F qL ?) "#LFT #HE Htl HL HT HΦ".
-    rewrite ->tctx_interp_singleton. wp_bind p.
-    iApply (wp_hasty with "[$]"). iIntros (l ?) "Hl".
-    iDestruct "Hl" as ([|[[|l'|]|] []]) "/= [? #Hshr]" => //.
+    move => Hcopy Halive. apply typed_read_deref => //.
+    iIntros (tid F qL l ?) "#LFT #HE Htl HL Hl".
+    iDestruct "Hl" as ([|[[|l'|]|] []]) "/= [Hmt #Hshr]" => //.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
-    rewrite heap_mapsto_vec_singleton. iApply wp_fupd. wp_read.
-    iMod (copy_shr_acc with "LFT Hshr [$Htl] [$Hκ]") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
+    rewrite heap_mapsto_vec_singleton. iModIntro. iExists _, _. iFrame "Hmt". do 2 iModIntro.
+    iMod (copy_shr_acc with "LFT Hshr [$Htl] [$Hκ]") as (q' vl) "(Htl & H↦ & Hvl & Hcl)"; first solve_ndisj.
     { rewrite ->shr_locsE_shrN. solve_ndisj. }
-    iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro.
-    iApply ("HΦ" with "[$] [Hown]"); iModIntro => //.
-    iIntros "Hmt". iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]". by iExists _; iFrame.
+    iModIntro. iExists _,_. iFrame. iIntros "Hl !# !# Hl'".
+    iMod ("Hcl" with "Htl [$]") as "[$ Hκ]".
     iMod ("Hclose" with "Hκ") as "$". iModIntro.
-    rewrite tctx_interp_singleton -heap_mapsto_vec_singleton.
-    iExists _. iSplit => //. iExists [_] => /=. by iFrame.
+    rewrite -heap_mapsto_vec_singleton. iExists _. by iFrame.
   Qed.
 
-  Lemma read_reborrow_shr E L κ κ' ty p:
+  Definition typed_borrow_shr (E : elctx) (L : llctx) (T1 : tctx) (p : place) (κ : lft) (ty : type) (T2 : tctx) : iProp Σ :=
+    (□ ∀ Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
+      lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
+       (∀ (l : loc), ▷ ty.(ty_shr) κ tid l -∗ na_own tid F -∗
+                              llctx_interp L qL -∗ tctx_interp tid T2 -∗ Φ #l) -∗
+       WP p @ F {{ Φ }})%I.
+
+  Lemma type_borrow_shr {E L} p ty T T' T1 T2 κ:
+    typed_borrow_shr E L T1 p κ ty T2 →
+    tctx_extract_ctx E L T1 T T' →
+    typed_val_expr E L T p (&shr{κ} ty) (T2 ++ T').
+  Proof.
+    unfold tctx_extract_ctx. iIntros (Hbor -> Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
+    rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
+    iApply (Hbor with "[] [$] [$] [$] [$] [$]") => //. iIntros (l) "Hl Htl HL HT2".
+    iApply ("HΦ" with "[$] [$] [Hl]") => //. rewrite tctx_interp_app; by iFrame.
+  Qed.
+
+  Lemma type_reborrow_shr E L κ κ' ty p:
     lctx_lft_incl E L κ' κ →
-    typed_read E L [p ◁ &shr{κ}ty] p (&shr{κ'}ty) [p ◁ &shr{κ}ty].
+    typed_borrow_shr E L [p ◁ &shr{κ}ty] !p κ' ty [p ◁ &shr{κ}ty].
   Proof.
     iIntros (Hκκ' Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
     iDestruct (Hκκ' with "HL HE") as "#Hκκ'".
-    rewrite ->tctx_interp_singleton.
-    iApply (wp_hasty with "[$]"). iIntros (l) "% Hv".
-    iDestruct "Hv" as ([|[[|l'|]|] []]) "/= [? #Hshr]" => //.
-    iApply ("HΦ" with "[$]"). by iApply ty_shr_mono.
-    iIntros "!# Hl". iModIntro. iFrame.
-    rewrite tctx_interp_singleton. iExists _. iSplit => //.
-    iExists [_] => /=. by iFrame.
+    rewrite ->tctx_interp_singleton. wp_bind p.
+    iApply (wp_hasty with "[$]"). iIntros (l) "% Hv Hf".
+    iDestruct "Hv" as ([|[[|l'|]|] []]) "[Hl' #Hb]" => //=. rewrite heap_mapsto_vec_singleton.
+    iApply wp_fupd. wp_read.
+    iDestruct (ty_shr_mono with "Hκκ' Hb") as "Hκ'".
+    iModIntro. iApply ("HΦ" with "[$] [$] [$]").
+    rewrite tctx_interp_singleton. iExists _. iSplit => //. iFrame.
+    iExists _. rewrite -heap_mapsto_vec_singleton. by iFrame.
   Qed.
 End typing.
 
-Hint Resolve shr_mono' shr_proper' read_reborrow_shr read_shr : lrust_typing.
+Hint Resolve shr_mono' shr_proper' type_reborrow_shr read_shr : lrust_typing.

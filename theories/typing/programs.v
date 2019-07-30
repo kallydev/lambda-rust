@@ -137,15 +137,15 @@ Section typing.
     ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
-      ∃ (l' : loc) q, l ↦{q} #l' ∗ ▷ (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗
+      ∃ (l' : loc) q, l ↦{q} #l' ∗ |={F}▷=> (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗
         ▷ (ty.(ty_own_place) tid l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l)))%I →
        typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
     iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf".
-    iMod (Hwrt with "[//] [$] [$] HL HT") as (l' q) "[Hmt Hwrt]".
-    wp_read. iDestruct "Hwrt" as (vl) "Hwrt".
+    iMod (Hwrt with "[//] [$] [$] HL HT") as (l' q) "[Hmt >Hwrt]".
+    wp_read. iMod "Hwrt" as (vl) "Hwrt".
     iMod ("Hwrt" with "[$]") as "(% & Hmt & Hcl)". iModIntro.
     iApply ("HΦ" with "[//] [$]"). iIntros "!# ?".
     iMod ("Hcl" with "[$]") as "[$ ?]".
@@ -187,15 +187,15 @@ Section typing.
     ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
-      ∃ (l':loc) q, l↦{q}#l' ∗ ▷ ∃ vl q', l↦{q}#l' ={F}=∗ l' ↦∗{q'} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
+      ∃ (l':loc) q, l↦{q}#l' ∗ |={F}▷=> ∃ vl q', l↦{q}#l' ={F}=∗ l' ↦∗{q'} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
         ▷ (l' ↦∗{q'} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
        typed_read E L [p ◁ ty1] !p ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
     iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf".
-    iMod (Hrd with "[//] [$] [$] [$] HL HT") as (l' q) "(Hmt & Hrd)".
-    wp_read. iDestruct "Hrd" as (vl q') "Hrd".
+    iMod (Hrd with "[//] [$] [$] [$] HL HT") as (l' q) "(Hmt & >Hrd)".
+    wp_read. iMod "Hrd" as (vl q') "Hrd".
     iMod ("Hrd" with "[$]") as "(Hmt & Hown & Hcl)".
     iApply ("HΦ" with "Hmt [$]"). iIntros "!# !# ?".
     iMod ("Hcl" with "[$]") as "[$ [$ ?]]".
