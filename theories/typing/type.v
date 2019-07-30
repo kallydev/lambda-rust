@@ -618,8 +618,10 @@ End type.
 
 Definition type_incl `{!typeG Σ} (ty1 ty2 : type) : iProp Σ :=
     (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
-     (* from this follows ty1.(ty_own_place) -∗ ty2.(ty_own_place) *)
-     (□ ∀ tid vl, ty1.(ty_own_val) tid vl -∗ ty2.(ty_own_val) tid vl) ∗
+     (* Type inclusion is defined via ty_own_place instead of
+     ty_own_val to be able to prove that unit is the left id of
+     product. This is strictly weaker than defining it via ty_own_val. *)
+     (□ ∀ tid vl, ty1.(ty_own_place) tid vl -∗ ty2.(ty_own_place) tid vl) ∗
      (□ ∀ κ tid l, ty1.(ty_shr) κ tid l -∗ ty2.(ty_shr) κ tid l))%I.
 Instance: Params (@type_incl) 2 := {}.
 (* Typeclasses Opaque type_incl. *)
@@ -657,27 +659,6 @@ Section subtyping.
     - iApply "Hs23". iApply "Hs12". done.
   Qed.
 
-  Lemma type_incl_unfold_place ty1 ty2 :
-    type_incl ty1 ty2 -∗
-              ⌜(ty1.(ty_size) = ty2.(ty_size))⌝ ∗
-              (□ ∀ tid l, ty1.(ty_own_place) tid l -∗ ty2.(ty_own_place) tid l) ∗
-              (□ ∀ tid κ l, ty1.(ty_shr) tid κ l -∗ ty2.(ty_shr) tid κ l).
-  Proof.
-    rewrite/type_incl. iIntros "($ & #Ho & $)".
-    iIntros "!>" (tid l) "Hp".
-    iDestruct (ty_deref with "Hp") as (vl) "[Hmt Hvl]".
-    iApply (ty_ref with "Hmt"). by iApply "Ho".
-  Qed.
-
-  Lemma type_incl_ct (ty1 ty2 : complex_type) :
-    ty1.(ct_size) = ty2.(ct_size) →
-     (□ ∀ tid l, ty1.(ty_own_place) tid l -∗ ty2.(ty_own_place) tid l) -∗
-     (□ ∀ κ tid l, ty1.(ty_shr) κ tid l -∗ ty2.(ty_shr) κ tid l) -∗ type_incl ty1 ty2.
-  Proof.
-    iIntros (Hsz) "#Hp #Hs". iSplit => //. iSplit; iIntros "!# //" (??).
-    by iApply ct_place_impl_val.
-  Qed.
-
   Lemma subtype_refl E L ty : subtype E L ty ty.
   Proof. iIntros (?) "_ !# _". iApply type_incl_refl. Qed.
   Global Instance subtype_preorder E L : PreOrder (subtype E L).
@@ -712,7 +693,7 @@ Section subtyping.
     eqtype E L ty1 ty2 ↔
     (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
-      (□ ∀ tid vl, ty1.(ty_own_val) tid vl ↔ ty2.(ty_own_val) tid vl) ∗
+      (□ ∀ tid vl, ty1.(ty_own_place) tid vl ↔ ty2.(ty_own_place) tid vl) ∗
       (□ ∀ κ tid l, ty1.(ty_shr) κ tid l ↔ ty2.(ty_shr) κ tid l)))%I).
   Proof.
     split.
@@ -739,38 +720,6 @@ Section subtyping.
       + iIntros "!#* H". by iApply "Hshr".
   Qed.
 
-  Lemma eqtype_unfold_place E L ty1 ty2 :
-    eqtype E L ty1 ty2 →
-    (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
-      (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
-      (□ ∀ tid l, ty1.(ty_own_place) tid l ↔ ty2.(ty_own_place) tid l) ∗
-      (□ ∀ κ tid l, ty1.(ty_shr) κ tid l ↔ ty2.(ty_shr) κ tid l)))%I).
-  Proof.
-    rewrite eqtype_unfold. iIntros (Heq qL) "?".
-    iDestruct (Heq with "[$]") as "#Heq". iIntros "!# ?".
-    iDestruct ("Heq" with "[$]") as "($ & #Hid & $)".
-    iIntros "!#" (tid l). rewrite !ty_own_place_val_equiv.
-    by iSplit; iDestruct 1 as (?) "[??]"; iExists _; iFrame; iApply "Hid".
-  Qed.
-
-  (* Equivalence only if both ty1 and ty2 are complex types *)
-  Lemma eqtype_unfold_place_ct E L (ty1 ty2 : complex_type) :
-    eqtype E L ty1 ty2 ↔
-    (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
-      (⌜ty1.(ct_size) = ty2.(ct_size)⌝ ∗
-      (□ ∀ tid l, ty1.(ct_own) tid l ↔ ty2.(ct_own) tid l) ∗
-      (□ ∀ κ tid l, ty1.(ct_shr) κ tid l ↔ ty2.(ct_shr) κ tid l)))%I).
-  Proof.
-    split; first by apply eqtype_unfold_place.
-    iIntros (Heq). apply eqtype_unfold.
-    iIntros (qL) "?".
-    iDestruct (Heq with "[$]") as "#Heq". iIntros "!# ?".
-    iDestruct ("Heq" with "[$]") as "(% & #Hid & $)". iClear "Heq".
-    iSplit=>//. iIntros "!>" (tid vl). iSplit;
-    by iIntros "H"; iApply ct_place_impl_val=>//;
-       iIntros "!>" (l) "H"; iApply "Hid".
-  Qed.
-
   Lemma eqtype_refl E L ty : eqtype E L ty ty.
   Proof. by split. Qed.
 
@@ -794,7 +743,7 @@ Section subtyping.
     type_incl st1 st2.
   Proof.
     iIntros "#Hst". iSplit; first done. iSplit; iAlways.
-    - iIntros. iApply "Hst"; done.
+    - iIntros (tid l). iDestruct 1 as (vl) "[? ?]". iExists _. iFrame. by iApply "Hst".
     - iIntros (???). iDestruct 1 as (vl) "[Hf Hown]". iExists vl. iFrame "Hf".
       by iApply "Hst".
   Qed.
@@ -808,8 +757,6 @@ Section subtyping.
     iClear "∗". iIntros "!# #HE". iApply type_incl_simple_type.
     iIntros "!#" (??) "?". by iApply "Hst".
   Qed.
-
-  (* TODO: prove this for complex type as well? *)
 
   Lemma subtype_weaken E1 E2 L1 L2 ty1 ty2 :
     E1 ⊆+ E2 → L1 ⊆+ L2 →
