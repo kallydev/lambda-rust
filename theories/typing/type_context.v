@@ -221,7 +221,7 @@ Section type_context.
   Proof.
     iIntros (Hst ??) "#LFT #HE HL [H _]".
     iDestruct "H" as (v) "[% [? ?]]".
-    iDestruct (type_incl_unfold_place with "[HL]") as (->) "#(#Hp & _)". by iApply (Hst with "HL").
+    iDestruct (Hst with "HL [$]") as (->) "#(#Hp & _)".
     iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%∗". by iApply "Hp".
   Qed.
 
