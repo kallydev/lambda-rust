@@ -19,23 +19,41 @@ Section uninit.
   Lemma uninit0_sz n : ty_size (uninit0 n) = n.
   Proof. induction n=>//=. by f_equal. Qed.
 
-  Lemma uninit0_own_val n tid vl :
-    ty_own_val (uninit0 n) tid vl ⊣⊢ ⌜length vl = n⌝.
-  Proof.
-    iSplit.
-    - iIntros "Hvl".
-      iInduction n as [|n] "IH" forall (vl); simpl.
-      + iDestruct "Hvl" as "%". subst vl. done.
-      + iDestruct "Hvl" as (vl1 vl2) "(% & % & Hprod)".
-        destruct vl1 as [|v [|]]; try done. subst vl. simpl.
-        iDestruct ("IH" with "Hprod") as "%". iPureIntro. by f_equal.
-    - iIntros "%". subst n. iInduction vl as [|v vl] "IH"; first done.
-      simpl. iExists [v], vl. auto.
-  Qed.
+  (* Lemma uninit0_own_val n tid vl : *)
+  (*   ty_own_val (uninit0 n) tid vl ⊣⊢ ⌜length vl = n⌝. *)
+  (* Proof. *)
+  (*   iSplit. *)
+  (*   - iIntros "Hvl". *)
+  (*     iInduction n as [|n] "IH" forall (vl); simpl. *)
+  (*     + iDestruct "Hvl" as "%". subst vl. done. *)
+  (*     + iDestruct "Hvl" as (vl1 vl2) "(% & % & Hprod)". *)
+  (*       destruct vl1 as [|v [|]]; try done. subst vl. simpl. *)
+  (*       iDestruct ("IH" with "Hprod") as "%". iPureIntro. by f_equal. *)
+  (*   - iIntros "%". subst n. iInduction vl as [|v vl] "IH"; first done. *)
+  (*     simpl. iExists [v], vl. auto. *)
+  (* Qed. *)
 
   Lemma uninit0_own_place n tid l :
     ty_own_place (uninit0 n) tid l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
-  Proof. rewrite ty_own_place_val_equiv. by setoid_rewrite uninit0_own_val. Qed.
+  Proof.
+    iSplit.
+    - iIntros "Hop".
+      iInduction n as [|n] "IH" forall (l).
+      + by iExists []; rewrite heap_mapsto_vec_nil.
+      + simpl. iDestruct "Hop" as "[Hv Hop]".
+        iDestruct "Hv" as ([|v [|v' vl]]) "[Hv %]"=>//.
+        iDestruct ("IH" with "Hop") as (vl) "[Hvl %]".
+        iExists (v :: vl).
+        rewrite heap_mapsto_vec_singleton heap_mapsto_vec_cons. iSplitL "Hv Hvl".
+        by iFrame.
+        by iPureIntro; apply eq_S.
+    - iDestruct 1 as (vl) "[Hl %]". subst n.
+      iInduction vl as [|v vl] "IH" forall (l); first done.
+      rewrite heap_mapsto_vec_cons. iDestruct "Hl" as "[Hv Hvl]".
+      simpl. iSplitL "Hv".
+      by iExists [v]; rewrite heap_mapsto_vec_singleton; iFrame.
+      by iApply "IH".
+  Qed.
 
   (* We redefine uninit as an alias of uninit0, so that ty_size and ty_own
      compute directly.  We re-use the sharing from the product as that saves a whole
@@ -61,9 +79,16 @@ Section uninit.
   Proof.
     assert (Copy (uninit0 n)) as [A B].
     { apply product_copy. by apply Forall_replicate, _. }
-    split; first by apply _.
-    rewrite uninit0_sz in B. setoid_rewrite uninit0_own_val in B. done.
-  Qed.
+    split.
+    - iIntros (tid l). iDestruct 1 as (vl) "[Hvl #Len]". by iExists vl; iFrame.
+    - iIntros (κ tid E F l q' H1 H2) "#Lft #Shr Hno Hκ".
+      rewrite uninit0_sz in B. iPoseProof (B with "Lft Shr Hno Hκ") as "B"; try done.
+      iMod "B" as (q vl) "B". iModIntro. iExists q, vl.
+      iDestruct "B" as "($ & $ & Hov & $)".
+      simpl.
+
+    (* rewrite uninit0_sz in B. setoid_rewrite uninit0_own_val in B. done. *)
+  Admitted.
 
   Global Instance uninit_send n : Send (uninit n).
   Proof. iIntros (???) "?". done. Qed.
@@ -79,10 +104,10 @@ Section uninit.
   Lemma uninit_uninit0_eqtype E L n :
     eqtype E L (uninit0 n) (uninit n).
   Proof.
-    apply equiv_eqtype; constructor=>//=.
-    - apply uninit0_sz.
-    - iIntros (??). rewrite uninit0_own_val. done.
-    - iIntros (??). rewrite uninit0_own_place. done.
+    apply eqtype_unfold. iIntros (q) "_ !> _".
+    iSplit; first by rewrite uninit0_sz. iSplit.
+    by iIntros (tid vl) "!>"; iApply bi.equiv_iff; rewrite uninit0_own_place.
+    by iIntros (κ tid vl) "!>"; iApply bi.equiv_iff.
   Qed.
 
   Lemma uninit_product_subtype_cons_r {E L} (n : nat) ty tyl :
