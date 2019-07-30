@@ -110,22 +110,14 @@ Section product.
   Proof.
     iIntros (ty11 ty12 H1 ty21 ty22 H2). iIntros (qL) "HL".
     iDestruct (H1 with "HL") as "#H1". iDestruct (H2 with "HL") as "#H2".
-    iClear "∗". iIntros "!# #HE".
-    iSpecialize ("H1" with "HE"); iSpecialize ("H2" with "HE").
-    iPoseProof (type_incl_unfold_place with "H1") as "(% & #O1 & #S1)".
-    iPoseProof (type_incl_unfold_place with "H2") as "(% & #O2 & #S2)".
-    iApply type_incl_ct => /=.
-    by rewrite /= H H0.
-    (* TODO: fix this so it doesn't require simpl before intros *)
-    - iIntros (tid l) "!>". iIntros "(Hop1 & Hop2)".
-      iSplitL "Hop1".
-      by iApply ("O1" with "Hop1").
-      by rewrite H; iApply ("O2" with "Hop2").
-    - iIntros (κ tid l) "!>".
-      iIntros "#(Hshr1 & Hshr2)".
-      iSplitL "Hshr1".
-      by iApply ("S1" with "Hshr1").
-      by rewrite H; iApply ("S2" with "Hshr2").
+    iIntros "!# #HE".
+    iDestruct ("H1" with "HE") as (Hsz1) "(#O1 & #S1)".
+    iDestruct ("H2" with "HE") as (Hsz2) "(#O2 & #S2)". iClear "H1 H2 HE".
+    rewrite/type_incl/= Hsz1 Hsz2. iSplitL=>//. iSplit.
+    - iIntros (tid vl) "!> [Hop1 Hop2]". iSplitL "Hop1".
+      by iApply ("O1" with "Hop1"). by iApply ("O2" with "Hop2").
+    - iIntros (κ tid l) "!> #[Hshr1 Hshr2]". iSplitL "Hshr1".
+      by iApply ("S1" with "Hshr1"). by iApply ("S2" with "Hshr2").
   Qed.
 
   Global Instance product2_proper E L:
@@ -137,6 +129,7 @@ Section product.
   Proof.
     split.
     {
+      (* TODO: this is almost the same as construct_prod_val' *)
       iIntros (tid l) "[Hop1 Hop2]".
       iDestruct (copy_own with "Hop1") as (vl1) "(Hl1 & #O1)".
       iDestruct (copy_own with "Hop2") as (vl2) "(Hl2 & #O2)".
@@ -240,59 +233,52 @@ Section typing.
 
   Global Instance prod2_assoc E L : Assoc (eqtype E L) product2.
   Proof.
-    intros ???. apply eqtype_unfold_place_ct. iIntros (?) "_ !# _".
+    intros ???. apply eqtype_unfold. iIntros (?) "_ !# _".
     iSplit; first by rewrite /= assoc.
     iSplit; iIntros "!# *"; rewrite /= assoc; iSplit;
       by iDestruct 1 as "[[A B] C]";
         rewrite shift_loc_assoc_nat; iFrame.
   Qed.
 
-  (* Global Instance prod2_unit_leftid E L : LeftId (eqtype E L) unit product2. *)
-  (* Proof. *)
-  (*   intros ty. apply eqtype_unfold. iIntros (?) "_ !# _". iSplit; first done. *)
-  (*   iSplit; iIntros "!# *"; iSplit; iIntros "H". *)
-  (*   - iDestruct "H" as (? ?) "(% & % & ?)". by subst. *)
-  (*   - iExists [], _. eauto. *)
-  (*   - iDestruct "H" as "(? & ?)". rewrite shift_loc_0. *)
-  (*     iApply ty_shr_mono; last done. *)
-  (*     iApply lft_incl_refl. *)
-  (*   - simpl. rewrite shift_loc_0. by iFrame. *)
-  (* Qed. *)
+  Global Instance prod2_unit_leftid E L : LeftId (eqtype E L) unit product2.
+  Proof.
+    intros ty. apply eqtype_unfold. iIntros (?) "_ !# _". iSplit; first done.
+    iSplit; iIntros "!# *"; iSplit; iIntros "H";
+    by [iDestruct "H" as "[_ H]"; rewrite shift_loc_0 |
+        iSplit=>//; rewrite shift_loc_0].
+  Qed.
 
-  (* Global Instance prod2_unit_rightid E L : RightId (eqtype E L) unit product2. *)
-  (* Proof. *)
-  (*   intros ty. apply eqtype_unfold. iIntros (?) "_ !# _". *)
-  (*   iSplit; first by rewrite /= -plus_n_O. iSplit; iIntros "!# *"; iSplit; iIntros "H". *)
-  (*   - iDestruct "H" as (? ?) "(% & ? & %)". subst. by rewrite app_nil_r. *)
-  (*   - iExists _, []. rewrite app_nil_r. eauto. *)
-  (*   - iDestruct "H" as "(? & _)". done. *)
-  (*   - simpl. iFrame. *)
-  (* Qed. *)
+  Global Instance prod2_unit_rightid E L : RightId (eqtype E L) unit product2.
+  Proof.
+    intros ty. apply eqtype_unfold. iIntros (?) "_ !# _".
+    iSplit; first by rewrite /= -plus_n_O. iSplit; iIntros "!# *"; iSplit; iIntros "H";
+    by [iDestruct "H" as "[H _]" | iSplit].
+  Qed.
 
-  (* Lemma prod_flatten E L tyl1 tyl2 tyl3 : *)
-  (*   eqtype E L (Π(tyl1 ++ Π tyl2 :: tyl3)) (Π(tyl1 ++ tyl2 ++ tyl3)). *)
-  (* Proof. *)
-  (*   unfold product. induction tyl1; simpl; last by f_equiv. *)
-  (*   induction tyl2. by rewrite left_id. by rewrite /= -assoc; f_equiv. *)
-  (* Qed. *)
+  Lemma prod_flatten E L tyl1 tyl2 tyl3 :
+    eqtype E L (Π(tyl1 ++ Π tyl2 :: tyl3)) (Π(tyl1 ++ tyl2 ++ tyl3)).
+  Proof.
+    unfold product. induction tyl1; simpl; last by f_equiv.
+    induction tyl2. by rewrite left_id. by rewrite /= -assoc; f_equiv.
+  Qed.
 
-  (* Lemma prod_flatten_l E L tyl1 tyl2 : *)
-  (*   eqtype E L (Π(Π tyl1 :: tyl2)) (Π(tyl1 ++ tyl2)). *)
-  (* Proof. apply (prod_flatten _ _ []). Qed. *)
-  (* Lemma prod_flatten_r E L tyl1 tyl2 : *)
-  (*   eqtype E L (Π(tyl1 ++ [Π tyl2])) (Π(tyl1 ++ tyl2)). *)
-  (* Proof. by rewrite (prod_flatten E L tyl1 tyl2 []) app_nil_r. Qed. *)
-  (* Lemma prod_app E L tyl1 tyl2 : *)
-  (*   eqtype E L (Π[Π tyl1; Π tyl2]) (Π(tyl1 ++ tyl2)). *)
-  (* Proof. by rewrite -prod_flatten_r -prod_flatten_l. Qed. *)
+  Lemma prod_flatten_l E L tyl1 tyl2 :
+    eqtype E L (Π(Π tyl1 :: tyl2)) (Π(tyl1 ++ tyl2)).
+  Proof. apply (prod_flatten _ _ []). Qed.
+  Lemma prod_flatten_r E L tyl1 tyl2 :
+    eqtype E L (Π(tyl1 ++ [Π tyl2])) (Π(tyl1 ++ tyl2)).
+  Proof. by rewrite (prod_flatten E L tyl1 tyl2 []) app_nil_r. Qed.
+  Lemma prod_app E L tyl1 tyl2 :
+    eqtype E L (Π[Π tyl1; Π tyl2]) (Π(tyl1 ++ tyl2)).
+  Proof. by rewrite -prod_flatten_r -prod_flatten_l. Qed.
 
-  (* Lemma ty_outlives_E_elctx_sat_product E L tyl {Wf : TyWfLst tyl} α: *)
-  (*   elctx_sat E L (tyl_outlives_E tyl α) → *)
-  (*   elctx_sat E L (ty_outlives_E (Π tyl) α). *)
-  (* Proof. *)
-  (*   intro Hsat. eapply eq_ind; first done. clear Hsat. rewrite /ty_outlives_E /=. *)
-  (*   induction Wf as [|ty [] ?? IH]=>//=. rewrite IH fmap_app //. *)
-  (* Qed. *)
+  Lemma ty_outlives_E_elctx_sat_product E L tyl {Wf : TyWfLst tyl} α:
+    elctx_sat E L (tyl_outlives_E tyl α) →
+    elctx_sat E L (ty_outlives_E (Π tyl) α).
+  Proof.
+    intro Hsat. eapply eq_ind; first done. clear Hsat. rewrite /ty_outlives_E /=.
+    induction Wf as [|ty [] ?? IH]=>//=. rewrite IH fmap_app //.
+  Qed.
 End typing.
 
 Arguments product : simpl never.
