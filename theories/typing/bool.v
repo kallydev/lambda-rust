@@ -24,28 +24,24 @@ End bool.
 Section typing.
   Context `{!typeG Σ}.
 
-  Lemma type_bool_instr (b : Datatypes.bool) : typed_val #b bool.
+  Lemma type_bool (b : Datatypes.bool) : typed_val #b bool.
   Proof.
-    iIntros (E L tid) "_ _ $ $ _". iApply wp_value.
-    rewrite tctx_interp_singleton tctx_hasty_val' //. by destruct b.
+    iIntros (E L Φ tid ?) "_ _ Htl HL ? HΦ". iApply wp_value.
+    iApply ("HΦ" with "[$] [$] [] [$]"). by destruct b.
   Qed.
 
-  Lemma type_bool (b : Datatypes.bool) E L C T x e :
-    Closed (x :b: []) e →
-    (∀ (v : val), typed_body E L C ((v ◁ bool) :: T) (subst' x v e)) -∗
-    typed_body E L C T (let: x := #b in e).
-  Proof. iIntros. iApply type_let; [apply type_bool_instr|solve_typing|done]. Qed.
-
-  Lemma type_if E L C T e1 e2 p:
-    p ◁ bool ∈ T →
-    typed_body E L C T e1 -∗ typed_body E L C T e2 -∗
+  Lemma type_if E L C T T' T1 T1' e1 e2 p:
+    typed_val_expr E L T1 p bool T1' →
+    tctx_extract_ctx E L T1 T T' →
+    typed_body E L C (T1' ++ T') e1 -∗ typed_body E L C (T1' ++ T') e2 -∗
     typed_body E L C T (if: p then e1 else e2).
   Proof.
-    iIntros (Hp) "He1 He2". iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iDestruct (big_sepL_elem_of _ _ _ Hp with "HT") as "#Hp".
-    wp_bind p. iApply (wp_hasty with "Hp").
-    iIntros ([[| |[|[]|]]|]) "_ H1"; try done; wp_case.
-    - iApply ("He2" with "LFT HE Htl HL HC HT").
-    - iApply ("He1" with "LFT HE Htl HL HC HT").
+    unfold tctx_extract_ctx => Hp ->. iIntros "He1 He2".
+    iIntros (tid) "#LFT #HE Htl HL HC HT".
+    rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
+    wp_bind p. iApply (Hp with "[$] [$] [$] [$] [$]").
+    iIntros ([[| |[|[]|]]|]) "Htl HL ? HT" => //; wp_case.
+    - iApply ("He2" with "LFT HE Htl HL HC [$HT $HT']").
+    - iApply ("He1" with "LFT HE Htl HL HC [$HT $HT']").
   Qed.
 End typing.
