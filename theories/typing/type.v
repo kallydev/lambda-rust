@@ -470,6 +470,9 @@ Global Instance lst_copy_cons `{!typeG Σ} ty tys :
   Copy ty → LstCopy tys → LstCopy (ty :: tys) := List.Forall_cons _ _ _.
 
 Class Send `{!typeG Σ} (t : type) :=
+  (* Send is defined via [ty_own_val] since you send values between
+  threads and not places. Also as [send_place_change_tid] shows, this
+  version implies the version with [ty_own_place]. *)
   send_change_tid tid1 tid2 vl : t.(ty_own_val) tid1 vl -∗ t.(ty_own_val) tid2 vl.
 Instance: Params (@Send) 2 := {}.
 
@@ -620,7 +623,12 @@ Definition type_incl `{!typeG Σ} (ty1 ty2 : type) : iProp Σ :=
     (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
      (* Type inclusion is defined via ty_own_place instead of
      ty_own_val to be able to prove that unit is the left id of
-     product. This is strictly weaker than defining it via ty_own_val. *)
+     product. The definition with [ty_own_val] would imply this
+     version. This version works since the typing context only
+     contains places. If the need for the version with [ty_own_val]
+     occurs, consider adding a new definition instead of replacing
+     this one. Another option would be to give product an
+     informative [ty_own_val], which is not a magic wand. *)
      (□ ∀ tid vl, ty1.(ty_own_place) tid vl -∗ ty2.(ty_own_place) tid vl) ∗
      (□ ∀ κ tid l, ty1.(ty_shr) κ tid l -∗ ty2.(ty_shr) κ tid l))%I.
 Instance: Params (@type_incl) 2 := {}.
