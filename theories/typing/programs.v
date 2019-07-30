@@ -86,22 +86,23 @@ Section typing.
               WP e {{ Φ }})%I.
   Global Arguments typed_val_expr _ _ _%T _%E _%T _%T.
 
+  (* we have to use [eq] instead of [subtype E L] for ty since
+  [subtype] is defined using [ty_own_place] instead of [ty_own_val] *)
   Global Instance typed_val_expr_mono E L:
-    Proper (flip (tctx_incl E L) ==> eq ==> (subtype E L) ==> (tctx_incl E L) ==> (⊢))
+    Proper (flip (tctx_incl E L) ==> eq ==> eq ==> (tctx_incl E L) ==> (⊢))
            (typed_val_expr E L).
   Proof.
-    intros T11 T12 HT1 e ? <- ty1 ty2 Hty T21 T22 HT2. iIntros "H".
+    intros T11 T12 HT1 e ? <- ty ? <- T21 T22 HT2. iIntros "H".
     iIntros (Φ tid qL) "#LFT #HE Htl HL HT HΦ".
     iMod (HT1 with "LFT HE HL HT") as "(HL & HT)".
     iApply wp_fupd. iApply ("H" with "LFT HE Htl HL HT").
     iIntros (v) "Htl HL Hv HT".
     iMod (HT2 with "LFT HE HL HT") as "(HL & HT)".
-    iDestruct (Hty with "[$] [//]") as "#(_ & #Hown & _)".
-    iApply ("HΦ" with "Htl HL [Hv] HT"). by iApply "Hown".
+    by iApply ("HΦ" with "Htl HL Hv HT").
   Qed.
 
   Global Instance typed_val_expr_mono_flip E L:
-    Proper (tctx_incl E L ==> eq ==> (flip (subtype E L)) ==> (flip (tctx_incl E L)) ==> flip (⊢))
+    Proper (tctx_incl E L ==> eq ==> eq ==> (flip (tctx_incl E L)) ==> flip (⊢))
            (typed_val_expr E L).
   Proof. intros ????????????. by eapply typed_val_expr_mono. Qed.
 
