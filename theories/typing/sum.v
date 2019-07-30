@@ -12,67 +12,81 @@ Section sum.
      (as in, pattern-match in the language of lambda-rust, not in Coq). *)
   Program Definition emp0 : type :=
     {| ty_size := 1%nat;
-       ty_own tid vl := False%I;
+       ty_own_val tid vl := False%I;
+       ty_own_place tid vl := False%I;
        ty_shr κ tid l := False%I |}.
   Next Obligation. iIntros (tid vl) "[]". Qed.
+  Next Obligation. by iIntros (???). Qed.
+  Next Obligation. iIntros (???) "_ $". Qed.
   Next Obligation.
     iIntros (E κ l tid ??) "#LFT Hown Htok".
-    iMod (bor_acc with "LFT Hown Htok") as "[>H _]"; first done.
-    iDestruct "H" as (?) "[_ []]".
+    by iMod (bor_acc with "LFT Hown Htok") as "[>H _]".
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
   Definition is_pad i tyl (vl : list val) : iProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
-  Lemma split_sum_mt l tid q tyl :
-    (l ↦∗{q}: λ vl,
-         ∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗
-                               ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
-                               ty_own (nth i tyl emp0) tid vl')%I
-    ⊣⊢ ∃ (i : nat), (l ↦{q} #i ∗
-                     (l +ₗ (S $ (nth i tyl emp0).(ty_size))) ↦∗{q}: is_pad i tyl) ∗
-                              (l +ₗ 1) ↦∗{q}: (nth i tyl emp0).(ty_own) tid.
-  Proof.
-    iSplit; iIntros "H".
-    - iDestruct "H" as (vl) "[Hmt Hown]". iDestruct "Hown" as (i vl' vl'') "(% & % & Hown)".
-      subst. iExists i. iDestruct (heap_mapsto_vec_cons with "Hmt") as "[$ Hmt]".
-      iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'.
-      iDestruct (heap_mapsto_vec_app with "Hmt") as "[Hmt Htail]". iSplitL "Htail".
-      + iExists vl''. rewrite (shift_loc_assoc_nat _ 1) Hvl'. iFrame. iPureIntro.
-        rewrite -Hvl'. simpl in *. rewrite -app_length. congruence.
-      + iExists vl'. by iFrame.
-    - iDestruct "H" as (i) "[[Hmt1 Htail] Hown]".
-      iDestruct "Hown" as (vl') "[Hmt2 Hown]". iDestruct "Htail" as (vl'') "[Hmt3 %]".
-      iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'.
-      iExists (#i::vl'++vl'').
-      rewrite heap_mapsto_vec_cons heap_mapsto_vec_app (shift_loc_assoc_nat _ 1) Hvl'.
-      iFrame. iExists i, vl', vl''. iSplit; first done. iFrame. iPureIntro.
-      simpl. f_equal. by rewrite app_length Hvl'.
-  Qed.
+  (* Lemma split_sum_mt l tid q tyl : *)
+  (*   (l ↦∗{q}: λ vl, *)
+  (*        ∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗ *)
+  (*                              ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗ *)
+  (*                              ty_own_val (nth i tyl emp0) tid vl')%I *)
+  (*   ⊣⊢ ∃ (i : nat), (l ↦{q} #i ∗ *)
+  (*                    (l +ₗ (S $ (nth i tyl emp0).(ty_size))) ↦∗{q}: is_pad i tyl) ∗ *)
+  (*                             (l +ₗ 1) ↦∗{q}: (nth i tyl emp0).(ty_own_val) tid. *)
+  (* Proof. *)
+  (*   iSplit; iIntros "H". *)
+  (*   - iDestruct "H" as (vl) "[Hmt Hown]". iDestruct "Hown" as (i vl' vl'') "(% & % & Hown)". *)
+  (*     subst. iExists i. iDestruct (heap_mapsto_vec_cons with "Hmt") as "[$ Hmt]". *)
+  (*     iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'. *)
+  (*     iDestruct (heap_mapsto_vec_app with "Hmt") as "[Hmt Htail]". iSplitL "Htail". *)
+  (*     + iExists vl''. rewrite (shift_loc_assoc_nat _ 1) Hvl'. iFrame. iPureIntro. *)
+  (*       rewrite -Hvl'. simpl in *. rewrite -app_length. congruence. *)
+  (*     + iExists vl'. by iFrame. *)
+  (*   - iDestruct "H" as (i) "[[Hmt1 Htail] Hown]". *)
+  (*     iDestruct "Hown" as (vl') "[Hmt2 Hown]". iDestruct "Htail" as (vl'') "[Hmt3 %]". *)
+  (*     iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'. *)
+  (*     iExists (#i::vl'++vl''). *)
+  (*     rewrite heap_mapsto_vec_cons heap_mapsto_vec_app (shift_loc_assoc_nat _ 1) Hvl'. *)
+  (*     iFrame. iExists i, vl', vl''. iSplit; first done. iFrame. iPureIntro. *)
+  (*     simpl. f_equal. by rewrite app_length Hvl'. *)
+  (* Qed. *)
 
-  Program Definition sum (tyl : list type) :=
-    {| ty_size := S (max_list_with ty_size tyl);
-       ty_own tid vl :=
-         (∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗
-                                ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
-                                (nth i tyl emp0).(ty_own) tid vl')%I;
-       ty_shr κ tid l :=
-         (∃ (i : nat),
-           &frac{κ} (λ q, l ↦{q} #i ∗
-                     (l +ₗ (S $ (nth i tyl emp0).(ty_size))) ↦∗{q}: is_pad i tyl) ∗
-               (nth i tyl emp0).(ty_shr) κ tid (l +ₗ 1))%I
+  Program Definition sum (tyl : list type) : type :=
+    {| ct_size := S (max_list_with ty_size tyl);
+
+       (* Cojuncts are ordered to ensure that proving own -> share is easy. *)
+       ct_own tid l := (∃ (i : nat),
+            (nth i tyl emp0).(ty_own_place) tid (l +ₗ 1) ∗
+            l ↦ #i ∗ (l +ₗ 1 +ₗ (nth i tyl emp0).(ty_size)) ↦∗: is_pad i tyl)%I;
+
+       ct_shr κ tid l := (∃ (i : nat),
+            &frac{κ} (λ q, l ↦{q} #i ∗ (l +ₗ 1 +ₗ (nth i tyl emp0).(ty_size)) ↦∗{q}: is_pad i tyl) ∗
+            (nth i tyl emp0).(ty_shr) κ tid (l +ₗ 1))%I
     |}.
   Next Obligation.
-    iIntros (tyl tid vl) "Hown". iDestruct "Hown" as (i vl' vl'') "(%&%&_)".
-    subst. done.
+    iIntros (tyl tid l). iDestruct 1 as (i) "(Hval & Hds & Hpad)".
+    iDestruct ((nth i tyl emp0).(ty_deref) with "Hval") as (vl) "[Hv Hov]".
+    iPoseProof (ty_size_eq with "Hov") as "#Lv".
+    iDestruct "Hpad" as (pad) "[Hp #Lpad]".
+    iExists (#i :: vl ++ pad).
+    iSplitL "Hds Hv Hp".
+    { rewrite heap_mapsto_vec_cons heap_mapsto_vec_app. iDestruct "Lv" as "<-". iFrame. }
+    iSplitR.
+    { rewrite cons_length app_length /=. iDestruct "Lv" as "->". by iDestruct "Lpad" as "->". }
+    iIntros (l'). rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
+    iIntros "(Hds & Hval & Hpad)". iExists i. iFrame.
+    iSplitR "Hpad". by iApply (ty_ref with "Hval Hov").
+    iExists pad. iDestruct "Lv" as "<-". iFrame. done.
   Qed.
   Next Obligation.
-    intros tyl E κ l tid. iIntros (??) "#LFT Hown Htok". rewrite split_sum_mt.
+    intros tyl E κ l tid. iIntros (??) "#LFT Hown Htok".
     iMod (bor_exists with "LFT Hown") as (i) "Hown"; first solve_ndisj.
-    iMod (bor_sep with "LFT Hown") as "[Hmt Hown]"; first solve_ndisj.
-    iMod ((nth i tyl emp0).(ty_share) with "LFT Hown Htok") as "[#Hshr $]"; try done.
-    iMod (bor_fracture with "LFT [Hmt]") as "H'"; first solve_ndisj; last eauto.
+    iMod (bor_sep with "LFT Hown") as "[Hval Hsum]"; first solve_ndisj.
+    iMod ((nth i tyl emp0).(ty_share) with "LFT Hval Htok") as "[#Hshr $]"; try done.
+    iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I with "LFT [Hsum]") as "Hsum";
+      first solve_ndisj; last eauto.
     by iFrame.
   Qed.
   Next Obligation.
@@ -86,41 +100,41 @@ Section sum.
   Global Instance sum_wf tyl `{!TyWfLst tyl} : TyWf (sum tyl) :=
     { ty_lfts := tyl_lfts tyl; ty_wf_E := tyl_wf_E tyl }.
 
-  Global Instance sum_type_ne n : Proper (Forall2 (type_dist2 n) ==> type_dist2 n) sum.
-  Proof.
-    intros x y EQ.
-    assert (EQmax : max_list_with ty_size x = max_list_with ty_size y).
-    { induction EQ as [|???? EQ _ IH]=>//=.
-      rewrite IH. f_equiv. apply EQ. }
-    (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should
-       be able to make this more automatic. *)
-    assert (EQnth :∀ i, type_dist2 n (nth i x emp0) (nth i y emp0)).
-    { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. }
-    constructor; simpl.
-    - by rewrite EQmax.
-    - intros tid vl. destruct n as [|n]=> //=. rewrite /ty_own /= EQmax.
-      solve_proper_core ltac:(fun _ => exact:EQnth || f_type_equiv || f_equiv).
-    - intros κ tid l. unfold is_pad. rewrite EQmax.
-      solve_proper_core ltac:(fun _ => exact:EQnth || f_type_equiv || f_equiv).
-  Qed.
+  (* Global Instance sum_type_ne n : Proper (Forall2 (type_dist2 n) ==> type_dist2 n) sum. *)
+  (* Proof. *)
+  (*   intros x y EQ. *)
+  (*   assert (EQmax : max_list_with ty_size x = max_list_with ty_size y). *)
+  (*   { induction EQ as [|???? EQ _ IH]=>//=. *)
+  (*     rewrite IH. f_equiv. apply EQ. } *)
+  (*   (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should *)
+  (*      be able to make this more automatic. *) *)
+  (*   assert (EQnth :∀ i, type_dist2 n (nth i x emp0) (nth i y emp0)). *)
+  (*   { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. } *)
+  (*   constructor; simpl. *)
+  (*   - by rewrite EQmax. *)
+  (*   - intros tid vl. destruct n as [|n]=> //=. rewrite /ty_own /= EQmax. *)
+  (*     solve_proper_core ltac:(fun _ => exact:EQnth || f_type_equiv || f_equiv). *)
+  (*   - intros κ tid l. unfold is_pad. rewrite EQmax. *)
+  (*     solve_proper_core ltac:(fun _ => exact:EQnth || f_type_equiv || f_equiv). *)
+  (* Qed. *)
 
-  Global Instance sum_ne : NonExpansive sum.
-  Proof.
-    intros n x y EQ.
-    assert (EQmax : max_list_with ty_size x = max_list_with ty_size y).
-    { induction EQ as [|???? EQ _ IH]=>//=.
-      rewrite IH. f_equiv. apply EQ. }
-    (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should
-       be able to make this more automatic. *)
-    assert (EQnth :∀ i, type_dist n (nth i x emp0) (nth i y emp0)).
-    { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. }
-    constructor; simpl.
-    - by rewrite EQmax.
-    - intros tid vl. rewrite EQmax.
-      solve_proper_core ltac:(fun _ => exact:EQnth || f_equiv).
-    - intros κ tid l. unfold is_pad. rewrite EQmax.
-      solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv).
-  Qed.
+  (* Global Instance sum_ne : NonExpansive sum. *)
+  (* Proof. *)
+  (*   intros n x y EQ. *)
+  (*   assert (EQmax : max_list_with ty_size x = max_list_with ty_size y). *)
+  (*   { induction EQ as [|???? EQ _ IH]=>//=. *)
+  (*     rewrite IH. f_equiv. apply EQ. } *)
+  (*   (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should *)
+  (*      be able to make this more automatic. *) *)
+  (*   assert (EQnth :∀ i, type_dist n (nth i x emp0) (nth i y emp0)). *)
+  (*   { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. } *)
+  (*   constructor; simpl. *)
+  (*   - by rewrite EQmax. *)
+  (*   - intros tid vl. rewrite EQmax. *)
+  (*     solve_proper_core ltac:(fun _ => exact:EQnth || f_equiv). *)
+  (*   - intros κ tid l. unfold is_pad. rewrite EQmax. *)
+  (*     solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv). *)
+  (* Qed. *)
 
   Global Instance sum_mono E L :
     Proper (Forall2 (subtype E L) ==> subtype E L) sum.
@@ -146,10 +160,10 @@ Section sum.
         rewrite (nth_lookup_Some tyl2 _ _ ty2) //. }
     clear -Hleq. iClear "∗". iSplit; last iSplit.
     - simpl. by rewrite Hleq.
-    - iAlways. iIntros (tid vl) "H". iDestruct "H" as (i vl' vl'') "(% & % & Hown)".
-      iExists i, vl', vl''. iSplit; first done.
-      iSplit; first by rewrite -Hleq.
-      iDestruct ("Hty" $! i) as "(_ & #Htyi & _)". by iApply "Htyi".
+    - iIntros "!>" (tid vl) "H". iDestruct "H" as (i) "(Hval & Hds & Hpad)".
+      iExists i. iFrame. iSplitL "Hval"; iDestruct ("Hty" $! i) as "(#L & #Htyi & _)".
+      by iApply "Htyi".
+      by rewrite/is_pad Hleq; iDestruct "L" as "<-".
     - iAlways. iIntros (κ tid l) "H". iDestruct "H" as (i) "(Hmt & Hshr)".
       iExists i. iSplitR "Hshr".
       + rewrite /is_pad -Hleq. iDestruct ("Hty" $! i) as "(Hlen & _)".
