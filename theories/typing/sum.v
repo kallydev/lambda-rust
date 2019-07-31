@@ -232,30 +232,26 @@ Section sum.
       iExists q', (#i :: vl ++ pad). iModIntro. iSplitL "Hds1 Hvl1 Hpad1".
       + rewrite heap_mapsto_vec_cons heap_mapsto_vec_app. by iDestruct "Len" as "->"; iFrame.
       + iSplitL "HownC".
-        rewrite{2}/ty_own_val/=/ct_own_val/=. iSplit.
-          by iPoseProof "Len" as "%"; iPureIntro; rewrite app_length; lia.
-        iIntros "!>" (l'). rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
-        iIntros "(Hds & Hvl & Hpad)". iExists i.
-        iSplitL "Hvl HownC".
-          by iApply (ty_ref with "Hvl").
-          by iDestruct "Len" as "->"; iFrame; iExists pad; iFrame.
-        iIntros "Htl". iDestruct ("Htlclose" with "Htl") as "Htl".
-        rewrite heap_mapsto_vec_cons heap_mapsto_vec_app. iIntros "(Hds1 & Hvl1 & Hpad1)".
-        iAssert (▷ (l +ₗ 1) ↦∗{q'02} vl)%I with "Hvl2" as "Hvl2".
-        iCombine "Hvl1" "Hvl2" as "Hvl". iMod ("Hclose'" with "Htl Hvl") as "[Hnaown Htok1]".
-        iFrame. iApply "Hclose". iFrame. iDestruct "Len" as "<-".
-        iSplitL "Hpad1"; by iExists pad; iFrame.
+        * iSplit => /=; first by iPoseProof "Len" as "%"; iPureIntro; rewrite app_length; lia.
+          iIntros "!>" (l'). rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
+          iIntros "(Hds & Hvl & Hpad)". iExists i.
+          iSplitL "Hvl HownC".
+          -- by iApply (ty_ref with "Hvl").
+          -- by iDestruct "Len" as "->"; iFrame; iExists pad; iFrame.
+        * iIntros "Htl". iDestruct ("Htlclose" with "Htl") as "Htl".
+          rewrite heap_mapsto_vec_cons heap_mapsto_vec_app. iIntros "(Hds1 & Hvl1 & Hpad1)".
+          iAssert (▷ (l +ₗ 1) ↦∗{q'02} vl)%I with "Hvl2" as "Hvl2".
+          iCombine "Hvl1" "Hvl2" as "Hvl". iMod ("Hclose'" with "Htl Hvl") as "[Hnaown Htok1]".
+          iFrame. iApply "Hclose". iFrame. iDestruct "Len" as "<-".
+          iSplitL "Hpad1"; by iExists pad; iFrame.
   Qed.
 
   Global Instance sum_send tyl : LstSend tyl → Send (sum tyl).
   Proof.
-    iIntros (Hsend tid1 tid2 vl). iDestruct 1 as "[$ H]"=>/=.
-    iIntros (l) "Hvl". iDestruct ("H" with "Hvl") as (i) "(Hop & Hds & Hpad)".
-    iExists i. iFrame. rewrite !ty_own_place_val_equiv.
-    iDestruct "Hop" as (vl') "[Hvl' Hop]". iExists vl'. iFrame.
-    iApply @send_change_tid; last done.
-    edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
-    iIntros (???) "[]".
+    move => Hsend. apply send_ct => /=.
+    iIntros (tid1 tid2 l) "H". iDestruct "H" as (i) "[Hframe Hown]".
+    iExists _. iFrame "Hown". iApply @send_place_change_tid; last done.
+    by edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
   Qed.
 
   Global Instance sum_sync tyl : LstSync tyl → Sync (sum tyl).
