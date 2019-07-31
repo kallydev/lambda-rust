@@ -24,9 +24,6 @@ Section sum.
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
-  Global Instance emp0_copy : Copy emp0.
-  Proof. split; by [iIntros (tid l) "F" | iIntros (????????) "_ F"]. Qed.
-
   Definition is_pad i tyl (vl : list val) : iProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
@@ -190,6 +187,9 @@ Section sum.
     nth i [] d = d.
   Proof. by destruct i. Qed.
 
+  Global Instance emp0_copy : Copy emp0.
+  Proof. split; by [iIntros (tid l) "F" | iIntros (????????) "_ F"]. Qed.
+
   Global Instance sum_copy tyl : LstCopy tyl → Copy (sum tyl).
   Proof.
     intros HFA. split.
@@ -208,17 +208,15 @@ Section sum.
       iExists i. iFrame. iSplitL "Hval".
       by iApply (ty_ref with "Hval").
       by iExists pad; iDestruct (ty_size_eq with "Hov") as "<-"; iFrame.
-    - intros κ tid E F l q ? HF.
-      iIntros "#LFT #H Htl [Htok1 Htok2]".
-      setoid_rewrite split_sum_mt. iDestruct "H" as (i) "[Hshr0 Hshr]".
+
+    - iIntros (κ tid E F l q ? HF) "#LFT #H Htl [Htok1 Htok2]".
+      iDestruct "H" as (i) "[Hshr0 Hshr]".
       iMod (frac_bor_acc with "LFT Hshr0 Htok1") as (q'1) "[>Hown Hclose]"; first solve_ndisj.
-      iAssert ((∃ vl, is_pad i tyl vl)%I) with "[#]" as %[vl Hpad].
-      { iDestruct "Hown" as "[_ Hpad]". iDestruct "Hpad" as (vl) "[_ %]".
-        eauto. }
+      iDestruct "Hown" as "[Hds Hpad]". iDestruct "Hpad" as (pad) "[Hpad #Pad]".
+      iPoseProof "Pad" as "%". (* Keep the name, but allow lia to work *)
       iMod (@copy_shr_acc _ _ (nth i tyl emp0) with "LFT Hshr Htl Htok2")
-        as (q'2) "(Htl & HownC & Hclose')"; try done.
-      { edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
-        split; first by apply _. iIntros (????????) "? []". }
+        as (q'2 vl) "(Htl & Hvl & HownC & Hclose')"; try done.
+      { edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall. eapply _. }
       { rewrite <-HF. simpl. rewrite <-union_subseteq_r.
         apply shr_locsE_subseteq. lia. }
       iDestruct (na_own_acc with "Htl") as "[$ Htlclose]".
@@ -227,24 +225,35 @@ Section sum.
         - apply shr_locsE_subseteq. lia.
         - set_solver+. }
       destruct (Qp_lower_bound q'1 q'2) as (q' & q'01 & q'02 & -> & ->).
-      rewrite -(heap_mapsto_pred_op _ q' q'02); last (by intros; apply ty_size_eq).
       rewrite (fractional (Φ := λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I).
-      iDestruct "HownC" as "[HownC1 HownC2]". iDestruct "Hown" as "[Hown1 Hown2]".
-      iExists q'. iModIntro. iSplitL "Hown1 HownC1".
-      + iNext. iExists i. iFrame.
-      + iIntros "Htl H". iDestruct "H" as (i') "[>Hown1 HownC1]".
-        iDestruct ("Htlclose" with "Htl") as "Htl".
-        iDestruct (heap_mapsto_agree with "[Hown1 Hown2]") as "#Heq".
-        { iDestruct "Hown1" as "[$ _]". iDestruct "Hown2" as "[$ _]". }
-        iDestruct "Heq" as %[= ->%Z_of_nat_inj].
-        iMod ("Hclose'" with "Htl [$HownC1 $HownC2]") as "[$ ?]".
-        iMod ("Hclose" with "[$Hown1 $Hown2]") as "$". by iFrame.
+      iDestruct "Hds" as "[Hds1 Hds2]". iDestruct "Hvl" as "[Hvl1 Hvl2]".
+      iDestruct "Hpad" as "[Hpad1 Hpad2]".
+      iDestruct (ty_size_eq with "HownC") as "#>Len".
+      iExists q', (#i :: vl ++ pad). iModIntro. iSplitL "Hds1 Hvl1 Hpad1".
+      + rewrite heap_mapsto_vec_cons heap_mapsto_vec_app. by iDestruct "Len" as "->"; iFrame.
+      + iSplitL "HownC".
+        rewrite{2}/ty_own_val/=/ct_own_val/=. iSplit.
+          by iPoseProof "Len" as "%"; iPureIntro; rewrite app_length; lia.
+        iIntros "!>" (l'). rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
+        iIntros "(Hds & Hvl & Hpad)". iExists i.
+        iSplitL "Hvl HownC".
+          by iApply (ty_ref with "Hvl").
+          by iDestruct "Len" as "->"; iFrame; iExists pad; iFrame.
+        iIntros "Htl". iDestruct ("Htlclose" with "Htl") as "Htl".
+        rewrite heap_mapsto_vec_cons heap_mapsto_vec_app. iIntros "(Hds1 & Hvl1 & Hpad1)".
+        iAssert (▷ (l +ₗ 1) ↦∗{q'02} vl)%I with "Hvl2" as "Hvl2".
+        iCombine "Hvl1" "Hvl2" as "Hvl". iMod ("Hclose'" with "Htl Hvl") as "[Hnaown Htok1]".
+        iFrame. iApply "Hclose". iFrame. iDestruct "Len" as "<-".
+        iSplitL "Hpad1"; by iExists pad; iFrame.
   Qed.
 
   Global Instance sum_send tyl : LstSend tyl → Send (sum tyl).
   Proof.
-    iIntros (Hsend tid1 tid2 vl) "H". iDestruct "H" as (i vl' vl'') "(% & % & Hown)".
-    iExists _, _, _. iSplit; first done. iSplit; first done. iApply @send_change_tid; last done.
+    iIntros (Hsend tid1 tid2 vl). iDestruct 1 as "[$ H]"=>/=.
+    iIntros (l) "Hvl". iDestruct ("H" with "Hvl") as (i) "(Hop & Hds & Hpad)".
+    iExists i. iFrame. rewrite !ty_own_place_val_equiv.
+    iDestruct "Hop" as (vl') "[Hvl' Hop]". iExists vl'. iFrame.
+    iApply @send_change_tid; last done.
     edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
     iIntros (???) "[]".
   Qed.
