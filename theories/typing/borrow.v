@@ -1,7 +1,7 @@
 From iris.proofmode Require Import tactics.
 From lrust.lang Require Import proofmode.
 From lrust.typing Require Export uniq_bor shr_bor own.
-From lrust.typing Require Import lft_contexts type_context programs.
+From lrust.typing Require Import lft_contexts type_context programs uninit.
 Set Default Proof Using "Type".
 
 (** The rules for borrowing and derferencing borrowed non-Copy pointers are in
@@ -11,15 +11,18 @@ Set Default Proof Using "Type".
 Section borrow.
   Context `{!typeG Σ}.
 
-  Lemma tctx_borrow E L p n ty κ :
-    tctx_incl E L [p ◁ own_ptr n ty] [p ◁ &uniq{κ}ty; p ◁{κ} own_ptr n ty].
+  Lemma type_borrow_own E L κ n ty p:
+    typed_borrow_uniq E L [p ◁ own_ptr n ty] !p κ ty [p ◁{κ} own_ptr n ty].
   Proof.
-    iIntros (tid ?)  "#LFT _ $ [H _]".
-    iDestruct "H" as ([[]|]) "[% Hown]"; try done. iDestruct "Hown" as "[Hmt ?]".
-    iMod (bor_create with "LFT Hmt") as "[Hbor Hext]". done.
-    iModIntro. rewrite /tctx_interp /=. iSplitL "Hbor"; last iSplit; last done.
-    - iExists _. auto.
-    - iExists _. iSplit. done. by iFrame.
+    iIntros (Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
+    rewrite tctx_interp_singleton. wp_bind p.
+    iApply (wp_hasty with "[$]"). iIntros (l) "% Hv Hf".
+    iDestruct "Hv" as (l') "[Hl' [Hp H†]]". iApply wp_fupd. wp_read.
+    iMod (bor_create _ κ with "[//] Hp") as "[Hbor Hend]"; first solve_ndisj.
+    iApply ("HΦ" with "[$] [$] [$]").
+    rewrite tctx_interp_singleton. iExists _. iFrame. iSplitR => //. iIntros "!# ?".
+    iApply (fupd_mask_mono F) => //. iMod ("Hend" with "[$]"). iIntros "!# !#".
+    iExists _. by iFrame.
   Qed.
 
   Lemma tctx_share E L p κ ty :
@@ -28,9 +31,11 @@ Section borrow.
     iIntros (Hκ ??) "#LFT #HE HL Huniq".
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; [try done..|].
     rewrite !tctx_interp_singleton /=.
-    iDestruct "Huniq" as ([[]|]) "[% Huniq]"; try done.
+    iDestruct "Huniq" as (l) "[% [Huniq Hf]]".
+    iDestruct "Huniq" as (l') "[Hl' Huniq]".
     iMod (ty.(ty_share) with "LFT Huniq Htok") as "[Hown Htok]"; [solve_ndisj|].
-    iMod ("Hclose" with "Htok") as "[$ $]". iExists _. by iFrame "%∗".
+    iMod ("Hclose" with "Htok") as "[$ $]". iExists _. iFrame "%∗".
+    iExists _. rewrite -heap_mapsto_vec_singleton. by iFrame.
   Qed.
 
   (* When sharing during extraction, we do the (arbitrary) choice of
@@ -42,167 +47,152 @@ Section borrow.
      In the case the user wants to do the sharing at a longer
      lifetime, she has to manually perform the extraction herself at
      the desired lifetime. *)
-  Lemma tctx_extract_hasty_share E L p ty ty' κ κ' T :
-    lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' → subtype E L ty' ty →
-    tctx_extract_hasty E L p (&shr{κ}ty) ((p ◁ &uniq{κ'}ty')::T)
-                       ((p ◁ &shr{κ}ty')::(p ◁{κ} &uniq{κ'}ty')::T).
-  Proof.
-    intros. apply (tctx_incl_frame_r _ [_] [_;_;_]).
-    rewrite tctx_reborrow_uniq //. apply (tctx_incl_frame_r _ [_] [_;_]).
-    rewrite tctx_share // {1}copy_tctx_incl.
-    by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl, shr_mono'.
-  Qed.
+  (* Lemma tctx_extract_hasty_share E L p ty ty' κ κ' T : *)
+  (*   lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' → subtype E L ty' ty → *)
+  (*   tctx_extract_hasty E L p (&shr{κ}ty) ((p ◁ &uniq{κ'}ty')::T) *)
+  (*                      ((p ◁ &shr{κ}ty')::(p ◁{κ} &uniq{κ'}ty')::T). *)
+  (* Proof. *)
+  (*   intros. apply (tctx_incl_frame_r _ [_] [_;_;_]). *)
+  (*   rewrite tctx_reborrow_uniq //. apply (tctx_incl_frame_r _ [_] [_;_]). *)
+  (*   rewrite tctx_share // {1}copy_tctx_incl. *)
+  (*   by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl, shr_mono'. *)
+  (* Qed. *)
 
-  Lemma tctx_extract_hasty_share_samelft E L p ty ty' κ T :
-    lctx_lft_alive E L κ → subtype E L ty' ty →
-    tctx_extract_hasty E L p (&shr{κ}ty) ((p ◁ &uniq{κ}ty')::T)
-                                         ((p ◁ &shr{κ}ty')::T).
-  Proof.
-    intros. apply (tctx_incl_frame_r _ [_] [_;_]).
-    rewrite tctx_share // {1}copy_tctx_incl.
-    by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl, shr_mono'.
-  Qed.
+  (* Lemma tctx_extract_hasty_share_samelft E L p ty ty' κ T : *)
+  (*   lctx_lft_alive E L κ → subtype E L ty' ty → *)
+  (*   tctx_extract_hasty E L p (&shr{κ}ty) ((p ◁ &uniq{κ}ty')::T) *)
+  (*                                        ((p ◁ &shr{κ}ty')::T). *)
+  (* Proof. *)
+  (*   intros. apply (tctx_incl_frame_r _ [_] [_;_]). *)
+  (*   rewrite tctx_share // {1}copy_tctx_incl. *)
+  (*   by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl, shr_mono'. *)
+  (* Qed. *)
 
-  Lemma tctx_extract_hasty_borrow E L p n ty ty' κ T :
-    subtype E L ty' ty →
-    tctx_extract_hasty E L p (&uniq{κ}ty) ((p ◁ own_ptr n ty')::T)
-                       ((p ◁{κ} own_ptr n ty)::T).
-  Proof.
-    intros. apply (tctx_incl_frame_r _ [_] [_;_]). rewrite subtype_tctx_incl.
-    by apply tctx_borrow. by f_equiv.
-  Qed.
+  (* Lemma tctx_extract_hasty_borrow E L p n ty ty' κ T : *)
+  (*   subtype E L ty' ty → *)
+  (*   tctx_extract_hasty E L p (&uniq{κ}ty) ((p ◁ own_ptr n ty')::T) *)
+  (*                      ((p ◁{κ} own_ptr n ty)::T). *)
+  (* Proof. *)
+  (*   intros. apply (tctx_incl_frame_r _ [_] [_;_]). rewrite subtype_tctx_incl. *)
+  (*   by apply tctx_borrow. by f_equiv. *)
+  (* Qed. *)
 
-  (* See the comment above [tctx_extract_hasty_share]. *)
-  Lemma tctx_extract_hasty_borrow_share E L p ty ty' κ n T :
-    lctx_lft_alive E L κ → subtype E L ty' ty →
-    tctx_extract_hasty E L p (&shr{κ}ty) ((p ◁ own_ptr n ty')::T)
-                       ((p ◁ &shr{κ}ty')::(p ◁{κ} own_ptr n ty')::T).
-  Proof.
-    intros. apply (tctx_incl_frame_r _ [_] [_;_;_]). rewrite ->tctx_borrow.
-    apply (tctx_incl_frame_r _ [_] [_;_]). rewrite ->tctx_share; solve_typing.
-  Qed.
+  (* (* See the comment above [tctx_extract_hasty_share]. *) *)
+  (* Lemma tctx_extract_hasty_borrow_share E L p ty ty' κ n T : *)
+  (*   lctx_lft_alive E L κ → subtype E L ty' ty → *)
+  (*   tctx_extract_hasty E L p (&shr{κ}ty) ((p ◁ own_ptr n ty')::T) *)
+  (*                      ((p ◁ &shr{κ}ty')::(p ◁{κ} own_ptr n ty')::T). *)
+  (* Proof. *)
+  (*   intros. apply (tctx_incl_frame_r _ [_] [_;_;_]). rewrite ->tctx_borrow. *)
+  (*   apply (tctx_incl_frame_r _ [_] [_;_]). rewrite ->tctx_share; solve_typing. *)
+  (* Qed. *)
 
-  Lemma type_deref_uniq_own_instr {E L} κ p n ty :
+  (* TODO: can we prove more than uninit in the conclusion? *)
+  Lemma type_borrow_uniq_own {E L} κ p n ty :
     lctx_lft_alive E L κ →
-    typed_instruction_ty E L [p ◁ &uniq{κ}(own_ptr n ty)] (!p) (&uniq{κ} ty).
+    typed_borrow_uniq E L [p ◁ &uniq{κ}(own_ptr n ty)] (! !p) κ ty [p ◁ uninit 1].
   Proof.
-    iIntros (Hκ tid) "#LFT HE $ HL Hp".
+    iIntros (Hκ Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
     rewrite tctx_interp_singleton.
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
-    wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hown"; try done.
-    iMod (bor_acc_cons with "LFT Hown Htok") as "[H↦ Hclose']". done.
-    iDestruct "H↦" as ([|[[|l'|]|][]]) "[>H↦ Hown]"; try iDestruct "Hown" as ">[]".
-      iDestruct "Hown" as "[Hown H†]". rewrite heap_mapsto_vec_singleton -wp_fupd. wp_read.
-    iMod ("Hclose'" $! (l↦#l' ∗ freeable_sz n (ty_size ty) l' ∗ _)%I
+    wp_apply (wp_hasty with "Hp"). iIntros (l ?) "Hown Hf".
+    iDestruct "Hown" as (l') "[Hl' Hown]".
+    iMod (bor_acc_cons with "LFT Hown Htok") as "[H↦ Hclose']"; first solve_ndisj.
+    wp_read.
+    iDestruct "H↦" as (l'') "[H↦ [Hown H†]]". iApply wp_fupd.
+    wp_read.
+    iMod ("Hclose'" $! (l'↦#l'' ∗ freeable_sz n (ty_size ty) l'' ∗ _)%I
           with "[] [H↦ Hown H†]") as "[Hbor Htok]"; last 1 first.
-    - iMod (bor_sep with "LFT Hbor") as "[_ Hbor]". done.
-      iMod (bor_sep with "LFT Hbor") as "[_ Hbor]". done.
-      iMod ("Hclose" with "Htok") as "($ & $)".
-      by rewrite tctx_interp_singleton tctx_hasty_val' //=.
-    - iIntros "!>(?&?&?)!>". iNext. iExists _.
-      rewrite -heap_mapsto_vec_singleton. iFrame. by iFrame.
+    - iMod (bor_sep with "LFT Hbor") as "[_ Hbor]"; first solve_ndisj.
+      iMod (bor_sep with "LFT Hbor") as "[_ Hbor]"; first solve_ndisj.
+      iMod ("Hclose" with "Htok") as "HL".
+      iApply ("HΦ" with "Hbor Htl HL").
+      rewrite -heap_mapsto_vec_singleton tctx_interp_singleton tctx_hasty_loc' //.
+      iFrame. iExists _. by iFrame.
+    - iIntros "!>(?&?&?)!>". iNext. iExists _. by iFrame.
     - iFrame.
   Qed.
 
-  Lemma type_deref_uniq_own {E L} κ x p e n ty C T T' :
-    Closed (x :b: []) e →
-    tctx_extract_hasty E L p (&uniq{κ}(own_ptr n ty)) T T' →
+  Lemma type_borrow_shr_own {E L} κ p n ty :
     lctx_lft_alive E L κ →
-    (∀ (v:val), typed_body E L C ((v ◁ &uniq{κ}ty) :: T') (subst' x v e)) -∗
-    typed_body E L C T (let: x := !p in e).
-  Proof. iIntros. iApply type_let; [by apply type_deref_uniq_own_instr|solve_typing|done]. Qed.
-
-  Lemma type_deref_shr_own_instr {E L} κ p n ty :
-    lctx_lft_alive E L κ →
-    typed_instruction_ty E L [p ◁ &shr{κ}(own_ptr n ty)] (!p) (&shr{κ} ty).
+    typed_borrow_shr E L [p ◁ &shr{κ}(own_ptr n ty)] (! !p) κ ty [p ◁ &shr{κ}(own_ptr n ty)].
   Proof.
-    iIntros (Hκ tid) "#LFT HE $ HL Hp".
-    rewrite tctx_interp_singleton.
+    iIntros (Hκ Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
+    rewrite ->tctx_interp_singleton.
     iMod (Hκ with "HE HL") as (q) "[[Htok1 Htok2] Hclose]"; first solve_ndisj.
-    wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hown"; try done.
-    iDestruct "Hown" as (l') "#[H↦b #Hown]".
-    iMod (frac_bor_acc with "LFT H↦b Htok1") as (q''') "[>H↦ Hclose']". done.
-    iApply (wp_step_fupd _ _ (_∖_) with "[Hown Htok2]"); try done.
-    - iApply ("Hown" with "[%] Htok2"); first solve_ndisj.
-    - iApply wp_fupd. wp_read. iIntros "!>[#Hshr Htok2]".
-      iMod ("Hclose'" with "[H↦]") as "Htok1"; first by auto.
-      iMod ("Hclose" with "[Htok1 Htok2]") as "($ & $)"; first by iFrame.
-      rewrite tctx_interp_singleton tctx_hasty_val' //. auto.
+    wp_apply (wp_hasty with "Hp"). iIntros (l ?) "Hown Hf".
+    iDestruct "Hown" as ([|[[|l'|]|] []]) "[Hl #Hown]" => //. rewrite heap_mapsto_vec_singleton.
+    wp_read.
+    iDestruct "Hown" as (l'') "#[H↦b #Hown]".
+    iMod (frac_bor_acc with "LFT H↦b Htok1") as (q''') "[>H↦ Hclose']"; first solve_ndisj.
+    iApply (wp_step_fupd _ _ (_∖_) with "[Hown Htok2]") => //.
+    2: iApply ("Hown" with "[%] Htok2"); first solve_ndisj.
+    1: solve_ndisj.
+    iApply wp_fupd. wp_read. iIntros "!>[#Hshr Htok2]".
+    iMod ("Hclose'" with "[H↦]") as "Htok1"; first by auto.
+    iMod ("Hclose" with "[Htok1 Htok2]") as "HL"; first by iFrame.
+    iApply ("HΦ" with "[$] [$] [$]").
+    rewrite tctx_interp_singleton tctx_hasty_loc' // -heap_mapsto_vec_singleton. iFrame. iExists _.
+    iFrame => /=. do 2 iModIntro. iExists _. iFrame "H↦b". by iModIntro.
   Qed.
 
-  Lemma type_deref_shr_own {E L} κ x p e n ty C T T' :
-    Closed (x :b: []) e →
-    tctx_extract_hasty E L p (&shr{κ}(own_ptr n ty)) T T' →
-    lctx_lft_alive E L κ →
-    (∀ (v:val), typed_body E L C ((v ◁ &shr{κ} ty) :: T') (subst' x v e)) -∗
-    typed_body E L C T (let: x := !p in e).
-  Proof. iIntros. iApply type_let; [by apply type_deref_shr_own_instr|solve_typing|done]. Qed.
-
-  Lemma type_deref_uniq_uniq_instr {E L} κ κ' p ty :
+  (* TODO: can we prove more than uninit in the conclusion? *)
+  Lemma type_borrow_uniq_uniq {E L} κ κ' p ty :
     lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' →
-    typed_instruction_ty E L [p ◁ &uniq{κ}(&uniq{κ'}ty)] (!p) (&uniq{κ} ty).
+    typed_borrow_uniq E L [p ◁ &uniq{κ}(&uniq{κ'}ty)] (! !p) κ ty [p ◁ uninit 1].
   Proof.
-    iIntros (Hκ Hincl tid) "#LFT #HE $ HL Hp".
+    iIntros (Hκ Hincl Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
     rewrite tctx_interp_singleton.
     iDestruct (Hincl with "HL HE") as "#Hincl".
     iMod (Hκ with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
-    wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hown"; try done.
-    iMod (bor_exists with "LFT Hown") as (vl) "Hbor". done.
-    iMod (bor_sep with "LFT Hbor") as "[H↦ Hbor]". done.
-    destruct vl as [|[[]|][]];
-      try by iMod (bor_persistent with "LFT Hbor Htok") as "[>[] _]".
-    iMod (bor_acc with "LFT H↦ Htok") as "[>H↦ Hclose']". done.
-    rewrite heap_mapsto_vec_singleton.
-    iMod (bor_unnest with "LFT Hbor") as "Hbor"; [done|].
-    iApply wp_fupd. wp_read.
+    wp_apply (wp_hasty with "Hp"). iIntros (l ?) "Hown Hf".
+    iDestruct "Hown" as (l') "[Hl' Hown]".
+    iMod (bor_exists with "LFT Hown") as (l'') "Hbor"; first solve_ndisj.
+    iMod (bor_sep with "LFT Hbor") as "[H↦ Hbor]"; first solve_ndisj.
+    iMod (bor_acc with "LFT H↦ Htok") as "[>H↦ Hclose']"; first solve_ndisj.
+    iMod (bor_unnest with "LFT Hbor") as "Hbor"; first solve_ndisj.
+    wp_read. iApply wp_fupd. wp_read. iMod "Hbor".
     iMod ("Hclose'" with "[H↦]") as "[H↦ Htok]"; first by auto.
-    iMod ("Hclose" with "Htok") as "($ & $)".
-    rewrite tctx_interp_singleton tctx_hasty_val' //.
-    iApply (bor_shorten with "[] Hbor").
-    iApply (lft_incl_glb with "Hincl"). iApply lft_incl_refl.
+    iMod ("Hclose" with "Htok") as "HL".
+    iApply ("HΦ" with "[Hbor] [$] [$]").
+    - iApply (bor_shorten with "[] Hbor").
+      iApply (lft_incl_glb with "Hincl"). iApply lft_incl_refl.
+    - rewrite tctx_interp_singleton tctx_hasty_loc' // -heap_mapsto_vec_singleton.
+      iFrame. iExists _. by iFrame.
   Qed.
 
-  Lemma type_deref_uniq_uniq {E L} κ κ' x p e ty C T T' :
-    Closed (x :b: []) e →
-    tctx_extract_hasty E L p (&uniq{κ}(&uniq{κ'}ty))%T T T' →
+  (* TODO: can we prove more than uninit in the conclusion? *)
+  Lemma type_borrow_shr_uniq {E L} κ κ' p ty :
     lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' →
-    (∀ (v:val), typed_body E L C ((v ◁ &uniq{κ}ty) :: T') (subst' x v e)) -∗
-    typed_body E L C T (let: x := !p in e).
-  Proof. iIntros. iApply type_let; [by apply type_deref_uniq_uniq_instr|solve_typing|done]. Qed.
-
-  Lemma type_deref_shr_uniq_instr {E L} κ κ' p ty :
-    lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' →
-    typed_instruction_ty E L [p ◁ &shr{κ}(&uniq{κ'}ty)] (!p) (&shr{κ}ty).
+    typed_borrow_shr E L [p ◁ &shr{κ}(&uniq{κ'}ty)] (! !p) κ ty [p ◁ uninit 1].
   Proof.
-    iIntros (Hκ Hincl tid) "#LFT HE $ HL Hp". rewrite tctx_interp_singleton.
+    iIntros (Hκ Hincl Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
+    rewrite ->tctx_interp_singleton.
     iDestruct (Hincl with "HL HE") as "#Hincl".
     iMod (Hκ with "HE HL") as (q) "[[Htok1 Htok2] Hclose]"; first solve_ndisj.
-    wp_apply (wp_hasty with "Hp"). iIntros ([[]|]) "_ Hshr"; try done.
-    iDestruct "Hshr" as (l') "[H↦ Hown]".
-    iMod (frac_bor_acc with "LFT H↦ Htok1") as (q'') "[>H↦ Hclose']". done.
+    wp_apply (wp_hasty with "Hp"). iIntros (l ?) "Hown Hf".
+    iDestruct "Hown" as ([|[[|l'|]|] []]) "[Hl Hown]" => //. rewrite heap_mapsto_vec_singleton.
+    wp_read. iDestruct "Hown" as (l'') "[H↦ Hown]".
+    iMod (frac_bor_acc with "LFT H↦ Htok1") as (q'') "[>H↦ Hclose']"; first solve_ndisj.
     iAssert (κ ⊑ κ' ⊓ κ)%I as "#Hincl'".
     { iApply (lft_incl_glb with "Hincl []"). iApply lft_incl_refl. }
     iMod (lft_incl_acc with "Hincl' Htok2") as (q2) "[Htok2 Hclose'']"; first solve_ndisj.
-    iApply (wp_step_fupd _ _ (_∖_) with "[Hown Htok2]"); try done.
-    - iApply ("Hown" with "[%] Htok2"); first solve_ndisj.
-    - iApply wp_fupd. wp_read. iIntros "!>[#Hshr Htok2]".
-      iMod ("Hclose''" with "Htok2") as "Htok2".
-      iMod ("Hclose'" with "[H↦]") as "Htok1"; first by auto.
-      iMod ("Hclose" with "[Htok1 Htok2]") as "($ & $)"; first by iFrame.
-      rewrite tctx_interp_singleton tctx_hasty_val' //.
-      by iApply (ty_shr_mono with "Hincl' Hshr").
+    iApply (wp_step_fupd _ _ (_∖_) with "[Hown Htok2]") => //.
+    2: iApply ("Hown" with "[%] Htok2"); first solve_ndisj.
+    1: solve_ndisj.
+    iApply wp_fupd. wp_read. iIntros "!>[#Hshr Htok2]".
+    iMod ("Hclose''" with "Htok2") as "Htok2".
+    iMod ("Hclose'" with "[H↦]") as "Htok1"; first by auto.
+    iMod ("Hclose" with "[$Htok1 $Htok2]") as "HL".
+    iApply ("HΦ" with "[] [$] [$]").
+    - by iApply (ty_shr_mono with "Hincl' Hshr").
+    - rewrite tctx_interp_singleton tctx_hasty_loc' // -heap_mapsto_vec_singleton.
+      iFrame. iExists _. by iFrame.
   Qed.
 
-  Lemma type_deref_shr_uniq {E L} κ κ' x p e ty C T T' :
-    Closed (x :b: []) e →
-    tctx_extract_hasty E L p (&shr{κ}(&uniq{κ'}ty))%T T T' →
-    lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' →
-    (∀ (v:val), typed_body E L C ((v ◁ &shr{κ}ty) :: T') (subst' x v e)) -∗
-    typed_body E L C T (let: x := !p in e).
-  Proof. iIntros. iApply type_let; [by apply type_deref_shr_uniq_instr|solve_typing|done]. Qed.
 End borrow.
 
-Hint Resolve tctx_extract_hasty_borrow tctx_extract_hasty_borrow_share
-               | 10 : lrust_typing.
-Hint Resolve tctx_extract_hasty_share | 10 : lrust_typing.
-Hint Resolve tctx_extract_hasty_share_samelft | 9 : lrust_typing.
+(* Hint Resolve tctx_extract_hasty_borrow tctx_extract_hasty_borrow_share *)
+(*                | 10 : lrust_typing. *)
+(* Hint Resolve tctx_extract_hasty_share | 10 : lrust_typing. *)
+(* Hint Resolve tctx_extract_hasty_share_samelft | 9 : lrust_typing. *)
