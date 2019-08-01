@@ -407,6 +407,15 @@ Section typing_rules.
   Qed.
 
   (** Typing of value expressions *)
+  Lemma type_val_ctx {E L} ty T T' v :
+    tctx_extract_val E L [v] ty T T' →
+    typed_val_expr E L T v ty (T').
+  Proof.
+    unfold tctx_extract_val => ->.
+    iIntros (Φ tid qL) "#LFT #HE Htl HL [Hv HT'] HΦ".
+    iApply wp_value. by iApply ("HΦ" with "[$] [$] [$] [$]").
+  Qed.
+
   Lemma type_deref {E L} ty T1 T1' T T' p :
     ty.(ty_size) = 1%nat → typed_read E L T1 p ty T1' →
     tctx_extract_ctx E L T1 T T' →

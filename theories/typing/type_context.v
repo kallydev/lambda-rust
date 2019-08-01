@@ -5,14 +5,14 @@ Set Default Proof Using "Type".
 Definition path := expr.
 Bind Scope expr_scope with path.
 
-(* TODO: Consider making this a pair of a path and the rest. We could
-   then e.g. formulate tctx_elt_hasty_path more generally. *)
 Inductive tctx_elt `{!typeG Σ} : Type :=
+| TCtx_val (v : list val) (ty : type)
 | TCtx_hasty (p : path) (ty : type)
 | TCtx_blocked (p : path) (κ : lft) (ty : type).
 
 Notation tctx := (list tctx_elt).
 
+Notation "p ◁ᵥ ty" := (TCtx_val p ty%list%T) (at level 70).
 Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 70).
 Notation "p ◁{ κ } ty" := (TCtx_blocked p κ ty)
    (at level 70, format "p  ◁{ κ }  ty").
@@ -59,6 +59,7 @@ Section type_context.
   Definition local_freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
     match x with
+    | vl ◁ᵥ ty => ty.(ty_own_val) tid vl
     | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size)
     | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝  ∗
        (* The later here is necessary to prove type_borrow_path.
@@ -130,22 +131,16 @@ Section type_context.
   Proof. rewrite /tctx_interp /= right_id //. Qed.
 
   (** Copy typing contexts *)
-  Definition tctx_elt_type (x : tctx_elt) : type :=
-    match x with
-    | TCtx_hasty p ty => ty
-    | TCtx_blocked p κ ty => ty
-    end.
-
   Class CopyC (T : tctx) :=
-    copyc_persistent : Forall (λ x, Copy (tctx_elt_type x)) T.
-  (* Global Existing Instances copyc_persistent. *)
+    copyc_persistent tid : Persistent (tctx_interp tid T).
+  Global Existing Instances copyc_persistent.
 
   Global Instance tctx_nil_copy : CopyC [].
-  Proof. rewrite /CopyC. constructor. Qed.
+  Proof. rewrite /CopyC. apply _. Qed.
 
   Global Instance tctx_ty_copy T p ty :
-    CopyC T → Copy ty → CopyC ((p ◁ ty) :: T).
-  Proof. intros ??. by constructor. Qed.
+    CopyC T → CopyVal ty → CopyC ((p ◁ᵥ ty) :: T).
+  Proof. intros ???. rewrite tctx_interp_cons. apply _. Qed.
 
   (** Send typing contexts *)
   Class SendC (T : tctx) :=
@@ -203,18 +198,18 @@ Section type_context.
     tctx_incl E L T1 T2 → tctx_incl E L (T1++T) (T2++T).
   Proof. by intros; apply tctx_incl_app. Qed.
 
-  (* Lemma copy_tctx_incl E L p `{!Copy ty} : *)
-  (*   tctx_incl E L [p ◁ ty] [p ◁ ty; p ◁ ty]. *)
-  (* Proof. iIntros (??) "_ _ $ * [#$ $] //". Qed. *)
+  Lemma copy_tctx_incl E L p ty :
+    CopyVal ty → tctx_incl E L [p ◁ᵥ ty] [p ◁ᵥ ty; p ◁ᵥ ty].
+  Proof. iIntros (???) "_ _ $ * [#$ $] //". Qed.
 
-  (* Lemma copy_elem_of_tctx_incl E L T p `{!Copy ty} : *)
-  (*   p ◁ ty ∈ T → tctx_incl E L T ((p ◁ ty) :: T). *)
-  (* Proof. *)
-  (*   remember (p ◁ ty). induction 1 as [|???? IH]; subst. *)
-  (*   - apply (tctx_incl_frame_r _ [_] [_;_]), copy_tctx_incl, _. *)
-  (*   - etrans. by apply (tctx_incl_frame_l [_]), IH, reflexivity. *)
-  (*     apply contains_tctx_incl, submseteq_swap. *)
-  (* Qed. *)
+  Lemma copy_elem_of_tctx_incl E L T vl `{!CopyVal ty} :
+    vl ◁ᵥ ty ∈ T → tctx_incl E L T ((vl ◁ᵥ ty) :: T).
+  Proof.
+    remember (vl ◁ᵥ ty). induction 1 as [|???? IH]; subst.
+    - apply (tctx_incl_frame_r _ [_] [_;_]), copy_tctx_incl, _.
+    - etrans. by apply (tctx_incl_frame_l [_]), IH, reflexivity.
+      apply contains_tctx_incl, submseteq_swap.
+  Qed.
 
   Lemma subtype_tctx_incl E L p ty1 ty2 :
     subtype E L ty1 ty2 → tctx_incl E L [p ◁ ty1] [p ◁ ty2].
@@ -227,20 +222,33 @@ Section type_context.
 
   (* Extracting from a type context. *)
 
+  Definition tctx_extract_val E L p ty T T' : Prop :=
+    tctx_incl E L T ((p ◁ᵥ ty)::T').
+  Lemma tctx_extract_val_further E L p ty T T' x :
+    tctx_extract_val E L p ty T T' →
+    tctx_extract_val E L p ty (x::T) (x::T').
+  Proof. unfold tctx_extract_val=>->. apply contains_tctx_incl, submseteq_swap. Qed.
+  (* TODO: add a special val subtype here? *)
+  Lemma tctx_extract_val_here_copy E L p1 p2 ty T :
+    p1 = p2 → CopyVal ty →
+    tctx_extract_val E L p1 ty ((p2 ◁ᵥ ty)::T) ((p2 ◁ᵥ ty)::T).
+  Proof.
+    intros -> ??. apply (tctx_incl_frame_r _ [_] [_;_]).
+    etrans; first by apply copy_tctx_incl, _.
+    by apply (tctx_incl_frame_r _ [_] [_]).
+  Qed.
+  Lemma tctx_extract_val_here E L p1 p2 ty T :
+    p1 = p2 → tctx_extract_val E L p1 ty ((p2 ◁ᵥ ty)::T) T.
+  Proof.
+    intros -> ?. by apply (tctx_incl_frame_r _ [_] [_]).
+  Qed.
+
   Definition tctx_extract_hasty E L p ty T T' : Prop :=
     tctx_incl E L T ((p ◁ ty)::T').
   Lemma tctx_extract_hasty_further E L p ty T T' x :
     tctx_extract_hasty E L p ty T T' →
     tctx_extract_hasty E L p ty (x::T) (x::T').
   Proof. unfold tctx_extract_hasty=>->. apply contains_tctx_incl, submseteq_swap. Qed.
-  (* Lemma tctx_extract_hasty_here_copy E L p1 p2 ty ty' T : *)
-  (*   p1 = p2 → Copy ty → subtype E L ty ty' → *)
-  (*   tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) ((p2 ◁ ty)::T). *)
-  (* Proof. *)
-  (*   intros -> ??. apply (tctx_incl_frame_r _ [_] [_;_]). *)
-  (*   etrans; first by apply copy_tctx_incl, _. *)
-  (*   by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl. *)
-  (* Qed. *)
   Lemma tctx_extract_hasty_here E L p1 p2 ty ty' T :
     p1 = p2 → subtype E L ty ty' → tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) T.
   Proof.
@@ -268,6 +276,10 @@ Section type_context.
   Lemma tctx_extract_ctx_nil E L T:
     tctx_extract_ctx E L [] T T.
   Proof. by unfold tctx_extract_ctx. Qed.
+  Lemma tctx_extract_ctx_val E L T T1 T2 T3 p ty:
+    tctx_extract_val E L p ty T1 T2 → tctx_extract_ctx E L T T2 T3 →
+    tctx_extract_ctx E L ((p ◁ᵥ ty)::T) T1 T3.
+  Proof. unfold tctx_extract_ctx, tctx_extract_val=>->->//. Qed.
   Lemma tctx_extract_ctx_hasty E L T T1 T2 T3 p ty:
     tctx_extract_hasty E L p ty T1 T2 → tctx_extract_ctx E L T T2 T3 →
     tctx_extract_ctx E L ((p ◁ ty)::T) T1 T3.
@@ -315,8 +327,9 @@ Section type_context.
 End type_context.
 
 (* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *)
-Hint Resolve tctx_extract_hasty_here | 20 : lrust_typing.
-Hint Resolve tctx_extract_hasty_further | 50 : lrust_typing.
+Hint Resolve tctx_extract_val_here_copy | 1 : lrust_typing.
+Hint Resolve tctx_extract_hasty_here tctx_extract_val_here | 20 : lrust_typing.
+Hint Resolve tctx_extract_hasty_further tctx_extract_val_further | 50 : lrust_typing.
 Hint Resolve tctx_extract_blocked_here tctx_extract_blocked_cons
              tctx_extract_ctx_nil tctx_extract_ctx_hasty
              tctx_extract_ctx_blocked tctx_extract_ctx_incl : lrust_typing.

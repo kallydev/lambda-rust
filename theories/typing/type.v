@@ -469,6 +469,14 @@ Global Instance lst_copy_nil `{!typeG Σ} : LstCopy [] := List.Forall_nil _.
 Global Instance lst_copy_cons `{!typeG Σ} ty tys :
   Copy ty → LstCopy tys → LstCopy (ty :: tys) := List.Forall_cons _ _ _.
 
+(** [CopyVal] states that [ty_own_val] is persistent, which is
+stronger than [copy_own]. You should mainly use [Copy], but [CopyVal]
+is useful for value assignements in the typing context. *)
+Class CopyVal `{!typeG Σ} (t : type) :=
+  copy_val tid vl : Persistent (t.(ty_own_val) tid vl).
+Instance: Params (@CopyVal) 2 := {}.
+Existing Instances copy_val.
+
 Class Send `{!typeG Σ} (t : type) :=
   (* Send is defined via [ty_own_val] since you send values between
   threads and not places. Also as [send_place_change_tid] shows, this
@@ -585,6 +593,8 @@ Section type.
     iModIntro. iExists _, _. iFrame. iSplit=>//.
     iIntros "Htl Hl". iMod ("Hclose" with "Hl") as "$". by iApply "Htok".
   Qed.
+
+  Global Program Instance ty_of_st_copy_val st : CopyVal (ty_of_st st).
 
   (** Send and Sync types *)
   Lemma send_ct t :
