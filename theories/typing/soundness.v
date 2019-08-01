@@ -37,14 +37,12 @@ Section type_soundness.
     apply: lrust_adequacy=>?. iIntros "_".
     iMod lft_init as (?) "#LFT". done.
     iMod na_alloc as (tid) "Htl". set (Htype := TypeG _ _ _ _ _).
-    wp_bind (of_val main). iApply (wp_wand with "[Htl]").
-    iApply (Hmain _ [] [] $! tid with "LFT [] Htl [] []").
+    wp_bind (of_val main).
+    iApply (Hmain _ [] [] $! _ tid 1%Qp with "LFT [] Htl [] []").
     { by rewrite /elctx_interp big_sepL_nil. }
     { by rewrite /llctx_interp big_sepL_nil. }
     { by rewrite tctx_interp_nil. }
-    clear Hrtc Hmain main. iIntros (main) "(Htl & _ & Hmain & _)".
-    iDestruct "Hmain" as (?) "[EQ Hmain]".
-    rewrite eval_path_of_val. iDestruct "EQ" as %[= <-].
+    clear Hrtc Hmain main. iIntros (main) "Htl _ Hmain _".
     iDestruct "Hmain" as (f k x e ?) "(EQ & % & Hmain)". iDestruct "EQ" as %[= ->].
     destruct x; try done. wp_rec.
     iMod (lft_create with "LFT") as (ϝ) "Hϝ"; first done.
