@@ -100,41 +100,23 @@ Section sum.
   Global Instance sum_wf tyl `{!TyWfLst tyl} : TyWf (sum tyl) :=
     { ty_lfts := tyl_lfts tyl; ty_wf_E := tyl_wf_E tyl }.
 
-  (* Global Instance sum_type_ne n : Proper (Forall2 (type_dist2 n) ==> type_dist2 n) sum. *)
-  (* Proof. *)
-  (*   intros x y EQ. *)
-  (*   assert (EQmax : max_list_with ty_size x = max_list_with ty_size y). *)
-  (*   { induction EQ as [|???? EQ _ IH]=>//=. *)
-  (*     rewrite IH. f_equiv. apply EQ. } *)
-  (*   (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should *)
-  (*      be able to make this more automatic. *) *)
-  (*   assert (EQnth :∀ i, type_dist2 n (nth i x emp0) (nth i y emp0)). *)
-  (*   { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. } *)
-  (*   constructor; simpl. *)
-  (*   - by rewrite EQmax. *)
-  (*   - intros tid vl. destruct n as [|n]=> //=. rewrite /ty_own /= EQmax. *)
-  (*     solve_proper_core ltac:(fun _ => exact:EQnth || f_type_equiv || f_equiv). *)
-  (*   - intros κ tid l. unfold is_pad. rewrite EQmax. *)
-  (*     solve_proper_core ltac:(fun _ => exact:EQnth || f_type_equiv || f_equiv). *)
-  (* Qed. *)
-
-  (* Global Instance sum_ne : NonExpansive sum. *)
-  (* Proof. *)
-  (*   intros n x y EQ. *)
-  (*   assert (EQmax : max_list_with ty_size x = max_list_with ty_size y). *)
-  (*   { induction EQ as [|???? EQ _ IH]=>//=. *)
-  (*     rewrite IH. f_equiv. apply EQ. } *)
-  (*   (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should *)
-  (*      be able to make this more automatic. *) *)
-  (*   assert (EQnth :∀ i, type_dist n (nth i x emp0) (nth i y emp0)). *)
-  (*   { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. } *)
-  (*   constructor; simpl. *)
-  (*   - by rewrite EQmax. *)
-  (*   - intros tid vl. rewrite EQmax. *)
-  (*     solve_proper_core ltac:(fun _ => exact:EQnth || f_equiv). *)
-  (*   - intros κ tid l. unfold is_pad. rewrite EQmax. *)
-  (*     solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv). *)
-  (* Qed. *)
+  Global Instance sum_ne : NonExpansive sum.
+  Proof.
+    intros n x y EQ. apply ty_of_ct_ne.
+    assert (EQmax : max_list_with ty_size x = max_list_with ty_size y).
+    { induction EQ as [|???? EQ _ IH]=>//=.
+      rewrite IH. f_equiv. apply EQ. }
+    (* TODO: If we had the right lemma relating nth, (Forall2 R) and R, we should *)
+       (* be able to make this more automatic. *)
+    assert (EQnth :∀ i, type_dist n (nth i x emp0) (nth i y emp0)).
+    { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. }
+    constructor; simpl.
+    - by rewrite EQmax.
+    - intros tid vl. unfold is_pad. rewrite EQmax.
+      solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv).
+    - intros κ tid l. unfold is_pad. rewrite EQmax.
+      solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv).
+  Qed.
 
   Global Instance sum_mono E L :
     Proper (Forall2 (subtype E L) ==> subtype E L) sum.

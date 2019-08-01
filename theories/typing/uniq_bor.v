@@ -70,12 +70,8 @@ Section uniq_bor.
     Proper (lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) uniq_bor.
   Proof. intros ??[]; split; by apply uniq_mono. Qed.
 
-  (* TODO: what to prove here? *)
-  (* Global Instance uniq_type_contractive κ : TypeContractive (uniq_bor κ). *)
-  (* Proof. solve_type_proper. Qed. *)
-
-  (* Global Instance uniq_ne κ : Contractive (uniq_bor κ). *)
-  (* Proof. apply type_contractive_ne, _. Qed. *)
+  Global Instance uniq_contractive κ : Contractive (uniq_bor κ).
+  Proof. solve_type_proper. Qed.
 
   Global Instance uniq_send κ ty :
     Send ty → Send (uniq_bor κ ty).

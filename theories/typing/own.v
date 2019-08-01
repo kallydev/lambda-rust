@@ -122,11 +122,8 @@ Section own.
     n1 = n2 → eqtype E L ty1 ty2 → eqtype E L (own_ptr n1 ty1) (own_ptr n2 ty2).
   Proof. intros -> *. by apply own_proper. Qed.
 
-  (* Global Instance own_type_contractive n : TypeContractive (own_ptr n). *)
-  (* Proof. solve_type_proper. Qed. *)
-
-  (* Global Instance own_ne n : NonExpansive (own_ptr n). *)
-  (* Proof. apply type_contractive_ne, _. Qed. *)
+  Global Instance own_contractive n : Contractive (own_ptr n).
+  Proof. solve_type_proper. Qed.
 
   Global Instance own_send n ty :
     Send ty → Send (own_ptr n ty).
@@ -177,11 +174,9 @@ Section box.
     eqtype E L ty1 ty2 → eqtype E L (box ty1) (box ty2).
   Proof. intros. by apply box_proper. Qed.
 
-  (* Global Instance box_type_contractive : TypeContractive box. *)
-  (* Proof. solve_type_proper. Qed. *)
+  Global Instance box_contractive : Contractive box.
+  Proof. solve_type_proper. Qed.
 
-  (* Global Instance box_ne : NonExpansive box. *)
-  (* Proof. apply type_contractive_ne, _. Qed. *)
 End box.
 
 Section util.

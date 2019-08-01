@@ -5,17 +5,11 @@ Import uPred.
 
 Section fixpoint_def.
   Context `{!typeG Σ}.
-  Context (T : type → type) {HT: TypeContractive T}.
+  Context (T : type → type) {HT: Contractive T}.
 
   Global Instance type_inhabited : Inhabited type := populate bool.
 
-  Local Instance type_2_contractive : Contractive (Nat.iter 2 T).
-  Proof using Type*.
-    intros n ? **. simpl.
-    by apply dist_later_dist, type_dist2_dist_later, HT, HT, type_later_dist2_later.
-  Qed.
-
-  Definition type_fixpoint : type := fixpointK 2 T.
+  Definition type_fixpoint : type := fixpoint T.
 
   (* The procedure for computing ty_lfts and ty_wf_E for fixpoints is
      the following:
@@ -38,19 +32,18 @@ Section fixpoint_def.
 End fixpoint_def.
 
 Lemma type_fixpoint_ne `{!typeG Σ} (T1 T2 : type → type)
-    `{!TypeContractive T1, !TypeContractive T2} n :
+    `{!Contractive T1, !Contractive T2} n :
   (∀ t, T1 t ≡{n}≡ T2 t) → type_fixpoint T1 ≡{n}≡ type_fixpoint T2.
-Proof. eapply fixpointK_ne; apply type_contractive_ne, _. Qed.
+Proof. eapply fixpoint_ne; apply type_contractive_ne, _. Qed.
 
 Section fixpoint.
   Context `{!typeG Σ}.
-  Context (T : type → type) {HT: TypeContractive T}.
+  Context (T : type → type) {HT: Contractive T}.
 
   Global Instance fixpoint_copy :
     (∀ `(!Copy ty), Copy (T ty)) → Copy (type_fixpoint T).
   Proof.
-    intros ?. unfold type_fixpoint. apply fixpointK_ind.
-    - apply type_contractive_ne, _.
+    intros ?. unfold type_fixpoint. apply fixpoint_ind.
     - apply copy_equiv.
     - exists bool. apply _.
     - done.
@@ -60,7 +53,7 @@ Section fixpoint.
       eapply (limit_preserving_ext (λ _, _ ∧ _)).
       { split; (intros [H1 H2]; split; [apply H1|apply H2]). }
       apply limit_preserving_and; repeat (apply limit_preserving_forall=> ?).
-      + apply bi.limit_preserving_Persistent; solve_proper.
+      + apply limit_preserving_entails; solve_proper.
       + apply limit_preserving_impl, bi.limit_preserving_entails;
         solve_proper_core ltac:(fun _ => eapply ty_size_ne || f_equiv).
   Qed.
@@ -68,8 +61,7 @@ Section fixpoint.
   Global Instance fixpoint_send :
     (∀ `(!Send ty), Send (T ty)) → Send (type_fixpoint T).
   Proof.
-    intros ?. unfold type_fixpoint. apply fixpointK_ind.
-    - apply type_contractive_ne, _.
+    intros ?. unfold type_fixpoint. apply fixpoint_ind.
     - apply send_equiv.
     - exists bool. apply _.
     - done.
@@ -80,8 +72,7 @@ Section fixpoint.
   Global Instance fixpoint_sync :
     (∀ `(!Sync ty), Sync (T ty)) → Sync (type_fixpoint T).
   Proof.
-    intros ?. unfold type_fixpoint. apply fixpointK_ind.
-    - apply type_contractive_ne, _.
+    intros ?. unfold type_fixpoint. apply fixpoint_ind.
     - apply sync_equiv.
     - exists bool. apply _.
     - done.
@@ -92,7 +83,7 @@ Section fixpoint.
   Lemma fixpoint_unfold_eqtype E L : eqtype E L (type_fixpoint T) (T (type_fixpoint T)).
   Proof.
     unfold eqtype, subtype, type_incl.
-    setoid_rewrite <-fixpointK_unfold; [| by apply type_contractive_ne, _..].
+    setoid_rewrite <-fixpoint_unfold.
     split; iIntros (qL) "_ !# _"; (iSplit; first done); iSplit; iIntros "!#*$".
   Qed.
 End fixpoint.
@@ -101,12 +92,11 @@ Section subtyping.
   Context `{!typeG Σ} (E : elctx) (L : llctx).
 
   (* TODO : is there a way to declare these as a [Proper] instances ? *)
-  Lemma fixpoint_mono T1 `{!TypeContractive T1} T2 `{!TypeContractive T2} :
+  Lemma fixpoint_mono T1 `{!Contractive T1} T2 `{!Contractive T2} :
     (∀ ty1 ty2, subtype E L ty1 ty2 → subtype E L (T1 ty1) (T2 ty2)) →
     subtype E L (type_fixpoint T1) (type_fixpoint T2).
   Proof.
-    intros H12. rewrite /type_fixpoint. apply fixpointK_ind.
-    - apply type_contractive_ne, _.
+    intros H12. rewrite /type_fixpoint. apply fixpoint_ind.
     - intros ?? EQ ?. etrans; last done. by apply equiv_subtype.
     - by eexists _.
     - intros. setoid_rewrite (fixpoint_unfold_eqtype T2). by apply H12.
@@ -114,12 +104,11 @@ Section subtyping.
       apply bi.limit_preserving_entails; solve_proper.
   Qed.
 
-  Lemma fixpoint_proper T1 `{!TypeContractive T1} T2 `{!TypeContractive T2} :
+  Lemma fixpoint_proper T1 `{!Contractive T1} T2 `{!Contractive T2} :
     (∀ ty1 ty2, eqtype E L ty1 ty2 → eqtype E L (T1 ty1) (T2 ty2)) →
     eqtype E L (type_fixpoint T1) (type_fixpoint T2).
   Proof.
-    intros H12. rewrite /type_fixpoint. apply fixpointK_ind.
-    - apply type_contractive_ne, _.
+    intros H12. rewrite /type_fixpoint. apply fixpoint_ind.
     - intros ?? EQ ?. etrans; last done. by apply equiv_eqtype.
     - by eexists _.
     - intros. setoid_rewrite (fixpoint_unfold_eqtype T2). by apply H12.
@@ -127,16 +116,16 @@ Section subtyping.
         apply bi.limit_preserving_entails; solve_proper.
   Qed.
 
-  Lemma fixpoint_unfold_subtype_l ty T `{!TypeContractive T} :
+  Lemma fixpoint_unfold_subtype_l ty T `{!Contractive T} :
     subtype E L ty (T (type_fixpoint T)) → subtype E L ty (type_fixpoint T).
   Proof. intros. by rewrite fixpoint_unfold_eqtype. Qed.
-  Lemma fixpoint_unfold_subtype_r ty T `{!TypeContractive T} :
+  Lemma fixpoint_unfold_subtype_r ty T `{!Contractive T} :
     subtype E L (T (type_fixpoint T)) ty → subtype E L (type_fixpoint T) ty.
   Proof. intros. by rewrite fixpoint_unfold_eqtype. Qed.
-  Lemma fixpoint_unfold_eqtype_l ty T `{!TypeContractive T} :
+  Lemma fixpoint_unfold_eqtype_l ty T `{!Contractive T} :
     eqtype E L ty (T (type_fixpoint T)) → eqtype E L ty (type_fixpoint T).
   Proof. intros. by rewrite fixpoint_unfold_eqtype. Qed.
-  Lemma fixpoint_unfold_eqtype_r ty T `{!TypeContractive T} :
+  Lemma fixpoint_unfold_eqtype_r ty T `{!Contractive T} :
     eqtype E L (T (type_fixpoint T)) ty → eqtype E L (type_fixpoint T) ty.
   Proof. intros. by rewrite fixpoint_unfold_eqtype. Qed.
 End subtyping.

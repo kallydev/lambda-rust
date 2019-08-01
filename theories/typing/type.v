@@ -310,133 +310,86 @@ Section ofe.
   Global Instance ty_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st.
   Proof. apply (ne_proper _). Qed.
 
-  (* TODO: also prove NonExpansive for complex type? *)
+  Inductive ct_equiv' (ty1 ty2 : complex_type) : Prop :=
+    Ct_equiv :
+      ty1.(ct_size) = ty2.(ct_size) →
+      (∀ tid l, ty1.(ct_own) tid l ≡ ty2.(ct_own) tid l) →
+      (∀ κ tid l, ty1.(ct_shr) κ tid l ≡ ty2.(ct_shr) κ tid l) →
+      ct_equiv' ty1 ty2.
+  Instance ct_equiv : Equiv complex_type := ct_equiv'.
+  Inductive ct_dist' (n : nat) (ty1 ty2 : complex_type) : Prop :=
+    Ct_dist :
+      ty1.(ct_size) = ty2.(ct_size) →
+      (∀ tid l, ty1.(ct_own) tid l ≡{n}≡ ty2.(ct_own) tid l) →
+      (∀ κ tid l, ty1.(ct_shr) κ tid l ≡{n}≡ ty2.(ct_shr) κ tid l) →
+      ct_dist' n ty1 ty2.
+  Instance ct_dist : Dist complex_type := ct_dist'.
+
+  Let CT := prodO
+    (prodO natO (thread_id -d> loc -d> iProp Σ))
+    (lft -d> thread_id -d> loc -d> iProp Σ).
+  Let CP (x : CT) : Prop :=
+    (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
+    (∀ tid l, x.1.2 tid l -∗ l↦∗: (λ vl, ⌜length vl = x.1.1⌝ ∗ (∀ l, l ↦∗ vl -∗ x.1.2 tid l))) ∧
+    (∀ E κ l tid q, lftE ⊆ E →
+      lft_ctx -∗ &{κ} (x.1.2 tid l) -∗
+      q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧
+    (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
+
+  Definition ct_unpack (ty : complex_type) : CT :=
+    (ty.(ct_size), λ tid l, (ty.(ct_own) tid l), ty.(ct_shr)).
+  Program Definition ct_pack (x : CT) (H : CP x) : complex_type :=
+    {| ct_size := x.1.1; ct_own tid l := x.1.2 tid l; ct_shr := x.2 |}.
+  Solve Obligations with by intros [[??] ?] (?&?&?&?).
+
+  Definition ct_ofe_mixin : OfeMixin complex_type.
+  Proof.
+    apply (iso_ofe_mixin ct_unpack).
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+  Qed.
+  Canonical Structure ctO : ofeT := OfeT complex_type ct_ofe_mixin.
+
+  Global Instance ct_size_ne n : Proper (dist n ==> eq) ct_size.
+  Proof. intros ?? EQ. apply EQ. Qed.
+  Global Instance ct_size_proper : Proper ((≡) ==> eq) ct_size.
+  Proof. intros ?? EQ. apply EQ. Qed.
+  Global Instance ct_own_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ct_own.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ct_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ct_shr_ne n :
+    Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ct_shr.
+  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Global Instance ct_shr_proper :
+    Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ct_shr.
+  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Global Instance ct_own_val_ne n :
+    Proper (dist n ==> eq ==> eq ==> dist n) ct_own_val.
+  Proof.
+    (* f_equiv does not try ct_size_ne directly since it tries to keep the relation the same *)
+    solve_proper_core ltac:(fun _ => eapply ct_size_ne || f_equiv).
+  Qed.
+  Global Instance ct_own_val_proper :
+    Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own_val.
+  Proof.
+    solve_proper_core ltac:(fun _ => eapply ct_size_proper || f_equiv).
+  Qed.
+
+  Global Instance ty_of_ct_ne : NonExpansive ty_of_ct.
+  Proof.
+    intros n ?? EQ. constructor; try apply EQ.
+    simpl. intros. f_equiv. apply EQ.
+  Qed.
+  Global Instance ty_of_ct_proper : Proper ((≡) ==> (≡)) ty_of_ct.
+  Proof. apply (ne_proper _). Qed.
 End ofe.
-
-(* (** Special metric for type-nonexpansive and Type-contractive functions. *) *)
-(* Section type_dist2. *)
-(*   Context `{!typeG Σ}. *)
-
-(*   (* Size and shr are n-equal, but own is only n-1-equal. *)
-(*      We need this to express what shr has to satisfy on a Type-NE-function: *)
-(*      It may only depend contractively on own. *) *)
-(*   (* TODO: Find a better name for this metric. *) *)
-(*   Inductive type_dist2 (n : nat) (ty1 ty2 : type) : Prop := *)
-(*     Type_dist2 : *)
-(*       ty1.(ty_size) = ty2.(ty_size) → *)
-(*       (∀ tid vs, dist_later n (ty1.(ty_own) tid vs) (ty2.(ty_own) tid vs)) → *)
-(*       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) → *)
-(*       type_dist2 n ty1 ty2. *)
-
-(*   Global Instance type_dist2_equivalence : Equivalence (type_dist2 n). *)
-(*   Proof. *)
-(*     constructor. *)
-(*     - by constructor. *)
-(*     - intros ?? Heq; constructor; symmetry; eapply Heq. *)
-(*     - intros ??? Heq1 Heq2; constructor; etrans; (eapply Heq1 || eapply Heq2). *)
-(*   Qed. *)
-
-(*   Definition type_dist2_later (n : nat) ty1 ty2 : Prop := *)
-(*     match n with O => True | S n => type_dist2 n ty1 ty2 end. *)
-(*   Arguments type_dist2_later !_ _ _ /. *)
-
-(*   Global Instance type_dist2_later_equivalence n : *)
-(*     Equivalence (type_dist2_later n). *)
-(*   Proof. destruct n as [|n]. by split. apply type_dist2_equivalence. Qed. *)
-
-(*   (* The hierarchy of metrics: *)
-(*      dist n → type_dist2 n → dist_later n → type_dist2_later. *) *)
-(*   Lemma type_dist_dist2 n ty1 ty2 : dist n ty1 ty2 → type_dist2 n ty1 ty2. *)
-(*   Proof. intros EQ. split; intros; try apply dist_dist_later; apply EQ. Qed. *)
-(*   Lemma type_dist2_dist_later n ty1 ty2 : type_dist2 n ty1 ty2 → dist_later n ty1 ty2. *)
-(*   Proof. *)
-(*     intros EQ. destruct n; first done. split; intros; try apply EQ. *)
-(*     apply dist_S, EQ. *)
-(*   Qed. *)
-(*   Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2. *)
-(*   Proof. destruct n; first done. exact: type_dist_dist2. Qed. *)
-(*   Lemma type_dist2_dist n ty1 ty2 : type_dist2 (S n) ty1 ty2 → dist n ty1 ty2. *)
-(*   Proof. move=>/type_dist2_dist_later. done. Qed. *)
-(*   Lemma type_dist2_S n ty1 ty2 : type_dist2 (S n) ty1 ty2 → type_dist2 n ty1 ty2. *)
-(*   Proof. intros. apply type_dist_dist2, type_dist2_dist. done. Qed. *)
-
-(*   Lemma ty_size_type_dist n : Proper (type_dist2 n ==> eq) ty_size. *)
-(*   Proof. intros ?? EQ. apply EQ. Qed. *)
-(*   Lemma ty_own_type_dist n: *)
-(*     Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Lemma ty_shr_type_dist n : *)
-(*     Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_shr. *)
-(*   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
-(* End type_dist2. *)
-
-(* (** Type-nonexpansive and Type-contractive functions. *) *)
-(* (* Note that TypeContractive is neither weaker nor stronger than Contractive, because *)
-(*    (a) it allows the dependency of own on shr to be non-expansive, and *)
-(*    (b) it forces the dependency of shr on own to be doubly-contractive. *)
-(*    It would be possible to weaken this so that no double-contractivity is required. *)
-(*    However, then it is no longer possible to write TypeContractive as just a *)
-(*    Proper, which makes it significantly more annoying to use. *)
-(*    For similar reasons, TypeNonExpansive is incomparable to NonExpansive. *)
-(* *) *)
-(* Notation TypeNonExpansive T := (∀ n, Proper (type_dist2 n ==> type_dist2 n) T). *)
-(* Notation TypeContractive T := (∀ n, Proper (type_dist2_later n ==> type_dist2 n) T). *)
-
-(* Section type_contractive. *)
-(*   Context `{!typeG Σ}. *)
-
-(*   Lemma type_ne_dist_later T : *)
-(*     TypeNonExpansive T → ∀ n, Proper (type_dist2_later n ==> type_dist2_later n) T. *)
-(*   Proof. intros Hf [|n]; last exact: Hf. hnf. by intros. Qed. *)
-
-(*   (* From the above, it easily follows that TypeNonExpansive functions compose with *)
-(*      TypeNonExpansive and with TypeContractive functions. *) *)
-(*   Lemma type_ne_ne_compose T1 T2 : *)
-(*     TypeNonExpansive T1 → TypeNonExpansive T2 → TypeNonExpansive (T1 ∘ T2). *)
-(*   Proof. intros NE1 NE2 ? ???; simpl. apply: NE1. exact: NE2. Qed. *)
-
-(*   Lemma type_contractive_compose_right T1 T2 : *)
-(*     TypeContractive T1 → TypeNonExpansive T2 → TypeContractive (T1 ∘ T2). *)
-(*   Proof. intros HT1 HT2 ? ???. apply: HT1. exact: type_ne_dist_later. Qed. *)
-
-(*   Lemma type_contractive_compose_left T1 T2 : *)
-(*     TypeNonExpansive T1 → TypeContractive T2 → TypeContractive (T1 ∘ T2). *)
-(*   Proof. intros HT1 HT2 ? ???; simpl. apply: HT1. exact: HT2. Qed. *)
-
-(*   (* Show some more relationships between properties. *) *)
-(*   Lemma type_contractive_type_ne T : *)
-(*     TypeContractive T → TypeNonExpansive T. *)
-(*   Proof. *)
-(*     intros HT ? ???. apply type_dist_dist2, dist_later_dist, type_dist2_dist_later, HT. done. *)
-(*   Qed. *)
-
-(*   Lemma type_contractive_ne T : *)
-(*     TypeContractive T → NonExpansive T. *)
-(*   Proof. *)
-(*     intros HT ? ???. apply dist_later_dist, type_dist2_dist_later, HT, type_dist_dist2. done. *)
-(*   Qed. *)
-
-(*   (* Simple types *) *)
-(*   Global Instance ty_of_st_type_ne n : *)
-(*     Proper (dist_later n ==> type_dist2 n) ty_of_st. *)
-(*   Proof. *)
-(*     intros ???. constructor. *)
-(*     - done. *)
-(*     - intros. destruct n; first done; simpl. f_equiv. done. *)
-(*     - intros. solve_contractive. *)
-(*   Qed. *)
-(* End type_contractive. *)
-
-(* (* Tactic automation. *) *)
-(* Ltac f_type_equiv := *)
-(*   first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_type_dist); try reflexivity) | *)
-(*           match goal with | |- @dist_later ?A _ ?n ?x ?y => *)
-(*                             destruct n as [|n]; [exact I|change (@dist A _ n x y)] *)
-(*           end ]. *)
-(* Ltac solve_type_proper := *)
-(*   constructor; *)
-(*   solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv). *)
-
+Ltac solve_type_proper :=
+  repeat intros ?;
+  try (apply ty_of_ct_ne || apply ty_of_st_ne);
+  constructor;
+  solve_proper_core ltac:(fun _ => eapply ct_size_ne || eapply ty_size_ne || f_contractive || f_equiv).
 
 Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   match n with

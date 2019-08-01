@@ -72,44 +72,30 @@ Section fn.
             fn_params_rel R) FP.
   Proof. by split; [|split]. Qed.
 
-  (* Global Instance fn_type_contractive n' : *)
-  (*   Proper (pointwise_relation A (fn_params_rel (type_dist2_later n')) ==> *)
-  (*           type_dist2 n') fn. *)
-  (* Proof. *)
-  (*   intros fp1 fp2 Hfp. apply ty_of_st_type_ne. destruct n'; first done. *)
-  (*   constructor; unfold ty_own; simpl. *)
-  (*   (* TODO: 'f_equiv' is slow here because reflexivity is slow. *) *)
-  (*   (* The clean way to do this would be to have a metric on type contexts. Oh well. *) *)
-  (*   intros tid vl. unfold typed_body. *)
-  (*   do 12 f_equiv. f_contractive. do 16 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv). *)
-  (*   - rewrite !cctx_interp_singleton /=. do 5 f_equiv. *)
-  (*     rewrite !tctx_interp_singleton /tctx_elt_interp /=. *)
-  (*     do 5 f_equiv. apply type_dist2_dist. apply Hfp. *)
-  (*   - rewrite /tctx_interp !big_sepL_zip_with /=. do 4 f_equiv. *)
-  (*     cut (∀ n tid p i, Proper (dist n ==> dist n) *)
-  (*       (λ (l : list type), *)
-  (*           match l !! i with *)
-  (*           | Some ty => tctx_elt_interp tid (p ◁ ty) | None => emp *)
-  (*           end)%I). *)
-  (*     { intros Hprop. apply Hprop, list_fmap_ne; last first. *)
-  (*       - symmetry. eapply Forall2_impl; first apply Hfp. intros. *)
-  (*         apply dist_later_dist, type_dist2_dist_later. done. *)
-  (*       - apply _. } *)
-  (*     clear. intros n tid p i x y. rewrite list_dist_lookup=>/(_ i). *)
-  (*     case _ : (x !! i)=>[tyx|]; case  _ : (y !! i)=>[tyy|]; *)
-  (*       inversion_clear 1; [solve_proper|done]. *)
-  (* Qed. *)
-
-  (* Global Instance fn_ne n' : *)
-  (*   Proper (pointwise_relation A (fn_params_rel (dist n')) ==> dist n') fn. *)
-  (* Proof. *)
-  (*   intros ?? Hfp. apply dist_later_dist, type_dist2_dist_later. *)
-  (*   apply fn_type_contractive=>u. split; last split. *)
-  (*   - eapply Forall2_impl; first apply Hfp. intros. simpl. *)
-  (*     apply type_dist_dist2. done. *)
-  (*   - apply type_dist_dist2. apply Hfp. *)
-  (*   - apply Hfp. *)
-  (* Qed. *)
+  Global Instance fn_type_contractive n' :
+    Proper (pointwise_relation A (fn_params_rel (dist_later n')) ==> dist n') fn.
+  Proof.
+    intros fp1 fp2 Hfp. apply ty_of_st_ne.
+    constructor; simpl.
+    (* TODO: 'f_equiv' is slow here because reflexivity is slow. *)
+    (* The clean way to do this would be to have a metric on type contexts. Oh well. *)
+    intros tid vl. unfold typed_body.
+    do 12 f_equiv. f_contractive. do 16 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv).
+    - rewrite !cctx_interp_singleton /=. do 5 f_equiv.
+      rewrite !tctx_interp_singleton /tctx_elt_interp /=.
+          do 5 f_equiv. apply Hfp. apply Hfp.
+    - rewrite /tctx_interp !big_sepL_zip_with /=. do 4 f_equiv.
+      cut (∀ n tid p i, Proper (dist n ==> dist n)
+        (λ (l : list type),
+            match l !! i with
+            | Some ty => tctx_elt_interp tid (p ◁ ty) | None => emp
+            end)%I).
+      { intros Hprop. apply Hprop. symmetry. eapply Forall2_impl; first apply Hfp. intros.
+        apply dist_later_dist. done. }
+      clear. intros n tid p i x y. rewrite list_dist_lookup=>/(_ i).
+      case _ : (x !! i)=>[tyx|]; case  _ : (y !! i)=>[tyy|]; inversion_clear 1 => //.
+      rewrite /tctx_elt_interp. suff ->: tyx.(ty_size) = tyy.(ty_size); by solve_proper.
+  Qed.
 End fn.
 
 Arguments fn_params {_ _} _.
