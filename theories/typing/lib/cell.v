@@ -181,9 +181,6 @@ Section typing.
       letlocal: "r" : ty.(ty_size) in
       "r" <-{ty.(ty_size)} ! !"x";;
       endlocal: "x" : 1 ;; return: ["r"].
-      (* let: "x'" := !"x" in *)
-      (* letalloc: "r" <-{ty.(ty_size)} !"x" in *)
-      (* delete [ #1; "x"];; return: ["r"]. *)
 
   Lemma cell_get_type ty `{!TyWf ty} `(!Copy ty) :
     typed_val (cell_get ty) (fn(∀ α, ∅; &shr{α} (cell ty)) → ty).
@@ -193,21 +190,14 @@ Section typing.
     iApply type_letlocal; [solve_typing..|]. iIntros (l). simpl_subst.
     iApply type_seq.
     { iApply type_memcpy.
+      (* FIXME: The order is important here *)
       3: iApply (read_shr _ _ _ (cell ty)).
-      2: iApply write_place.
+      2: iApply (write_place _ _ _ ty).
       4: solve_typing.
       all: solve_typing.
     }
-    simpl.
     iApply type_endlocal; [solve_typing..|].
-    iApply type_jump; try solve_typing.
-    simpl.
-
-    (* iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst. *)
-    (* iApply type_letalloc_n; [solve_typing| |iIntros (r); simpl_subst]. *)
-    (* { apply (read_shr _ _ _ (cell ty)); solve_typing. } *)
-    (* iApply type_delete; [solve_typing..|]. *)
-    (* iApply type_jump; solve_typing. *)
+    iApply type_jump; solve_typing.
   Qed.
 
   (** Writing to a cell *)
