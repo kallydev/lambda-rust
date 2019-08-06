@@ -272,42 +272,27 @@ Section typing_rules.
   (*   iApply He. *)
   (* Qed. *)
 
-  Lemma type_seq' E L T T1 T2 C e e' :
+  Lemma type_seq E L T1 T2 C e e' :
     Closed [] e' →
     typed_statement E L T1 e T2 -∗
-    typed_body E L C (T2 ++ T) e' -∗
-    typed_body E L C (T1 ++ T) (e ;; e').
+    typed_body E L C (T2) e' -∗
+    typed_body E L C (T1) (e ;; e').
   Proof.
-    iIntros (Hc) "He He'". iIntros (tid) "#LFT #HE Htl HL HC HT". rewrite tctx_interp_app.
-    iDestruct "HT" as "[HT1 HT]". wp_bind e.
+    iIntros (Hc) "He He'". iIntros (tid) "#LFT #HE Htl HL HC HT1". wp_bind e.
     iApply ("He" with "LFT HE Htl HL HT1").
     iIntros (v) "/= Htl HL HT2". wp_seq.
-    iApply ("He'" with "LFT HE Htl HL HC [HT2 HT]").
-    rewrite tctx_interp_app. by iFrame.
+    iApply ("He'" with "LFT HE Htl HL HC HT2").
   Qed.
 
-  (* We do not make the [typed_statement] hypothesis part of the
-     Iris hypotheses, because we want to preserve the order of the
-     hypotheses. The is important, since proving [typed_statement]
-     will instantiate [T1] and [T2], and hence we know what to search
-     for the following hypothesis. *)
-  Lemma type_seq E L T T' T1 T2 C e e' :
-    Closed [] e' →
-    typed_statement E L T1 e T2 →
-    tctx_extract_ctx E L T1 T T' →
-    typed_body E L C (T2 ++ T') e' -∗
-    typed_body E L C T (e ;; e').
+  Lemma type_endlocal {E L} C T T' (n : Z) e ty p :
+    Closed [] e →
+    tctx_extract_hasty E L p ty T T' →
+    n = ty.(ty_size) →
+    typed_body E L C T' e -∗
+    typed_body E L C T (endlocal: p : n ;; e)%E.
   Proof.
-    unfold tctx_extract_ctx. iIntros (? He ->) "?". iApply type_seq'; last done.
-    iApply He.
-  Qed.
-
-  Lemma type_endlocal {E L} C T (n : Z) e ty p :
-    Closed [] e → n = ty.(ty_size) →
-    typed_body E L C T e -∗
-    typed_body E L C ((p ◁ ty)::T) (endlocal: p : n ;; e)%E.
-  Proof.
-    iIntros (HC Hsz) "He". iIntros (tid) "#? #? ???".
+    unfold tctx_extract_hasty.
+    iIntros (HC -> Hsz) "He". iIntros (tid) "#? #? ???".
     rewrite tctx_interp_cons. iIntros "[Hp HT]".
     wp_bind p. iApply (wp_hasty with "Hp"). iIntros (l ?) "Hp Hf".
     iDestruct (ty_deref with "Hp") as (vl) "[Hmt Hval]".
@@ -315,7 +300,6 @@ Section typing_rules.
     wp_bind (delete _). iApply (wp_delete with "[$Hmt Hf]"). congruence. by rewrite Hsz Hsz'.
     iIntros "!# _". wp_seq. by iApply ("He" with "[//] [//] [$] [$] [$]").
   Qed.
-
 
   Lemma type_newlft {E L C T} κs e :
     Closed [] e →
