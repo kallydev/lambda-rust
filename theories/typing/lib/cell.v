@@ -8,11 +8,15 @@ Set Default Proof Using "Type".
 Section cell.
   Context `{!typeG Σ}.
 
-  Program Definition cell (ty : type) :=
-    {| ty_size := ty.(ty_size);
-       ty_own := ty.(ty_own);
-       ty_shr κ tid l := (&na{κ, tid, shrN.@l}(l ↦∗: ty.(ty_own) tid))%I |}.
-  Next Obligation. apply ty_size_eq. Qed.
+  Program Definition cell (ty : type) : type :=
+    {| ct_size := ty.(ty_size);
+       ct_own := ty.(ty_own_place);
+       ct_shr κ tid l := (&na{κ, tid, shrN.@l}(ty.(ty_own_place) tid l))%I |}.
+  Next Obligation.
+    iIntros (ty tid l) "Hop". iDestruct (ty.(ty_deref) with "Hop") as (vl) "[Hl Hov]".
+    iExists vl. iDestruct (ty.(ty_size_eq) with "Hov") as "#Len". iFrame.
+    iSplitR=>//. iIntros (l') "Hl". by iApply (ty.(ty_ref) with "Hl").
+  Qed.
   Next Obligation.
     iIntros (ty E κ l tid q ?) "#LFT Hown $". by iApply (bor_na with "Hown").
   Qed.
@@ -23,11 +27,12 @@ Section cell.
   Global Instance cell_wf ty `{!TyWf ty} : TyWf (cell ty) :=
     { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
 
-  Global Instance cell_type_ne : TypeNonExpansive cell.
-  Proof. solve_type_proper. Qed.
+  (* Global Instance cell_type_ne : TypeNonExpansive cell. *)
+  (* Proof. solve_type_proper. Qed. *)
 
   Global Instance cell_ne : NonExpansive cell.
   Proof.
+    intros ????. apply ty_of_ct_ne.
     constructor;
       solve_proper_core ltac:(fun _ => (eapply ty_size_ne; try reflexivity) || f_equiv).
   Qed.
@@ -39,8 +44,8 @@ Section cell.
     iDestruct ("EQ" with "HE") as "(% & #Hown & #Hshr)".
     iSplit; [done|iSplit; iIntros "!# * H"].
     - iApply ("Hown" with "H").
-    - iApply na_bor_iff; last done. iNext; iAlways; iSplit; iIntros "H";
-      iDestruct "H" as (vl) "[??]"; iExists vl; iFrame; by iApply "Hown".
+    - rewrite/ty_shr/=. iApply na_bor_iff; last done.
+      iNext; iAlways; iSplit; iIntros "H"; by iApply "Hown".
   Qed.
   Lemma cell_mono' E L ty1 ty2 : eqtype E L ty1 ty2 → subtype E L (cell ty1) (cell ty2).
   Proof. eapply cell_mono. Qed.
@@ -52,30 +57,46 @@ Section cell.
   Global Instance cell_copy :
     Copy ty → Copy (cell ty).
   Proof.
-    intros ty Hcopy. split; first by intros; simpl; unfold ty_own; apply _.
-    iIntros (κ tid E F l q ??) "#LFT #Hshr Htl Htok". iExists 1%Qp. simpl in *.
+    intros ty Hcopy. split.
+    {
+      iIntros (tid l) "Hop". iDestruct (ty.(copy_own) with "Hop") as (vl) "[Hl #Hov]".
+      iExists vl. rewrite/=/ct_own_val/=. iFrame. iModIntro.
+      iSplit; first by iApply (ty.(ty_size_eq) with "Hov").
+      iIntros (l') "Hl". by iApply (ty.(ty_ref) with "Hl").
+    }
+    iIntros (κ tid E F l q ??) "#LFT #Hshr Htl Htok". iExists 1%Qp.
+    simpl in *. rewrite/=/ct_own_val/=.
     (* Size 0 needs a special case as we can't keep the thread-local invariant open. *)
     destruct (ty_size ty) as [|sz] eqn:Hsz; simpl in *.
     { iMod (na_bor_acc with "LFT Hshr Htok Htl") as "(Hown & Htl & Hclose)"; [solve_ndisj..|].
-      iDestruct "Hown" as (vl) "[H↦ #Hown]".
+      iDestruct (ty.(copy_own) with "Hown") as (vl) "[H↦ #Hown]".
       simpl. assert (F ∖ ∅ = F) as -> by set_solver+.
       iDestruct (ty_size_eq with "Hown") as "#>%". rewrite ->Hsz in *.
       iMod ("Hclose" with "[H↦] Htl") as "[$ $]".
-      { iExists vl. by iFrame. }
-      iModIntro. iSplitL "".
-      { iNext. iExists vl. destruct vl; last done. iFrame "Hown".
-        by iApply heap_mapsto_vec_nil. }
-      by iIntros "$ _". }
+      { iNext. by iApply (ty.(ty_ref) with "H↦"). }
+      (* l ↦ vl is vacously true since vl = [] when size is 0 *)
+      iModIntro.  iExists vl; destruct vl; last done.
+      iSplitL; first by iApply heap_mapsto_vec_nil. iSplitL.
+      { iNext. iSplitL=>//. iIntros (l') "Hl". by iApply (ty.(ty_ref) with "Hl"). }
+      by iIntros "$ _".
+    }
     (* Now we are in the non-0 case. *)
-    iMod (na_bor_acc with "LFT Hshr Htok Htl") as "($ & Htl & Hclose)"; [solve_ndisj..|].
+    iMod (na_bor_acc with "LFT Hshr Htok Htl") as "(Hop & Htl & Hclose)"; [solve_ndisj..|].
     iDestruct (na_own_acc with "Htl") as "($ & Hclose')"; first by set_solver.
-    iIntros "!> Htl Hown". iPoseProof ("Hclose'" with "Htl") as "Htl".
-    by iMod ("Hclose" with "Hown Htl") as "[$ $]".
+    iDestruct (ty.(copy_own) with "Hop") as (vl) "[>H↦ #Hown]".
+    iExists vl. iFrame. rewrite/ct_own_val/=. iSplitR.
+    { iModIntro. iSplit; first by iDestruct (ty.(ty_size_eq) with "Hown") as ">->".
+      iModIntro. iIntros (l') "Hl". by iApply (ty.(ty_ref) with "Hl"). }
+    iIntros "!> Htl Hl". iPoseProof ("Hclose'" with "Htl") as "Htl".
+    iPoseProof (ty.(ty_ref) with "Hl Hown") as "Hop".
+    by iMod ("Hclose" with "Hop Htl") as "[$ $]".
   Qed.
 
   Global Instance cell_send :
     Send ty → Send (cell ty).
-  Proof. by unfold cell, Send. Qed.
+  Proof.
+    intros; apply send_ct; rewrite/ct_own/=; intros; by apply send_place_change_tid.
+  Qed.
 End cell.
 
 Section typing.
@@ -157,20 +178,36 @@ Section typing.
   (** Reading from a cell *)
   Definition cell_get ty : val :=
     funrec: <> ["x"] :=
-      let: "x'" := !"x" in
-      letalloc: "r" <-{ty.(ty_size)} !"x'" in
-      delete [ #1; "x"];; return: ["r"].
+      letlocal: "r" : ty.(ty_size) in
+      "r" <-{ty.(ty_size)} ! !"x";;
+      endlocal: "x" : 1 ;; return: ["r"].
+      (* let: "x'" := !"x" in *)
+      (* letalloc: "r" <-{ty.(ty_size)} !"x" in *)
+      (* delete [ #1; "x"];; return: ["r"]. *)
 
   Lemma cell_get_type ty `{!TyWf ty} `(!Copy ty) :
     typed_val (cell_get ty) (fn(∀ α, ∅; &shr{α} (cell ty)) → ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
-    iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst.
-    iApply type_letalloc_n; [solve_typing| |iIntros (r); simpl_subst].
-    { apply (read_shr _ _ _ (cell ty)); solve_typing. }
-    iApply type_delete; [solve_typing..|].
-    iApply type_jump; solve_typing.
+    iApply type_letlocal; [solve_typing..|]. iIntros (l). simpl_subst.
+    iApply type_seq.
+    { iApply type_memcpy.
+      3: iApply (read_shr _ _ _ (cell ty)).
+      2: iApply write_place.
+      4: solve_typing.
+      all: solve_typing.
+    }
+    simpl.
+    iApply type_endlocal; [solve_typing..|].
+    iApply type_jump; try solve_typing.
+    simpl.
+
+    (* iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst. *)
+    (* iApply type_letalloc_n; [solve_typing| |iIntros (r); simpl_subst]. *)
+    (* { apply (read_shr _ _ _ (cell ty)); solve_typing. } *)
+    (* iApply type_delete; [solve_typing..|]. *)
+    (* iApply type_jump; solve_typing. *)
   Qed.
 
   (** Writing to a cell *)
