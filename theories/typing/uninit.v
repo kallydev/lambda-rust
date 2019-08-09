@@ -65,7 +65,8 @@ Section uninit.
      compute directly.  We re-use the sharing from the product as that saves a whole
      lot of work. *)
   Program Definition uninit (n : nat) : type :=
-    {| ty_size := n; ty_own_val tid vl := ⌜length vl = n⌝%I;
+    {| ty_size := n;
+       ty_own_val tid vl := ⌜length vl = n⌝%I;
        ty_own_place tid l := (l ↦∗: λ vl, ⌜length vl = n⌝ )%I;
        ty_shr := (uninit0 n).(ty_shr) |}.
   Next Obligation. iIntros (???) "%". done. Qed.

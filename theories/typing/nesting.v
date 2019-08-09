@@ -31,28 +31,80 @@ End sep_list.
 Section product_split.
   Context `{!typeG Σ}.
 
+  Definition borrowable (ty : type) : iProp Σ :=
+    (∀ tid l κ q, lft_ctx -∗ q.[κ] -∗ ty.(ty_own_place) tid l ={lftE}=∗ ∃ P, ▷ P ∗
+      (▷ P ={∅}=∗ ty.(ty_own_place) tid l) ∗ (&{κ}(|={lftE}=> P) ={lftE}▷=∗ &{κ}(|={lftE}=> ty.(ty_own_place) tid l) ∗ q.[κ]))%I.
+
+  Lemma borrowable_st (st : simple_type) : borrowable st.
+  Proof.
+    iIntros (tid l κ q) "_ _ Hst". iExists (ty_own_place st tid l). iFrame. iModIntro. iSplitR.
+
+
+    iIntros (tid l κ q) "#LFT Hκ".
+    iDestruct 1 as (vl) "[H #HP]". iModIntro. iExists (l ↦∗ vl)%I.
+    iFrame "H". iSplitR.
+    - iIntros ">?". iExists _. by iFrame.
+    - iIntros "Hbor".
+      iMod (bor_acc_cons with "LFT Hbor Hκ") as "[HE HL]" => //.
+      do 2 iModIntro. iMod "HE".
+      iMod ("HL" $! (ty_own_place st tid l) with "[] [HE]").
+
+
+    iIntros (tid l κ) "Hst". iExists (ty_own_place st tid l). iFrame. iModIntro. iSplitR.
+    - iDestruct 1 as (vl) "[>H #H2]". iExists _. iFrame.
+    iDestruct 1 as (vl) "[H #HP]". iModIntro. iExists (l ↦∗ vl)%I.
+    iFrame. iSplitR.
+    - iIntros ">?". iExists _. by iFrame.
+    -
+
   Program Definition blocked (κ:lft) (ty:type) : type :=
     {| ct_size := (ty).(ty_size);
-       ct_own tid l := ([†κ] ={lftE}=∗ ty.(ty_own_place) tid l) ∨ ty.(ty_own_place) tid l;
+       ct_own tid l := ([†κ] ={lftE}▷=∗ ty.(ty_own_place) tid l);
        ct_shr κ' tid l := True
     |}%I.
   Next Obligation. Admitted.
   Next Obligation. by iIntros (????????) "?? $". Qed.
   Next Obligation. by iIntros (??????) "? ?". Qed.
 
+  Program Definition blocked_shr (κ:lft) (ty:type) : type :=
+    {| ct_size := (ty).(ty_size);
+       ct_own tid l := (∀ q, q.[κ] -∗ ty.(ty_shr) κ tid l) ∗ (blocked κ ty).(ty_own_place) tid l;
+       ct_shr κ' tid l := True
+    |}%I.
+  Next Obligation. Admitted.
+  Next Obligation. by iIntros (????????) "?? $". Qed.
+  Next Obligation. by iIntros (??????) "? ?". Qed.
+
+  Program Definition later (ty:type) : type :=
+    {| ct_size := (ty).(ty_size);
+       ct_own tid l := (▷ |={lftE}=> ty.(ty_own_place) tid l);
+       ct_shr κ' tid l := True
+    |}%I.
+  Next Obligation. Admitted.
+  Next Obligation. by iIntros (???????) "? _ $". Qed.
+  Next Obligation. by iIntros (?????) "? ?". Qed.
+
   Class UnblockTctx (κ : lft) (T1 T2 : tctx) : Prop :=
-    unblock_tctx : ∀ tid, [†κ] -∗ tctx_interp tid T1 ={⊤}=∗ ▷ tctx_interp tid T2.
+    unblock_tctx : ∀ tid, [†κ] -∗ tctx_interp tid T1 ={⊤}=∗ tctx_interp tid T2.
+
+  Class UnblockTy (κ : lft) (ty1 ty2 : type) : Prop :=
+    unblock_ty : ∀ l tid, [†κ] -∗ □ ((|={lftE}=> ty1.(ty_own_place) tid l) ↔ |={lftE}=> ty2.(ty_own_place) tid l).
+
 
   Global Instance unblock_tctx_nil κ : UnblockTctx κ [] [].
   Proof. by iIntros (tid) "_ $". Qed.
 
-  Global Instance unblock_tctx_cons_unblock T1 T2 p κ ty :
+  Global Instance unblock_tctx_cons_unblock T1 T2 p κ ty1 ty2 :
+    UnblockTy κ ty1 ty2 →
+    ty1.(ty_size) = ty2.(ty_size) →
     UnblockTctx κ T1 T2 →
-    UnblockTctx κ ((p ◁{κ} ty)::T1) ((p ◁ ty)::T2).
+    UnblockTctx κ ((p ◁ ty1)::T1) ((p ◁ ty2)::T2).
   Proof.
-    iIntros (H12 tid) "#H†". rewrite !tctx_interp_cons. iIntros "[H HT1]".
-    iMod (H12 with "H† HT1") as "$". iDestruct "H" as (v) "[% [H Hf]]".
-    iExists (v). iMod ("H" with "H†") as "$". by iFrame.
+    iIntros (Hty Hsz H12 tid) "#H†". rewrite !tctx_interp_cons. iIntros "[H HT1]".
+    iMod (H12 with "H† HT1") as "$". iDestruct "H" as (l) "[% [H Hf]]". rewrite Hsz.
+    iDestruct (Hty l tid with "H†") as "#[Hty1 _]".
+    rewrite tctx_hasty_loc' //. iFrame.
+    iApply (fupd_mask_mono lftE) => //. by iApply "Hty1".
   Qed.
 
   Global Instance unblock_tctx_cons κ T1 T2 x :
@@ -62,26 +114,93 @@ Section product_split.
     by iMod (H12 with "H† HT1") as "$".
   Qed.
 
-  Class UnblockTy (κ : lft) (ty1 ty2 : type) : Prop :=
-    unblock_ty : ∀ l tid E, ⌜lftE ⊆ E⌝ -∗ [†κ] -∗ ty1.(ty_own_place) tid l  ={E}▷=∗ ty2.(ty_own_place) tid l.
-
-  Global Instance unblock_blocked κ ty : UnblockTy κ (blocked κ ty) ty.
+  Global Instance unblock_blocked κ ty : UnblockTy κ (blocked κ ty) (later ty).
   Proof.
-    iIntros (l tid E ?) "HK".
-    iDestruct 1 as "[Hun|?]" => //. iApply (fupd_mask_mono lftE) => //.
-    iMod ("Hun" with "HK"). done.
+    iIntros (l tid) "#Hκ". iModIntro.
+    iSplit; iIntros ">H".
+    - by iMod ("H" with "Hκ").
+    - iFrame. by iIntros "!# _ !#".
   Qed.
 
-  Global Instance unblock_uniq κ κ' ty1 ty2 `{!UnblockTy κ ty1 ty2} :
+  Global Instance unblock_blocked_shr κ ty : UnblockTy κ (blocked_shr κ ty) (later ty).
+  Proof.
+    iIntros (l tid) "#Hκ". iModIntro.
+    iSplit; iIntros ">H".
+    - iDestruct "H" as "[_ H]". by iMod ("H" with "Hκ").
+    - iFrame. iSplitL; last by iIntros "!# _".
+      iIntros "!#" (?) "Htok".
+      by iDestruct (lft_tok_dead with "Htok Hκ") as "?".
+  Qed.
+
+  Global Instance unblock_uniq κ κ' ty1 ty2 :
+    UnblockTy κ ty1 ty2 →
     UnblockTy κ (&uniq{κ'}ty1) (&uniq{κ'}ty2).
   Proof.
-    iIntros (l tid E ?) "HK".
-    iDestruct 1 as (l') "[Hm Hfrac]". iExists _. iFrame.
-    (* atomic access? *)
-  Abort.
-    (* iMod bor_acc_atomic. *)
-    (* => //. iApply (fupd_mask_mono lftE) => //. *)
-    (* iMod ("Hun" with "HK"). done. *)
+    iIntros (Hty l tid) "#Hκ". iModIntro.
+    by iSplit; iIntros ">H"; iDestruct "H" as (l') "[Hl' Hbor]";
+      iExists _; iFrame; iModIntro; iApply bor_iff => //; do 2 iModIntro;
+          iDestruct (Hty with "Hκ") as "#[? ?]"; iSplit.
+  Qed.
+
+  (* Class StripLaterTctx E L (n : nat) (T1 T2 : tctx) : Prop := *)
+  (*   strip_later_tctx : ∀ tid qL, (lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ tctx_interp tid T1 ={lftE}▷^n (|={lftE}=> tctx_interp tid T2 ∗ llctx_interp L qL))%I. *)
+
+  (* Class StripLaterTy E L (n: nat) (ty1 ty2 : type) : Prop := *)
+  (*   strip_later_ty : ∀ l tid qL, (lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={lftE}=∗ ▷^n |={lftE}=> (ty2.(ty_own_place) tid l ∗ llctx_interp L qL))%I. *)
+
+  (* Global Instance strip_later_tctx_nil E L n : StripLaterTctx E L n [] []. *)
+  (* Proof. by iIntros (tid qL) "_ _ $ $". Qed. *)
+
+  (* Global Instance strip_later_tctx_cons_strip T1 T2 n p ty1 ty2 E L : *)
+  (*   StripLaterTy E L n ty1 ty2 → *)
+  (*   ty1.(ty_size) = ty2.(ty_size) → *)
+  (*   StripLaterTctx E L n T1 T2 → *)
+  (*   StripLaterTctx E L n ((p ◁ ty1)::T1) ((p ◁ ty2)::T2). *)
+  (* Proof. *)
+  (*   iIntros (Hty Hsz H12 tid qL) "#LFT #HE [HL1 HL2]". rewrite !tctx_interp_cons. iIntros "[H HT1]". *)
+  (*   iMod (H12 with "LFT HE HL1 HT1") as "H12". iDestruct "H" as (l) "[% [H Hf]]". *)
+  (*   rewrite Hsz tctx_hasty_loc' //. *)
+  (*   iMod (Hty with "LFT HE HL2 H") as "Hty". do 2 iModIntro. *)
+  (*   iMod "H12" as "[$ $]". by iMod "Hty" as "[$ $]".  *)
+  (* Qed. *)
+
+  (* Global Instance strip_later_tctx_cons E L T1 T2 n x : *)
+  (*   StripLaterTctx E L n T1 T2 → StripLaterTctx E L n (x::T1) (x::T2) | 100. *)
+  (* Proof. *)
+  (*   iIntros (H12 tid qL) "#LFT #HE HL". rewrite !tctx_interp_cons. iIntros "[$ HT1]". *)
+  (*   by iMod (H12 with "LFT HE HL HT1") as "$". *)
+  (* Qed. *)
+
+  (* (* Lemma bor_later E κ P : *) *)
+  (* (*   ↑lftN ⊆ E → *) *)
+  (* (*   lft_ctx -∗ &{κ}(|={lftE}=> ▷ P) ={E,E∖↑lftN}▷=∗ &{κ}(|={lftE}=>P). *) *)
+  (* (* Proof. *) *)
+  (* (*   iIntros (?) "#LFT Hb". *) *)
+  (* (*   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|[H† Hclose]]"; first done. *) *)
+  (* (*   - iDestruct "H" as "[HP  Hclose]". iModIntro. iNext. *) *)
+  (* (*     iApply ("Hclose" with "[] HP"). by iIntros "!> $". *) *)
+  (* (*   - iIntros "!> !>". iMod "Hclose" as "_". by iApply (bor_fake with "LFT"). *) *)
+  (* (* Qed. *) *)
+
+
+  (* Global Instance strip_later_uniq E L κ n ty1 ty2 : *)
+  (*   StripLaterTy E L n ty1 ty2 → *)
+  (*   lctx_lft_alive E L κ → *)
+  (*   StripLaterTy E L (S n) (&uniq{κ}ty1) (&uniq{κ}ty2). *)
+  (* Proof. *)
+  (*   iIntros (Hty Halive l tid qL) "#LFT #HE [HL1 HL2]". iDestruct 1 as (l') "[Hl' Hbor]". *)
+  (*   iMod (Halive with "HE HL1") as (q) "[Hκ Hclose]" => //. *)
+
+  (*   (* iMod (bor_acc_atomic_cons with "[] Hbor") as "[[Hty Hclose']|?]" => //. *) *)
+  (*   iMod (bor_acc_cons with "[] Hbor Hκ") as "[Hty Hclose']" => //. *)
+  (*   do 2 iModIntro.     *)
+  (*   iPoseProof (Hty with "[] [] HL2 Hty") as "Hty" => //.  *)
+  (*   iDestruct "Hty" as "[? ?]". *)
+
+  (*   iSplit => //. iModIntro. *)
+  (*   by iSplit; iIntros ">H"; iDestruct "H" as (l') "[Hl' Hbor]"; *)
+  (*     iExists _; iFrame; iModIntro; iApply bor_iff => //; do 2 iModIntro; *)
+  (*         iDestruct (Hty with "Hκ") as "[_ #[? ?]]"; iSplit. *)
   (* Qed. *)
 
 
@@ -100,6 +219,18 @@ Section product_split.
                     (ty2.(ty_shr) κ tid l' ={F}=∗ ⌜(ptr ty1).(ty_size) = (ptr ty2).(ty_size)⌝ ∗
                               llctx_interp L qL ∗ (ptr ty2).(ty_own_place) tid l) -∗ Φ #l') -∗
        WP (fill P #l) @ F {{ Φ }})%I.
+
+  Definition typed_borrowable_ptr (E : elctx) (L : llctx) (ptr : type → type) (P : list ectx_item) (ty1 : type) (ty2 : type) : iProp Σ :=
+    (□ ∀ l Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ → ⌜ty1.(ty_size) = ty2.(ty_size)⌝ →
+      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ (ptr ty1).(ty_own_place) tid l  -∗
+       (∀ (l' : loc), ∃ P, ▷ P ∗
+
+ P  ty1.(ty_own_place) tid l' ={F}=∗
+                    (ty2.(ty_own_place) tid l' ={F}=∗ ⌜(ptr ty1).(ty_size) = (ptr ty2).(ty_size)⌝ ∗
+                              llctx_interp L qL ∗ (ptr ty2).(ty_own_place) tid l) ={F}=∗ Φ #l') -∗
+       WP (fill (reverse P) #l) @ F {{ Φ }})%I.
+
+
 
   Lemma readable_own ptr P E L n ty1 ty2:
     typed_readable_ptr E L ptr P (own_ptr n ty1) (own_ptr n ty2) →
@@ -121,27 +252,39 @@ Section product_split.
       by iFrame.
   Qed.
 
-  Definition updatable_uniq κ ty1 ty2 : iProp Σ :=
-    (∀ l tid, [†κ] -∗ ty2.(ty_own_place) tid l ={lftE}=∗ ty1.(ty_own_place) tid l)%I.
+  Definition uniq_update E L κ ty1 ty2 : Prop :=
+    (∀ qL, lft_ctx -∗ llctx_interp L qL -∗ □ (elctx_interp E -∗ ∀ l tid, [†κ] -∗ ty2.(ty_own_place) tid l ={lftE}=∗ ty1.(ty_own_place) tid l))%I.
 
-  Lemma updatable_uniq_blocked κ κ' ty :
-    κ' ⊑ κ -∗
-    □ updatable_uniq κ ty (blocked κ' ty).
+  Lemma uniq_update_blocked E L κ κ' ty :
+    lctx_lft_incl E L κ' κ →
+    uniq_update E L κ (later ty) (blocked κ' ty).
   Proof.
-    iIntros "#Hleq !#" (??) "#H Hb !# !#".
-    iMod "Hb" as "[Hb|$]" => //.
-    iMod ("Hb" with "[]") => //. admit.
-  Admitted.
+    iIntros (Hleq ?) "#LFT HL".
+    iPoseProof (Hleq with "HL") as "#Hleq".
+    iIntros "!# #HE" (l tid) "Hκ Hb". iSpecialize ("Hleq" with "HE").
+    iMod (lft_incl_dead with "Hleq Hκ") => //.
+    by iMod ("Hb" with "[$]").
+  Qed.
+
+  Lemma uniq_update_subtype E L κ ty1 ty2 :
+    subtype E L ty2 ty1 →
+    uniq_update E L κ ty1 ty2.
+  Proof.
+    iIntros (Hsub ?) "#LFT HL".
+    iPoseProof (Hsub with "HL") as "#Hsub".
+    iIntros "!# #HE" (l tid) "Hκ Hb".
+    iDestruct ("Hsub" with "HE") as "(_ & #Hp & _)".
+    by iApply "Hp".
+  Qed.
 
   Lemma readable_uniq ptr P E L ty1 ty2 κ:
-    (* lctx_lft_alive E L κ → subtype E L ty2 ty1 → *)
     lctx_lft_alive E L κ →
+    uniq_update E L κ ty1 ty2 →
     typed_readable_ptr E L ptr P (&uniq{κ}ty1) (&uniq{κ}ty2) →
-    □updatable_uniq κ ty1 ty2 -∗
     typed_readable_ptr E L (ptr ∘ uniq_bor κ) (ReadCtx Na1Ord :: P) ty1 ty2.
   Proof.
-    move => Halive Hread. iIntros "#Hsub" (l Φ tid F qL ? Hsz) "!# #LFT #HE [HL1 HL2] HP HΦ/=".
-    (* iDestruct (Hsub with "[$] [$]") as "#(_ & #Hsub & _)". *)
+    move => Halive Hupd Hread. iIntros (l Φ tid F qL ? Hsz) "!# #LFT #HE [HL1 HL2] HP HΦ/=".
+    iDestruct (Hupd with "[$] [$]") as "#Hupd".
     rewrite reverse_cons fill_app. apply tac_wp_bind. iApply (Hread with "[//] [//] [$] [$] HL1 [$]").
     iMod (Halive with "HE HL2") as (q) "[Hκ Hclose]"; first solve_ndisj.
     iIntros (l') "Hown !# Hcl". iDestruct "Hown" as (l'') "[Hl' Hbor]".
@@ -150,14 +293,13 @@ Section product_split.
     iMod (fupd_intro_mask' _ lftE) as "Hc"; first solve_ndisj. iMod "Hp". iMod "Hc" as "_".
     iMod ("HΦ" with "[$]") as "HΦ". iApply "HΦ". iIntros "Hp".
     iMod ("Hclose'" $! (|={lftE}=> ty_own_place ty2 tid l'')%I with "[] Hp") as "[? Htok]".
-    - iIntros "!# H1 #H2". do 2 iModIntro.
-      iMod (lft_incl_dead with "Hκ' H2") => //.
-      iApply "Hsub" => //.   admit.
+    - iIntros "!# H1 #H2". do 2 iModIntro. iMod "H1".
+      iMod (lft_incl_dead with "Hκ' H2") as "Hκ" => //.
+      by iApply ("Hupd" with "HE Hκ").
     - iMod ("Hclose" with "Htok") as "$".
       iMod ("Hcl" with "[-]") as "($ & $)" => //.
       iExists _. iFrame. by iApply bor_shorten.
-  (* Qed. *)
-  Admitted.
+  Qed.
 
   (* Lemma readable_shr ptr P E L ty1 ty2 κ: *)
   (*   lctx_lft_alive E L κ → ty1 = ty2 → *)
@@ -261,12 +403,32 @@ Section product_split.
     iIntros (l') "Hown". iApply (fupd_mask_mono lftE); first solve_ndisj.
     iMod (bor_create lftE κ (|={lftE}=> ty_own_place ty tid l')%I with "[//] Hown") as "[Hbor Hend]"; first solve_ndisj.
     iIntros "!# Hp". iMod ("Hp" with "[Hend]") as (Hsz) "[HL Hl]".
-    - iLeft.
-      iIntros "Hk". iApply (fupd_mask_mono F) => //. iApply ("Hend" with "Hk").
+    - iIntros "Hk". by iMod ("Hend" with "Hk").
     - iModIntro. iApply ("HΦ" with "[$] [$] [$]").
       rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
   Qed.
-    (*   iDestruct (ty_deref with "Hown") as (vl) "[Hl' Hvl]". *)
+
+  Lemma borrow_shr ptr P E L ty p κ :
+    lctx_lft_alive E L κ →
+    typed_readable_ptr E L ptr P ty (blocked_shr κ (later ty)) →
+    typed_borrow_shr E L [p ◁ ptr ty] (fill (reverse P) p) κ ty [p ◁ ptr (blocked_shr κ (later ty))].
+  Proof.
+    iIntros (Halive HP Φ tid F qL ?) "!# #HLFT #HE Htl [HL1 HL2] HT HΦ".
+    apply tac_wp_bind. rewrite ->tctx_interp_singleton.
+    iApply (wp_hasty with "[$]"). iIntros (l ?) "Hp ?".
+    iApply (HP with "[//] [//] [$] [$] HL1 [$]").
+    iIntros (l') "Hown". iApply (fupd_mask_mono lftE); first solve_ndisj.
+    iMod (bor_create lftE κ (ty_own_place ty tid l')%I with "[//] Hown") as "[Hbor Hend]"; first solve_ndisj.
+    iIntros "!# Hp". iMod ("Hp" with "[Hend]") as (Hsz) "[HL Hl]".
+    - iIntros "Hk". iMod ("Hend" with "Hk"). by do 2 iModIntro.
+    - iMod (Halive with "[$] HL2") as (q) "[Hq Hclose]"; first solve_ndisj.
+      iMod (ty_share with "[$] Hbor Hq") as "[Hshr Hq]"; first solve_ndisj.
+      iMod ("Hclose" with "Hq").
+      iModIntro. iApply ("HΦ" with "[$] [$] [$]").
+      rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
+  Qed.
+
+  (*   iDestruct (ty_deref with "Hown") as (vl) "[Hl' Hvl]". *)
   (*   iDestruct (ty_size_eq with "Hvl") as %?. *)
   (*   iApply ("HΦ" with "[] [$] [$]"). by iPureIntro; congruence.     *)
   (*   iIntros "!# Hl'". *)
@@ -282,7 +444,7 @@ Section product_split.
   Proof.
     intros ?.
     eapply (write (λ t, uniq_bor κ t)  [ReadCtx Na1Ord]) => //.
-    eapply (readable_uniq id) => //. admit.
+    eapply (readable_uniq id) => //. apply uniq_update_subtype. admit.
     eapply readable_id.
   Admitted.
 
