@@ -288,9 +288,8 @@ Section product_split.
     rewrite reverse_cons fill_app. apply tac_wp_bind. iApply (Hread with "[//] [//] [$] [$] HL1 [$]").
     iMod (Halive with "HE HL2") as (q) "[Hκ Hclose]"; first solve_ndisj.
     iIntros (l') "Hown !# Hcl". iDestruct "Hown" as (l'') "[Hl' Hbor]".
-    iMod (bor_acc_strong with "LFT Hbor Hκ") as (κ') "(#Hκ' & Hp & Hclose')"; first solve_ndisj.
+    iMod (bor_acc_cons with "LFT Hbor Hκ") as "[Hp Hclose']"; first solve_ndisj.
     iApply wp_fupd. iModIntro. wp_read.
-    iMod (fupd_intro_mask' _ lftE) as "Hc"; first solve_ndisj. iMod "Hp". iMod "Hc" as "_".
     iMod ("HΦ" with "[$]") as "HΦ". iApply "HΦ". iIntros "Hp".
     iMod ("Hclose'" $! (|={lftE}=> ty_own_place ty2 tid l'')%I with "[] Hp") as "[? Htok]".
     - iIntros "!# H1 #H2". do 2 iModIntro. iMod "H1".
@@ -400,8 +399,8 @@ Section product_split.
     apply tac_wp_bind. rewrite ->tctx_interp_singleton.
     iApply (wp_hasty with "[$]"). iIntros (l ?) "Hp ?".
     iApply (HP with "[//] [//] [$] [$] HL [$]").
-    iIntros (l') "Hown". iApply (fupd_mask_mono lftE); first solve_ndisj.
-    iMod (bor_create lftE κ (|={lftE}=> ty_own_place ty tid l')%I with "[//] Hown") as "[Hbor Hend]"; first solve_ndisj.
+    iIntros (l') "Hown".
+    iMod (bor_create _ κ with "[//] Hown") as "[Hbor Hend]"; first solve_ndisj.
     iIntros "!# Hp". iMod ("Hp" with "[Hend]") as (Hsz) "[HL Hl]".
     - iIntros "Hk". by iMod ("Hend" with "Hk").
     - iModIntro. iApply ("HΦ" with "[$] [$] [$]").
