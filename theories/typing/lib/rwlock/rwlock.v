@@ -73,7 +73,7 @@ Section rwlock_inv.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
     rewrite Pos.add_comm Qp_plus_comm -pos_op_plus /=
             -{2}(agree_idemp (to_agree _)) -frac_op'
-            -2!pair_op -Cinr_op Some_op.
+            2!pair_op Cinr_op Some_op.
     rewrite -{2}(right_id None op (Some (Cinr (_, (q' /2)%Qp, _)))).
     apply op_local_update_discrete =>-[Hagv _]. split; [split|done].
     - by rewrite /= agree_idemp.
@@ -146,7 +146,7 @@ Section rwlock_inv.
     iMod (own_update with "mr") as "$"; [|done].
     apply auth_update_dealloc.
     rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q)
-            -{1}(agree_idemp (to_agree _)) -2!pair_op -Cinr_op Some_op.
+            -{1}(agree_idemp (to_agree _)) 2!pair_op Cinr_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
 

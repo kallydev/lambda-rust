@@ -602,11 +602,11 @@ Section arc.
                        ⎡ own γ ((ε, ◯ ((Some 1%Qp, ε)), ε) : arcUR) ⎤)%I as ">Own".
     { do 9 setoid_rewrite <- embed_sep. do 9 setoid_rewrite <- own_op.
       iMod (own_alloc (A:=arcUR)) as (γ) "Own"; last by iExists γ.
-      rewrite 5!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
+      rewrite -5!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
-      rewrite /= 2!pair_op /= !left_id /=. split.
+      rewrite /= -2!pair_op /= !left_id /=. split.
       { by split; apply auth_both_valid. }
-      do 2 setoid_rewrite pair_op. rewrite /= !left_id !right_id.
+      do 2 setoid_rewrite <-pair_op. rewrite /= !left_id !right_id.
       split; split; [..|by apply auth_both_valid|by apply auth_auth_valid];
         (split; [by apply auth_both_valid|rewrite /= right_id]);
         [|rewrite left_id]; by apply auth_auth_valid. }
@@ -659,11 +659,11 @@ Section arc.
                        WeakUpAuth γ ∅ ∗ WkUps γ 1%Qp ∅)%I as ">Own".
     { do 8 setoid_rewrite <- embed_sep. do 8 setoid_rewrite <- own_op.
       iMod (own_alloc (A:=arcUR)) as (γ) "?"; last by iExists γ.
-      rewrite 4!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
+      rewrite -4!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
-      rewrite /= 2!pair_op /= !left_id /=. split.
+      rewrite /= -2!pair_op /= !left_id /=. split.
       { by split; apply auth_both_valid. }
-      do 2 setoid_rewrite pair_op. rewrite /= !left_id !right_id.
+      do 2 setoid_rewrite <-pair_op. rewrite /= !left_id !right_id.
       split; split; [..|by apply auth_both_valid|by apply auth_auth_valid];
         (split; [by apply auth_both_valid|rewrite /= right_id]);
         [|rewrite left_id]; by apply auth_auth_valid. }

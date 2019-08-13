@@ -241,7 +241,7 @@ Proof.
   destruct (A !! Λ) as [[? V]|] eqn:EQΛ; intros [= ->].
   assert (({[Λ := Cinr (to_agree $ to_latT V)]} ⋅ to_alftUR A) ≡ to_alftUR A) as HAinsert.
   { move=>Λ'. destruct (decide (Λ = Λ')) as [<-|Hne].
-    + rewrite lookup_op lookup_fmap EQΛ lookup_singleton -Some_op Cinr_op agree_idemp //.
+    + rewrite lookup_op lookup_fmap EQΛ lookup_singleton -Some_op -Cinr_op agree_idemp //.
     + rewrite lookup_op lookup_fmap !lookup_insert_ne // lookup_empty left_id -lookup_fmap //. }
   iMod (own_update _ ((● to_alftUR A)) with "HA") as "HA".
   { eapply (auth_update_alloc _ _ ({[Λ := Cinr (to_agree $ to_latT V)]}⋅∅)),
@@ -306,11 +306,11 @@ Proof.
   - iIntros "H". iDestruct "H" as (V') "[#? H] ".
     (* FIXME : the Proper instance for singleton cannot be found automatically here. *)
     rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, to_latT V' ⋅ to_latT V'))); last first.
-    { rewrite lat_op_join /= lat_join_idem //. } rewrite -pair_op -Cinl_op -op_singleton.
+    { rewrite lat_op_join /= lat_join_idem //. } rewrite pair_op Cinl_op -op_singleton.
     iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
   - iIntros "[Hp Hq]". iDestruct "Hp" as (Vp') "[#HVp' p]".
     iDestruct "Hq" as (Vq') "[#HVq' Hq]". iExists (_ ⊔ _).
-    rewrite -lat_op_join' -pair_op -Cinl_op -op_singleton auth_frag_op own_op.
+    rewrite -lat_op_join' pair_op Cinl_op -op_singleton auth_frag_op own_op.
     iFrame. iCombine "HVp' HVq'" as "HVpq'".
     iDestruct (monPred_in_intro with "HVpq'") as (V) "[HV [%%]]".
     rewrite (_:Vp' ⊔ Vq' ⊑ V) //. solve_lat.
@@ -324,7 +324,7 @@ Proof.
   rewrite /lft_tok. rewrite -monPred_objectively_big_sepMS_entails -big_sepMS_sep.
   apply big_sepMS_mono=>// Λ ?. iStartProof (iProp _). iDestruct 1 as (V) "[#? H]".
   rewrite (fin_maps.singleton_proper Λ _ (Cinl (_, to_latT V ⋅ to_latT bot))); last first.
-  { rewrite lat_op_join' right_id //. } rewrite -pair_op -Cinl_op -op_singleton.
+  { rewrite lat_op_join' right_id //. } rewrite pair_op Cinl_op -op_singleton.
   iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; [by auto|]. iIntros (?). iExists bot. auto.
 Qed.
 
