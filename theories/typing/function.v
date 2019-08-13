@@ -44,7 +44,7 @@ Section fn.
     { ty_lfts := []; ty_wf_E := [] }.
 
   Global Instance fn_send fp : Send (fn fp).
-  Proof. iIntros (tid1 tid2 vl). done. Qed.
+  Proof. by split. Qed.
 
   Definition fn_params_rel (ty_rel : relation type) : relation fn_params :=
     λ fp1 fp2,

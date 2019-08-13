@@ -15,12 +15,14 @@ Section product.
      convertible, but products are opaque in some hint DBs, so this does make a
      difference. *)
   Program Definition unit0 : type :=
-    {| ct_size := 0;  ct_own tid l := True%I; ct_shr κ tid l := True%I |}.
+    {| ct_size := 0;  ct_own tid ps l := True%I; ct_shr κ tid ps l := True%I |}.
   Next Obligation.
-    iIntros (tid vl) "_". iExists []. rewrite heap_mapsto_vec_nil. auto.
+    iIntros (tid l) "_". iExists []. rewrite heap_mapsto_vec_nil. auto.
   Qed.
-  Next Obligation. by iIntros (??????) "_ _ $". Qed.
-  Next Obligation. by iIntros (????) "_ $". Qed.
+  Next Obligation. done. Qed.
+  Next Obligation. by iIntros (???????) "_ _ $". Qed.
+  Next Obligation. by iIntros (?????) "_ $". Qed.
+  Next Obligation. done. Qed.
 
   Global Instance unit0_copy : Copy unit0.
   Proof.
@@ -28,19 +30,22 @@ Section product.
     { iIntros (??) "#Hop".
       iDestruct (unit0.(ty_deref) with "Hop") as (vl) "[Hmt Hown]".
       iExists vl. by iSplit. }
-    iIntros (????????) "_ _ Htok $".
+    iIntros (?????????) "_ _ Htok $".
     iDestruct (na_own_acc with "Htok") as "[$ Htok]"; first solve_ndisj.
     iExists 1%Qp. iModIntro.
-    iAssert (unit0.(ty_own_place) tid l) as "#Hop"=>//; rewrite ty_own_place_val_equiv.
+    iAssert (unit0.(ty_own_place) tid NotPinned l) as "#Hop"=>//; rewrite ty_own_place_val_equiv.
     iDestruct "Hop" as (vl) "[Hmt Hown]". iExists vl. iSplitR "Htok"=>//.
     iSplitR "Htok"=>//. by iIntros "Htok2 _"; iApply "Htok".
   Qed.
 
   Global Instance unit0_send : Send unit0.
-  Proof. iIntros (tid1 tid2 vl) "H". done. Qed.
+  Proof. split; by iIntros. Qed.
 
   Global Instance unit0_sync : Sync unit0.
-  Proof. iIntros (????) "_". done. Qed.
+  Proof. iIntros (?????) "_". done. Qed.
+
+  Global Instance unit0_unpin : Unpin unit0.
+  Proof. done. Qed.
 
   (* Only goes in one direction; not a split *)
   Lemma construct_prod_val' tid ty1 ty2 q l :
@@ -48,7 +53,7 @@ Section product.
     ∃ vl : list val, l ↦∗{q} vl
     ∗ (⌜length vl = (ty_size ty1 + ty_size ty2)%nat⌝
         ∗ (∀ l0 : loc, l0 ↦∗ vl
-            -∗ ty_own_place ty1 tid l0 ∗ ty_own_place ty2 tid (l0 +ₗ ty_size ty1))).
+            -∗ ty_own_place ty1 tid NotPinned l0 ∗ ty_own_place ty2 tid NotPinned (l0 +ₗ ty_size ty1))).
   Proof.
     iIntros "[P1 P2]". iDestruct "P1" as (vl1) "[P1 O1]".
     iDestruct "P2" as (vl2) "[P2 O2]".
@@ -62,11 +67,11 @@ Section product.
   Qed.
 
   Lemma split_prod_place tid ty1 ty2 l :
-    ty_own_place ty1 tid l ∗ ty_own_place ty2 tid (l +ₗ ty_size ty1) ⊣⊢
+    ty_own_place ty1 tid NotPinned l ∗ ty_own_place ty2 tid NotPinned (l +ₗ ty_size ty1) ⊣⊢
     ∃ vl : list val, l ↦∗ vl
     ∗ (⌜length vl = (ty_size ty1 + ty_size ty2)%nat⌝
          ∗ (∀ l0 : loc, l0 ↦∗ vl
-              -∗ ty_own_place ty1 tid l0 ∗ ty_own_place ty2 tid (l0 +ₗ ty_size ty1))).
+              -∗ ty_own_place ty1 tid NotPinned l0 ∗ ty_own_place ty2 tid NotPinned (l0 +ₗ ty_size ty1))).
   Proof.
     iSplit.
     - rewrite -construct_prod_val'. iIntros "[P1 P2]". iSplitL "P1".
@@ -77,25 +82,35 @@ Section product.
 
   Program Definition product2 (ty1 ty2 : type) : type :=
     {| ct_size := ty1.(ty_size) + ty2.(ty_size);
-       ct_own tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
-       ct_shr κ tid l :=
-         (ty1.(ty_shr) κ tid l ∗
-          ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I |}.
-  Next Obligation. iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed.
+       ct_own tid ps l := (ty1.(ty_own_place) tid ps l ∗
+                          ty2.(ty_own_place) tid ps (l +ₗ ty1.(ty_size)))%I;
+       ct_shr κ tid ps l := (ty1.(ty_shr) κ tid ps l ∗
+                            ty2.(ty_shr) κ tid ps (l +ₗ ty1.(ty_size)))%I |}.
+  Next Obligation. iIntros (ty1 ty2 tid l) "[P1 P2]". iApply split_prod_place. iFrame. Qed.
+  Next Obligation. iIntros (ty1 ty2 tid l) "[P1 P2]". iSplitL "P1"; by iApply ty_pin. Qed.
   Next Obligation.
-    intros ty1 ty2 E κ l tid q ?. iIntros "#LFT /=H Htok".
+    intros ty1 ty2 E κ l tid ps q ?. iIntros "#LFT /=H Htok".
     iMod (bor_sep with "LFT H") as "[H1 H2]"; first solve_ndisj.
     iMod (ty1.(ty_share) with "LFT H1 Htok") as "[? Htok]"; first solve_ndisj.
     iMod (ty2.(ty_share) with "LFT H2 Htok") as "[? Htok]"; first solve_ndisj.
     iModIntro. iFrame "Htok". iFrame.
   Qed.
   Next Obligation.
-    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
+    intros ty1 ty2 κ κ' tid ps l. iIntros "/= #H⊑ [H1 H2]".
     iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
+  Next Obligation. iIntros (ty1 ty2 κ tid l) "[S1 S2]". iSplitL "S1"; by iApply ty_shr_unpin. Qed.
 
   Global Instance product2_ne : NonExpansive2 product2.
-  Proof. solve_type_proper. Qed.
+  Proof.
+    repeat intros ?;
+    apply ty_of_ct_ne; constructor=>/=.
+    by rewrite (ty_size_ne _ _ _ H) (ty_size_ne _ _ _ H0).
+    by intros; setoid_rewrite ty_own_place_ne=>//=; rewrite (ty_size_ne _ _ _ H).
+    by intros; setoid_rewrite ty_shr_ne=>//=; rewrite (ty_size_ne _ _ _ H).
+    (* FIXME: this used to work just with: *)
+    (* solve_type_proper. *)
+  Qed.
 
   Global Instance product2_mono E L:
     Proper (subtype E L ==> subtype E L ==> subtype E L) product2.
@@ -106,9 +121,9 @@ Section product.
     iDestruct ("H1" with "HE") as (Hsz1) "(#O1 & #S1)".
     iDestruct ("H2" with "HE") as (Hsz2) "(#O2 & #S2)". iClear "H1 H2 HE".
     rewrite/type_incl/= Hsz1 Hsz2. iSplitL=>//. iSplit.
-    - iIntros (tid vl) "!> [Hop1 Hop2]". iSplitL "Hop1".
+    - iIntros (tid ps vl) "!> [Hop1 Hop2]". iSplitL "Hop1".
       by iApply ("O1" with "Hop1"). by iApply ("O2" with "Hop2").
-    - iIntros (κ tid l) "!> #[Hshr1 Hshr2]". iSplitL "Hshr1".
+    - iIntros (κ tid ps l) "!> #[Hshr1 Hshr2]". iSplitL "Hshr1".
       by iApply ("S1" with "Hshr1"). by iApply ("S2" with "Hshr2").
   Qed.
 
@@ -134,7 +149,7 @@ Section product.
       iSplitL "Hl1". by iApply (ty_ref with "Hl1 O1").
       by rewrite H; iApply (ty_ref with "Hl2 O2").
     }
-    intros κ tid E F l q ? HF. iIntros "#LFT /= [H1 H2] Htl [Htok1 Htok2]".
+    intros κ tid ps E F l q ? HF. iIntros "#LFT /= [H1 H2] Htl [Htok1 Htok2]".
     iMod (@copy_shr_acc with "LFT H1 Htl Htok1") as (q1 vl1) "(Htl & H↦1 & H1 & Hclose1)"; first solve_ndisj.
     { rewrite <-HF. apply shr_locsE_subseteq. simpl. clear. lia. }
     iMod (@copy_shr_acc with "LFT H2 Htl Htok2") as (q2 vl2) "(Htl & H↦2 & H2 & Hclose2)"; first solve_ndisj.
@@ -165,18 +180,24 @@ Section product.
       by iMod ("Hclose1" with "Htl H↦1") as "[$$]".
   Qed.
 
+  Global Instance product2_unpin `{!Unpin ty1} `{!Unpin ty2} :
+    Unpin (product2 ty1 ty2).
+  Proof.
+    apply unpin_ct.
+    iIntros (tid ps1 ps2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @unpin_change_ps.
+  Qed.
+
   Global Instance product2_send `{!Send ty1} `{!Send ty2} :
     Send (product2 ty1 ty2).
   Proof.
     apply send_ct.
-    iIntros (tid1 tid2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @send_place_change_tid.
+    iIntros (tid1 tid2 ps l) "/=[H1 H2]". iSplitL "H1"; by iApply @send_place_change_tid.
   Qed.
 
   Global Instance product2_sync `{!Sync ty1} `{!Sync ty2} :
     Sync (product2 ty1 ty2).
   Proof.
-
-    iIntros (κ tid1 ti2 l) "/=[#Hshr1 #Hshr2]". iSplit; by iApply @sync_change_tid.
+    iIntros (κ tid1 tid2 ps l) "/=[#Hshr1 #Hshr2]". iSplit; by iApply @sync_change_tid.
   Qed.
 
   Definition product := foldr product2 unit0.
@@ -204,6 +225,8 @@ Section product.
     Forall2 (eqtype E L) tyl1 tyl2 → eqtype E L (product tyl1) (product tyl2).
   Proof. apply product_proper. Qed.
   Global Instance product_copy tys : LstCopy tys → Copy (product tys).
+  Proof. induction 1; apply _. Qed.
+  Global Instance product_unpin tys : LstUnpin tys → Unpin (product tys).
   Proof. induction 1; apply _. Qed.
   Global Instance product_send tys : LstSend tys → Send (product tys).
   Proof. induction 1; apply _. Qed.

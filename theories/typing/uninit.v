@@ -11,7 +11,7 @@ Section uninit.
   Next Obligation. done. Qed.
 
   Global Instance uninit_1_send : Send uninit_1.
-  Proof. iIntros (tid1 tid2 vl) "H". done. Qed.
+  Proof. by split. Qed.
 
   Definition uninit0 (n : nat) : type :=
     Π (replicate n uninit_1).
@@ -39,8 +39,8 @@ Section uninit.
     by iIntros "Hvl"; iDestruct (ty_size_eq with "Hvl") as "->"; rewrite uninit0_sz.
   Qed.
 
-  Lemma uninit0_own_place n tid l :
-    ty_own_place (uninit0 n) tid l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
+  Lemma uninit0_own_place n tid ps l :
+    ty_own_place (uninit0 n) tid ps l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
   Proof.
     iSplit.
     - iIntros "Hop".
@@ -66,17 +66,19 @@ Section uninit.
      lot of work. *)
   Program Definition uninit (n : nat) : type :=
     {| ty_size := n; ty_own_val tid vl := ⌜length vl = n⌝%I;
-       ty_own_place tid l := (l ↦∗: λ vl, ⌜length vl = n⌝ )%I;
+       ty_own_place tid ps l := (l ↦∗: λ vl, ⌜length vl = n⌝ )%I;
        ty_shr := (uninit0 n).(ty_shr) |}.
   Next Obligation. iIntros (???) "%". done. Qed.
   Next Obligation. done. Qed.
   Next Obligation. iIntros (????) "??". iExists vl. by iFrame. Qed.
+  Next Obligation. done. Qed.
   Next Obligation.
-    iIntros (???????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
+    iIntros (????????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
     iApply (bor_iff with "[] Hvl"). iIntros "!> !#". setoid_rewrite uninit0_own_place.
     iSplit; iIntros; done.
   Qed.
   Next Obligation. intros. by apply ty_shr_mono. Qed.
+  Next Obligation. intros. by apply ty_shr_unpin. Qed.
 
   Global Instance uninit_wf n : TyWf (uninit n) :=
     { ty_lfts := []; ty_wf_E := [] }.
@@ -87,7 +89,7 @@ Section uninit.
     { apply product_copy. by apply Forall_replicate, _. }
     split.
     - iIntros (tid l). iDestruct 1 as (vl) "[Hvl #Len]". by iExists vl; iFrame.
-    - iIntros (κ tid E F l q' H1 H2) "#Lft #Shr Hno Hκ".
+    - iIntros (κ tid ps E F l q' H1 H2) "#Lft #Shr Hno Hκ".
       rewrite uninit0_sz in B. iPoseProof (B with "Lft Shr Hno Hκ") as "B"; try done.
       iMod "B" as (q vl) "B". iModIntro. iExists q, vl.
       iDestruct "B" as "($ & $ & Hov & $)".
@@ -95,7 +97,7 @@ Section uninit.
   Qed.
 
   Global Instance uninit_send n : Send (uninit n).
-  Proof. iIntros (???) "?". done. Qed.
+  Proof. by split. Qed.
 
   Global Instance uninit_sync n : Sync (uninit n).
   Proof. apply product_sync, Forall_replicate, _. Qed.
@@ -110,8 +112,8 @@ Section uninit.
   Proof.
     apply eqtype_unfold. iIntros (q) "_ !> _".
     iSplit; first by rewrite uninit0_sz. iSplit.
-    by iIntros (tid vl) "!>"; iApply bi.equiv_iff; rewrite uninit0_own_place.
-    by iIntros (κ tid vl) "!>"; iApply bi.equiv_iff.
+    by iIntros (tid ps l) "!>"; iApply bi.equiv_iff; rewrite uninit0_own_place.
+    by iIntros (κ tid ps l) "!>"; iApply bi.equiv_iff.
   Qed.
 
   Lemma uninit_product_subtype_cons_r {E L} (n : nat) ty tyl :

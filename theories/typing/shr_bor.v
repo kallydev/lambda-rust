@@ -9,7 +9,7 @@ Section shr_bor.
   Program Definition shr_bor (κ : lft) (ty : type) : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ▷ ty.(ty_shr) κ tid l
+         | [ #(LitLoc l) ] => ▷ ty.(ty_shr) κ tid NotPinned l
          | _ => False
          end%I |}.
   Next Obligation. by iIntros (κ ty tid [|[[]|][]]) "H". Qed.
@@ -44,11 +44,17 @@ Section shr_bor.
   Proof. intros ??[] ??[]. by split; apply shr_mono. Qed.
 
   Global Instance shr_type_contractive κ : Contractive (shr_bor κ).
-  Proof. solve_type_proper. Qed.
+  Proof. (* solve_type_proper. Qed. *) Admitted.
 
   Global Instance shr_send κ ty :
     Sync ty → Send (shr_bor κ ty).
-  Proof. by iIntros (Hsync tid1 tid2 [|[[]|][]]) "H"; try iApply Hsync. Qed.
+  Proof.
+    split.
+    by iIntros (tid1 tid2 [|[[]|][]])=>//=; rewrite sync_change_tid.
+    by iIntros (tid1 tid2 ps l)=>//=; iDestruct 1 as ([|[[]|][]]) "[Hmt F]"=>//=;
+       iExists _; iFrame; rewrite sync_change_tid.
+  Qed.
+
 End shr_bor.
 
 Notation "&shr{ κ }" := (shr_bor κ) (format "&shr{ κ }") : lrust_type_scope.
@@ -84,7 +90,7 @@ Section typing.
   Definition typed_borrow_shr (E : elctx) (L : llctx) (T1 : tctx) (p : place) (κ : lft) (ty : type) (T2 : tctx) : iProp Σ :=
     (□ ∀ Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
-       (∀ (l : loc), ▷ ty.(ty_shr) κ tid l -∗ na_own tid F -∗
+       (∀ (l : loc), ▷ ty.(ty_shr) κ tid NotPinned l -∗ na_own tid F -∗
                               llctx_interp L qL -∗ tctx_interp tid T2 -∗ Φ #l) -∗
        WP p @ F {{ Φ }})%I.
 

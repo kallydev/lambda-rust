@@ -60,11 +60,11 @@ Section type_context.
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
     match x with
     | vl ◁ᵥ ty => ty.(ty_own_val) tid vl
-    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size)
+    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid NotPinned l ∗ local_freeable l ty.(ty_size)
     | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝  ∗
        (* The later here is necessary to prove type_borrow_path.
           TODO: discuss whether this is a good idea *)
-                             ([†κ] ={⊤}=∗ ▷ ty.(ty_own_place) tid l)
+                             ([†κ] ={⊤}=∗ ▷ ty.(ty_own_place) tid NotPinned l)
                              ∗ local_freeable l ty.(ty_size)
     end%I.
 
@@ -72,7 +72,7 @@ Section type_context.
   Global Arguments tctx_elt_interp : simpl never.
 
   Lemma tctx_hasty_loc tid (l : loc) ty :
-    tctx_elt_interp tid (#l ◁ ty) ⊣⊢ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size).
+    tctx_elt_interp tid (#l ◁ ty) ⊣⊢ ty.(ty_own_place) tid NotPinned l ∗ local_freeable l ty.(ty_size).
   Proof.
     rewrite /tctx_elt_interp /=. iSplit.
     - iIntros "H". iDestruct "H" as (?) "[EQ [? ?]]".
@@ -87,14 +87,14 @@ Section type_context.
 
   Lemma tctx_hasty_loc' tid p (l : loc) ty :
     eval_path p = Some l →
-    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size).
+    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own_place) tid NotPinned l ∗ local_freeable l ty.(ty_size).
   Proof.
     intros ?. rewrite -tctx_hasty_loc. by apply tctx_elt_interp_hasty_path.
   Qed.
 
   Lemma wp_hasty E tid p ty Φ :
     tctx_elt_interp tid (p ◁ ty) -∗
-    (∀ l, ⌜eval_path p = Some l⌝ -∗ ty.(ty_own_place) tid l -∗ local_freeable l ty.(ty_size) -∗ Φ #l) -∗
+    (∀ l, ⌜eval_path p = Some l⌝ -∗ ty.(ty_own_place) tid NotPinned l -∗ local_freeable l ty.(ty_size) -∗ Φ #l) -∗
     WP p @ E {{ Φ }}.
   Proof.
     iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% [Hown Hfree]]".

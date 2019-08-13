@@ -112,16 +112,16 @@ Section typing.
     (□ ∀ Φ tid F qL, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
        (∀ (l : loc) vl, ⌜length vl = ty.(ty_size)⌝ -∗ l ↦∗ vl -∗
-        ▷ (ty.(ty_own_place) tid l ={F}=∗ llctx_interp L qL ∗ tctx_interp tid T2) -∗ Φ (#l)) -∗
+        ▷ (ty.(ty_own_place) tid NotPinned l ={F}=∗ llctx_interp L qL ∗ tctx_interp tid T2) -∗ Φ (#l)) -∗
        WP p @ F {{ Φ }})%I.
   Global Arguments typed_write _ _ _%T _%E _%T _%T.
 
   Lemma typed_write_direct E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
-      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
+      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ vl, ⌜length vl = ty.(ty_size)⌝ ∗ l ↦∗ vl ∗
-        ▷ (ty.(ty_own_place) tid l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
+        ▷ (ty.(ty_own_place) tid NotPinned l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l))%I →
        typed_write E L [p ◁ ty1] p ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
@@ -136,9 +136,9 @@ Section typing.
   Lemma typed_write_deref E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
-      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
+      lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ (l' : loc) q, l ↦{q} #l' ∗ |={F}▷=> (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗
-        ▷ (ty.(ty_own_place) tid l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l)))%I →
+        ▷ (ty.(ty_own_place) tid NotPinned l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l)))%I →
        typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
@@ -169,9 +169,9 @@ Section typing.
   Lemma typed_read_direct E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
-      lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
+      lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ vl q, l ↦∗{q} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
-        ▷ (l ↦∗{q} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
+        ▷ (l ↦∗{q} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l))%I →
        typed_read E L [p ◁ ty1] p ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
@@ -186,9 +186,9 @@ Section typing.
   Lemma typed_read_deref E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
     (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
-      lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗
+      lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ (l':loc) q, l↦{q}#l' ∗ |={F}▷=> ∃ vl q', l↦{q}#l' ={F}=∗ l' ↦∗{q'} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
-        ▷ (l' ↦∗{q'} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I →
+        ▷ (l' ↦∗{q'} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l))%I →
        typed_read E L [p ◁ ty1] !p ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
