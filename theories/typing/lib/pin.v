@@ -376,31 +376,33 @@ Section typing.
     iIntros (N) "#LFT #HE Htl HL HC".
     rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc.
     iIntros "[[Hr Fr][[Ht Ft] Hx]]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
-    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "([Htok1 Htok2] & HL & Hclose1)"; [solve_typing..|].
     wp_bind (!_)%E. wp_bind (of_val x).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
     iIntros (? ->)=>/=. iDestruct "Hx" as (l') "[Hl0↦ Huniq]".
     iDestruct "Hr" as (vl_r) "[Hr↦ %]". iDestruct "Ht" as (vl_t) "[Ht↦ %]".
     destruct (list_singleton_reflect vl_r)=>//=; rewrite e heap_mapsto_vec_singleton.
     destruct (list_singleton_reflect vl_t)=>//=; rewrite e0 heap_mapsto_vec_singleton.
-    iMod (bor_acc with "LFT Huniq Htok") as "[H Hclose]"; first done.
-    wp_read. wp_write. wp_read. wp_write. wp_read.
-    wp_bind (_ <-{_} ! _)%E. iDestruct "H" as (l) "(Hl↦ & Hop & Hf)".
+    iMod (bor_exists with "LFT Huniq") as (l1) "Huniq"; first done.
+    iMod (bor_sep with "LFT Huniq") as "[Hl↦ Hown]"; first done.
+    iMod (bor_acc with "LFT Hl↦ Htok1") as "[Hl↦ Hclose]"; first done.
+    iMod (bor_later_tok with "LFT Hown Htok2") as "Hown"; first done.
+    wp_read. wp_write. iMod "Hown" as "[Hown Htok2]".
+    iMod (bor_sep with "LFT Hown") as "[Hown Hfree]"; first done.
+    wp_read. wp_write. wp_read.
+    wp_bind (_ <-{_} ! _)%E.
     rewrite -(heap_mapsto_vec_singleton r) -(heap_mapsto_vec_singleton l').
     wp_apply (wp_memcpy with "[$Hr↦ $Hl↦]"); try done.
-    iIntros "[Hr↦ Hl'↦]".
-    (* Need [ty_own_place ty N Pinned l] to be duplicable *)
-
-
-
-
-
-
+    iIntros "[Hr↦ Hl'↦]". iMod ("Hclose" with "Hl'↦") as "[Hl↦ Htok1]".
+    iCombine "Htok1 Htok2" as "Htok". iMod ("Hclose1" with "Htok HL") as "HL". wp_seq.
+    iApply (type_type _ _ _ [(#t) ◁ uninit.uninit 1 ; x ◁ uninit.uninit 1 ; (#r) ◁ (pin_mut α ty)] with "[] LFT HE Htl HL HC"); last first.
+    { rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc tctx_hasty_loc'//=.
+      iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Ht↦"; first by iExists _; iFrame.
+      rewrite (heap_mapsto_vec_singleton r). iSplitL "Hl0↦"; by iExists _; iFrame. }
     iApply type_endlocal; [solve_typing..|].
     iApply type_endlocal; [solve_typing..|].
     iApply type_jump; [solve_typing..].
   Qed.
-
 
   Definition pin_shr_get_ref : val := funrec: <> ["x"] := return: ["x"].
 
