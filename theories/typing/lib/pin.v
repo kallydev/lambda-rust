@@ -3,7 +3,7 @@ From lrust.lang Require Export tactics memcpy notation.
 From iris.proofmode Require Import tactics.
 From lrust.lang.lib Require Import new_delete memcpy.
 From lrust.typing Require Export type.
-From lrust.typing Require Import own shr_bor uniq_bor function cont util type_context programs.
+From lrust.typing Require Import product own shr_bor uniq_bor function cont util type_context programs.
 Set Default Proof Using "Type".
 
 Section pinbox.
@@ -270,6 +270,8 @@ End pinmut.
 Section typing.
   Context `{!typeG Σ}.
 
+  (*** PinBox ***)
+
   (** Methods when T is Unpin *)
 
   Definition pin_box_into_inner : val := funrec: <> ["x"] := return: ["x"].
@@ -403,6 +405,51 @@ Section typing.
     iApply type_endlocal; [solve_typing..|].
     iApply type_jump; [solve_typing..].
   Qed.
+
+  Definition pin_box_set ty : val :=
+  funrec: <> ["p" ; "v"] :=
+    letlocal: "t0" : 1%nat in
+    letlocal: "t" : 1%nat in
+    "t0" <- ! "p" ;;
+    "t" <-{1%nat} ! ! "t0" ;;
+    ! "t" <-{ty_size ty} ! "v" ;;
+    return: ["p"].
+
+  Lemma pin_box_set_type ty `{!TyWf ty} :
+    typed_val (pin_box_set ty) (fn(∀ α, ∅; &uniq{α}(pin_box ty), ty) → unit).
+  Proof.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+      iIntros (α ϝ ret arg). inv_vec arg=>p v. simpl_subst.
+    iApply type_letlocal; [solve_typing..|]; iIntros (t0); simpl_subst.
+    iApply type_letlocal; [solve_typing..|]; iIntros (t); simpl_subst.
+    (* Drop to Iris level *)
+    iIntros (N) "#LFT #HE Htl HL HC".
+    rewrite 3!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc.
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
+    iIntros "([Ht Ft] & [Ht0 Ft0] & P & V)". wp_bind (!_)%E. wp_bind (of_val p).
+    iApply (wp_hasty with "P"). iIntros (lp Hp) "Hp Fp /=".
+    iDestruct "Hp" as (li) "[Hlp↦ Huniq]". wp_read.
+    iDestruct "Ht0" as (vl_t0) "[Hlt0↦ %]". iDestruct "Ht" as (vl_t) "[Hlt↦ %]".
+    destruct (list_singleton_reflect vl_t)=>//=; rewrite e heap_mapsto_vec_singleton.
+    destruct (list_singleton_reflect vl_t0)=>//=; rewrite e0 heap_mapsto_vec_singleton.
+    iMod (bor_exists with "LFT Huniq") as (l) "Huniq"; first done.
+    iMod (bor_sep with "LFT Huniq") as "[Hl↦ Hown]"; first done.
+    iMod (bor_acc with "LFT Hl↦ Htok") as "[Hl↦ Hclose]"; first done.
+    wp_write. wp_read.
+    rewrite -(heap_mapsto_vec_singleton t) -(heap_mapsto_vec_singleton li).
+    wp_apply (wp_memcpy with "[$Hlt↦ $Hl↦]"); try done.
+    iIntros "[Ht↦ Hl↦]". wp_seq. iMod ("Hclose" with "Hl↦") as "[Hl↦ Htok]".
+    rewrite (heap_mapsto_vec_singleton t). wp_read.
+    iDestruct "V" as (lv Hv) "[Hv Fv]". wp_bind (of_val v).
+    iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hv).
+    iIntros (? ->)=>/=. iPoseProof (ty_deref with "Hv") as (vl) "[Hv↦ Hov]".
+    (* Need to somehow be able to write to the Pinned place *)
+    (* In the implementation, drop is called, which reclaims ownership of memory #l *)
+    About ty_deref.
+
+  Admitted.
+
+  (*** PinShr ***)
 
   Definition pin_shr_get_ref : val := funrec: <> ["x"] := return: ["x"].
 
