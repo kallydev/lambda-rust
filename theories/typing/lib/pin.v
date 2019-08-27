@@ -513,4 +513,37 @@ Section typing.
     iExists _. iFrame. by iApply ty_shr_unpin.
   Qed.
 
+  (*** PinMut **)
+
+  Definition pin_mut_get_mut : val := funrec: <> ["x"] := return: ["x"].
+
+  Lemma pin_mut_get_mut_type ty `{!TyWf ty, !Unpin ty} :
+    typed_val pin_mut_get_mut (fn(∀ α, ∅; pin_mut α ty) → &uniq{α} ty).
+  Proof.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+      iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
+    iApply type_jump; [solve_typing..|].
+    iIntros (??) "#LFT _ $ Hty". rewrite !tctx_interp_singleton /=.
+    iDestruct "Hty" as (l) "[#P [Hop Free]]". iExists l.
+    iFrame; iSplitR=>//=. iDestruct "Hop" as (l') "[H↦ Hop]".
+    by iExists _; iFrame; rewrite unpin_not_pinned.
+  Qed.
+
+  Definition pin_mut_into_ref : val := funrec: <> ["x"] := return: ["x"].
+
+  Lemma pin_mut_into_ref_type ty `{!TyWf ty} :
+    typed_val pin_mut_into_ref (fn(∀ α, ∅; pin_mut α ty) → pin_shr α ty).
+  Proof.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+      iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
+    iApply type_jump; [solve_typing..|].
+    iIntros (??) "#LFT HE HL Hty". rewrite !tctx_interp_singleton /=.
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose)"; [solve_typing..|].
+    iDestruct "Hty" as (l) "[#P [Hop Free]]". iDestruct "Hop" as (l') "[H↦ Hop]".
+    iMod (ty_share with "LFT Hop Htok") as "[#Hshr Htok]"; first done.
+    iMod ("Hclose" with "Htok HL") as "HL".
+    iFrame. iExists l. iFrame. iSplitR=>//=.
+    by rewrite -heap_mapsto_vec_singleton; iExists _; iFrame.
+  Qed.
+
   End typing.
