@@ -487,6 +487,19 @@ Global Instance lst_unpin_nil `{!typeG Σ} : LstUnpin [] := List.Forall_nil _.
 Global Instance lst_unpin_cons `{!typeG Σ} ty tys :
   Unpin ty → LstUnpin tys → LstUnpin (ty :: tys) := List.Forall_cons _ _ _.
 
+Class Drop `{typeG Σ} (t : type) := {
+  drop_in_place : val;
+  drop_spec k E tid p ps (l : loc) :
+    AsVal k →
+    lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
+    p ↦ #l -∗ ty_own_place t tid ps l -∗
+    (∀ ret, ⌜AsVal ret⌝ → na_own tid top -∗ p ↦ #l -∗
+            l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
+            WP App k [ret] {{ _, True }}) -∗
+    WP (call: drop_in_place [ #p ] → k) {{ _, True }}
+
+}.
+
 Section type.
   Context `{!typeG Σ}.
 
@@ -594,6 +607,17 @@ Section type.
   Lemma unpin_ct t :
     (∀ tid ps1 ps2 l, t.(ct_own) tid ps1 l -∗ t.(ct_own) tid ps2 l) → Unpin t.
   Proof. done. Qed.
+
+  (** Drop *)
+  Global Program Instance ty_of_st_drop st : Drop (ty_of_st st) :=
+  {| drop_in_place := funrec: <> ["p"] := return: ["p"]; |}.
+  Next Obligation.
+    iIntros (st ? E tid p ps l [?<-]) "LFT HE Htl Hp↦ Hop Hk".
+    wp_rec. wp_rec. wp_seq. wp_seq.
+    iApply ("Hk" with "[] Htl Hp↦"); first by iPureIntro; apply _.
+    iDestruct "Hop" as (vl) "[H↦ #Hown]". iExists _. iFrame.
+    by iApply st_size_eq.
+  Qed.
 
   (** Send and Sync types *)
   Lemma send_ct t :

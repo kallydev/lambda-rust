@@ -406,16 +406,19 @@ Section typing.
     iApply type_jump; [solve_typing..].
   Qed.
 
-  Definition pin_box_set ty : val :=
+  Definition pin_box_set ty `{!Drop ty} : val :=
   funrec: <> ["p" ; "v"] :=
     letlocal: "t0" : 1%nat in
     letlocal: "t" : 1%nat in
     "t0" <- ! "p" ;;
     "t" <-{1%nat} ! ! "t0" ;;
+  withcont: "k":
+    call: drop_in_place ["t"]%E → "k"
+  cont: "k" ["_"] :=
     ! "t" <-{ty_size ty} ! "v" ;;
-    return: ["p"].
+    letlocal: "r" : 0%nat in return: ["r"].
 
-  Lemma pin_box_set_type ty `{!TyWf ty} :
+  Lemma pin_box_set_type ty `{!TyWf ty, !Drop ty} :
     typed_val (pin_box_set ty) (fn(∀ α, ∅; &uniq{α}(pin_box ty), ty) → unit).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
@@ -430,24 +433,38 @@ Section typing.
     iApply (wp_hasty with "P"). iIntros (lp Hp) "Hp Fp /=".
     iDestruct "Hp" as (li) "[Hlp↦ Huniq]". wp_read.
     iDestruct "Ht0" as (vl_t0) "[Hlt0↦ %]". iDestruct "Ht" as (vl_t) "[Hlt↦ %]".
-    destruct (list_singleton_reflect vl_t)=>//=; rewrite e heap_mapsto_vec_singleton.
-    destruct (list_singleton_reflect vl_t0)=>//=; rewrite e0 heap_mapsto_vec_singleton.
-    iMod (bor_exists with "LFT Huniq") as (l) "Huniq"; first done.
-    iMod (bor_sep with "LFT Huniq") as "[Hl↦ Hown]"; first done.
-    iMod (bor_acc with "LFT Hl↦ Htok") as "[Hl↦ Hclose]"; first done.
-    wp_write. wp_read.
+    (* TODO: make others like this *)
+    destruct vl_t0 as [|v0 [|]]=>//=. destruct vl_t as [|v0' [|]]=>//=.
+    rewrite !heap_mapsto_vec_singleton.
+    iMod (bor_acc with "LFT Huniq Htok") as "[H Hclose]"; first done.
+    wp_write. wp_read. iDestruct "H" as (l) "(Hl↦ & Hop & Hfree)".
     rewrite -(heap_mapsto_vec_singleton t) -(heap_mapsto_vec_singleton li).
     wp_apply (wp_memcpy with "[$Hlt↦ $Hl↦]"); try done.
-    iIntros "[Ht↦ Hl↦]". wp_seq. iMod ("Hclose" with "Hl↦") as "[Hl↦ Htok]".
-    rewrite (heap_mapsto_vec_singleton t). wp_read.
+    rewrite (heap_mapsto_vec_singleton t).
+    iIntros "[Ht↦ Hl↦]". wp_seq. wp_rec. iApply (drop_spec with "LFT HE Htl Ht↦ Hop").
+    iIntros (? [?<-]) "Htl Ht↦". iDestruct 1 as (vl_i) "[H↦ Hlen]". iDestruct "Hlen" as %Hlen.
+    wp_rec. wp_read.
     iDestruct "V" as (lv Hv) "[Hv Fv]". wp_bind (of_val v).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hv).
-    iIntros (? ->)=>/=. iPoseProof (ty_deref with "Hv") as (vl) "[Hv↦ Hov]".
-    (* Need to somehow be able to write to the Pinned place *)
-    (* In the implementation, drop is called, which reclaims ownership of memory #l *)
-    About ty_deref.
-
-  Admitted.
+    iIntros (? ->)=>/=.
+    iPoseProof (ty_deref with "Hv") as (vl) "[Hv↦ Hov]".
+    iDestruct (ty_size_eq with "Hov") as %Hlen'.
+    (* drop reclaims ownership of memory #l *)
+    wp_apply (wp_memcpy with "[$H↦ $Hv↦]"); try by [rewrite Hlen | rewrite Hlen'].
+    iIntros "[H↦ Hlv↦]". wp_seq.
+    (* we have the new value NotPinned, and we Pin it *)
+    iPoseProof (ty_ref with "H↦ Hov") as "Hop".
+    iPoseProof (ty_pin with "Hop") as "Hop".
+    iMod ("Hclose" with "[Hl↦ Hop Hfree]") as "[Huniq Htok]".
+    { iNext. iExists _. rewrite heap_mapsto_vec_singleton. iFrame. }
+    iMod ("Hclose1" with "Htok HL") as "HL".
+    (* This is not necessary for the proof per se, but shows that we
+      do have a valid [p ◁ &uniq{α}(pin_box ty)] after the `set`. *)
+    iApply (type_type _ _ _ [p ◁ &uniq{α}(pin_box ty)] with "[] LFT HE Htl HL HC"); last first.
+    { rewrite tctx_interp_singleton tctx_hasty_loc' //=. iFrame. iExists _. iFrame. }
+    iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
+    iApply type_jump; solve_typing.
+  Qed.
 
   (*** PinShr ***)
 
