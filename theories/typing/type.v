@@ -491,13 +491,13 @@ Class Drop `{typeG Σ} (t : type) := {
   drop_in_place : val;
   (* To make the typeclass easier to prove, drop_spec' only refers to
   dropping Pinned places. Use the drop_spec lemma in your proofs. *)
-  drop_spec' k E tid p (l : loc) :
+  drop_spec' k E tid (l : loc) :
     AsVal k →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    p ↦ #l -∗ ty_own_place t tid Pinned l -∗
-    (na_own tid top -∗ p ↦ #l -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
+    ty_own_place t tid Pinned l -∗
+    (na_own tid top -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
         WP App k [ #☠ ] {{ _, True }}) -∗
-    WP (call: drop_in_place [ #p ] → k) {{ _, True }}
+    WP (call: drop_in_place [ #l ] → k) {{ _, True }}
 }.
 Hint Mode Drop + + ! : typeclass_instances.
 Instance: Params (@Drop) 2 := {}.
@@ -615,26 +615,26 @@ Section type.
   Program Definition ty_drop_nop t `{!Unpin t} : Drop t :=
   {| drop_in_place := funrec: <> ["p"] := return: [ #☠ ]; |}.
   Next Obligation.
-    iIntros (t ? ? E tid p l [?<-]) "LFT HE Htl Hp↦ Hop Hk".
+    iIntros (t ? ? E tid l [?<-]) "LFT HE Htl Hop Hk".
     wp_rec. wp_rec. wp_seq. wp_seq.
-    iApply ("Hk" with "Htl Hp↦").
+    iApply ("Hk" with "Htl").
     rewrite unpin_not_pinned. iDestruct (ty_deref with "Hop") as (vl) "[H H2]".
     iExists _. iFrame. by iApply ty_size_eq.
   Qed.
   Global Instance ty_of_st_drop st : Drop (ty_of_st st) := ty_drop_nop st.
 
   (* This is a generic version of drop_spec', that holds ∀ pinstates. *)
-  Lemma drop_spec t k E tid p ps (l : loc) `{!Drop t} :
+  Lemma drop_spec t k E tid ps (l : loc) `{!Drop t} :
     AsVal k →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    p ↦ #l -∗ ty_own_place t tid ps l -∗
-    (na_own tid top -∗ p ↦ #l -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
+    ty_own_place t tid ps l -∗
+    (na_own tid top -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
         WP App k [ #☠ ] {{ _, True }}) -∗
-    WP (call: (drop_in_place t) [ #p ] → k) {{ _, True }}.
+    WP (call: (drop_in_place t) [ #l ] → k) {{ _, True }}.
   Proof.
-    iIntros (AV) "LFT HE Htl Hp↦ Hop Hk". destruct ps;
+    iIntros (AV) "LFT HE Htl Hop Hk". destruct ps;
     try (iPoseProof (ty_pin with "Hop") as "Hop");
-    by iApply (drop_spec' with "LFT HE Htl Hp↦ Hop"); iApply "Hk".
+    by iApply (drop_spec' with "LFT HE Htl Hop"); iApply "Hk".
   Qed.
 
   (** Send and Sync types *)

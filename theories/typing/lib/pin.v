@@ -412,7 +412,7 @@ Section typing.
     letlocal: "t" : 1%nat in
     "t0" <- ! "p" ;;
     "t" <-{1%nat} ! ! "t0" ;;
-    letcall: "_" := (drop_in_place ty) ["t"]%E in
+    letcall: "_" := (drop_in_place ty) [! "t"]%E in
     ! "t" <-{ty_size ty} ! "v" ;;
     endlocal: "p" : 1 ;; endlocal: "v" : (ty_size ty) ;;
     endlocal: "t0" : 1 ;; endlocal: "t" : 1 ;;
@@ -441,8 +441,9 @@ Section typing.
     rewrite -(heap_mapsto_vec_singleton t) -(heap_mapsto_vec_singleton li).
     wp_apply (wp_memcpy with "[$Hlt↦ $Hl↦]"); try done.
     rewrite (heap_mapsto_vec_singleton t).
-    iIntros "[Ht↦ Hl↦]". wp_seq. wp_rec. iApply (drop_spec with "LFT HE Htl Ht↦ Hop").
-    iIntros "Htl Ht↦". iDestruct 1 as (vl_i) "[H↦ Hlen]". iDestruct "Hlen" as %Hlen.
+    iIntros "[Ht↦ Hl↦]". wp_seq. wp_rec. wp_read.
+    iApply (drop_spec with "LFT HE Htl Hop").
+    iIntros "Htl". iDestruct 1 as (vl_i) "[H↦ Hlen]". iDestruct "Hlen" as %Hlen.
     wp_rec. wp_read.
     iDestruct "V" as (lv Hv) "[Hv Fv]". wp_bind (of_val v).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hv).
