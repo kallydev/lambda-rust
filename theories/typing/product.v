@@ -1,5 +1,6 @@
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import list.
+From lrust.lang.lib Require Import new_delete.
 From lrust.typing Require Import lft_contexts.
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
@@ -198,6 +199,32 @@ Section product.
     Sync (product2 ty1 ty2).
   Proof.
     iIntros (κ tid1 tid2 ps l) "/=[#Hshr1 #Hshr2]". iSplit; by iApply @sync_change_tid.
+  Qed.
+
+  Global Instance product2_drop `{!Drop ty1} `{!Drop ty2} : Drop (product2 ty1 ty2) :=
+  {| drop_in_place :=
+        funrec: <> ["p"] :=
+          letlocal: "p2" : 1%nat in
+          "p2" <- ! "p" +ₗ #(ty_size ty1);;
+          letcall: "_" := (drop_in_place ty1) ["p"]%E in
+          letcall: "_" := (drop_in_place ty2) ["p2"]%E in
+          endlocal: "p2" : 1;; return: [ #☠ ];
+  |}.
+  Proof.
+    iIntros (????? [?<-]) "#LFT #HE Htl Hp↦ [Hop1 Hop2] Hk /=". wp_rec.
+    wp_apply wp_new=>//=. iIntros (p2) "[Fp2 Hp2↦]". wp_let.
+    rewrite heap_mapsto_vec_singleton.
+    wp_read. wp_op. wp_write. wp_rec.
+    iApply (drop_spec with "LFT HE Htl Hp↦ Hop1").
+    iIntros "Htl Hp↦". iDestruct 1 as (vl1) "[Hl1↦ #H1]".
+    wp_rec. wp_rec. iApply (drop_spec with "LFT HE Htl Hp2↦ Hop2").
+    iIntros "Htl Hp2↦". iDestruct 1 as (vl2) "[Hl2↦ #H2]".
+    wp_rec. rewrite -(heap_mapsto_vec_singleton p2).
+    wp_apply (wp_delete with "[$Hp2↦ $Fp2]"); first done.
+    iIntros "_". wp_rec. do 3 wp_seq.
+    iApply ("Hk" with "Htl Hp↦ [Hl1↦ Hl2↦]").
+    iExists (vl1 ++ vl2). iDestruct "H1" as %H1. iDestruct "H2" as %H2.
+    by rewrite heap_mapsto_vec_app app_length H1 H2; iSplitL=>//=; iFrame.
   Qed.
 
   Definition product := foldr product2 unit0.
