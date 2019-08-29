@@ -489,16 +489,19 @@ Global Instance lst_unpin_cons `{!typeG Σ} ty tys :
 
 Class Drop `{typeG Σ} (t : type) := {
   drop_in_place : val;
-  drop_spec k E tid p ps (l : loc) :
+  (* To make the typeclass easier to prove, drop_spec' only refers to
+  dropping Pinned places. Use the drop_spec lemma in your proofs. *)
+  drop_spec' k E tid p (l : loc) :
     AsVal k →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    p ↦ #l -∗ ty_own_place t tid ps l -∗
-    (∀ ret, ⌜AsVal ret⌝ → na_own tid top -∗ p ↦ #l -∗
-            l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
-            WP App k [ret] {{ _, True }}) -∗
+    p ↦ #l -∗ ty_own_place t tid Pinned l -∗
+    (na_own tid top -∗ p ↦ #l -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
+        WP App k [ #☠ ] {{ _, True }}) -∗
     WP (call: drop_in_place [ #p ] → k) {{ _, True }}
-
 }.
+Hint Mode Drop + + ! : typeclass_instances.
+Instance: Params (@Drop) 2 := {}.
+Arguments drop_in_place {_ _} _ {_}.
 
 Section type.
   Context `{!typeG Σ}.
@@ -609,14 +612,29 @@ Section type.
   Proof. done. Qed.
 
   (** Drop *)
-  Global Program Instance ty_of_st_drop st : Drop (ty_of_st st) :=
-  {| drop_in_place := funrec: <> ["p"] := return: ["p"]; |}.
+  Program Definition ty_drop_nop t `{!Unpin t} : Drop t :=
+  {| drop_in_place := funrec: <> ["p"] := return: [ #☠ ]; |}.
   Next Obligation.
-    iIntros (st ? E tid p ps l [?<-]) "LFT HE Htl Hp↦ Hop Hk".
+    iIntros (t ? ? E tid p l [?<-]) "LFT HE Htl Hp↦ Hop Hk".
     wp_rec. wp_rec. wp_seq. wp_seq.
-    iApply ("Hk" with "[] Htl Hp↦"); first by iPureIntro; apply _.
-    iDestruct "Hop" as (vl) "[H↦ #Hown]". iExists _. iFrame.
-    by iApply st_size_eq.
+    iApply ("Hk" with "Htl Hp↦").
+    rewrite unpin_not_pinned. iDestruct (ty_deref with "Hop") as (vl) "[H H2]".
+    iExists _. iFrame. by iApply ty_size_eq.
+  Qed.
+  Global Instance ty_of_st_drop st : Drop (ty_of_st st) := ty_drop_nop st.
+
+  (* This is a generic version of drop_spec', that holds ∀ pinstates. *)
+  Lemma drop_spec t k E tid p ps (l : loc) `{!Drop t} :
+    AsVal k →
+    lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
+    p ↦ #l -∗ ty_own_place t tid ps l -∗
+    (na_own tid top -∗ p ↦ #l -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
+        WP App k [ #☠ ] {{ _, True }}) -∗
+    WP (call: (drop_in_place t) [ #p ] → k) {{ _, True }}.
+  Proof.
+    iIntros (AV) "LFT HE Htl Hp↦ Hop Hk". destruct ps;
+    try (iPoseProof (ty_pin with "Hop") as "Hop");
+    by iApply (drop_spec' with "LFT HE Htl Hp↦ Hop"); iApply "Hk".
   Qed.
 
   (** Send and Sync types *)
