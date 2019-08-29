@@ -412,10 +412,10 @@ Section typing.
     letlocal: "t" : 1%nat in
     "t0" <- ! "p" ;;
     "t" <-{1%nat} ! ! "t0" ;;
-  withcont: "k":
-    call: drop_in_place ["t"]%E → "k"
-  cont: "k" ["_"] :=
+    letcall: "_" := (drop_in_place ty) ["t"]%E in
     ! "t" <-{ty_size ty} ! "v" ;;
+    endlocal: "p" : 1 ;; endlocal: "v" : (ty_size ty) ;;
+    endlocal: "t0" : 1 ;; endlocal: "t" : 1 ;;
     letlocal: "r" : 0%nat in return: ["r"].
 
   Lemma pin_box_set_type ty `{!TyWf ty, !Drop ty} :
@@ -442,7 +442,7 @@ Section typing.
     wp_apply (wp_memcpy with "[$Hlt↦ $Hl↦]"); try done.
     rewrite (heap_mapsto_vec_singleton t).
     iIntros "[Ht↦ Hl↦]". wp_seq. wp_rec. iApply (drop_spec with "LFT HE Htl Ht↦ Hop").
-    iIntros (? [?<-]) "Htl Ht↦". iDestruct 1 as (vl_i) "[H↦ Hlen]". iDestruct "Hlen" as %Hlen.
+    iIntros "Htl Ht↦". iDestruct 1 as (vl_i) "[H↦ Hlen]". iDestruct "Hlen" as %Hlen.
     wp_rec. wp_read.
     iDestruct "V" as (lv Hv) "[Hv Fv]". wp_bind (of_val v).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hv).
@@ -458,10 +458,17 @@ Section typing.
     iMod ("Hclose" with "[Hl↦ Hop Hfree]") as "[Huniq Htok]".
     { iNext. iExists _. rewrite heap_mapsto_vec_singleton. iFrame. }
     iMod ("Hclose1" with "Htok HL") as "HL".
-    (* This is not necessary for the proof per se, but shows that we
-      do have a valid [p ◁ &uniq{α}(pin_box ty)] after the `set`. *)
-    iApply (type_type _ _ _ [p ◁ &uniq{α}(pin_box ty)] with "[] LFT HE Htl HL HC"); last first.
-    { rewrite tctx_interp_singleton tctx_hasty_loc' //=. iFrame. iExists _. iFrame. }
+    iApply (type_type _ _ _ [p ◁ &uniq{α}(pin_box ty) ; v ◁ uninit.uninit (ty_size ty);
+                             (#t0) ◁ uninit.uninit 1 ; (#t) ◁ uninit.uninit 1]
+              with "[] LFT HE Htl HL HC"); last first.
+    { rewrite !tctx_interp_cons tctx_interp_nil 2!tctx_hasty_loc.
+      rewrite tctx_hasty_loc' //= tctx_hasty_loc' //=. iFrame.
+      iSplitL "Huniq Hlp↦"; first by iExists _; iFrame.
+      iSplitL "Hlv↦"; first by iExists _; iFrame.
+      rewrite -!(heap_mapsto_vec_singleton).
+      iSplitL "Hlt0↦"; first by iExists _; iFrame.
+      by iExists _; iFrame. }
+    do 4 (iApply type_endlocal; [solve_typing..|]).
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_jump; solve_typing.
   Qed.
