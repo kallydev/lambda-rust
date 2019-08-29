@@ -333,10 +333,10 @@ Section typing.
     iIntros (? ->)=>/=. rewrite heap_mapsto_vec_singleton. wp_read.
     iDestruct "Hr" as (vl_r) "[Hr↦ %]".
     (* FIXME don't have case: from SSreflect so have to use auto-generated hyp names *)
-    destruct (list_singleton_reflect vl_r)=>//=; rewrite e.
+    destruct vl_r as [|vr0 [|]]=>//=.
     rewrite heap_mapsto_vec_singleton; wp_write. wp_read.
     iDestruct "Ht" as (vl_t) "[Ht↦ %]".
-    destruct (list_singleton_reflect vl_t)=>//=; rewrite e0.
+    destruct vl_t as [|vt0 [|]]=>//=.
     rewrite heap_mapsto_vec_singleton; wp_write. wp_read.
     iDestruct "Hovx" as (l') "[Hfrac #Hshr]".
     iMod (frac_bor_acc with "LFT Hfrac Htok1") as (q') "[>Hl↦ Hclose2]"; first done.
@@ -383,8 +383,8 @@ Section typing.
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
     iIntros (? ->)=>/=. iDestruct "Hx" as (l') "[Hl0↦ Huniq]".
     iDestruct "Hr" as (vl_r) "[Hr↦ %]". iDestruct "Ht" as (vl_t) "[Ht↦ %]".
-    destruct (list_singleton_reflect vl_r)=>//=; rewrite e heap_mapsto_vec_singleton.
-    destruct (list_singleton_reflect vl_t)=>//=; rewrite e0 heap_mapsto_vec_singleton.
+    destruct vl_r as [|vr0 [|]]=>//=. destruct vl_t as [|vt0 [|]]=>//=.
+    rewrite (heap_mapsto_vec_singleton r) (heap_mapsto_vec_singleton t).
     iMod (bor_exists with "LFT Huniq") as (l1) "Huniq"; first done.
     iMod (bor_sep with "LFT Huniq") as "[Hl↦ Hown]"; first done.
     iMod (bor_acc with "LFT Hl↦ Htok1") as "[Hl↦ Hclose]"; first done.
@@ -504,8 +504,8 @@ Section typing.
     iIntros (? ->)=>/=. rewrite heap_mapsto_vec_singleton. wp_read.
     iDestruct "Hown" as (l') "[Hfrac Hshr]".
     iDestruct "Hr" as (vl_r) "[Hr↦ %]". iDestruct "Ht" as (vl_t) "[Ht↦ %]".
-    destruct (list_singleton_reflect vl_r)=>//=; rewrite e heap_mapsto_vec_singleton.
-    destruct (list_singleton_reflect vl_t)=>//=; rewrite e0 heap_mapsto_vec_singleton.
+    destruct vl_r as [|vr0 [|]]=>//=. destruct vl_t as [|vt0 [|]]=>//=.
+    rewrite (heap_mapsto_vec_singleton r) (heap_mapsto_vec_singleton t).
     wp_write. wp_read. wp_write. wp_read.
     iMod (frac_bor_acc with "LFT Hfrac Htok") as (q') "[>Hl↦ Hclose2]"; first done.
     rewrite -(heap_mapsto_vec_singleton r). wp_bind (_ <-{_} ! _)%E.
