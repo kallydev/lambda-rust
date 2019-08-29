@@ -2,70 +2,62 @@ From iris.proofmode Require Import tactics.
 From lrust.typing Require Import type lft_contexts.
 Set Default Proof Using "Type".
 
-Definition path := expr.
-Bind Scope expr_scope with path.
+Inductive bor_kind : Type :=
+| Owned | Uniq (κ : lft) | Shr (κ : lft).
+
+Inductive tytree `{!typeG Σ} : Type :=
+| Tt_type (ty : type)
+| Tt_blocked (κ : lft) (ty : type)
+| Tt_deref (b : bor_kind) (t : tytree)
+| Tt_prod2 (t1 : tytree) (t2 : tytree).
+
+Notation "◁ ty" := (Tt_type ty%list%T) (at level 70).
+Notation "◁{ κ } ty" := (Tt_blocked κ ty) (at level 70, format "◁{ κ }  ty").
+Notation "*{ b } t" := (Tt_deref b t) (at level 70, format "*{ b } t").
+Notation "[ t1 , t2 ]" := (Tt_prod2 t1 t2) (at level 70, format "[ t1 , t2 ]").
 
 Inductive tctx_elt `{!typeG Σ} : Type :=
 | TCtx_val (v : list val) (ty : type)
-| TCtx_hasty (p : path) (ty : type)
-| TCtx_blocked (p : path) (κ : lft) (ty : type).
+| TCtx_loc (l : loc) (t : tytree).
 
 Notation tctx := (list tctx_elt).
 
 Notation "p ◁ᵥ ty" := (TCtx_val p ty%list%T) (at level 70).
-Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 70).
-Notation "p ◁{ κ } ty" := (TCtx_blocked p κ ty)
-   (at level 70, format "p  ◁{ κ }  ty").
+Notation "p ◁ₗ ty" := (TCtx_loc p ty%list%T) (at level 70).
 
 Section type_context.
   Context `{!typeG Σ}.
   Implicit Types T : tctx.
 
-  Fixpoint eval_path (p : path) : option loc :=
-    match p with
-    | BinOp OffsetOp e (Lit (LitInt n)) =>
-      match eval_path e with
-      | Some (l) => Some (l +ₗ n)
-      | _ => None
-      end
-    | Lit (LitLoc l) => Some l
-    | _ => None
+  Definition borrow (b : bor_kind) (P : Qp → iProp Σ) : iProp Σ :=
+    match b with
+    | Owned => ▷ (P 1%Qp)
+    | Uniq κ => &{κ} (P 1%Qp)
+    | Shr κ => &frac{κ}P
+    end%I.
+
+  Fixpoint tytree_size (t : tytree) : nat :=
+    match t with
+    | ◁ ty | ◁{_}ty => ty.(ty_size)
+    | *{b}t => 1%nat
+    | [t1,t2] => t1.(tytree_size) + t2.(tytree_size)
     end.
 
-  Lemma wp_eval_path E p l :
-    eval_path p = Some l → (WP p @ E {{ v, ⌜v = #l⌝ }})%I.
-  Proof.
-    revert l; induction p; intros l'; try done.
-    { destruct l => //= [[->]]. by iApply wp_value. }
-    simpl. destruct op; try discriminate; [].
-    destruct p2; try (intros ?; by iApply wp_value); [].
-    destruct l; try (intros ?; by iApply wp_value); [].
-    destruct (eval_path p1); try done.
-    move => [<-]. wp_bind p1. iApply (wp_wand with "[]").
-    { iApply IHp1. done. }
-    iIntros (v) "%". subst v. wp_op. done.
-  Qed.
-
-  Lemma eval_path_closed p l :
-    eval_path p = Some l → Closed [] p.
-  Proof.
-    intros Hpv. revert l Hpv.
-    induction p as [| | |[] p IH [|[]| | | | | | | | | |] _| | | | | | | |]=>//.
-    - simpl. destruct (eval_path p) as [[]|]; intros ? [= <-].
-      specialize (IH _ eq_refl). apply _.
-  Qed.
+  Fixpoint tytree_interp (tid : thread_id) (l : loc) (t : tytree) : iProp Σ :=
+    match t with
+    | ◁ ty => ty.(ty_own_place) tid l
+    | ◁{κ} ty => [†κ] ={⊤}=∗ ty.(ty_own_place) tid l
+    (* TODO: interp should probably also be given a borrow, need to account for freeable and the exists of the location should probably be inside the borrow *)
+    | *{b}t => ∃ l', borrow b (λ q, l↦{q} l') ∗ tytree_interp tid l t
+    | [t1,t2] => tytree_interp tid l t1 ∗ tytree_interp tid (l +ₗ tytree_size t1) t2
+    end%I.
 
   (** Type context element *)
   Definition local_freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
     match x with
     | vl ◁ᵥ ty => ty.(ty_own_val) tid vl
-    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size)
-    | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝  ∗
-       (* The later here is necessary to prove type_borrow_path.
-          TODO: discuss whether this is a good idea *)
-                             ([†κ] ={⊤}=∗ ▷ ty.(ty_own_place) tid l)
-                             ∗ local_freeable l ty.(ty_size)
+    | l ◁ₗ t => tytree_interp tid l t ∗ local_freeable l t.(tytree_size)
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
