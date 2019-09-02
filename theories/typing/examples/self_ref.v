@@ -1,8 +1,9 @@
 From iris.proofmode Require Import tactics.
 (* TODO: make this work with typing and Import pin *)
 (* From lrust.typing Require Import typing. *)
+From lrust.lang.lib Require Import new_delete memcpy.
 From lrust.typing Require Export lib.pin.
-From lrust.typing Require Import int.
+From lrust.typing Require Import int product uniq_bor function cont util type_context programs.
 Set Default Proof Using "Type".
 
 Section self_ref.
@@ -61,9 +62,56 @@ Section self_ref.
     by iDestruct "H2" as "[H2 | H2]"; [iLeft | iRight]; iApply frac_bor_shorten.
   Qed.
   Next Obligation.
-    About ty_shr_unpin.
     iIntros (???) "[#H1 #H2]".
     by iSplitL; first by iApply ty_shr_unpin.
   Qed.
 
+  Global Instance self_ref_wf : TyWf self_ref :=
+  { ty_lfts := []; ty_wf_E := [] }.
+
 End self_ref.
+
+Section typing.
+  Context `{!typeG Σ}.
+
+  Definition self_ref_init : val :=
+    funrec: <> ["self"] :=
+      letcall: "ms" := pin_box_as_mut ["self"]%E in
+      (* inline `get_unchecked_mut` *)
+      ! "ms" +ₗ #1 <- ! "ms" ;;
+      letlocal: "r" : 0%nat in return: ["r"].
+
+  Lemma self_ref_init_type :
+    typed_val self_ref_init (fn(∀ α, ∅; &uniq{α}(pin_box self_ref)) → unit).
+  Proof.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    iIntros (α ϝ ret arg). inv_vec arg=>self. simpl_subst.
+    (* TODO: change the order of arguments so this works automatically *)
+    iApply type_letcall.
+      solve_typing.
+      apply pin_box_as_mut_type.
+      solve_typing.
+      2: solve_typing.
+      solve_typing.
+    iIntros (ms). simpl_subst.
+    (* Doing unsafe stuff *)
+    iIntros (N) "#LFT #HE Htl HL HC". rewrite tctx_interp_singleton.
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
+    iDestruct 1 as (l) "(#Hp & Hop & Hfree)". iDestruct "Hp" as %Hp.
+    iDestruct "Hop" as (l') "[Hl↦ Huniq]".
+    iMod (bor_acc with "LFT Huniq Htok") as "[[Hop Hl'] Hclose]"; first done.
+    (* It might just be better to copy/paste... *)
+    do 2 (try (wp_bind (! _)%E); wp_bind (of_val ms); iApply (wp_wand with "[]");
+    [by iApply (wp_eval_path _ _ _ Hp)|..]; iIntros (? ->); try wp_read; try wp_op).
+    (* The two cases are exactly the same. *)
+    iDestruct "Hl'" as "[Hl'↦ | Hl'↦]"; wp_write;
+    (iAssert ((l' +ₗ 1) ↦ #0 ∨ (l' +ₗ 1) ↦ #l')%I with "[Hl'↦]" as "Hsr"; first by iRight);
+    (iMod ("Hclose" with "[Hop Hsr]") as "[Huniq Htok]"; first by iFrame);
+    iMod ("Hclose1" with "Htok HL") as "HL";
+    (iApply (type_type _ _ _ [ms ◁ (pin_mut α self_ref)] with "[] LFT HE Htl HL HC");
+    last by rewrite tctx_interp_singleton tctx_hasty_loc' //=; iFrame; iExists _; iFrame);
+    (iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst);
+    iApply type_jump; solve_typing.
+  Qed.
+
+End typing.
