@@ -344,16 +344,17 @@ Section typing.
 
   Lemma type_letcall {A} x E L C T T1 T2 T' p (ps : list path)
                         (fp : A → fn_params (length ps)) b e :
-    Closed (b :b: []) e → Closed [] p → Forall (Closed []) ps →
+    Closed (b :b: []) e → Closed [] p →
     typed_val_expr E L T1 p (fn fp) T2 →
+    Forall (Closed []) ps →
     Forall (lctx_lft_alive E L) (L.*1) →
-    (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
     tctx_extract_ctx E L (T1 ++ zip_with TCtx_hasty ps
                                    (vec_to_list (fp x).(fp_tys))) T T' →
+    (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
     (∀ ret : val, typed_body E L C ((ret ◁ (fp x).(fp_ty)):: T2 ++ T') (subst' b ret e)) -∗
     typed_body E L C T (letcall: b := p ps in e).
   Proof.
-    iIntros (?? Hpsc ????) "He".
+    iIntros (??? Hpsc ???) "He".
     iApply (type_cont_norec [_] _ (λ r, (r!!!0 ◁ (fp x).(fp_ty)) :: T2 ++ T')).
     - (* TODO : make [solve_closed] work here. *)
       eapply is_closed_weaken; first done. set_solver+.

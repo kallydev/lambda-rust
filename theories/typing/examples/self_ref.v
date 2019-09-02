@@ -86,13 +86,7 @@ Section typing.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros (α ϝ ret arg). inv_vec arg=>self. simpl_subst.
-    (* TODO: change the order of arguments so this works automatically *)
-    iApply type_letcall.
-      solve_typing.
-      apply pin_box_as_mut_type.
-      solve_typing.
-      2: solve_typing.
-      solve_typing.
+    iApply type_letcall; try by [apply pin_box_as_mut_type | solve_typing].
     iIntros (ms). simpl_subst.
     (* Doing unsafe stuff *)
     iIntros (N) "#LFT #HE Htl HL HC". rewrite tctx_interp_singleton.
