@@ -598,6 +598,7 @@ Instance val_inhabited : Inhabited val := populate (LitV LitPoison).
 
 Canonical Structure stateO := leibnizO state.
 Canonical Structure valO := leibnizO val.
+Canonical Structure locO := leibnizO loc.
 Canonical Structure exprO := leibnizO expr.
 
 (** Language *)

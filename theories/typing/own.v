@@ -27,6 +27,9 @@ Section own.
       rewrite /freeable_sz (proj2 (Qp_eq (mk_Qp _ _) 1)) //= /Qcdiv Qcmult_inv_r //.
   Qed.
 
+  Lemma freeable_sz_full' n l : freeable_sz n n l ⊣⊢ freeable l n.
+  Proof. by rewrite freeable_sz_full. Qed.
+
   Lemma freeable_sz_full_S n l : freeable_sz (S n) (S n) l ⊣⊢ †{1}l…(S n).
   Proof. rewrite freeable_sz_full. iSplit; auto. iIntros "[$|%]"; done. Qed.
 
@@ -152,7 +155,7 @@ Section box.
   Lemma box_type_incl ty1 ty2 :
     ▷ type_incl ty1 ty2 -∗ type_incl (box ty1) (box ty2).
   Proof.
-    iIntros "#Hincl". iApply own_type_incl; last done.
+    iIntros "#Hincl". rewrite /box. iApply own_type_incl; last done.
     iDestruct "Hincl" as "(? & _ & _)". done.
   Qed.
 
@@ -215,45 +218,45 @@ Section typing.
   Context `{!typeG Σ}.
 
   (** Typing *)
-  Lemma write_own {E L} p ty ty' n :
-    ty.(ty_size) = ty'.(ty_size) → typed_write E L [p ◁ own_ptr n ty'] (!p) ty [p ◁ own_ptr n ty].
-  Proof.
-    move => Hsz. apply typed_write_deref => //.
-    iIntros (tid F qL l ?) "_ _ $ Hown !#".
-    iDestruct "Hown" as (l') "[Hmt [HT Hfree]]".
-    iExists _, _. iFrame. do 3 iModIntro.
-    iDestruct (ty_deref with "HT") as (vl) "[Hmt Hvl]".
-    iDestruct (ty_size_eq with "Hvl") as %?. iExists _. iFrame. iIntros "Hl !#".
-    iSplit; first by iPureIntro; congruence.
-    iIntros "!# Hp !#". iExists _. iFrame. by rewrite Hsz.
-  Qed.
+  (* Lemma write_own {E L} p ty ty' n : *)
+  (*   ty.(ty_size) = ty'.(ty_size) → typed_write E L [p ◁ own_ptr n ty'] (!p) ty [p ◁ own_ptr n ty]. *)
+  (* Proof. *)
+  (*   move => Hsz. apply typed_write_deref => //. *)
+  (*   iIntros (tid F qL l ?) "_ _ $ Hown !#". *)
+  (*   iDestruct "Hown" as (l') "[Hmt [HT Hfree]]". *)
+  (*   iExists _, _. iFrame. do 3 iModIntro. *)
+  (*   iDestruct (ty_deref with "HT") as (vl) "[Hmt Hvl]". *)
+  (*   iDestruct (ty_size_eq with "Hvl") as %?. iExists _. iFrame. iIntros "Hl !#". *)
+  (*   iSplit; first by iPureIntro; congruence. *)
+  (*   iIntros "!# Hp !#". iExists _. iFrame. by rewrite Hsz. *)
+  (* Qed. *)
 
-  Lemma read_own_copy E L ty n p `{!Copy ty} :
-     typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n ty].
-  Proof.
-    apply typed_read_deref => //.
-    iIntros (tid F qL l ?) "_ _ $ $ Hown !#".
-    iDestruct "Hown" as (l') "[Hmt [HT Hfree]]".
-    iExists _, _. iFrame. do 3 iModIntro.
-    iDestruct (copy_own with "HT") as (vl) "[Hmt #Hvl]".
-    iExists _, _. iFrame "Hvl∗".
-    iIntros "Hl !# !# Hl' !#". iExists _. iFrame.
-    by iApply (ty_ref with "Hl' Hvl").
-  Qed.
+  (* Lemma read_own_copy E L ty n p `{!Copy ty} : *)
+  (*    typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n ty]. *)
+  (* Proof. *)
+  (*   apply typed_read_deref => //. *)
+  (*   iIntros (tid F qL l ?) "_ _ $ $ Hown !#". *)
+  (*   iDestruct "Hown" as (l') "[Hmt [HT Hfree]]". *)
+  (*   iExists _, _. iFrame. do 3 iModIntro. *)
+  (*   iDestruct (copy_own with "HT") as (vl) "[Hmt #Hvl]". *)
+  (*   iExists _, _. iFrame "Hvl∗". *)
+  (*   iIntros "Hl !# !# Hl' !#". iExists _. iFrame. *)
+  (*   by iApply (ty_ref with "Hl' Hvl"). *)
+  (* Qed. *)
 
-  Lemma read_own_move E L ty n p:
-     typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n $ uninit ty.(ty_size)].
-  Proof.
-    apply typed_read_deref => //.
-    iIntros (tid F qL l ?) "_ _ $ $ Hown !#".
-    iDestruct "Hown" as (l') "[Hmt [HT Hfree]]".
-    iExists _, _. iFrame. do 3 iModIntro.
-    iDestruct (ty_deref with "HT") as (vl) "[Hmt Hvl]".
-    iDestruct (ty_size_eq with "Hvl") as %?.
-    iExists _, _. iFrame "Hvl∗".
-    iIntros "Hl !# !# Hl' !#". iExists _. iFrame.
-    iExists _. by iFrame.
-  Qed.
+  (* Lemma read_own_move E L ty n p: *)
+  (*    typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n $ uninit ty.(ty_size)]. *)
+  (* Proof. *)
+  (*   apply typed_read_deref => //. *)
+  (*   iIntros (tid F qL l ?) "_ _ $ $ Hown !#". *)
+  (*   iDestruct "Hown" as (l') "[Hmt [HT Hfree]]". *)
+  (*   iExists _, _. iFrame. do 3 iModIntro. *)
+  (*   iDestruct (ty_deref with "HT") as (vl) "[Hmt Hvl]". *)
+  (*   iDestruct (ty_size_eq with "Hvl") as %?. *)
+  (*   iExists _, _. iFrame "Hvl∗". *)
+  (*   iIntros "Hl !# !# Hl' !#". iExists _. iFrame. *)
+  (*   iExists _. by iFrame. *)
+  (* Qed. *)
 
   Lemma type_new {E L} (n : Z) n' T :
     0 ≤ n →
@@ -285,20 +288,23 @@ Section typing.
 
   Lemma type_delete {E L} ty (n : Z) (n' : nat) p T T' :
     Z.of_nat (ty.(ty_size)) = n → n = n' →
-    tctx_extract_hasty E L p (own_ptr n' ty) T T' →
-    typed_val_expr E L T (delete [ #n; !p])%E (uninit 1) ((p ◁ uninit 1) :: T').
+    tctx_extract_tytree E L p (◁ own_ptr n' ty) T T' →
+    typed_val_expr E L T (delete [ #n; !#p])%E (uninit 1) ((p ◁ₗ ◁ uninit 1) :: T').
   Proof.
-    unfold tctx_extract_hasty => ? ? ->.
+    unfold tctx_extract_tytree => ? ? ->.
     iIntros ( Φ tid ?) "#LFT #HE Htl HL HT HΦ".
-    rewrite tctx_interp_cons. iDestruct "HT" as "[Hp HT']".
-    wp_bind p. iApply (wp_hasty with "Hp"). iIntros (l) "% Hown Hf"; try done.
+    rewrite tctx_interp_cons. iDestruct "HT" as "[Ht HT']".
+    iDestruct "Ht" as (γ) "(Hγ & Ht & Hf)".
+    iDestruct "Ht" as (l) "(Hγ2 & Hown)".
+    iDestruct (frac_loc_agree with "[$Hγ $Hγ2]") as %<-.
     iDestruct "Hown" as (l') "[Hl' [Hown H†]]". wp_read.
     iDestruct (ty_deref with "Hown") as (vl) "[Hl Hvl]".
     iDestruct (ty_size_eq with "Hvl") as %Hvl.
     iApply (wp_delete with "[$Hl H†]"). congruence.
     - simplify_eq. rewrite Hvl. by iApply freeable_sz_full.
     - iIntros "!# _". iApply ("HΦ" with "[$] [$] [//]").
-      rewrite tctx_interp_cons. iFrame. rewrite tctx_hasty_loc' //. iFrame.
+      rewrite tctx_interp_cons. iFrame.
+      iExists _. iFrame. iExists _. iFrame.
       iExists [_]. rewrite heap_mapsto_vec_singleton. by iFrame.
   Qed.
 
@@ -359,8 +365,8 @@ Section typing.
   (* Qed. *)
 End typing.
 
-Hint Resolve own_mono' own_proper' box_mono' box_proper'
-             write_own read_own_copy : lrust_typing.
+Hint Resolve own_mono' own_proper' box_mono' box_proper' : lrust_typing.
+             (* write_own read_own_copy : lrust_typing. *)
 (* By setting the priority high, we make sure copying is tried before
    moving. *)
-Hint Resolve read_own_move | 100 : lrust_typing.
+(* Hint Resolve read_own_move | 100 : lrust_typing. *)

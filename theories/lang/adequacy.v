@@ -7,13 +7,15 @@ Set Default Proof Using "Type".
 Class lrustPreG Σ := HeapPreG {
   lrust_preG_irig :> invPreG Σ;
   lrust_preG_heap :> inG Σ (authR heapUR);
-  lrust_preG_heap_freeable :> inG Σ (authR heap_freeableUR)
+  lrust_preG_heap_freeable :> inG Σ (authR heap_freeableUR);
+  lrust_preG_frac_loc :> inG Σ frac_locUR
 }.
 
 Definition lrustΣ : gFunctors :=
   #[invΣ;
     GFunctor (constRF (authR heapUR));
-    GFunctor (constRF (authR heap_freeableUR))].
+    GFunctor (constRF (authR heap_freeableUR));
+    GFunctor (constRF frac_locUR)].
 Instance subG_heapPreG {Σ} : subG lrustΣ Σ → lrustPreG Σ.
 Proof. solve_inG. Qed.
 
@@ -26,7 +28,7 @@ Proof.
   { apply (auth_auth_valid (to_heap _)), to_heap_valid. }
   iMod (own_alloc (● (∅ : heap_freeableUR))) as (fγ) "Hfγ";
     first by apply auth_auth_valid.
-  set (Hheap := HeapG _ _ _ vγ fγ).
+  set (Hheap := HeapG _ _ _ _ vγ fγ).
   iModIntro. iExists (λ σ _, heap_ctx σ), (λ _, True%I). iSplitL.
   { iExists ∅. by iFrame. }
   by iApply (Hwp (LRustG _ _ Hheap)).

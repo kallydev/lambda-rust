@@ -18,9 +18,12 @@ Definition heapUR : ucmraT :=
 Definition heap_freeableUR : ucmraT :=
   gmapUR block (prodR fracR (gmapR Z (exclR unitO))).
 
+Definition frac_locUR : cmraT := (prodR fracR (agreeR locO)).
+
 Class heapG Σ := HeapG {
   heap_inG :> inG Σ (authR heapUR);
   heap_freeable_inG :> inG Σ (authR heap_freeableUR);
+  frac_loc_inG :> inG Σ (frac_locUR);
   heap_name : gname;
   heap_freeable_name : gname
 }.
@@ -35,6 +38,13 @@ Definition heap_freeable_rel (σ : state) (hF : heap_freeableUR) : Prop :=
 
 Section definitions.
   Context `{!heapG Σ}.
+
+  Definition frac_loc_def (γ : gname) (l : loc) (q : Qp)  : iProp Σ :=
+    own γ (q, to_agree l).
+  Definition frac_loc_aux : seal (@frac_loc_def). by eexists. Qed.
+  Definition frac_loc := unseal frac_loc_aux.
+  Definition frac_loc_eq : @frac_loc = @frac_loc_def :=
+    seal_eq frac_loc_aux.
 
   Definition heap_mapsto_st (st : lock_state)
              (l : loc) (q : Qp) (v: val) : iProp Σ :=
@@ -87,6 +97,8 @@ Notation "†{ q } l … n" := (heap_freeable l q n)
   (at level 20, q at level 50, format "†{ q } l … n") : bi_scope.
 Notation "† l … n" := (heap_freeable l 1 n) (at level 20) : bi_scope.
 
+Notation "q .@[ l @ γ ]" := (frac_loc γ l q) (at level 20, format "q .@[ l @ γ ]") : bi_scope.
+
 Section to_heap.
   Implicit Types σ : state.
 
@@ -104,6 +116,34 @@ Section to_heap.
   Lemma to_heap_delete σ l : to_heap (delete l σ) = delete l (to_heap σ).
   Proof. by rewrite /to_heap fmap_delete. Qed.
 End to_heap.
+
+Section fracloc.
+  Context `{!heapG Σ}.
+  Global Instance frac_loc_timeless γ l q : Timeless (q.@[l@γ]).
+  Proof. rewrite frac_loc_eq. apply _. Qed.
+
+  Global Instance frac_loc_fractional γ l: Fractional (λ q, q.@[l@γ])%I.
+  Proof.
+    intros p q. by rewrite frac_loc_eq -own_op pair_op agree_idemp.
+  Qed.
+  Global Instance frac_loc_as_fractional l q γ:
+    AsFractional (q.@[l@γ]) (λ q, q.@[l@γ])%I q.
+  Proof. split. done. apply _. Qed.
+
+  Lemma frac_loc_agree γ l1 l2 q1 q2 : q1.@[l1@γ] ∗ q2.@[l2@γ] ⊢ ⌜l1 = l2⌝.
+  Proof.
+    rewrite frac_loc_eq -own_op own_valid discrete_valid.
+    eapply pure_elim; [done|]=> /=.
+    rewrite pair_op => -[? /agree_op_invL'->]; eauto.
+  Qed.
+
+  Lemma frac_loc_alloc l : (|==> ∃ γ, 1.@[l@γ])%I.
+  Proof. rewrite frac_loc_eq. by apply own_alloc. Qed.
+
+  Lemma frac_loc_upd γ l l' : (1.@[l@γ] -∗ |==> 1.@[l'@γ]).
+  Proof. rewrite frac_loc_eq. apply own_update. by apply cmra_update_exclusive. Qed.
+
+End fracloc.
 
 Section heap.
   Context `{!heapG Σ}.
