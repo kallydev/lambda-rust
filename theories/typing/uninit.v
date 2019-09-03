@@ -68,16 +68,17 @@ Section uninit.
     {| ty_size := n;
        ty_own_val tid vl := ⌜length vl = n⌝%I;
        ty_own_place tid l := (l ↦∗: λ vl, ⌜length vl = n⌝ )%I;
+       ty_uniq := (uninit0 n).(ty_uniq);
        ty_shr := (uninit0 n).(ty_shr) |}.
   Next Obligation. iIntros (???) "%". done. Qed.
   Next Obligation. done. Qed.
   Next Obligation. iIntros (????) "??". iExists vl. by iFrame. Qed.
-  Next Obligation.
-    iIntros (???????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
-    iApply (bor_iff with "[] Hvl"). iIntros "!> !#". setoid_rewrite uninit0_own_place.
-    iSplit; iIntros; done.
-  Qed.
-  Next Obligation. intros. by apply ty_shr_mono. Qed.
+  Next Obligation. setoid_rewrite <-uninit0_own_place. move => n. by apply (ty_borrow (uninit0 n)). Qed.
+  Next Obligation. move => n. by apply (ty_reborrow (uninit0 n)). Qed.
+  Next Obligation. move => n. setoid_rewrite <-uninit0_own_place. by apply (ty_uniq_acc (uninit0 n)). Qed.
+  Next Obligation. move => n. by apply (ty_uniq_mono (uninit0 n)). Qed.
+  Next Obligation. move => n. by apply (ty_share (uninit0 n)). Qed.
+  Next Obligation. move => n. by apply (ty_shr_mono (uninit0 n)). Qed.
 
   Global Instance uninit_wf n : TyWf (uninit n) :=
     { ty_lfts := []; ty_wf_E := [] }.

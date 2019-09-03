@@ -2,98 +2,110 @@ From iris.proofmode Require Import tactics.
 From lrust.typing Require Import type lft_contexts.
 Set Default Proof Using "Type".
 
-Inductive bor_kind : Type :=
-| Owned | Uniq (κ : lft) | Shr (κ : lft).
-
-Inductive tytree `{!typeG Σ} : Type :=
-| Tt_type (ty : type)
-| Tt_blocked (κ : lft) (ty : type)
-| Tt_deref (b : bor_kind) (t : tytree)
-| Tt_prod2 (t1 : tytree) (t2 : tytree).
-Bind Scope lrust_type_scope with tytree.
-
-Notation "◁ ty" := (Tt_type ty%list%T) (at level 70).
-Notation "◁{ κ } ty" := (Tt_blocked κ ty) (at level 70, format "◁{ κ }  ty").
-Notation "!{ b } t" := (Tt_deref b t) (at level 70, format "!{ b } t").
-Notation "[! t1 , t2 ]" := (Tt_prod2 t1 t2) (at level 70, format "[! t1 , t2 ]").
+Definition path := expr.
+Bind Scope expr_scope with path.
 
 Inductive tctx_elt `{!typeG Σ} : Type :=
 | TCtx_val (v : list val) (ty : type)
-| TCtx_loc (l : loc) (t : tytree).
+| TCtx_hasty (p : path) (ty : type)
+| TCtx_blocked (p : path) (κ : lft) (ty : type).
 
 Notation tctx := (list tctx_elt).
 
 Notation "p ◁ᵥ ty" := (TCtx_val p ty%list%T) (at level 70).
-Notation "p ◁ₗ ty" := (TCtx_loc p ty%list%T) (at level 70).
+Notation "p ◁ ty" := (TCtx_hasty p ty%list%T) (at level 70).
+Notation "p ◁{ κ } ty" := (TCtx_blocked p κ ty)
+   (at level 70, format "p  ◁{ κ }  ty").
 
 Section type_context.
   Context `{!typeG Σ}.
   Implicit Types T : tctx.
 
-  Definition min_borrow (b1 : bor_kind) (b2 : bor_kind) :=
-    match b1,b2 with
-    | Owned, b2 => b2
-    | b1, Owned => b1
-    | Uniq κ, Uniq κ' => Uniq (κ ⊓ κ')
-    | Uniq κ, Shr κ' => Shr (κ ⊓ κ')
-    | Shr κ, Uniq κ' => Shr (κ ⊓ κ')
-    | Shr κ, Shr κ' => Shr (κ ⊓ κ')
+  Fixpoint eval_path (p : path) : option loc :=
+    match p with
+    | BinOp OffsetOp e (Lit (LitInt n)) =>
+      match eval_path e with
+      | Some (l) => Some (l +ₗ n)
+      | _ => None
+      end
+    | Lit (LitLoc l) => Some l
+    | _ => None
     end.
 
-  Global Instance min_borrow_left_id : LeftId (=) Owned min_borrow.
-  Proof. done. Qed.
+  Lemma wp_eval_path E p l :
+    eval_path p = Some l → (WP p @ E {{ v, ⌜v = #l⌝ }})%I.
+  Proof.
+    revert l; induction p; intros l'; try done.
+    { destruct l => //= [[->]]. by iApply wp_value. }
+    simpl. destruct op; try discriminate; [].
+    destruct p2; try (intros ?; by iApply wp_value); [].
+    destruct l; try (intros ?; by iApply wp_value); [].
+    destruct (eval_path p1); try done.
+    move => [<-]. wp_bind p1. iApply (wp_wand with "[]").
+    { iApply IHp1. done. }
+    iIntros (v) "%". subst v. wp_op. done.
+  Qed.
 
-  Global Instance min_borrow_right_id : RightId (=) Owned min_borrow.
-  Proof. by move => []. Qed.
-
-  (* Definition borrow_incl (b1 : bor_kind) (b2 : bor_kind) : Prop := *)
-  (*   b1 = min_borrow b1 b2. *)
-
-  (* Global Instance borrow_sqsubseteq : SqSubsetEq bor_kind := borrow_incl . *)
-
-
-  Definition ty_borrow (ty : type) (b : bor_kind) (tid : thread_id) (γ : gname) : iProp Σ :=
-    match b with
-    | Owned => ∃ l, (1/2).@[l @ γ] ∗ ty.(ty_own_place) tid l
-    | Uniq κ => ∃ l, (1/2).@[l@γ] ∗ &{κ}(ty.(ty_own_place) tid l)
-    | Shr κ => ∃ l, (1/2).@[l@γ] ∗ ty.(ty_shr) κ tid l
-    end%I.
-
-  Fixpoint tytree_size (t : tytree) : nat :=
-    match t with
-    | ◁ ty | ◁{_}ty => ty.(ty_size)
-    | !{b}t => 1%nat
-    | [!t1,t2] => (t1.(tytree_size) + t2.(tytree_size))%nat
-    end%T.
-
-  Definition freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
-
-  Fixpoint tytree_interp (tid : thread_id) (γ : gname) (b : bor_kind) (t : tytree) : iProp Σ :=
-    match t with
-    | ◁ ty => ty.(ty_borrow) b tid γ
-    | ◁{κ} ty => [†κ] ={⊤}=∗ ▷ ty.(ty_borrow) b tid γ
-    | !{b'}t => ∃ γ',
-       tytree_interp tid γ' (min_borrow b b') t ∗
-         match b with
-         | Owned => ∃ l l', (1/2).@[l@γ] ∗ (1/2).@[l'@γ'] ∗ l↦#l' ∗ freeable l' t.(tytree_size)
-         | Uniq κ => ∃ l, (1/2).@[l@γ] ∗ &{κ} (∃ l', (1/2).@[l'@γ'] ∗ l↦#l')
-         | Shr κ => ∃ l l', (1/2).@[l@γ] ∗ (1/2).@[l'@γ'] ∗ &frac{κ}(λ q, l↦{q} #l')
-         end
-    | [!t1,t2] => ∃ γ1 γ2 l, (1/2).@[l@γ] ∗ (1/2).@[l@γ1] ∗
-          (1/2).@[(l +ₗ tytree_size t1)@γ2] ∗
-          tytree_interp tid γ1 b t1 ∗ tytree_interp tid γ2 b t2
-    end%I%T.
-  Global Arguments tytree_interp : simpl never.
+  Lemma eval_path_closed p l :
+    eval_path p = Some l → Closed [] p.
+  Proof.
+    intros Hpv. revert l Hpv.
+    induction p as [| | |[] p IH [|[]| | | | | | | | | |] _| | | | | | | |]=>//.
+    - simpl. destruct (eval_path p) as [[]|]; intros ? [= <-].
+      specialize (IH _ eq_refl). apply _.
+  Qed.
 
   (** Type context element *)
+  Definition local_freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
     match x with
     | vl ◁ᵥ ty => ty.(ty_own_val) tid vl
-    | l ◁ₗ t => ∃ γ, (1/2).@[l@γ] ∗ tytree_interp tid γ Owned t ∗ freeable l t.(tytree_size)
+    | p ◁ ty => ∃ l, ⌜eval_path p = Some l⌝ ∗ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size)
+    | p ◁{κ} ty => ∃ l, ⌜eval_path p = Some l⌝  ∗
+       (* The later here is necessary to prove type_borrow_path.
+          TODO: discuss whether this is a good idea *)
+                             ([†κ] ={⊤}=∗ ▷ ty.(ty_own_place) tid l)
+                             ∗ local_freeable l ty.(ty_size)
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when x is a constructor. *)
   Global Arguments tctx_elt_interp : simpl never.
+
+  Lemma tctx_hasty_loc tid (l : loc) ty :
+    tctx_elt_interp tid (#l ◁ ty) ⊣⊢ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size).
+  Proof.
+    rewrite /tctx_elt_interp /=. iSplit.
+    - iIntros "H". iDestruct "H" as (?) "[EQ [? ?]]".
+      iDestruct "EQ" as %[=->]. by iFrame.
+    - iIntros "[? ?]". iExists _. iSplit => //. by iFrame.
+  Qed.
+
+  Lemma tctx_elt_interp_hasty_path p1 p2 ty tid :
+    eval_path p1 = eval_path p2 →
+    tctx_elt_interp tid (p1 ◁ ty) ≡ tctx_elt_interp tid (p2 ◁ ty).
+  Proof. intros Hp. rewrite /tctx_elt_interp /=. setoid_rewrite Hp. done. Qed.
+
+  Lemma tctx_hasty_loc' tid p (l : loc) ty :
+    eval_path p = Some l →
+    tctx_elt_interp tid (p ◁ ty) ⊣⊢ ty.(ty_own_place) tid l ∗ local_freeable l ty.(ty_size).
+  Proof.
+    intros ?. rewrite -tctx_hasty_loc. by apply tctx_elt_interp_hasty_path.
+  Qed.
+
+  Lemma wp_hasty E tid p ty Φ :
+    tctx_elt_interp tid (p ◁ ty) -∗
+    (∀ l, ⌜eval_path p = Some l⌝ -∗ ty.(ty_own_place) tid l -∗ local_freeable l ty.(ty_size) -∗ Φ #l) -∗
+    WP p @ E {{ Φ }}.
+  Proof.
+    iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% [Hown Hfree]]".
+    iApply (wp_wand with "[]"). { iApply wp_eval_path. done. }
+    iIntros (v') "%". subst v'. iApply ("HΦ" with "[] Hown Hfree"). by auto.
+  Qed.
+
+  Lemma closed_hasty tid p ty : tctx_elt_interp tid (p ◁ ty) -∗ ⌜Closed [] p⌝.
+  Proof.
+    iIntros "H". iDestruct "H" as (?) "[% _]". eauto using eval_path_closed.
+  Qed.
 
   (** Type context *)
   Definition tctx_interp (tid : thread_id) (T : tctx) : iProp Σ :=
@@ -138,90 +150,13 @@ Section type_context.
   Proof. done. Qed.
 
   Global Instance tctx_ty_send T p ty :
-    SendC T → Send ty → SendC ((p ◁ₗ ◁ ty) :: T).
+    SendC T → Send ty → SendC ((p ◁ ty) :: T).
   Proof.
     iIntros (HT Hty ??). rewrite !tctx_interp_cons.
     iIntros "[Hty HT]". iSplitR "HT".
-    - iDestruct "Hty" as (γ) "[Hγ [Hty Hf]]". iExists _. iFrame.
-      iDestruct "Hty" as (γ') "[Hγ Hty]". iExists _. iFrame.
+    - iDestruct "Hty" as (?) "[% [Hty Hf]]". iExists _. iSplit; first done. iFrame.
       by iApply send_place_change_tid.
     - by iApply HT.
-  Qed.
-
-  (** Type tree inclusion *)
-  Definition tytree_incl (E : elctx) (L : llctx) (b : bor_kind) (t1 t2 : tytree): Prop :=
-    ∀ tid γ q2, lft_ctx -∗ elctx_interp E -∗ llctx_interp L q2 -∗
-              tytree_interp tid γ b t1 ={⊤}=∗ ⌜t1.(tytree_size) = t2.(tytree_size)⌝ ∗ llctx_interp L q2 ∗ tytree_interp tid γ b t2.
-
-  Global Instance tytree_incl_preorder E L b : PreOrder (tytree_incl E L b).
-  Proof.
-    split.
-    - by iIntros (????) "_ _ $ $".
-    - iIntros (??? H1 H2 ???) "#LFT #HE HL H".
-      iMod (H1 with "LFT HE HL H") as (->) "(HL & H)".
-      by iMod (H2 with "LFT HE HL H") as (->) "($ & $)".
-  Qed.
-
-  Lemma tytree_incl_subtype_owned E L ty1 ty2 :
-    subtype E L ty1 ty2 →
-    tytree_incl E L Owned (◁ ty1) (◁ ty2).
-  Proof.
-    iIntros (Ht tid l q) "#LFT #HE HL HT".
-    iDestruct (Ht with "HL") as "#H".
-    iDestruct ("H" with "HE") as "(Hsz & #Hp & _)".
-    iFrame. iSplitR => //. iDestruct "HT" as (γ) "[Hγ HT]".
-    iDestruct ("Hp" with "HT") as "HT". iExists _. by iFrame.
-  Qed.
-
-  Lemma tytree_incl_eqtype_uniq E L ty1 ty2 κ :
-    eqtype E L ty1 ty2 →
-    tytree_incl E L (Uniq κ) (◁ ty1) (◁ ty2).
-  Proof.
-    move => /eqtype_unfold Ht.
-    iIntros (tid l q) "#LFT #HE HL HT".
-    iDestruct (Ht with "HL") as "#H".
-    iDestruct ("H" with "HE") as "(Hsz & #Hp & _)".
-    iFrame "HL Hsz". iDestruct "HT" as (γ) "[Hγ HT]".
-    iExists _. iFrame.
-    by iApply (bor_iff with "[]").
-    (* do 2 iModIntro. *)
-    (* by iSplit; iDestruct 1 as (?) "[? ?]" ; iExists _; iFrame; iApply "Hp". *)
-  Qed.
-
-  Lemma tytree_incl_subtype_shr E L ty1 ty2 κ :
-    subtype E L ty1 ty2 →
-    tytree_incl E L (Shr κ) (◁ ty1) (◁ ty2).
-  Proof.
-    iIntros (Ht tid l q) "#LFT #HE HL HT".
-    iDestruct "HT" as (γ) "[? HT]".
-    iDestruct (Ht with "HL") as "#H".
-    iDestruct ("H" with "HE") as "(Hsz & _ & #Hs)".
-    iDestruct ("Hs" with "HT") as "HT".
-    iFrame. iSplitR => //. iExists _.
-      by iFrame.
-  Qed.
-
-  Lemma tytree_incl_deref E L t1 t2 b1 b2 :
-    tytree_incl E L (min_borrow b1 b2) t1 t2 →
-    tytree_incl E L b1 (!{b2} t1) (!{b2} t2).
-  Proof.
-    iIntros (Ht tid l q) "#LFT #HE HL HT".
-    iDestruct ("HT") as (l') "[HT H1]". rewrite -/tytree_interp.
-    iMod (Ht with "LFT HE HL HT") as (->) "[$ H]".
-    iSplitR => //. iExists _. by iFrame.
-  Qed.
-
-  Lemma tytree_incl_prod E L t1 t1' t2 t2' b :
-    tytree_incl E L b t1 t1' →
-    tytree_incl E L b t2 t2' →
-    tytree_incl E L b ([!t1, t2]) ([! t1', t2']).
-  Proof.
-    iIntros (Ht1 Ht2 tid l q) "#LFT #HE HL HT".
-    iDestruct "HT" as (γ1 γ2 l') "(Hγ & Hγ1 & Hγ2 & HT1 & HT2)".
-    rewrite -/tytree_interp /=.
-    iMod (Ht1 with "LFT HE HL HT1") as (->) "[HL HT1]".
-    iMod (Ht2 with "LFT HE HL HT2") as (->) "[HL HT2]".
-    iSplitR => //. iFrame "HL". iExists _, _, _. by iFrame.
   Qed.
 
   (** Type context inclusion *)
@@ -276,14 +211,13 @@ Section type_context.
       apply contains_tctx_incl, submseteq_swap.
   Qed.
 
-  Lemma tytree_tctx_incl E L p t1 t2 :
-    tytree_incl E L Owned t1 t2 → tctx_incl E L [p ◁ₗ t1] [p ◁ₗ t2].
+  Lemma subtype_tctx_incl E L p ty1 ty2 :
+    subtype E L ty1 ty2 → tctx_incl E L [p ◁ ty1] [p ◁ ty2].
   Proof.
-    iIntros (Ht ??) "#LFT #HE HL [Ht _]".
-    iDestruct "Ht" as (γ) "(Hγ & He & Hf)".
-    iMod (Ht with "LFT HE HL He") as (->) "[$ He]".
-    rewrite tctx_interp_singleton.
-    iExists _. by iFrame.
+    iIntros (Hst ??) "#LFT #HE HL [H _]".
+    iDestruct "H" as (v) "[% [? ?]]".
+    iDestruct (Hst with "HL [$]") as (->) "#(#Hp & _)".
+    iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%∗". by iApply "Hp".
   Qed.
 
   (* Extracting from a type context. *)
@@ -309,22 +243,33 @@ Section type_context.
     intros -> ?. by apply (tctx_incl_frame_r _ [_] [_]).
   Qed.
 
-  Definition tctx_extract_tytree E L p t T T' : Prop :=
-    tctx_incl E L T ((p ◁ₗ t)::T').
-  Lemma tctx_extract_tytree_further E L p t T T' x :
-    tctx_extract_tytree E L p t T T' →
-    tctx_extract_tytree E L p t (x::T) (x::T').
-  Proof. unfold tctx_extract_tytree=>->. apply contains_tctx_incl, submseteq_swap. Qed.
-  Lemma tctx_extract_tytree_here E L l1 l2 t1 t2 T :
-    l1 = l2 → tytree_incl E L Owned t2 t1 → tctx_extract_tytree E L l1 t1 ((l2 ◁ₗ t2)::T) T.
+  Definition tctx_extract_hasty E L p ty T T' : Prop :=
+    tctx_incl E L T ((p ◁ ty)::T').
+  Lemma tctx_extract_hasty_further E L p ty T T' x :
+    tctx_extract_hasty E L p ty T T' →
+    tctx_extract_hasty E L p ty (x::T) (x::T').
+  Proof. unfold tctx_extract_hasty=>->. apply contains_tctx_incl, submseteq_swap. Qed.
+  Lemma tctx_extract_hasty_here E L p1 p2 ty ty' T :
+    p1 = p2 → subtype E L ty ty' → tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) T.
   Proof.
-    intros -> Ht. by apply (tctx_incl_frame_r _ [_] [_]), tytree_tctx_incl.
+    intros -> ?. by apply (tctx_incl_frame_r _ [_] [_]), subtype_tctx_incl.
   Qed.
-  Lemma tctx_extract_tytree_here_eq E L l1 l2 t T :
-    l1 = l2 → tctx_extract_tytree E L l1 t ((l2 ◁ₗ t)::T) T.
+  Lemma tctx_extract_hasty_here_eq E L p1 p2 ty T :
+    p1 = p2 → tctx_extract_hasty E L p1 ty ((p2 ◁ ty)::T) T.
+  Proof. intros ->. by apply tctx_extract_hasty_here. Qed.
+
+  Definition tctx_extract_blocked E L p κ ty T T' : Prop :=
+    tctx_incl E L T ((p ◁{κ} ty)::T').
+  Lemma tctx_extract_blocked_cons E L p κ ty T T' x :
+    tctx_extract_blocked E L p κ ty T T' →
+    tctx_extract_blocked E L p κ ty (x::T) (x::T').
   Proof.
-    intros ->. by apply (tctx_incl_frame_r _ [_] [_]).
+    move=> /(tctx_incl_frame_l [x]) /= Hincl. rewrite /tctx_extract_blocked.
+    etrans; first done. apply contains_tctx_incl, submseteq_swap.
   Qed.
+  Lemma tctx_extract_blocked_here E L p κ ty T :
+    tctx_extract_blocked E L p κ ty ((p ◁{κ} ty)::T) T.
+  Proof. intros. by apply (tctx_incl_frame_r _ [_] [_]). Qed.
 
   Definition tctx_extract_ctx E L T T1 T2 : Prop :=
     tctx_incl E L T1 (T++T2).
@@ -335,10 +280,14 @@ Section type_context.
     tctx_extract_val E L p ty T1 T2 → tctx_extract_ctx E L T T2 T3 →
     tctx_extract_ctx E L ((p ◁ᵥ ty)::T) T1 T3.
   Proof. unfold tctx_extract_ctx, tctx_extract_val=>->->//. Qed.
-  Lemma tctx_extract_ctx_tytree E L T T1 T2 T3 p t:
-    tctx_extract_tytree E L p t T1 T2 → tctx_extract_ctx E L T T2 T3 →
-    tctx_extract_ctx E L ((p ◁ₗ t)::T) T1 T3.
-  Proof. unfold tctx_extract_ctx, tctx_extract_tytree=>->->//. Qed.
+  Lemma tctx_extract_ctx_hasty E L T T1 T2 T3 p ty:
+    tctx_extract_hasty E L p ty T1 T2 → tctx_extract_ctx E L T T2 T3 →
+    tctx_extract_ctx E L ((p ◁ ty)::T) T1 T3.
+  Proof. unfold tctx_extract_ctx, tctx_extract_hasty=>->->//. Qed.
+  Lemma tctx_extract_ctx_blocked E L T T1 T2 T3 p κ ty:
+    tctx_extract_blocked E L p κ ty T1 T2 → tctx_extract_ctx E L T T2 T3 →
+    tctx_extract_ctx E L ((p ◁{κ} ty)::T) T1 T3.
+  Proof. unfold tctx_extract_ctx, tctx_extract_blocked=>->->//. Qed.
 
   Lemma tctx_extract_ctx_incl E L T T' T0:
     tctx_extract_ctx E L T' T T0 →
@@ -357,25 +306,16 @@ Section type_context.
   Class UnblockTctx (κ : lft) (T1 T2 : tctx) : Prop :=
     unblock_tctx : ∀ tid, [†κ] -∗ tctx_interp tid T1 ={⊤}=∗ ▷ tctx_interp tid T2.
 
-  Class UnblockTyTree (κ : lft) (t1 t2 : tytree) : Prop := {
-     unblock_tytree : ∀ tid l b, [†κ] -∗ tytree_interp tid l b t1 ={⊤}=∗ ▷ tytree_interp tid l b t2;
-     unblock_tytree_sz : t1.(tytree_size) = t2.(tytree_size)
-  }.
-
   Global Instance unblock_tctx_nil κ : UnblockTctx κ [] [].
   Proof. by iIntros (tid) "_ $". Qed.
 
-  Global Instance unblock_tctx_cons_unblock T1 T2 p κ t1 t2 :
+  Global Instance unblock_tctx_cons_unblock T1 T2 p κ ty :
     UnblockTctx κ T1 T2 →
-    UnblockTyTree κ t1 t2 →
-    UnblockTctx κ ((p ◁ₗ t1)::T1) ((p ◁ₗ t2)::T2).
+    UnblockTctx κ ((p ◁{κ} ty)::T1) ((p ◁ ty)::T2).
   Proof.
-    iIntros (H12 Ht tid) "#H†". rewrite !tctx_interp_cons.
-    iIntros "[Ht HT1]".
-    iDestruct "Ht" as (γ) "(Hγ & Ht & Hf)".
-    iMod (H12 with "H† HT1") as "$". iExists _. iFrame.
-    iSplitR "Hf"; last by rewrite unblock_tytree_sz.
-    by iApply unblock_tytree.
+    iIntros (H12 tid) "#H†". rewrite !tctx_interp_cons. iIntros "[H HT1]".
+    iMod (H12 with "H† HT1") as "$". iDestruct "H" as (v) "[% [H Hf]]".
+    iExists (v). iMod ("H" with "H†") as "$". by iFrame.
   Qed.
 
   Global Instance unblock_tctx_cons κ T1 T2 x :
@@ -384,58 +324,20 @@ Section type_context.
     iIntros (H12 tid) "#H†". rewrite !tctx_interp_cons. iIntros "[$ HT1]".
     by iMod (H12 with "H† HT1") as "$".
   Qed.
-
-  Global Instance unblock_tytree_unblocked κ ty :
-    UnblockTyTree κ (◁{κ} ty) (◁ ty).
-  Proof.
-    constructor => //. iIntros (tid l b) "#Hκ H".
-    iMod ("H" with "Hκ"). by destruct b.
-  Qed.
-
-  Global Instance unblock_tytree_deref κ t1 t2 b :
-    UnblockTyTree κ t1 t2 →
-    UnblockTyTree κ (!{b}t1) (!{b}t2).
-  Proof.
-    move => H12. constructor => //. iIntros (tid γ b2) "#Hκ".
-    (* TODO: get rid of this refolding. Why is it necessary? *)
-    iDestruct 1 as (γ') "[H H↦]". rewrite -/tytree_interp.
-    iMod (unblock_tytree with "Hκ H"). rewrite unblock_tytree_sz.
-    do 2 iModIntro. iExists _. by iFrame.
-  Qed.
-
-  Global Instance unblock_tytree_prod κ t1 t1' t2 t2' :
-    UnblockTyTree κ t1 t1' →
-    UnblockTyTree κ t2 t2' →
-    UnblockTyTree κ ([!t1, t2]) ([!t1', t2']).
-  Proof.
-    move => H1 H2. constructor.
-    2: by rewrite /= (@unblock_tytree_sz _ t1) (@unblock_tytree_sz _ t2).
-    iIntros (tid γ b2) "#Hκ".
-    iDestruct 1 as (l γ1 γ2) "(Hγ & Hγ1 & Hγ2 & H1 & H2)".
-    rewrite -/tytree_interp.
-    iMod (@unblock_tytree _ t1 with "Hκ H1").
-    iMod (@unblock_tytree _ t2 with "Hκ H2").
-    rewrite unblock_tytree_sz. iExists _, _, _. by iFrame.
-  Qed.
-
-  Global Instance unblock_tytree_trivial κ t :
-    UnblockTyTree κ t t | 100.
-  Proof. constructor => //. by iIntros (???) "??". Qed.
-
 End type_context.
 
 (* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *)
 Hint Resolve tctx_extract_val_here_copy | 1 : lrust_typing.
-Hint Resolve tctx_extract_tytree_here tctx_extract_val_here | 20 : lrust_typing.
-Hint Resolve tctx_extract_tytree_further tctx_extract_val_further | 50 : lrust_typing.
-Hint Resolve tctx_extract_ctx_nil tctx_extract_ctx_tytree
-             tctx_extract_ctx_incl : lrust_typing.
-Hint Opaque tctx_extract_ctx tctx_extract_tytree
+Hint Resolve tctx_extract_hasty_here tctx_extract_val_here | 20 : lrust_typing.
+Hint Resolve tctx_extract_hasty_further tctx_extract_val_further | 50 : lrust_typing.
+Hint Resolve tctx_extract_blocked_here tctx_extract_blocked_cons
+             tctx_extract_ctx_nil tctx_extract_ctx_hasty
+             tctx_extract_ctx_blocked tctx_extract_ctx_incl : lrust_typing.
+Hint Opaque tctx_extract_ctx tctx_extract_hasty tctx_extract_blocked
             tctx_incl : lrust_typing.
 
-(* (* In general, we want reborrowing to be tried before subtyping, so *)
-(*    that we get the extraction. However, in the case the types match *)
-(*    exactly, we want to NOT use reborrowing. Therefore, we add *)
-(*    [tctx_extract_hasty_here_eq] as a hint with a very low cost. *) *)
-(* Hint Resolve tctx_extract_hasty_here_eq | 2 : lrust_typing. *)
-Hint Resolve tctx_extract_tytree_here_eq | 2 : lrust_typing.
+(* In general, we want reborrowing to be tried before subtyping, so
+   that we get the extraction. However, in the case the types match
+   exactly, we want to NOT use reborrowing. Therefore, we add
+   [tctx_extract_hasty_here_eq] as a hint with a very low cost. *)
+Hint Resolve tctx_extract_hasty_here_eq | 2 : lrust_typing.

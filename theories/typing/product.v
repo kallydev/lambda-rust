@@ -76,26 +76,91 @@ Section product.
   Qed.
 
   Program Definition product2 (ty1 ty2 : type) : type :=
-    {| ct_size := ty1.(ty_size) + ty2.(ty_size);
-       ct_own tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
-       ct_shr κ tid l :=
+    {| ty_size := ty1.(ty_size) + ty2.(ty_size);
+       ty_own_val tid vl := False%I;
+       ty_own_place tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
+       ty_uniq κ tid γ := (∃ γ1 γ2, &{κ} (∃ l, (1/2).@[l@γ] ∗ (1/2).@[l@γ1] ∗ (1/2).@[(l +ₗ ty1.(ty_size))@γ2])
+                                         ∗ ty1.(ty_uniq) κ tid γ1 ∗ ty2.(ty_uniq) κ tid γ2)%I;
+       ty_shr κ tid l :=
          (ty1.(ty_shr) κ tid l ∗
           ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I |}.
-  Next Obligation. iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed.
+  Next Obligation. admit. (* iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed. *) Admitted.
+  Next Obligation. admit. Admitted.
+  Next Obligation. admit. Admitted.
   Next Obligation.
-    intros ty1 ty2 E κ l tid q ?. iIntros "#LFT /=H Htok".
-    iMod (bor_sep with "LFT H") as "[H1 H2]"; first solve_ndisj.
-    iMod (ty1.(ty_share) with "LFT H1 Htok") as "[? Htok]"; first solve_ndisj.
-    iMod (ty2.(ty_share) with "LFT H2 Htok") as "[? Htok]"; first solve_ndisj.
-    iModIntro. iFrame "Htok". iFrame.
+    iIntros (ty1 ty2 E l γ κ tid ?) "#LFT [H1 H2] Hγ".
+    iMod (frac_loc_alloc l) as (γ1) "[Hγ11 Hγ12]".
+    iMod (frac_loc_alloc (l +ₗ ty_size ty1)) as (γ2) "[Hγ21 Hγ22]".
+    iMod (ty_borrow with "LFT H1 Hγ12") as "[Hbor1 Hinh1]"; first solve_ndisj.
+    iMod (ty_borrow with "LFT H2 Hγ22") as "[Hbor2 Hinh2]"; first solve_ndisj.
+    iMod (bor_create _ _ (∃ l, (_).@[l@γ] ∗ (_).@[l@γ1] ∗ (_).@[_@γ2])%I with "LFT [Hγ Hγ11 Hγ21]") as "[Hborγ Hinhγ]"; [solve_ndisj | iExists l; iFrame |].
+    iModIntro. iSplitL "Hbor1 Hbor2 Hborγ"; first by iExists _, _; iFrame.
+    iIntros "#Hκ". iMod ("Hinh1" with "Hκ") as (l1) "[Hγ1 Hown1]". iMod ("Hinh2" with "Hκ") as (l2) "[Hγ2 Hown2]".
+    iMod ("Hinhγ" with "Hκ") as (l3) "(Hγ & Hγ11 & Hγ22)". do 2 iModIntro.
+    iDestruct (frac_loc_agree with "[$Hγ1 $Hγ11]") as %<-.
+    iDestruct (frac_loc_agree with "[$Hγ2 $Hγ22]") as %->.
+    iExists _. by iFrame.
+  Qed.
+  Next Obligation.
+    iIntros (ty1 ty2 E γ κ κ' tid ?) "#LFT".
+    iDestruct 1 as (γ1 γ2) "(Hγ & H1 & H2)".
+    iMod (rebor with "LFT Hγ") as "[Hborγ Hinhγ]"; first solve_ndisj.
+    iMod (ty_reborrow with "LFT H1") as "[Hbor1 Hinh1]"; first solve_ndisj.
+    iMod (ty_reborrow with "LFT H2") as "[Hbor2 Hinh2]"; first solve_ndisj.
+    iModIntro. iSplitL "Hbor1 Hbor2 Hborγ"; first by iExists _, _; iFrame.
+    iIntros "#Hκ". iExists _, _.
+    iMod ("Hinh1" with "Hκ") as "$". iMod ("Hinh2" with "Hκ") as "$".
+      by iMod ("Hinhγ" with "Hκ") as "$".
+  Qed.
+  Next Obligation.
+    iIntros (ty1 ty2 E tid γ κ q ?) "#LFT Hbor (Htok1 & Htok2 & Htok3)".
+    iDestruct "Hbor" as (γ1 γ2) "(Hγ & H1 & H2)".
+    iMod (bor_acc with "LFT Hγ Htok1") as "[Hγ Hcγ]"; first solve_ndisj.
+    iDestruct "Hγ" as (l) "(Hγ & >Hγ1 & >Hγ2)".
+    iMod (ty_uniq_acc with "LFT H1 Htok2") as (l1) "(H1 & >Hγ1' & Hc1)"; first solve_ndisj.
+    iMod (ty_uniq_acc with "LFT H2 Htok3") as (l2) "(H2 & >Hγ2' & Hc2)"; first solve_ndisj.
+    iDestruct (frac_loc_agree with "[$Hγ1 $Hγ1']") as %<-.
+    iDestruct (frac_loc_agree with "[$Hγ2 $Hγ2']") as %<-.
+    iExists _. iFrame. iIntros "!#". iDestruct 1 as (l') "(>Hγ & H1 & H2)".
+    iMod (frac_loc_upd _ _ l' with "[$Hγ1 $Hγ1']") as "[Hγ1 Hγ1']".
+    iMod (frac_loc_upd _ _ (l' +ₗ ty_size ty1) with "[$Hγ2 $Hγ2']") as "[Hγ2 Hγ2']".
+    iMod ("Hcγ" with "[Hγ Hγ1 Hγ2]") as "[? $]"; first by iExists _; iFrame.
+    iMod ("Hc1" with "[Hγ1' H1]") as "[? $]"; first by iExists _; iFrame.
+    iMod ("Hc2" with "[Hγ2' H2]") as "[? $]"; first by iExists _; iFrame.
+    iExists _, _. by iFrame.
+  Qed.
+  Next Obligation.
+    iIntros (ty1 ty2 κ κ' tid γ) "#Hlft".
+    iDestruct 1 as (γ1 γ2) "(Hγ & H1 & H2)".
+    iExists _, _. iSplitL "Hγ"; last iSplitL "H1".
+    - by iApply bor_shorten.
+    - by iApply ty_uniq_mono.
+    - by iApply ty_uniq_mono.
+  Qed.
+  Next Obligation.
+    intros ty1 ty2 E κ γ tid q ?. iIntros "#LFT /=Hbor [Htok Htok2]".
+    iDestruct "Hbor" as (γ1 γ2) "(Hγ & H1 & H2)".
+    iMod (ty1.(ty_share) with "LFT H1 Htok") as (l1) "(Hγ1 & ? & Htok)"; first solve_ndisj.
+    iMod (ty2.(ty_share) with "LFT H2 Htok") as (l2) "(Hγ2 & ? & Htok)"; first solve_ndisj.
+    iMod (bor_exists with "LFT Hγ") as (l) "Hγ"; first solve_ndisj.
+    iMod (bor_sep with "LFT Hγ") as "[Hγ Hγ12]"; first solve_ndisj.
+    iMod (bor_acc with "LFT Hγ12 Htok") as "[[>H1 >H2] Hc1]"; first solve_ndisj.
+    iMod (frac_bor_acc with "LFT Hγ1 Htok2") as (q') "[>Hq Hc2]"; first solve_ndisj.
+    iDestruct (frac_loc_agree with "[$Hq $H1]") as %->.
+    iMod ("Hc2" with "Hq") as "Htok2".
+    iMod (frac_bor_acc with "LFT Hγ2 Htok2") as (?) "[>Hq Hc2]"; first solve_ndisj.
+    iDestruct (frac_loc_agree with "[$Hq $H2]") as %->.
+    iMod ("Hc2" with "Hq") as "$".
+    iMod ("Hc1" with "[$H1 $H2]") as "[Hbor $]".
+    iExists _. iFrame. by iApply bor_fracture.
   Qed.
   Next Obligation.
     intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
     iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
 
-  Global Instance product2_ne : NonExpansive2 product2.
-  Proof. solve_type_proper. Qed.
+  (* Global Instance product2_ne : NonExpansive2 product2. *)
+  (* Proof. solve_type_proper. Qed. *)
 
   Global Instance product2_mono E L:
     Proper (subtype E L ==> subtype E L ==> subtype E L) product2.
@@ -128,11 +193,12 @@ Section product.
       iExists (vl1 ++ vl2).
       iPoseProof (ty1.(ty_size_eq) with "O1") as "%".
       iPoseProof (ty2.(ty_size_eq) with "O2") as "%".
-      rewrite heap_mapsto_vec_app /ty_own_val/= /ct_own_val /= app_length H H0.
-      iFrame. iModIntro. iSplit; first by iPureIntro.
-      iIntros (l'). rewrite heap_mapsto_vec_app. iIntros "(Hl1 & Hl2)".
-      iSplitL "Hl1". by iApply (ty_ref with "Hl1 O1").
-      by rewrite H; iApply (ty_ref with "Hl2 O2").
+      admit.
+      (* rewrite heap_mapsto_vec_app /ty_own_val/= /ct_own_val /= app_length H H0. *)
+      (* iFrame. iModIntro. iSplit; first by iPureIntro. *)
+      (* iIntros (l'). rewrite heap_mapsto_vec_app. iIntros "(Hl1 & Hl2)". *)
+      (* iSplitL "Hl1". by iApply (ty_ref with "Hl1 O1"). *)
+      (* by rewrite H; iApply (ty_ref with "Hl2 O2"). *)
     }
     intros κ tid E F l q ? HF. iIntros "#LFT /= [H1 H2] Htl [Htok1 Htok2]".
     iMod (@copy_shr_acc with "LFT H1 Htl Htok1") as (q1 vl1) "(Htl & H↦1 & H1 & Hclose1)"; first solve_ndisj.
@@ -149,28 +215,30 @@ Section product.
     iDestruct (ty_size_eq with "H2") as "#>%".
     iDestruct "H↦1" as "[H↦1 H↦1f]". iDestruct "H↦2" as "[H↦2 H↦2f]".
     iExists (vl1 ++ vl2). iIntros "!>". iSplitL "H↦1 H↦2".
-    by rewrite heap_mapsto_vec_app H0; iFrame.
-    iSplitL "H1 H2".
-    - rewrite/ct_own_val/= app_length H0 H1.
-      iSplitR=>//. iIntros (l'). rewrite heap_mapsto_vec_app.
-      iIntros "!> [Hl1 Hl2]". iSplitL "Hl1 H1".
-      by iApply (ty_ref with "Hl1 H1").
-      by rewrite H0; iApply (ty_ref with "Hl2 H2").
-    - rewrite heap_mapsto_vec_app H0. iIntros "Htl [H↦1 H↦2]".
-      iSpecialize ("Htlclose" with "Htl").
-      iAssert (▷ l ↦∗{q'1} vl1)%I with "H↦1f" as "H↦1f".
-      iAssert (▷ (l +ₗ ty_size ty1) ↦∗{q'2} vl2)%I with "H↦2f" as "H↦2f".
-      iCombine "H↦1" "H↦1f" as "H↦1". iCombine "H↦2" "H↦2f" as "H↦2".
-      iMod ("Hclose2" with "Htlclose H↦2") as "[Htl $]".
-      by iMod ("Hclose1" with "Htl H↦1") as "[$$]".
-  Qed.
+      by rewrite heap_mapsto_vec_app H0; iFrame.
+      admit.
+    (* iSplitL "H1 H2". *)
+    (* - rewrite/ct_own_val/= app_length H0 H1. *)
+    (*   iSplitR=>//. iIntros (l'). rewrite heap_mapsto_vec_app. *)
+    (*   iIntros "!> [Hl1 Hl2]". iSplitL "Hl1 H1". *)
+    (*   by iApply (ty_ref with "Hl1 H1"). *)
+    (*   by rewrite H0; iApply (ty_ref with "Hl2 H2"). *)
+    (* - rewrite heap_mapsto_vec_app H0. iIntros "Htl [H↦1 H↦2]". *)
+    (*   iSpecialize ("Htlclose" with "Htl"). *)
+    (*   iAssert (▷ l ↦∗{q'1} vl1)%I with "H↦1f" as "H↦1f". *)
+    (*   iAssert (▷ (l +ₗ ty_size ty1) ↦∗{q'2} vl2)%I with "H↦2f" as "H↦2f". *)
+    (*   iCombine "H↦1" "H↦1f" as "H↦1". iCombine "H↦2" "H↦2f" as "H↦2". *)
+    (*   iMod ("Hclose2" with "Htlclose H↦2") as "[Htl $]". *)
+    (*   by iMod ("Hclose1" with "Htl H↦1") as "[$$]". *)
+  (* Qed. *)
+  Admitted.
 
   Global Instance product2_send `{!Send ty1} `{!Send ty2} :
     Send (product2 ty1 ty2).
-  Proof.
-    apply send_ct.
-    iIntros (tid1 tid2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @send_place_change_tid.
-  Qed.
+  Proof. Admitted.
+    (* apply send_ct. *)
+    (* iIntros (tid1 tid2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @send_place_change_tid. *)
+  (* Qed. *)
 
   Global Instance product2_sync `{!Sync ty1} `{!Sync ty2} :
     Sync (product2 ty1 ty2).
@@ -189,8 +257,8 @@ Section product.
     ty_outlives_E (product [ty1; ty2]) ϝ = ty_outlives_E ty1 ϝ ++ ty_outlives_E ty2 ϝ.
   Proof. rewrite /product /ty_outlives_E /= fmap_app //. Qed.
 
-  Global Instance product_ne : NonExpansive product.
-  Proof. intros ??. induction 1=>//=. by f_equiv. Qed.
+  (* Global Instance product_ne : NonExpansive product. *)
+  (* Proof. intros ??. induction 1=>//=. by f_equiv. Qed. *)
   Global Instance product_mono E L:
     Proper (Forall2 (subtype E L) ==> subtype E L) product.
   Proof. intros ??. induction 1=>//=. by f_equiv. Qed.

@@ -155,15 +155,23 @@ Qed.
 
 Lemma rebor E κ κ' P :
   ↑lftN ⊆ E →
-  lft_ctx -∗ κ' ⊑ κ -∗ &{κ}P ={E}=∗ &{κ'}P ∗ ([†κ'] ={E}=∗ &{κ}P).
+  lft_ctx -∗ &{κ}P ={E}=∗ &{κ ⊓ κ'}P ∗ ([†κ'] ={E}=∗ &{κ}P).
 Proof.
-  iIntros (?) "#LFT #Hκ'κ Hbor". rewrite [(&{κ}P)%I]bor_unfold_idx.
+  iIntros (?) "#LFT Hbor". rewrite [(&{κ}P)%I]bor_unfold_idx.
   iDestruct "Hbor" as (i) "[#Hbor Hidx]".
   iMod (bor_create _ κ' with "LFT Hidx") as "[Hidx Hinh]"; first done.
-  iMod (idx_bor_unnest with "LFT Hbor Hidx") as "Hbor'"; first done.
-  iDestruct (bor_shorten with "[] Hbor'") as "$".
-  { iApply lft_incl_glb. done. iApply lft_incl_refl. }
+  iMod (idx_bor_unnest with "LFT Hbor Hidx") as "$"; first done.
   iIntros "!> H†". iMod ("Hinh" with "H†") as ">Hidx". auto with iFrame.
+Qed.
+
+Lemma rebor' E κ κ' P :
+  ↑lftN ⊆ E →
+  lft_ctx -∗ κ' ⊑ κ -∗ &{κ}P ={E}=∗ &{κ'}P ∗ ([†κ'] ={E}=∗ &{κ}P).
+Proof.
+  iIntros (?) "#LFT #Hκ'κ Hbor".
+  iMod (rebor with "LFT Hbor") as "[Hbor $]"; first solve_ndisj.
+  iDestruct (bor_shorten with "[] Hbor") as "$" => //.
+  iApply lft_incl_glb => //. iApply lft_incl_refl.
 Qed.
 
 Lemma bor_unnest E κ κ' P :

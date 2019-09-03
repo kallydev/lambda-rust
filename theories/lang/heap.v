@@ -9,6 +9,13 @@ From lrust.lang Require Export lang.
 Set Default Proof Using "Type".
 Import uPred.
 
+(* TODO: Move this to stdpp *)
+From Coq Require Import QArith Qcanon.
+Lemma Qp_div_plus p q n: ((p + q) / n = p / n + q / n)%Qp.
+Proof. apply Qp_eq. rewrite /Qp_div /=. by field. Qed.
+Close Scope Qc.
+Open Scope Z_scope.
+
 Definition lock_stateR : cmraT :=
   csumR (exclR unitO) natR.
 
@@ -128,6 +135,15 @@ Section fracloc.
   Qed.
   Global Instance frac_loc_as_fractional l q γ:
     AsFractional (q.@[l@γ]) (λ q, q.@[l@γ])%I q.
+  Proof. split. done. apply _. Qed.
+
+  (* TODO: why are these two instances needed? Can they be automatied? *)
+  Global Instance frac_loc_fractional_half γ l: Fractional (λ q, (q/2).@[l@γ])%I.
+  Proof.
+    intros p q. by rewrite Qp_div_plus frac_loc_eq -own_op pair_op agree_idemp.
+  Qed.
+  Global Instance frac_loc_as_fractional_half l q γ:
+    AsFractional ((q/2).@[l@γ]) (λ q, (q/2).@[l@γ])%I q.
   Proof. split. done. apply _. Qed.
 
   Lemma frac_loc_agree γ l1 l2 q1 q2 : q1.@[l1@γ] ∗ q2.@[l2@γ] ⊢ ⌜l1 = l2⌝.

@@ -7,21 +7,48 @@ Set Default Proof Using "Type".
 Section uniq_bor.
   Context `{!typeG Σ}.
 
-  (* The annotation [: type] is important as it makes the coercion
-  from [complex_type] to [type] part of [uniq_bor]. Otherwise
-  iDestruct and f_equiv stop working properly. *)
   Program Definition uniq_bor (κ:lft) (ty:type) : type :=
-    {| ct_size := 1;
-       ct_own tid l := ∃ (l' : loc), l ↦#l' ∗ &{κ} (ty.(ty_own_place) tid l');
-       ct_shr κ' tid l :=
-         ∃ l':loc, &frac{κ'}(λ q', l ↦{q'} #l') ∗
-           □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ⊓κ']
-               ={F, F∖↑shrN}▷=∗ ty.(ty_shr) (κ⊓κ') tid l' ∗ q.[κ⊓κ']
+    {| ty_size := 1;
+       ty_own_val tid l := False;
+       ty_own_place tid l := ∃ γ (l' : loc), l ↦#l' ∗ (1/2).@[l'@γ] ∗ ty.(ty_uniq) κ tid γ;
+       ty_uniq κ' tid γ := ∃ γ1, &{κ'}(∃ l l', (1/2).@[l@γ] ∗ (1/2).@[l'@γ1] ∗ l ↦#l') ∗ ty.(ty_uniq) (κ ⊓ κ') tid γ1;
+       ty_shr κ' tid l := ∃ l':loc, &frac{κ'}(λ q', l ↦{q'} #l') ∗ ty.(ty_shr) (κ⊓κ') tid l'
     |}%I.
+  Next Obligation. Admitted.
+  Next Obligation. Admitted.
+  Next Obligation. Admitted.
+  (* Next Obligation. *)
+  (*   iIntros (????) "Hl". iDestruct "Hl" as (?) "[? ?]". iExists [_]. *)
+  (*   rewrite heap_mapsto_vec_singleton. iFrame. *)
+  (*   iSplit => //. iIntros (?) "?". iExists _. rewrite heap_mapsto_vec_singleton. by iFrame. *)
+  (* Qed. *)
   Next Obligation.
-    iIntros (????) "Hl". iDestruct "Hl" as (?) "[? ?]". iExists [_].
-    rewrite heap_mapsto_vec_singleton. iFrame.
-    iSplit => //. iIntros (?) "?". iExists _. rewrite heap_mapsto_vec_singleton. by iFrame.
+    iIntros (κ ty E l γ κ' tid ?) "#LFT H Hγ".
+    iDestruct "H" as (γ1 l') "(Hmt & Hγ1 & Hbor)".
+    iMod (ty_reborrow with "LFT Hbor") as "[Hbor Hinh]"; first solve_ndisj.
+    iMod (bor_create _ _ (∃ l l', (_).@[l@γ] ∗ (_).@[l'@γ1] ∗ l↦#l')%I with "LFT [Hγ Hγ1 Hmt]") as "[Hborγ Hinhγ]"; [solve_ndisj | iExists l, l'; iFrame |].
+    iSplitL "Hbor Hborγ"; first by iExists _; iFrame.
+    iIntros "!# #Hκ". iMod ("Hinhγ" with "Hκ") as (??) "(? & ? & ?)".
+    iMod ("Hinh" with "Hκ"). do 2 iModIntro. iExists _. eauto with iFrame.
+  Qed.
+  Next Obligation.
+    iIntros (κ ty E γ κ' κ'' tid ?) "#LFT".
+    iDestruct 1 as (γ1) "(Hbor & Hown)". rewrite assoc.
+    iMod (ty_reborrow with "LFT Hown") as "[Hown Hinh]"; first solve_ndisj.
+    iMod (rebor with "LFT Hbor") as "[Hbor Hinhb]"; first solve_ndisj.
+    iSplitL "Hbor Hown"; first by iExists _; iFrame.
+    iIntros "!# #Hκ". iMod ("Hinh" with "Hκ").
+    iMod ("Hinhb" with "Hκ"). do 2 iModIntro. iExists _. eauto with iFrame.
+  Qed.
+  Next Obligation.
+    iIntros (κ ty E tid γ κ' q ?) "#LFT Hbor [Htok1 Htok2]".
+    iDestruct "Hbor" as (γ1) "(Hγ & Hbor)".
+    iMod (bor_acc with "LFT Hγ Htok1") as "[Hγ Hcγ]"; first solve_ndisj.
+    iDestruct "Hγ" as (l l') "(>Hγ & >Hγ1 & >Hmt)".
+    iExists _. iFrame "Hγ".
+    iMod (ty_uniq_acc with "LFT Hbor [Htok2]") as (l1) "(H1 & >Hγ1' & Hc1)"; first solve_ndisj.
+
+
   Qed.
   Next Obligation.
     move=> κ ty N κ' l tid ??. iIntros "#LFT Hshr Htok".
