@@ -11,18 +11,17 @@ Section sum.
      convertible to it---and in particular, we can pattern-match on it
      (as in, pattern-match in the language of lambda-rust, not in Coq). *)
   Program Definition emp0 : type :=
-    {| ty_size := 1%nat;
-       ty_own_val tid vl := False%I;
-       ty_own_place tid vl := False%I;
-       ty_shr κ tid l := False%I |}.
+    {| ct_size := 1%nat;
+       ct_own tid ps l := False%I;
+       ct_shr κ tid ps l := False%I |}.
   Next Obligation. iIntros (tid vl) "[]". Qed.
   Next Obligation. by iIntros (???). Qed.
-  Next Obligation. iIntros (???) "_ $". Qed.
   Next Obligation.
-    iIntros (E κ l tid ??) "#LFT Hown Htok".
+    iIntros (E κ l tid ???) "#LFT Hown Htok".
     by iMod (bor_acc with "LFT Hown Htok") as "[>H _]".
   Qed.
-  Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
+  Next Obligation. iIntros (κ κ' tid ps l) "#Hord []". Qed.
+  Next Obligation. done. Qed.
 
   Definition is_pad i tyl (vl : list val) : iProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
@@ -57,13 +56,13 @@ Section sum.
     {| ct_size := S (max_list_with ty_size tyl);
 
        (* Cojuncts are ordered to ensure that proving own -> share is easy. *)
-       ct_own tid l := (∃ (i : nat),
-            (nth i tyl emp0).(ty_own_place) tid (l +ₗ 1) ∗
+       ct_own tid ps l := (∃ (i : nat),
+            (nth i tyl emp0).(ty_own_place) tid ps (l +ₗ 1) ∗
             l ↦ #i ∗ (l +ₗ 1 +ₗ (nth i tyl emp0).(ty_size)) ↦∗: is_pad i tyl)%I;
 
-       ct_shr κ tid l := (∃ (i : nat),
+       ct_shr κ tid ps l := (∃ (i : nat),
             &frac{κ} (λ q, l ↦{q} #i ∗ (l +ₗ 1 +ₗ (nth i tyl emp0).(ty_size)) ↦∗{q}: is_pad i tyl) ∗
-            (nth i tyl emp0).(ty_shr) κ tid (l +ₗ 1))%I
+            (nth i tyl emp0).(ty_shr) κ tid ps (l +ₗ 1))%I
     |}.
   Next Obligation.
     iIntros (tyl tid l). iDestruct 1 as (i) "(Hval & Hds & Hpad)".
@@ -81,7 +80,11 @@ Section sum.
     iExists pad. iDestruct "Lv" as "<-". iFrame. done.
   Qed.
   Next Obligation.
-    intros tyl E κ l tid. iIntros (??) "#LFT Hown Htok".
+    iIntros (tyl tid l). iDestruct 1 as (i) "(Hop & H↦ & Hpad)".
+    by iExists _; iFrame; iApply (ty_pin with "Hop").
+  Qed.
+  Next Obligation.
+    intros tyl E κ l ps tid. iIntros (??) "#LFT Hown Htok".
     iMod (bor_exists with "LFT Hown") as (i) "Hown"; first solve_ndisj.
     iMod (bor_sep with "LFT Hown") as "[Hval Hsum]"; first solve_ndisj.
     iMod ((nth i tyl emp0).(ty_share) with "LFT Hval Htok") as "[#Hshr $]"; try done.
@@ -90,11 +93,15 @@ Section sum.
     by iFrame.
   Qed.
   Next Obligation.
-    iIntros (tyl κ κ' tid l) "#Hord H".
+    iIntros (tyl κ κ' tid ps l) "#Hord H".
     iDestruct "H" as (i) "[Hown0 Hown]". iExists i.
     iSplitL "Hown0".
     - by iApply (frac_bor_shorten with "Hord").
     - iApply ((nth i tyl emp0).(ty_shr_mono) with "Hord"); done.
+  Qed.
+  Next Obligation.
+    iIntros (tyl κ tid l). iDestruct 1 as (i) "(Hfrac & #Hshr)".
+    by iExists _; iFrame; iApply (ty_shr_unpin with "Hshr").
   Qed.
 
   Global Instance sum_wf tyl `{!TyWfLst tyl} : TyWf (sum tyl) :=
@@ -112,11 +119,11 @@ Section sum.
     { clear EQmax. induction EQ as [|???? EQ _ IH]=>-[|i] //=. }
     constructor; simpl.
     - by rewrite EQmax.
-    - intros tid vl. unfold is_pad. rewrite EQmax.
+    - intros tid ps l. unfold is_pad. rewrite EQmax.
       solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv).
-    - intros κ tid l. unfold is_pad. rewrite EQmax.
-      solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv).
-  Qed.
+    - intros κ tid ps l. unfold is_pad. rewrite EQmax.
+      (* solve_proper_core ltac:(fun _ => exact:EQnth || (eapply ty_size_ne; try reflexivity) || f_equiv). *)
+  Admitted.
 
   Global Instance sum_mono E L :
     Proper (Forall2 (subtype E L) ==> subtype E L) sum.
@@ -142,11 +149,11 @@ Section sum.
         rewrite (nth_lookup_Some tyl2 _ _ ty2) //. }
     clear -Hleq. iClear "∗". iSplit; last iSplit.
     - simpl. by rewrite Hleq.
-    - iIntros "!>" (tid vl) "H". iDestruct "H" as (i) "(Hval & Hds & Hpad)".
+    - iIntros "!>" (tid ps l) "H". iDestruct "H" as (i) "(Hval & Hds & Hpad)".
       iExists i. iFrame. iSplitL "Hval"; iDestruct ("Hty" $! i) as "(#L & #Htyi & _)".
       by iApply "Htyi".
       by rewrite/is_pad Hleq; iDestruct "L" as "<-".
-    - iAlways. iIntros (κ tid l) "H". iDestruct "H" as (i) "(Hmt & Hshr)".
+    - iAlways. iIntros (κ tid ps l) "H". iDestruct "H" as (i) "(Hmt & Hshr)".
       iExists i. iSplitR "Hshr".
       + rewrite /is_pad -Hleq. iDestruct ("Hty" $! i) as "(Hlen & _)".
         iDestruct "Hlen" as %<-. done.
@@ -170,7 +177,7 @@ Section sum.
   Proof. by destruct i. Qed.
 
   Global Instance emp0_copy : Copy emp0.
-  Proof. split; by [iIntros (tid l) "F" | iIntros (????????) "_ F"]. Qed.
+  Proof. split; by [iIntros (tid l) "F" | iIntros (?????????) "_ F"]. Qed.
 
   Global Instance sum_copy tyl : LstCopy tyl → Copy (sum tyl).
   Proof.
@@ -191,7 +198,7 @@ Section sum.
       by iApply (ty_ref with "Hval").
       by iExists pad; iDestruct (ty_size_eq with "Hov") as "<-"; iFrame.
 
-    - iIntros (κ tid E F l q ? HF) "#LFT #H Htl [Htok1 Htok2]".
+    - iIntros (κ tid ps E F l q ? HF) "#LFT #H Htl [Htok1 Htok2]".
       iDestruct "H" as (i) "[Hshr0 Hshr]".
       iMod (frac_bor_acc with "LFT Hshr0 Htok1") as (q'1) "[>Hown Hclose]"; first solve_ndisj.
       iDestruct "Hown" as "[Hds Hpad]". iDestruct "Hpad" as (pad) "[Hpad #Pad]".
@@ -231,17 +238,28 @@ Section sum.
   Global Instance sum_send tyl : LstSend tyl → Send (sum tyl).
   Proof.
     move => Hsend. apply send_ct => /=.
-    iIntros (tid1 tid2 l) "H". iDestruct "H" as (i) "[Hframe Hown]".
+    iIntros (tid1 tid2 ps l) "H". iDestruct "H" as (i) "[Hframe Hown]".
     iExists _. iFrame "Hown". iApply @send_place_change_tid; last done.
     by edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
   Qed.
 
   Global Instance sum_sync tyl : LstSync tyl → Sync (sum tyl).
   Proof.
-    iIntros (Hsync κ tid1 tid2 l) "H". iDestruct "H" as (i) "[Hframe Hown]".
+    iIntros (Hsync κ tid1 tid2 ps l) "H". iDestruct "H" as (i) "[Hframe Hown]".
     iExists _. iFrame "Hframe". iApply @sync_change_tid; last done.
     edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
-    iIntros (????) "[]".
+    iIntros (?????) "[]".
+  Qed.
+
+  Global Instance emp0_unpin : Unpin emp0.
+  Proof. done. Qed.
+
+  Global Instance sum_unpin tyl : LstUnpin tyl → Unpin (sum tyl).
+  Proof.
+    move=>Hup. apply unpin_ct=>/=.
+    iIntros (tid ps1 ps2 l) "H". iDestruct "H" as (i) "[Hframe Hown]".
+    iExists _. iFrame "Hown". iApply @unpin_change_ps; last done.
+    by edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
   Qed.
 
   Definition emp_type := sum [].
