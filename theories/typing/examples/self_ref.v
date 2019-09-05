@@ -3,7 +3,7 @@ From iris.proofmode Require Import tactics.
 (* From lrust.typing Require Import typing. *)
 From lrust.lang.lib Require Import new_delete memcpy.
 From lrust.typing Require Export lib.pin.
-From lrust.typing Require Import int product uniq_bor function cont util type_context programs.
+From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
 Section self_ref.
@@ -105,6 +105,63 @@ Section typing.
     (iApply (type_type _ _ _ [ms ◁ (pin_mut α self_ref)] with "[] LFT HE Htl HL HC");
     last by rewrite tctx_interp_singleton tctx_hasty_loc' //=; iFrame; iExists _; iFrame);
     (iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst);
+    iApply type_jump; solve_typing.
+  Qed.
+
+  (* TODO: make this return `option int` *)
+  Definition self_ref_read_ref : val :=
+    funrec: <> ["self"] :=
+      letlocal: "p" : 1%nat in
+      letlocal: "r" : 1%nat in
+      withcont: "k":
+        "p" <- ! ((! "self") +ₗ #1) ;;
+        if: ! "p" = #0 then
+          "r" <- #0 ;;
+          "k" []
+        else
+          "r" <- ! (! "p") ;;
+          "k" []
+      cont: "k" [] :=
+        return: ["r"].
+
+  Lemma self_ref_read_ref_type :
+    typed_val self_ref_read_ref (fn(∀ α, ∅; (&shr{α} self_ref)) → int).
+  Proof.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    iIntros (α ϝ ret arg). inv_vec arg=>self. simpl_subst.
+    iApply type_letlocal; [solve_typing..|]; iIntros (p); simpl_subst.
+    iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
+    iApply (type_cont_norec [] [ϝ ⊑ₗ []] (λ _, [(#r) ◁ int]));
+    [iIntros (k)|iIntros (k arg); inv_vec arg]; simpl_subst; last first.
+    { iApply type_jump; solve_typing. }
+    (* Drop to Iris level *)
+    iIntros (N) "#LFT #HE Htl HL HC".
+    rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_loc.
+    iIntros "([Hr Fr] & [Hp Fp] & Hself)". iDestruct "Hself" as (l) "(#Hpath & Hs & Fs)".
+    iDestruct "Hs" as ([|[[]|][]]) "[Hl↦ #Hfrac]"=>//=.
+    iDestruct "Hpath" as %Hpath. wp_bind (of_val self)%E.
+    iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hpath).
+    iIntros (? ->)=>/=. rewrite heap_mapsto_vec_singleton.
+    wp_read. wp_op. iDestruct "Hp" as  (vl_p) "[Hp↦ #Hlen]".
+    iDestruct "Hlen" as %Hlenp. destruct vl_p as [|vp0 [|]]=>//=.
+    rewrite heap_mapsto_vec_singleton. iDestruct "Hfrac" as "[Hfrac Hptr]".
+    iDestruct "Hr" as  (vl_r) "[Hr↦ #Hlen]". iDestruct "Hlen" as %Hlenr.
+    destruct vl_r as [|vr0 [|]]=>//=. rewrite heap_mapsto_vec_singleton.
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
+    iDestruct "Hptr" as "[Hptr | Hptr]";
+    (iMod (frac_bor_acc with "LFT Hptr Htok") as (q') "[>Hl0↦ Hclose2]"; first done);
+    wp_read; wp_write; wp_read; wp_op; wp_if;
+    [ (* ptr = NULL *) wp_write |
+      (* ptr = #l0 *)
+      wp_read; iDestruct "Hfrac" as ([|[[]|][]]) "[Hfrac T]"=>//=;
+      iMod ("Hclose2" with "Hl0↦") as "Htok";
+      (iMod (frac_bor_acc with "LFT Hfrac Htok") as (q0) "[>Hl0↦ Hclose2]"; first done);
+      rewrite (heap_mapsto_vec_singleton l0); wp_read; wp_write ];
+    (* close *)
+    iMod ("Hclose2" with "Hl0↦") as "Htok"; iMod ("Hclose1" with "Htok HL") as "HL";
+    (iApply (type_type _ _ _ [(#r) ◁ int] with "[] LFT HE Htl HL HC"); last
+      by rewrite -!heap_mapsto_vec_singleton tctx_interp_singleton tctx_hasty_loc /=;
+         iFrame; iExists _; iFrame);
     iApply type_jump; solve_typing.
   Qed.
 
