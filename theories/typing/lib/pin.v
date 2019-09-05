@@ -306,52 +306,52 @@ Section typing.
 
   Definition pin_box_as_ref : val :=
     funrec: <> ["x"] :=
-      letlocal: "t" : 1%nat in
       letlocal: "r" : 1%nat in
-      "r" <- ! "x" ;;
-      "t" <- ! "r" ;;
-      "r" <-{1%nat} ! ! "t" ;;
-      endlocal: "x" : 1 ;; endlocal: "t" : 1 ;;
-      return: ["r"].
+      "r" <- (! (! "x")) ;;
+      endlocal: "x" : 1 ;; return: ["r"].
 
   Lemma pin_box_as_ref_type ty `{!TyWf ty} :
     typed_val pin_box_as_ref (fn(∀ α, ∅; &shr{α}(pin_box ty)) → (pin_shr α ty)).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
-    iApply type_letlocal; [solve_typing..|]; iIntros (t); simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
     (* Drop to Iris level *)
     iIntros (N) "#LFT #HE Htl HL HC".
-    rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc.
-    iIntros "[[Hr Fr][[Ht Ft] Hx]]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
-    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "([Htok1 Htok2] & HL & Hclose1)"; [solve_typing..|].
+    rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc.
+    iIntros "[[Hr Fr] Hx]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
+    (* Get the first ↦ (x) *)
     iPoseProof (ty_deref with "Hx") as (vl_x) "[Hl0↦ Hovx]".
-    destruct vl_x as [|[[]|][]]=>//=.
+    iDestruct "Hr" as (vl_r) "[Hr↦ %]".
+    destruct vl_r as [|vr0 [|]]=>//=.  destruct vl_x as [|[[]|][]]=>//=.
+    rewrite !heap_mapsto_vec_singleton.
+    (* Break down argument `x` *)
     wp_bind (!_)%E. wp_bind (of_val x).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
-    iIntros (? ->)=>/=. rewrite heap_mapsto_vec_singleton. wp_read.
-    iDestruct "Hr" as (vl_r) "[Hr↦ %]".
-    (* FIXME don't have case: from SSreflect so have to use auto-generated hyp names *)
-    destruct vl_r as [|vr0 [|]]=>//=.
-    rewrite heap_mapsto_vec_singleton; wp_write. wp_read.
-    iDestruct "Ht" as (vl_t) "[Ht↦ %]".
-    destruct vl_t as [|vt0 [|]]=>//=.
-    rewrite heap_mapsto_vec_singleton; wp_write. wp_read.
+    iIntros (? ->)=>/=.
+    (* Deref first *)
+    wp_read.
+    (* Get the second ↦ (&shr) *)
     iDestruct "Hovx" as (l') "[Hfrac #Hshr]".
-    iMod (frac_bor_acc with "LFT Hfrac Htok1") as (q') "[>Hl↦ Hclose2]"; first done.
-    rewrite -(heap_mapsto_vec_singleton r) -(heap_mapsto_vec_singleton l).
-    wp_bind (_ <-{_} ! _)%E.
-    iSpecialize ("Hshr" with "[] Htok2"); last iApply (wp_step_fupd with "Hshr")=>//=; first done.
-    wp_apply (wp_memcpy with "[$Hr↦ $Hl↦]"); try done.
-    iIntros "[Hr↦ Hl↦]". iMod ("Hclose2" with "Hl↦") as "Htok1".
-    iIntros "[#Hshr Htok2] !>". iCombine "Htok1 Htok2" as "Htok".
-    wp_seq. iMod ("Hclose1" with "Htok HL") as "HL".
-    iApply (type_type _ _ _ [(#t) ◁ uninit.uninit 1 ; x ◁ uninit.uninit 1 ; (#r) ◁ (pin_shr α ty)] with "[] LFT HE Htl HL HC"); last first.
-    { rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc tctx_hasty_loc'//=.
-      iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Ht↦"; first by iExists _; iFrame.
-      iSplitL "Hl0↦"; by iExists _; iFrame. }
-    iApply type_endlocal; [solve_typing..|].
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
+    iMod (frac_bor_acc with "LFT Hfrac Htok") as (q') "[>Hl↦ Hclose2]"; first done.
+    (* Deref second *)
+    wp_read.
+    (* Token manipulation *)
+    iMod ("Hclose2" with "Hl↦") as "Htok".
+    (* Prepare to use the resource *)
+    wp_bind (_ <- _)%E.
+    iSpecialize ("Hshr" with "[] Htok"); last iApply (wp_step_fupd with "Hshr")=>//=; first done.
+    (* Write -- take step; can use *)
+    wp_write.
+    (* Now have the resource *)
+    iIntros "[#Hshr Htok] !>". wp_seq.
+    (* Close *)
+    iMod ("Hclose1" with "Htok HL") as "HL".
+    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (pin_shr α ty)]
+              with "[] LFT HE Htl HL HC"); last first.
+    { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc tctx_hasty_loc'//=.
+      iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Hl0↦"; by iExists _; iFrame. }
     iApply type_endlocal; [solve_typing..|].
     iApply type_jump; [solve_typing..].
   Qed.
@@ -359,63 +359,66 @@ Section typing.
   (** Methods where P:DerefMut *)
   Definition pin_box_as_mut : val :=
     funrec: <> ["x"] :=
-      letlocal: "t" : 1%nat in
       letlocal: "r" : 1%nat in
-      "r" <- ! "x" ;;
-      "t" <- ! "r" ;;
-      "r" <-{1%nat} ! ! "t" ;;
-      endlocal: "x" : 1 ;; endlocal: "t" : 1 ;;
-      return: ["r"].
+      "r" <- (! (! "x")) ;;
+      endlocal: "x" : 1 ;; return: ["r"].
 
   Lemma pin_box_as_mut_type ty `{!TyWf ty} :
     typed_val pin_box_as_mut (fn(∀ α, ∅; &uniq{α}(pin_box ty)) → (pin_mut α ty)).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
-    iApply type_letlocal; [solve_typing..|]; iIntros (t); simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
     (* Drop to Iris level *)
     iIntros (N) "#LFT #HE Htl HL HC".
-    rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc.
-    iIntros "[[Hr Fr][[Ht Ft] Hx]]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
-    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "([Htok1 Htok2] & HL & Hclose1)"; [solve_typing..|].
+    rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc.
+    iIntros "[[Hr Fr] Hx]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
+    iDestruct "Hr" as (vl_r) "[Hr↦ %]".
+    destruct vl_r as [|vr0 [|]]=>//=.
+    rewrite !heap_mapsto_vec_singleton.
+    (* Break down argument `x` *)
     wp_bind (!_)%E. wp_bind (of_val x).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
-    iIntros (? ->)=>/=. iDestruct "Hx" as (l') "[Hl0↦ Huniq]".
-    iDestruct "Hr" as (vl_r) "[Hr↦ %]". iDestruct "Ht" as (vl_t) "[Ht↦ %]".
-    destruct vl_r as [|vr0 [|]]=>//=. destruct vl_t as [|vt0 [|]]=>//=.
-    rewrite (heap_mapsto_vec_singleton r) (heap_mapsto_vec_singleton t).
+    iIntros (? ->)=>/=.
+    iDestruct "Hx" as (l') "[Hl0↦ Huniq]".
+    (* Deref first *)
+    wp_read.
+    (* Get the second ↦ (&uniq) *)
     iMod (bor_exists with "LFT Huniq") as (l1) "Huniq"; first done.
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
     iMod (bor_sep with "LFT Huniq") as "[Hl↦ Hown]"; first done.
-    iMod (bor_acc with "LFT Hl↦ Htok1") as "[Hl↦ Hclose]"; first done.
-    iMod (bor_later_tok with "LFT Hown Htok2") as "Hown"; first done.
-    wp_read. wp_write. iMod "Hown" as "[Hown Htok2]".
+    iMod (bor_acc with "LFT Hl↦ Htok") as "[Hl↦ Hclose2]"; first done.
+    (* Deref second *)
+    wp_read.
+    (* Token manipulation *)
+    iMod ("Hclose2" with "Hl↦") as "[Hl↦ Htok]".
+    (* Prepare to use the resource *)
+    iMod (bor_later_tok with "LFT Hown Htok") as "Hown"; first done.
+    (* Write -- take step *)
+    wp_write.
+    (* Now get the resource *)
+    iMod "Hown" as "[Hown Htok]".
     iMod (bor_sep with "LFT Hown") as "[Hown Hfree]"; first done.
-    wp_read. wp_write. wp_read.
-    wp_bind (_ <-{_} ! _)%E.
-    rewrite -(heap_mapsto_vec_singleton r) -(heap_mapsto_vec_singleton l').
-    wp_apply (wp_memcpy with "[$Hr↦ $Hl↦]"); try done.
-    iIntros "[Hr↦ Hl'↦]". iMod ("Hclose" with "Hl'↦") as "[Hl↦ Htok1]".
-    iCombine "Htok1 Htok2" as "Htok". iMod ("Hclose1" with "Htok HL") as "HL". wp_seq.
-    iApply (type_type _ _ _ [(#t) ◁ uninit.uninit 1 ; x ◁ uninit.uninit 1 ; (#r) ◁ (pin_mut α ty)] with "[] LFT HE Htl HL HC"); last first.
-    { rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc tctx_hasty_loc'//=.
-      iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Ht↦"; first by iExists _; iFrame.
-      rewrite (heap_mapsto_vec_singleton r). iSplitL "Hl0↦"; by iExists _; iFrame. }
-    iApply type_endlocal; [solve_typing..|].
+    (* Close *)
+    iMod ("Hclose1" with "Htok HL") as "HL".
+    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (pin_mut α ty)]
+              with "[] LFT HE Htl HL HC"); last first.
+    { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc tctx_hasty_loc'//=.
+      iFrame. rewrite -(heap_mapsto_vec_singleton l0).
+      iSplitL "Hl0↦"; by iExists _; iFrame. }
     iApply type_endlocal; [solve_typing..|].
     iApply type_jump; [solve_typing..].
   Qed.
 
   Definition pin_box_set ty `{!Drop ty} : val :=
   funrec: <> ["p" ; "v"] :=
-    letlocal: "t0" : 1%nat in
     letlocal: "t" : 1%nat in
-    "t0" <- ! "p" ;;
-    "t" <-{1%nat} ! ! "t0" ;;
+    (* Split in two to get an extra ▷ from write *)
+    "t" <- ! (! "p") ;;
     letcall: "_" := (drop_in_place ty) [! "t"]%E in
     ! "t" <-{ty_size ty} ! "v" ;;
     endlocal: "p" : 1 ;; endlocal: "v" : (ty_size ty) ;;
-    endlocal: "t0" : 1 ;; endlocal: "t" : 1 ;;
+    endlocal: "t" : 1 ;;
     letlocal: "r" : 0%nat in return: ["r"].
 
   Lemma pin_box_set_type ty `{!TyWf ty, !Drop ty} :
@@ -423,29 +426,37 @@ Section typing.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>p v. simpl_subst.
-    iApply type_letlocal; [solve_typing..|]; iIntros (t0); simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (t); simpl_subst.
     (* Drop to Iris level *)
     iIntros (N) "#LFT #HE Htl HL HC".
-    rewrite 3!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc.
-    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
-    iIntros "([Ht Ft] & [Ht0 Ft0] & P & V)". wp_bind (!_)%E. wp_bind (of_val p).
-    iApply (wp_hasty with "P"). iIntros (lp Hp) "Hp Fp /=".
-    iDestruct "Hp" as (li) "[Hlp↦ Huniq]". wp_read.
-    iDestruct "Ht0" as (vl_t0) "[Hlt0↦ %]". iDestruct "Ht" as (vl_t) "[Hlt↦ %]".
-    (* TODO: make others like this *)
-    destruct vl_t0 as [|v0 [|]]=>//=. destruct vl_t as [|v0' [|]]=>//=.
+    rewrite 2!tctx_interp_cons tctx_interp_singleton tctx_hasty_loc.
+    iIntros "[[Ht Ft] [Hp Hv]]". iDestruct "Hp" as (l0 Hp) "(Hx & Fx)".
+    iDestruct "Ht" as (vl_t) "[Hr↦ %]".
+    destruct vl_t as [|vt0 [|]]=>//=.
     rewrite !heap_mapsto_vec_singleton.
-    iMod (bor_acc with "LFT Huniq Htok") as "[H Hclose]"; first done.
-    wp_write. wp_read. iDestruct "H" as (l) "(Hl↦ & Hop & Hfree)".
-    rewrite -(heap_mapsto_vec_singleton t) -(heap_mapsto_vec_singleton li).
-    wp_apply (wp_memcpy with "[$Hlt↦ $Hl↦]"); try done.
-    rewrite (heap_mapsto_vec_singleton t).
-    iIntros "[Ht↦ Hl↦]". wp_seq. wp_rec. wp_read.
+    (* Break down argument `p` *)
+    wp_bind (!_)%E. wp_bind (of_val p).
+    iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
+    iIntros (? ->)=>/=.
+    iDestruct "Hx" as (l') "[Hl0↦ Huniq]".
+    (* Open the borrow to use ▷ *)
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
+    iMod (bor_acc with "LFT Huniq Htok") as "[Huniq Hclose2]"; first done.
+    (* Deref first *)
+    wp_read.
+    (* Get the second ↦ (&uniq) *)
+    iDestruct "Huniq" as (l'0) "[Hl↦ [Hop Hfree]]".
+    (* Deref second *)
+    wp_read.
+    (* Write -- take step *)
+    wp_write.
+    (* Call drop_in_place *)
+    wp_rec. wp_read.
     iApply (drop_spec with "LFT HE Htl Hop").
     iIntros "Htl". iDestruct 1 as (vl_i) "[H↦ Hlen]". iDestruct "Hlen" as %Hlen.
+    (* Do the memcpy *)
     wp_rec. wp_read.
-    iDestruct "V" as (lv Hv) "[Hv Fv]". wp_bind (of_val v).
+    iDestruct "Hv" as (lv Hv) "[Hv Fv]". wp_bind (of_val v).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hv).
     iIntros (? ->)=>/=.
     iPoseProof (ty_deref with "Hv") as (vl) "[Hv↦ Hov]".
@@ -456,20 +467,20 @@ Section typing.
     (* we have the new value NotPinned, and we Pin it *)
     iPoseProof (ty_ref with "H↦ Hov") as "Hop".
     iPoseProof (ty_pin with "Hop") as "Hop".
-    iMod ("Hclose" with "[Hl↦ Hop Hfree]") as "[Huniq Htok]".
-    { iNext. iExists _. rewrite heap_mapsto_vec_singleton. iFrame. }
+    (* Close *)
+    iMod ("Hclose2" with "[Hl↦ Hop Hfree]") as "[Huniq Htok]".
+    { iNext. iExists _. iFrame. }
     iMod ("Hclose1" with "Htok HL") as "HL".
     iApply (type_type _ _ _ [p ◁ &uniq{α}(pin_box ty) ; v ◁ uninit.uninit (ty_size ty);
-                             (#t0) ◁ uninit.uninit 1 ; (#t) ◁ uninit.uninit 1]
+                             (#t) ◁ uninit.uninit 1]
               with "[] LFT HE Htl HL HC"); last first.
-    { rewrite !tctx_interp_cons tctx_interp_nil 2!tctx_hasty_loc.
+    { rewrite !tctx_interp_cons tctx_interp_nil tctx_hasty_loc.
       rewrite tctx_hasty_loc' //= tctx_hasty_loc' //=. iFrame.
-      iSplitL "Huniq Hlp↦"; first by iExists _; iFrame.
+      iSplitL "Huniq Hl0↦"; first by iExists _; iFrame.
       iSplitL "Hlv↦"; first by iExists _; iFrame.
-      rewrite -!(heap_mapsto_vec_singleton).
-      iSplitL "Hlt0↦"; first by iExists _; iFrame.
+      rewrite -heap_mapsto_vec_singleton.
       by iExists _; iFrame. }
-    do 4 (iApply type_endlocal; [solve_typing..|]).
+    do 3 (iApply type_endlocal; [solve_typing..|]).
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_jump; solve_typing.
   Qed.
@@ -478,47 +489,55 @@ Section typing.
 
   (* The duplication is horrendous *)
   Definition pin_shr_as_ref : val :=
-   funrec: <> ["x"] :=
-      letlocal: "t" : 1%nat in
+    funrec: <> ["x"] :=
       letlocal: "r" : 1%nat in
+      (* Split up to get an extra ▷ from the write *)
       "r" <- ! "x" ;;
-      "t" <- ! "r" ;;
-      "r" <-{1%nat} ! ! "t" ;;
-      endlocal: "x" : 1 ;; endlocal: "t" : 1 ;;
-      return: ["r"].
+      "r" <- ! (! "r") ;;
+      endlocal: "x" : 1 ;; return: ["r"].
 
   Lemma pin_shr_as_ref_type ty `{!TyWf ty} :
     typed_val pin_shr_as_ref (fn(∀ α, ∅; &shr{α}(pin_shr α ty)) → (pin_shr α ty)).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
-    iApply type_letlocal; [solve_typing..|]; iIntros (t); simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
     (* Drop to Iris level *)
     iIntros (N) "#LFT #HE Htl HL HC".
-    rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc.
-    iIntros "[[Hr Fr][[Ht Ft] Hx]]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
-    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
-    iDestruct "Hx" as (vl_x) "[Hl0↦ Hown] /=". destruct vl_x as [|[[]|][]]=>//=.
+    rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc.
+    iIntros "[[Hr Fr] Hx]". iDestruct "Hx" as (l0 Hp) "(Hx & Fx)".
+    (* Get the first ↦ (x) *)
+    iPoseProof (ty_deref with "Hx") as (vl_x) "[Hl0↦ Hovx]".
+    iDestruct "Hr" as (vl_r) "[Hr↦ %]".
+    destruct vl_r as [|vr0 [|]]=>//=.  destruct vl_x as [|[[]|][]]=>//=.
+    rewrite !heap_mapsto_vec_singleton.
+    (* Break down argument `x` *)
     wp_bind (!_)%E. wp_bind (of_val x).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
-    iIntros (? ->)=>/=. rewrite heap_mapsto_vec_singleton. wp_read.
-    iDestruct "Hown" as (l') "[Hfrac Hshr]".
-    iDestruct "Hr" as (vl_r) "[Hr↦ %]". iDestruct "Ht" as (vl_t) "[Ht↦ %]".
-    destruct vl_r as [|vr0 [|]]=>//=. destruct vl_t as [|vt0 [|]]=>//=.
-    rewrite (heap_mapsto_vec_singleton r) (heap_mapsto_vec_singleton t).
-    wp_write. wp_read. wp_write. wp_read.
+    iIntros (? ->)=>/=.
+    (* Deref first *)
+    wp_read.
+    (* Write to get rid of later *)
+    wp_write.
+    (* ▷: Get the second ↦ (&shr) *)
+    iDestruct "Hovx" as (l') "[Hfrac Hshr]".
+    iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hfrac Htok") as (q') "[>Hl↦ Hclose2]"; first done.
-    rewrite -(heap_mapsto_vec_singleton r). wp_bind (_ <-{_} ! _)%E.
     destruct l' as [|[[]|][]]=>//=.
-    wp_apply (wp_memcpy with "[$Hr↦ $Hl↦]"); try done.
-    iIntros "[Hr↦ Hl↦]". iMod("Hclose2" with "Hl↦") as "Htok".
-    iMod ("Hclose1" with "Htok HL") as "HL". wp_seq.
-    iApply (type_type _ _ _ [(#t) ◁ uninit.uninit 1 ; x ◁ uninit.uninit 1 ; (#r) ◁ (pin_shr α ty)] with "[] LFT HE Htl HL HC"); last first.
-    { rewrite 2!tctx_interp_cons tctx_interp_singleton 2!tctx_hasty_loc tctx_hasty_loc'//=.
-      iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Ht↦"; first by iExists _; iFrame.
-      iSplitL "Hl0↦"; by iExists _; iFrame. }
-    iApply type_endlocal; [solve_typing..|].
+    (* ▷: *)
+    rewrite heap_mapsto_vec_singleton. wp_read.
+    (* Deref second *)
+    wp_read.
+    (* Token manipulation *)
+    iMod ("Hclose2" with "Hl↦") as "Htok".
+    (* Write *)
+    wp_write.
+    (* Close *)
+    iMod ("Hclose1" with "Htok HL") as "HL".
+    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (pin_shr α ty)]
+              with "[] LFT HE Htl HL HC"); last first.
+    { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc tctx_hasty_loc'//=.
+      iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Hl0↦"; by iExists _; iFrame. }
     iApply type_endlocal; [solve_typing..|].
     iApply type_jump; [solve_typing..].
   Qed.
