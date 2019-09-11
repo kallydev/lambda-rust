@@ -19,7 +19,7 @@ Module Export lifetime : lifetime_sig.
   Include in_at_borrow.
 End lifetime.
 
-Notation lft_intersect_list l := (foldr lft_intersect static l).
+Notation lft_intersect_list l := (foldr (⊓) static l).
 
 Instance lft_inhabited : Inhabited lft := populate static.
 
