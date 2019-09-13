@@ -22,9 +22,7 @@ Record type `{!typeG Σ} :=
   { ty_size : nat;
     ty_own_val : thread_id → list val → iProp Σ;
     ty_own_place : thread_id → loc → iProp Σ;
-    ty_uniq : lft → thread_id → loc → iProp Σ;
     ty_shr : lft → thread_id → loc → iProp Σ;
-    ty_min_lfts : list lft;
 
     ty_shr_persistent κ tid l : Persistent (ty_shr κ tid l);
 
@@ -32,18 +30,6 @@ Record type `{!typeG Σ} :=
 
     ty_deref tid l : ty_own_place tid l -∗ l↦∗: ty_own_val tid;
     ty_ref tid l vl : l↦∗vl -∗ ty_own_val tid vl -∗ ty_own_place tid l;
-
-    ty_to_uniq E l κ tid:
-      ↑lftN ⊆ E → lft_ctx -∗ ([∗ list]κ'∈ty_min_lfts, κ'⊑κ) -∗ &{κ}(ty_own_place tid l) ={E}=∗ ty_uniq κ tid l;
-
-    ty_from_uniq E l κ tid:
-      ↑lftN ⊆ E → lft_ctx -∗ ty_uniq κ tid l ={E}=∗ &{κ}(ty_own_place tid l) ∗ ([∗ list]κ'∈ty_min_lfts, κ'⊑κ);
-
-    ty_uniq_mono κ κ' tid l :
-      κ' ⊑ κ -∗ ([∗ list]κ''∈ty_min_lfts, κ''⊑κ') -∗ ty_uniq κ tid l -∗ ty_uniq κ' tid l;
-
-    ty_uniq_mask κ tid l :
-      (|={lftE}=> ty_uniq κ tid l) -∗ ty_uniq κ tid l;
 
     (* The mask for starting the sharing does /not/ include the
        namespace N, for allowing more flexibility for the user of
@@ -59,15 +45,14 @@ Record type `{!typeG Σ} :=
        we can have emp == sum [].
      *)
     ty_share E κ l tid q : lftE ⊆ E →
-      lft_ctx -∗ ty_uniq κ tid l -∗ q.[κ] ={E}=∗ ty_shr κ tid l ∗ q.[κ];
+      lft_ctx -∗ &{κ}(ty_own_place tid l) -∗ q.[κ] ={E}=∗ ty_shr κ tid l ∗ q.[κ];
     ty_shr_mono κ κ' tid l :
-      κ' ⊑ κ -∗ ([∗ list]κ''∈ty_min_lfts, κ''⊑κ') -∗ ty_shr κ tid l -∗ ty_shr κ' tid l
+      κ' ⊑ κ -∗ ty_shr κ tid l -∗ ty_shr κ' tid l
   }.
 Existing Instance ty_shr_persistent.
 Instance: Params (@ty_size) 2 := {}.
 Instance: Params (@ty_own_val) 2 := {}.
 Instance: Params (@ty_own_place) 2 := {}.
-Instance: Params (@ty_uniq) 2 := {}.
 Instance: Params (@ty_shr) 2 := {}.
 
 Arguments ty_own_val {_ _} !_ _ _ / : simpl nomatch.
@@ -143,8 +128,6 @@ Instance: Params (@st_own) 2 := {}.
 Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
   {| ty_size := 1; ty_own_val := st.(st_own);
      ty_own_place tid l := (l ↦∗: st.(st_own) tid)%I;
-     ty_uniq κ tid l := (|={lftE}=> &{κ}(l ↦∗: st.(st_own) tid))%I;
-     ty_min_lfts := [];
      (* [st.(st_own) tid vl] needs to be outside of the fractured
          borrow, otherwise I do not know how to prove the shr part of
          [subtype_shr_mono]. *)
@@ -157,34 +140,14 @@ Next Obligation.
   iIntros (?? st tid l vl) "Hl Hown". iExists _. iFrame.
 Qed.
 Next Obligation.
-  by iIntros (?? st E l κ tid ?) "#LFT _ Hbor !# !#".
-Qed.
-Next Obligation.
-  iIntros (?? st E l κ tid ?) "#LFT Hbor".
-  iApply fupd_mask_mono; first done. iMod "Hbor" as "$". by iModIntro.
-Qed.
-Next Obligation.
-  iIntros (???????) "#? _ HP". iMod "HP". by iApply bor_shorten.
-Qed.
-Next Obligation.
-  iIntros (??????) ">$".
-Qed.
-(* Next Obligation. *)
-(*   iIntros (?? st κ κ' tid l) "#LFT _ #Hdead #Hincl". *)
-(*   iMod (lft_incl_dead with "Hincl Hdead") as "#Hdead2"; first solve_ndisj. *)
-(*   by iApply bor_fake. *)
-(* Qed. *)
-Next Obligation.
   iIntros (?? st E κ γ tid ??) "#LFT Hmt Hκ".
-  iApply fupd_mask_mono => //.
-  iMod "Hmt".
   iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
   iMod (bor_sep with "LFT Hmt") as "[Hmt Hown]"; first solve_ndisj.
   iMod (bor_persistent with "LFT Hown Hκ") as "[Hown $]"; first solve_ndisj.
   iMod (bor_fracture with "LFT [Hmt]") as "Hfrac"; by eauto with iFrame.
 Qed.
 Next Obligation.
-  iIntros (?? st κ κ' tid l) "#Hord _ H".
+  iIntros (?? st κ κ' tid l) "#Hord H".
   iDestruct "H" as (vl) "[#Hf #Hown]".
   iExists vl. iFrame "Hown". by iApply (frac_bor_shorten with "Hord").
 Qed.
@@ -213,33 +176,17 @@ Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
   {| ty_size := ct.(ct_size);
      ty_own_val := ct.(ct_own_val);
      ty_own_place := ct.(ct_own);
-     ty_uniq κ tid l := (|={lftE}=> &{κ}(ct.(ct_own) tid l))%I;
      ty_shr := ct.(ct_shr);
-     ty_min_lfts := [];
   |}.
 Next Obligation. iIntros (?? ct κ tid l). apply ct_shr_persistent. Qed.
 Next Obligation. by iIntros (?? ct tid vl) "(H & _)". Qed.
 Next Obligation. iIntros (?? ct tid l). iApply ct_deref. Qed.
 Next Obligation. iIntros (?? ct tid l vl) "H↦ (Hl & Hov)". by iApply "Hov". Qed.
 Next Obligation.
-  by iIntros (?? st E l κ tid ?) "#LFT _ Hbor !# !#".
+  iIntros (?? st E κ l tid ??) "#LFT Hmt".
+  by iApply ct_share.
 Qed.
-Next Obligation.
-  iIntros (?? st E l κ tid ?) "#LFT Hbor".
-  iApply fupd_mask_mono; first done. iMod "Hbor" as "$". by iModIntro.
-Qed.
-Next Obligation.
-  iIntros (???????) "#? _ HP". iMod "HP". by iApply bor_shorten.
-Qed.
-Next Obligation.
-  iIntros (??????) ">$".
-Qed.
-Next Obligation.
-  iIntros (?? st E κ l tid ??) "#LFT Hmt Hκ".
-  iApply fupd_mask_mono; first done.
-  by iMod (ct_share with "LFT Hmt Hκ") as ">[Hshr $]"; first solve_ndisj.
-Qed.
-Next Obligation. iIntros (?? ct κ κ' tid l). iIntros "#? _". by iApply ct_shr_mono. Qed.
+Next Obligation. iIntros (?? ct κ κ' tid l). iIntros "#?". by iApply ct_shr_mono. Qed.
 
 Coercion ty_of_ct : complex_type >-> type.
 
@@ -513,16 +460,6 @@ Global Instance lst_sync_cons `{!typeG Σ} ty tys :
 
 Section type.
   Context `{!typeG Σ}.
-
-  Lemma ty_uniq_dead ty κ κ' tid l :
-    lft_ctx -∗ ([∗ list]κ'∈ty.(ty_min_lfts), κ'⊑κ) -∗ [†κ'] -∗ κ ⊑ κ' -∗ ty.(ty_uniq) κ tid l.
-  Proof.
-    iIntros "#LFT #Hlfts #Hdead #Hincl".
-    iApply ty_uniq_mask.
-    iMod (lft_incl_dead with "Hincl Hdead") as "#Hdead2"; first solve_ndisj.
-    iMod (bor_fake _ _ (ty_own_place ty tid l) with "LFT Hdead2"); first solve_ndisj.
-    by iApply (ty_to_uniq).
-  Qed.
 
   (** General type lemmas *)
   (** We would also like to have the following lemma for [ty_own_val], i.e.

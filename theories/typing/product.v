@@ -76,49 +76,21 @@ Section product.
   Qed.
 
   Program Definition product2 (ty1 ty2 : type) : type :=
-    {| ty_size := ty1.(ty_size) + ty2.(ty_size);
-       ty_own_val tid vl := False%I;
-       ty_own_place tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
-       ty_uniq κ tid l := (|={lftE}=> (ty1.(ty_uniq) κ tid l ∗ ty2.(ty_uniq) κ tid (l +ₗ ty1.(ty_size))))%I;
-       ty_shr κ tid l :=
+    {| ct_size := ty1.(ty_size) + ty2.(ty_size);
+       ct_own tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
+       ct_shr κ tid l :=
          (ty1.(ty_shr) κ tid l ∗
-          ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I;
-       ty_min_lfts := ty1.(ty_min_lfts) ++ ty2.(ty_min_lfts);
-    |}.
-  Next Obligation. admit. (* iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed. *) Admitted.
-  Next Obligation. admit. Admitted.
-  Next Obligation. admit. Admitted.
+          ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I |}.
+  Next Obligation. iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed.
   Next Obligation.
-    iIntros (ty1 ty2 E l κ tid ?) "#LFT [Hlft1 #Hlft2] Hown".
-    iMod (bor_sep with "LFT Hown") as "[H1 H2]"; first solve_ndisj.
-    iMod (ty_to_uniq with "LFT Hlft1 H1") as "$"; first solve_ndisj.
-    by iApply ty_to_uniq.
+    intros ty1 ty2 E κ l tid q ?. iIntros "#LFT /=H Htok".
+    iMod (bor_sep with "LFT H") as "[H1 H2]"; first solve_ndisj.
+    iMod (ty1.(ty_share) with "LFT H1 Htok") as "[? Htok]"; first solve_ndisj.
+    iMod (ty2.(ty_share) with "LFT H2 Htok") as "[? Htok]"; first solve_ndisj.
+    iModIntro. iFrame "Htok". iFrame.
   Qed.
   Next Obligation.
-    iIntros (ty1 ty2 E l κ tid ?) "#LFT H".
-    iApply (fupd_mask_mono lftE); first done.
-    iMod "H" as "[H1 H2]".
-    iMod (ty_from_uniq with "LFT H1") as "[H1 $]"; first solve_ndisj.
-    iMod (ty_from_uniq with "LFT H2") as "[H2 $]"; first solve_ndisj.
-    by iMod (bor_combine with "LFT H1 H2") as "Hown"; first solve_ndisj.
-  Qed.
-  Next Obligation.
-    iIntros (ty1 ty2 κ κ' tid l) "#Hκ [Hlfts1 Hlfts2] >[H1 H2]".
-    iDestruct (ty_uniq_mono with "Hκ Hlfts1 H1") as "$".
-    by iDestruct (ty_uniq_mono with "Hκ Hlfts2 H2") as "$".
-  Qed.
-  Next Obligation.
-    by iIntros (?????) ">?".
-  Qed.
-  Next Obligation.
-    iIntros (ty1 ty2 E κ l tid q ?) "#LFT H Htok".
-    iApply (fupd_mask_mono lftE); first done.
-    iMod "H" as "[H1 H2]".
-    iMod (ty1.(ty_share) with "LFT H1 Htok") as "($ & Htok)"; first solve_ndisj.
-    by iMod (ty2.(ty_share) with "LFT H2 Htok") as "($ & Htok)"; first solve_ndisj.
-  Qed.
-  Next Obligation.
-    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [#Hlfts1 #Hlfts2] [H1 H2]".
+    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
     iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
 

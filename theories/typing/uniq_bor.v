@@ -8,51 +8,35 @@ Section uniq_bor.
   Context `{!typeG Σ}.
 
   Program Definition uniq_bor (κ:lft) (ty:type) : type :=
-    {| ty_size := 1;
-       ty_own_val tid vl := ∃ (l' : loc), ⌜vl = [ #l']⌝ ∗ ty.(ty_uniq) κ tid l';
-       ty_own_place tid l := ∃ (l' : loc), l ↦#l' ∗ ty.(ty_uniq) κ tid l';
-       ty_uniq κ' tid l := |={lftE}=> κ ⊑ κ' ∗ &{κ'}(∃ (l' : loc), l ↦#l' ∗ ty.(ty_uniq) κ tid l');
-       ty_shr κ' tid l := ∃ (l' : loc), κ ⊑ κ' ∗ &frac{κ'}(λ q, l↦{q}#l') ∗
+    {| ct_size := 1;
+       ct_own tid l := ∃ (l' : loc), l ↦#l' ∗ |={lftE}=> &{κ}(ty.(ty_own_place) tid l');
+       ct_shr κ' tid l := ∃ (l' : loc), &frac{κ'}(λ q, l↦{q}#l') ∗
          □ ∀ (F : coPset) (q : Qp),
-             ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) (κ) tid l' ∗ (q).[κ];
-       ty_min_lfts := [κ];
+             ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ⊓κ'] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) (κ⊓κ') tid l' ∗ (q).[κ⊓κ'];
     |}%I.
-  Next Obligation. iIntros (??? vl). iDestruct 1 as (??) "?". by destruct vl as [|? []]. Qed.
   Next Obligation.
-    iIntros (????). iDestruct 1 as (?) "[? ?]". iExists [_]. rewrite heap_mapsto_vec_singleton. eauto with iFrame.  Qed.
-  Next Obligation.
-    iIntros (?????) "?". iDestruct 1 as (? ->) "?".
-    rewrite heap_mapsto_vec_singleton. eauto with iFrame.
+    iIntros (????) "Hl". iDestruct "Hl" as (?) "[? ?]". iExists [_].
+    rewrite heap_mapsto_vec_singleton. iFrame.
+    iSplit => //. iIntros (?) "?". iExists _. rewrite heap_mapsto_vec_singleton. by iFrame.
   Qed.
   Next Obligation.
-    by iIntros (κ ty E l κ' tid ?) "#LFT [$ _] $".
-  Qed.
-  Next Obligation.
-    iIntros (κ ty E l κ' tid ?) "#LFT H".
-    iApply fupd_mask_mono; first done. iMod "H" as "[$ $]". by iModIntro.
-  Qed.
-  Next Obligation.
-    iIntros (??????) "#? [#Hincl _] >[#Hsub HP]".
-    iSplitR; first done.
-    by iApply bor_shorten.
-  Qed.
-  Next Obligation.
-    iIntros (?????) ">$".
-  Qed.
-  Next Obligation.
-    move=> κ ty N κ' l tid ??. iIntros "#LFT H Htok".
-    iApply fupd_mask_mono; first done. iMod ("H") as "[#Hincl Hshr]".
-    iFrame "Hincl".
+    move=> κ ty N κ' l tid ??. iIntros "#LFT Hshr Htok".
     iMod (bor_exists with "LFT Hshr") as (l') "Hb"; first solve_ndisj.
     iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
     iFrame. iExists l'.
     iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "$"; first solve_ndisj.
-    iApply delay_sharing_nested; try done.
+    iApply delay_sharing_nested; try done. iApply lft_incl_refl.
   Qed.
   Next Obligation.
-    intros κ0 ty κ κ' tid l. iIntros "#Hκ [#Hlft _] #H".
-    iDestruct "H" as (l') "(Hincl & Hfb & Hvs)".
-    iExists l'. iSplit => //. iSplit; last done. by iApply (frac_bor_shorten with "[]").
+    intros κ0 ty κ κ' tid l. iIntros "#Hκ #H".
+    iDestruct "H" as (l') "[Hfb Hvs]". iAssert (κ0⊓κ' ⊑ κ0⊓κ)%I as "#Hκ0".
+    { iApply lft_intersect_mono. iApply lft_incl_refl. done. }
+    iExists l'. iSplit. by iApply (frac_bor_shorten with "[]").
+    iIntros "!# * % Htok". iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); try solve_ndisj.
+    iMod (lft_incl_acc with "Hκ0 Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
+    iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
+    iMod "Hvs'" as "[#Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
+    by iApply (ty_shr_mono with "Hκ0").
   Qed.
 
   Global Instance uniq_bor_wf κ ty `{!TyWf ty} : TyWf (uniq_bor κ ty) :=
@@ -60,21 +44,21 @@ Section uniq_bor.
 
   Global Instance uniq_mono E L :
     Proper (flip (lctx_lft_incl E L) ==> eqtype E L ==> subtype E L) uniq_bor.
-  Proof. Admitted.
-  (*   move => κ1 κ2 Hκ ty1 ty2 /eqtype_unfold Hty. iIntros (?) "HL". *)
-  (*   iDestruct (Hty with "HL") as "#Hty". iDestruct (Hκ with "HL") as "#Hκ". *)
-  (*   iIntros "!# #HE". iDestruct ("Hty" with "HE") as "(_ & #Hp & #Hs)"; [done..|clear Hty]. *)
-  (*   iSpecialize ("Hκ" with "HE"). iSplit => //. iSplit; iModIntro. *)
-  (*   - iIntros (? l) "H /=". iDestruct "H" as (l') "[Hmt Hbor]". iExists _. iFrame. *)
-  (*     iApply (bor_shorten with "Hκ"). by iApply bor_iff. *)
-  (*   - iIntros (κ ??) "H". iAssert (κ2 ⊓ κ ⊑ κ1 ⊓ κ)%I as "#Hincl'". *)
-  (*     { iApply lft_intersect_mono. done. iApply lft_incl_refl. } *)
-  (*     iDestruct "H" as (l') "[Hbor #Hupd]". iExists l'. iIntros "{$Hbor}!# %%% Htok". *)
-  (*     iMod (lft_incl_acc with "Hincl' Htok") as (q') "[Htok Hclose]"; first solve_ndisj. *)
-  (*     iMod ("Hupd" with "[%] Htok") as "Hupd'"; try done. iModIntro. iNext. *)
-  (*     iMod "Hupd'" as "[H Htok]". iMod ("Hclose" with "Htok") as "$". *)
-  (*     iApply ty_shr_mono; [done..|]. by iApply "Hs". *)
-  (* Qed. *)
+  Proof.
+    move => κ1 κ2 Hκ ty1 ty2 /eqtype_unfold Hty. iIntros (?) "HL".
+    iDestruct (Hty with "HL") as "#Hty". iDestruct (Hκ with "HL") as "#Hκ".
+    iIntros "!# #HE". iDestruct ("Hty" with "HE") as "(_ & #Hp & #Hs)"; [done..|clear Hty].
+    iSpecialize ("Hκ" with "HE"). iSplit => //. iSplit; iModIntro.
+    - iIntros (? l) "H /=". iDestruct "H" as (l') "[Hmt Hbor]". iExists _. iFrame.
+      iApply (bor_shorten with "Hκ"). by iApply bor_iff.
+    - iIntros (κ ??) "H". iAssert (κ2 ⊓ κ ⊑ κ1 ⊓ κ)%I as "#Hincl'".
+      { iApply lft_intersect_mono. done. iApply lft_incl_refl. }
+      iDestruct "H" as (l') "[Hbor #Hupd]". iExists l'. iIntros "{$Hbor}!# %%% Htok".
+      iMod (lft_incl_acc with "Hincl' Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
+      iMod ("Hupd" with "[%] Htok") as "Hupd'"; try done. iModIntro. iNext.
+      iMod "Hupd'" as "[H Htok]". iMod ("Hclose" with "Htok") as "$".
+      iApply ty_shr_mono; [done..|]. by iApply "Hs".
+  Qed.
   Global Instance uniq_mono_flip E L :
     Proper (lctx_lft_incl E L ==> eqtype E L ==> flip (subtype E L)) uniq_bor.
   Proof. intros ??????. apply uniq_mono. done. by symmetry. Qed.
@@ -123,15 +107,15 @@ Section typing.
     move => Hcopy Halive. apply typed_read_deref => //.
     iIntros (tid F qL l ?) "#LFT #HE Htl HL".
     iDestruct 1 as (l') "[Hl' Hown]".
+    iMod (fupd_intro_mask' _ lftE) as "Hc"; first solve_ndisj.
+    iMod "Hown". iMod "Hc" as "_".
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
-    iMod (ty_from_uniq with "LFT Hown") as "[Hown #Hlfts]"; first solve_ndisj.
     iMod (bor_acc with "LFT Hown Hκ") as "[Hp Hclose']"; first solve_ndisj.
     iExists _, _. iFrame. iIntros "!# !# !# !#".
     iDestruct (copy_own with "Hp") as (vl) "[H↦ #Hvl]".
     iExists _, _. iFrame "Hvl∗". iIntros "Hl !# !# Hl'".
     iMod ("Hclose'" with "[Hl']") as "[Hown Htok]". by iApply (ty_ref with "Hl'").
     iMod ("Hclose" with "Htok") as "($ & $ & $)".
-    iMod (ty_to_uniq with "LFT Hlfts Hown"); first solve_ndisj.
     iModIntro. iExists _. by iFrame.
   Qed.
 
@@ -141,8 +125,9 @@ Section typing.
     iIntros (Halive). apply typed_write_deref => //.
     iIntros (tid F qL ??) "#LFT #HE HL".
     iDestruct 1 as (l') "[Hl' Hown]".
+    iMod (fupd_intro_mask' _ lftE) as "Hc"; first solve_ndisj.
+    iMod "Hown". iMod "Hc" as "_".
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
-    iMod (ty_from_uniq with "LFT Hown") as "[Hown #Hlfts]"; first solve_ndisj.
     iMod (bor_acc with "LFT Hown Hκ") as "[Hp Hclose']"; first solve_ndisj.
     iModIntro. iExists _, _. iFrame. iModIntro.
     iDestruct (ty_deref with "Hp") as (vl) "[H↦ Hvl]".
@@ -150,14 +135,13 @@ Section typing.
     iExists _. iFrame "Heq ∗". iIntros "!# !# Hmt !# !# Hown".
     iMod ("Hclose'" with "Hown") as "[Hown Htok]".
     iMod ("Hclose" with "Htok") as "($ & $ & $)".
-    iMod (ty_to_uniq with "LFT Hlfts Hown"); first solve_ndisj.
     iModIntro. iExists _. by iFrame.
   Qed.
 
   Definition typed_borrow_uniq (E : elctx) (L : llctx) (T1 : tctx) (p : place) (κ : lft) (ty : type) (T2 : tctx) : iProp Σ :=
     (□ ∀ Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
-       (∀ (l : loc), (ty.(ty_uniq) κ tid l) -∗ na_own tid F -∗
+       (∀ (l : loc), &{κ}(ty.(ty_own_place) tid l) -∗ na_own tid F -∗
                               llctx_interp L qL -∗ tctx_interp tid T2 -∗ Φ #l) -∗
        WP p @ F {{ Φ }})%I.
 
@@ -170,8 +154,7 @@ Section typing.
     rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
     iApply (Hbor with "[] [$] [$] [$] [$] [$]") => //. iIntros (l) "Hl Htl HL HT2".
     iApply ("HΦ" with "[$] [$] [Hl]"). 2: rewrite tctx_interp_app; by iFrame.
-    iExists l. by iFrame.
-    (* iSplit => //=. iIntros (l') "Hl'". rewrite heap_mapsto_vec_singleton. eauto with iFrame. *)
+    iSplit => //=. iIntros (l') "Hl'". rewrite heap_mapsto_vec_singleton. eauto with iFrame.
   Qed.
 
   Program Definition blocked (κ:lft) (ty:type) : type :=

@@ -47,34 +47,34 @@ Section util.
   (*     iNext. iMod "Hclose'" as "_". iMod ("Hclose" with "[]") as "_"; by eauto. *)
   (* Qed. *)
 
-  Lemma delay_sharing_nested N κ κ' l ty tid :
+  Lemma delay_sharing_nested N κ κ' κ'' l ty tid :
     lftE ⊆ N →
-    lft_ctx -∗ (κ ⊑ κ') -∗ &{κ'} (ty_uniq ty κ tid l) ={N}=∗
+    lft_ctx -∗ (κ'' ⊑ κ ⊓ κ') -∗ &{κ'} (|={lftE}=> &{κ} (ty.(ty_own_place) tid l)) ={N}=∗
        □ ∀ (F : coPset) (q : Qp),
-       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ tid l ∗ (q).[κ].
+       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ''] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ'' tid l ∗ (q).[κ''].
   Proof.
     iIntros (?) "#LFT #Hincl Hbor". rewrite bor_unfold_idx.
     iDestruct "Hbor" as (i) "(#Hpb&Hpbown)".
-    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ tid l)%I
+    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ'' tid l)%I
           with "[Hpbown]") as "#Hinv"; first by eauto.
     iIntros "!> !# * % Htok".
     iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
-    - iAssert (&{κ'} (ty_uniq ty κ tid l))%I with "[Hbtok]" as "Hbor".
+    - iAssert (&{κ'} (|={lftE}=> &{κ} (ty.(ty_own_place) tid l)))%I with "[Hbtok]" as "Hbor".
       { iApply bor_unfold_idx. eauto. }
-      iMod (lft_incl_acc _ _ κ' with "[] Htok") as (q') "[Hq2 Hclose2]"; first solve_ndisj. done.
-      iMod (bor_acc_strong with "LFT Hbor Hq2") as (κ3) "(#Hκ3 & Huniq & Hclose3)"; first solve_ndisj.
-      iDestruct (ty.(ty_from_uniq) lftE with "LFT Huniq") as "Huniq"; first solve_ndisj.
+      iMod (lft_incl_acc _ _ κ' with "[] Htok") as (q') "[Hq2 Hclose2]"; first solve_ndisj.
+      { iApply lft_incl_trans; first done. iApply lft_intersect_incl_r. }
+      iMod (bor_acc_cons with "LFT Hbor Hq2") as "(Huniq & Hclose3)"; first solve_ndisj.
       do 2 iModIntro. iMod (fupd_intro_mask' _ lftE) as "Hclose4"; first solve_ndisj.
-      iMod "Huniq" as "[Huniq #Hlfts]". iMod "Hclose4" as "_". rewrite bor_unfold_idx.
+      iMod "Huniq" as "Huniq". iMod "Hclose4" as "_".
+      rewrite ->bor_unfold_idx.
       iDestruct "Huniq" as (i') "[#HP Hbor]".
-      iMod ("Hclose3" with "[] Hbor") as "[Hbor Htok]".
-      { iIntros "!# ? Hdead !# !#". iApply (ty_uniq_dead with "LFT Hlfts Hdead"). by iApply lft_incl_trans. }
+      iMod ("Hclose3" with "[] Hbor") as "[Hbor Htok]". {
+        iIntros "!# ? !# !#". rewrite bor_unfold_idx. auto.
+      }
       iMod ("Hclose2" with "Htok") as "Htok".
       iMod (idx_bor_unnest with "LFT HP Hbor") as "Hbor"; first solve_ndisj.
-      iDestruct (bor_shorten κ with "[] Hbor") as "Hbor".
-      { iApply lft_incl_glb; first by iApply lft_incl_refl. by iApply lft_incl_trans; first done. }
-      iMod (ty.(ty_to_uniq) with "LFT Hlfts Hbor") as "Hbor"; first solve_ndisj.
+      iDestruct (bor_shorten with "Hincl Hbor") as "Hbor".
       iMod (ty.(ty_share) with "LFT Hbor Htok") as "[#Hshr $]"; first solve_ndisj.
       iMod ("Hclose" with "[]") as "_"; auto.
     - iMod fupd_intro_mask' as "Hclose'"; last iModIntro; first solve_ndisj.
