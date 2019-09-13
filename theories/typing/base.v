@@ -1,6 +1,12 @@
 From lrust.lifetime Require Export frac_borrow.
 From gpfsl.base_logic Require Import na.
 
+(* Last, so that we make sure we shadow the definition of delete for
+   sets coming from the prelude. *)
+From lrust.lang.lib Require Export new_delete.
+
+Open Scope Z_scope.
+
 Create HintDb lrust_typing.
 Create HintDb lrust_typing_merge.
 

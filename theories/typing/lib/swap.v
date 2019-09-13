@@ -1,5 +1,5 @@
-From lrust.typing Require Import typing.
 From lrust.lang Require Import swap.
+From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
 Section swap.
