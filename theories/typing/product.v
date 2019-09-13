@@ -79,83 +79,46 @@ Section product.
     {| ty_size := ty1.(ty_size) + ty2.(ty_size);
        ty_own_val tid vl := False%I;
        ty_own_place tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
-       ty_uniq κ tid γ := (∃ γ1 γ2, &{κ} (∃ l, (1/2).@[l@γ] ∗ (1/2).@[l@γ1] ∗ (1/2).@[(l +ₗ ty1.(ty_size))@γ2])
-                                         ∗ ty1.(ty_uniq) κ tid γ1 ∗ ty2.(ty_uniq) κ tid γ2)%I;
+       ty_uniq κ tid l := (|={lftE}=> (ty1.(ty_uniq) κ tid l ∗ ty2.(ty_uniq) κ tid (l +ₗ ty1.(ty_size))))%I;
        ty_shr κ tid l :=
          (ty1.(ty_shr) κ tid l ∗
-          ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I |}.
+          ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I;
+       ty_min_lfts := ty1.(ty_min_lfts) ++ ty2.(ty_min_lfts);
+    |}.
   Next Obligation. admit. (* iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed. *) Admitted.
   Next Obligation. admit. Admitted.
   Next Obligation. admit. Admitted.
   Next Obligation.
-    iIntros (ty1 ty2 E l γ κ tid ?) "#LFT [H1 H2] Hγ".
-    iMod (frac_loc_alloc l) as (γ1) "[Hγ11 Hγ12]".
-    iMod (frac_loc_alloc (l +ₗ ty_size ty1)) as (γ2) "[Hγ21 Hγ22]".
-    iMod (ty_borrow with "LFT H1 Hγ12") as "[Hbor1 Hinh1]"; first solve_ndisj.
-    iMod (ty_borrow with "LFT H2 Hγ22") as "[Hbor2 Hinh2]"; first solve_ndisj.
-    iMod (bor_create _ _ (∃ l, (_).@[l@γ] ∗ (_).@[l@γ1] ∗ (_).@[_@γ2])%I with "LFT [Hγ Hγ11 Hγ21]") as "[Hborγ Hinhγ]"; [solve_ndisj | iExists l; iFrame |].
-    iModIntro. iSplitL "Hbor1 Hbor2 Hborγ"; first by iExists _, _; iFrame.
-    iIntros "#Hκ". iMod ("Hinh1" with "Hκ") as (l1) "[Hγ1 Hown1]". iMod ("Hinh2" with "Hκ") as (l2) "[Hγ2 Hown2]".
-    iMod ("Hinhγ" with "Hκ") as (l3) "(Hγ & Hγ11 & Hγ22)". do 2 iModIntro.
-    iDestruct (frac_loc_agree with "[$Hγ1 $Hγ11]") as %<-.
-    iDestruct (frac_loc_agree with "[$Hγ2 $Hγ22]") as %->.
-    iExists _. by iFrame.
+    iIntros (ty1 ty2 E l κ tid ?) "#LFT [Hlft1 #Hlft2] Hown".
+    iMod (bor_sep with "LFT Hown") as "[H1 H2]"; first solve_ndisj.
+    iMod (ty_to_uniq with "LFT Hlft1 H1") as "$"; first solve_ndisj.
+    by iApply ty_to_uniq.
   Qed.
   Next Obligation.
-    iIntros (ty1 ty2 E γ κ κ' tid ?) "#LFT".
-    iDestruct 1 as (γ1 γ2) "(Hγ & H1 & H2)".
-    iMod (rebor with "LFT Hγ") as "[Hborγ Hinhγ]"; first solve_ndisj.
-    iMod (ty_reborrow with "LFT H1") as "[Hbor1 Hinh1]"; first solve_ndisj.
-    iMod (ty_reborrow with "LFT H2") as "[Hbor2 Hinh2]"; first solve_ndisj.
-    iModIntro. iSplitL "Hbor1 Hbor2 Hborγ"; first by iExists _, _; iFrame.
-    iIntros "#Hκ". iExists _, _.
-    iMod ("Hinh1" with "Hκ") as "$". iMod ("Hinh2" with "Hκ") as "$".
-      by iMod ("Hinhγ" with "Hκ") as "$".
+    iIntros (ty1 ty2 E l κ tid ?) "#LFT H".
+    iApply (fupd_mask_mono lftE); first done.
+    iMod "H" as "[H1 H2]".
+    iMod (ty_from_uniq with "LFT H1") as "[H1 $]"; first solve_ndisj.
+    iMod (ty_from_uniq with "LFT H2") as "[H2 $]"; first solve_ndisj.
+    by iMod (bor_combine with "LFT H1 H2") as "Hown"; first solve_ndisj.
   Qed.
   Next Obligation.
-    iIntros (ty1 ty2 E tid γ κ q ?) "#LFT Hbor (Htok1 & Htok2 & Htok3)".
-    iDestruct "Hbor" as (γ1 γ2) "(Hγ & H1 & H2)".
-    iMod (bor_acc with "LFT Hγ Htok1") as "[Hγ Hcγ]"; first solve_ndisj.
-    iDestruct "Hγ" as (l) "(Hγ & >Hγ1 & >Hγ2)".
-    iMod (ty_uniq_acc with "LFT H1 Htok2") as (l1) "(H1 & >Hγ1' & Hc1)"; first solve_ndisj.
-    iMod (ty_uniq_acc with "LFT H2 Htok3") as (l2) "(H2 & >Hγ2' & Hc2)"; first solve_ndisj.
-    iDestruct (frac_loc_agree with "[$Hγ1 $Hγ1']") as %<-.
-    iDestruct (frac_loc_agree with "[$Hγ2 $Hγ2']") as %<-.
-    iExists _. iFrame. iIntros "!#". iDestruct 1 as (l') "(>Hγ & H1 & H2)".
-    iMod (frac_loc_upd _ _ l' with "[$Hγ1 $Hγ1']") as "[Hγ1 Hγ1']".
-    iMod (frac_loc_upd _ _ (l' +ₗ ty_size ty1) with "[$Hγ2 $Hγ2']") as "[Hγ2 Hγ2']".
-    iMod ("Hcγ" with "[Hγ Hγ1 Hγ2]") as "[? $]"; first by iExists _; iFrame.
-    iMod ("Hc1" with "[Hγ1' H1]") as "[? $]"; first by iExists _; iFrame.
-    iMod ("Hc2" with "[Hγ2' H2]") as "[? $]"; first by iExists _; iFrame.
-    iExists _, _. by iFrame.
+    iIntros (ty1 ty2 κ κ' tid l) "#Hκ [Hlfts1 Hlfts2] >[H1 H2]".
+    iDestruct (ty_uniq_mono with "Hκ Hlfts1 H1") as "$".
+    by iDestruct (ty_uniq_mono with "Hκ Hlfts2 H2") as "$".
   Qed.
   Next Obligation.
-    iIntros (ty1 ty2 κ κ' tid γ) "#Hlft".
-    iDestruct 1 as (γ1 γ2) "(Hγ & H1 & H2)".
-    iExists _, _. iSplitL "Hγ"; last iSplitL "H1".
-    - by iApply bor_shorten.
-    - by iApply ty_uniq_mono.
-    - by iApply ty_uniq_mono.
+    by iIntros (?????) ">?".
   Qed.
   Next Obligation.
-    intros ty1 ty2 E κ γ tid q ?. iIntros "#LFT /=Hbor [Htok Htok2]".
-    iDestruct "Hbor" as (γ1 γ2) "(Hγ & H1 & H2)".
-    iMod (ty1.(ty_share) with "LFT H1 Htok") as (l1) "(Hγ1 & ? & Htok)"; first solve_ndisj.
-    iMod (ty2.(ty_share) with "LFT H2 Htok") as (l2) "(Hγ2 & ? & Htok)"; first solve_ndisj.
-    iMod (bor_exists with "LFT Hγ") as (l) "Hγ"; first solve_ndisj.
-    iMod (bor_sep with "LFT Hγ") as "[Hγ Hγ12]"; first solve_ndisj.
-    iMod (bor_acc with "LFT Hγ12 Htok") as "[[>H1 >H2] Hc1]"; first solve_ndisj.
-    iMod (frac_bor_acc with "LFT Hγ1 Htok2") as (q') "[>Hq Hc2]"; first solve_ndisj.
-    iDestruct (frac_loc_agree with "[$Hq $H1]") as %->.
-    iMod ("Hc2" with "Hq") as "Htok2".
-    iMod (frac_bor_acc with "LFT Hγ2 Htok2") as (?) "[>Hq Hc2]"; first solve_ndisj.
-    iDestruct (frac_loc_agree with "[$Hq $H2]") as %->.
-    iMod ("Hc2" with "Hq") as "$".
-    iMod ("Hc1" with "[$H1 $H2]") as "[Hbor $]".
-    iExists _. iFrame. by iApply bor_fracture.
+    iIntros (ty1 ty2 E κ l tid q ?) "#LFT H Htok".
+    iApply (fupd_mask_mono lftE); first done.
+    iMod "H" as "[H1 H2]".
+    iMod (ty1.(ty_share) with "LFT H1 Htok") as "($ & Htok)"; first solve_ndisj.
+    by iMod (ty2.(ty_share) with "LFT H2 Htok") as "($ & Htok)"; first solve_ndisj.
   Qed.
   Next Obligation.
-    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
+    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [#Hlfts1 #Hlfts2] [H1 H2]".
     iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
 

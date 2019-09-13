@@ -69,14 +69,15 @@ Section uninit.
        ty_own_val tid vl := ⌜length vl = n⌝%I;
        ty_own_place tid l := (l ↦∗: λ vl, ⌜length vl = n⌝ )%I;
        ty_uniq := (uninit0 n).(ty_uniq);
-       ty_shr := (uninit0 n).(ty_shr) |}.
+       ty_shr := (uninit0 n).(ty_shr);
+       ty_min_lfts := (uninit0 n).(ty_min_lfts) |}.
   Next Obligation. iIntros (???) "%". done. Qed.
   Next Obligation. done. Qed.
   Next Obligation. iIntros (????) "??". iExists vl. by iFrame. Qed.
-  Next Obligation. setoid_rewrite <-uninit0_own_place. move => n. by apply (ty_borrow (uninit0 n)). Qed.
-  Next Obligation. move => n. by apply (ty_reborrow (uninit0 n)). Qed.
-  Next Obligation. move => n. setoid_rewrite <-uninit0_own_place. by apply (ty_uniq_acc (uninit0 n)). Qed.
+  Next Obligation. setoid_rewrite <-uninit0_own_place. move => n. by apply (ty_to_uniq (uninit0 n)). Qed.
+  Next Obligation. setoid_rewrite <-uninit0_own_place. move => n. by apply (ty_from_uniq (uninit0 n)). Qed.
   Next Obligation. move => n. by apply (ty_uniq_mono (uninit0 n)). Qed.
+  Next Obligation. move => n. by apply (ty_uniq_mask (uninit0 n)). Qed.
   Next Obligation. move => n. by apply (ty_share (uninit0 n)). Qed.
   Next Obligation. move => n. by apply (ty_shr_mono (uninit0 n)). Qed.
 
