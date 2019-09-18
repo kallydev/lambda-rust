@@ -42,6 +42,17 @@ Section product.
   Global Instance unit0_sync : Sync unit0.
   Proof. iIntros (????) "_". done. Qed.
 
+  Definition product2_tyl (ty1 ty2:typelike) : typelike :=
+    {| tyl_size := ty1.(tyl_size) + ty2.(tyl_size);
+       tyl_own b tid l :=
+         match b with
+         | Owned wl => ty1.(tyl_own) (Owned wl) tid l ∗ ty2.(tyl_own) (Owned wl) tid (l +ₗ ty1.(tyl_size))
+         | Uniq κ => |={lftE}=> ty1.(tyl_own) (Uniq κ) tid l ∗ ty2.(tyl_own) (Uniq κ) tid (l +ₗ ty1.(tyl_size))
+         | Shr κ => ty1.(tyl_own) (Shr κ) tid l ∗ ty2.(tyl_own) (Shr κ) tid (l +ₗ ty1.(tyl_size))
+         end%I;
+    |}%I.
+
+
   (* Only goes in one direction; not a split *)
   Lemma construct_prod_val' tid ty1 ty2 q l :
     l ↦∗{q}: ty1.(ty_own_val) tid ∗ (l +ₗ ty1.(ty_size)) ↦∗{q}: ty2.(ty_own_val) tid ⊢
@@ -76,11 +87,10 @@ Section product.
   Qed.
 
   Program Definition product2 (ty1 ty2 : type) : type :=
-    {| ct_size := ty1.(ty_size) + ty2.(ty_size);
-       ct_own tid l := (ty1.(ty_own_place) tid l ∗ ty2.(ty_own_place) tid (l +ₗ ty1.(ty_size)))%I;
-       ct_shr κ tid l :=
-         (ty1.(ty_shr) κ tid l ∗
-          ty2.(ty_shr) κ tid (l +ₗ ty1.(ty_size)))%I |}.
+    {| ct_size := (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)).(tyl_size);
+       ct_own := (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)).(tyl_own) (Owned false);
+       ct_shr κ := (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)).(tyl_own) (Shr κ);
+    |}.
   Next Obligation. iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed.
   Next Obligation.
     intros ty1 ty2 E κ l tid q ?. iIntros "#LFT /=H Htok".
@@ -94,8 +104,8 @@ Section product.
     iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
 
-  (* Global Instance product2_ne : NonExpansive2 product2. *)
-  (* Proof. solve_type_proper. Qed. *)
+  Global Instance product2_ne : NonExpansive2 product2.
+  Proof. solve_type_proper. Qed.
 
   Global Instance product2_mono E L:
     Proper (subtype E L ==> subtype E L ==> subtype E L) product2.
@@ -128,12 +138,11 @@ Section product.
       iExists (vl1 ++ vl2).
       iPoseProof (ty1.(ty_size_eq) with "O1") as "%".
       iPoseProof (ty2.(ty_size_eq) with "O2") as "%".
-      admit.
-      (* rewrite heap_mapsto_vec_app /ty_own_val/= /ct_own_val /= app_length H H0. *)
-      (* iFrame. iModIntro. iSplit; first by iPureIntro. *)
-      (* iIntros (l'). rewrite heap_mapsto_vec_app. iIntros "(Hl1 & Hl2)". *)
-      (* iSplitL "Hl1". by iApply (ty_ref with "Hl1 O1"). *)
-      (* by rewrite H; iApply (ty_ref with "Hl2 O2"). *)
+      rewrite heap_mapsto_vec_app /ty_own_val/= /ct_own_val /= app_length H H0.
+      iFrame. iModIntro. iSplit; first by iPureIntro.
+      iIntros (l'). rewrite heap_mapsto_vec_app. iIntros "(Hl1 & Hl2)".
+      iSplitL "Hl1". by iApply (ty_ref with "Hl1 O1").
+      by rewrite H; iApply (ty_ref with "Hl2 O2").
     }
     intros κ tid E F l q ? HF. iIntros "#LFT /= [H1 H2] Htl [Htok1 Htok2]".
     iMod (@copy_shr_acc with "LFT H1 Htl Htok1") as (q1 vl1) "(Htl & H↦1 & H1 & Hclose1)"; first solve_ndisj.
@@ -151,35 +160,45 @@ Section product.
     iDestruct "H↦1" as "[H↦1 H↦1f]". iDestruct "H↦2" as "[H↦2 H↦2f]".
     iExists (vl1 ++ vl2). iIntros "!>". iSplitL "H↦1 H↦2".
       by rewrite heap_mapsto_vec_app H0; iFrame.
-      admit.
-    (* iSplitL "H1 H2". *)
-    (* - rewrite/ct_own_val/= app_length H0 H1. *)
-    (*   iSplitR=>//. iIntros (l'). rewrite heap_mapsto_vec_app. *)
-    (*   iIntros "!> [Hl1 Hl2]". iSplitL "Hl1 H1". *)
-    (*   by iApply (ty_ref with "Hl1 H1"). *)
-    (*   by rewrite H0; iApply (ty_ref with "Hl2 H2"). *)
-    (* - rewrite heap_mapsto_vec_app H0. iIntros "Htl [H↦1 H↦2]". *)
-    (*   iSpecialize ("Htlclose" with "Htl"). *)
-    (*   iAssert (▷ l ↦∗{q'1} vl1)%I with "H↦1f" as "H↦1f". *)
-    (*   iAssert (▷ (l +ₗ ty_size ty1) ↦∗{q'2} vl2)%I with "H↦2f" as "H↦2f". *)
-    (*   iCombine "H↦1" "H↦1f" as "H↦1". iCombine "H↦2" "H↦2f" as "H↦2". *)
-    (*   iMod ("Hclose2" with "Htlclose H↦2") as "[Htl $]". *)
-    (*   by iMod ("Hclose1" with "Htl H↦1") as "[$$]". *)
-  (* Qed. *)
-  Admitted.
+    iSplitL "H1 H2".
+    - rewrite/ct_own_val/= app_length H0 H1.
+      iSplitR=>//. iIntros (l'). rewrite heap_mapsto_vec_app.
+      iIntros "!> [Hl1 Hl2]". iSplitL "Hl1 H1".
+      by iApply (ty_ref with "Hl1 H1").
+      by rewrite H0; iApply (ty_ref with "Hl2 H2").
+    - rewrite heap_mapsto_vec_app H0. iIntros "Htl [H↦1 H↦2]".
+      iSpecialize ("Htlclose" with "Htl").
+      iAssert (▷ l ↦∗{q'1} vl1)%I with "H↦1f" as "H↦1f".
+      iAssert (▷ (l +ₗ ty_size ty1) ↦∗{q'2} vl2)%I with "H↦2f" as "H↦2f".
+      iCombine "H↦1" "H↦1f" as "H↦1". iCombine "H↦2" "H↦2f" as "H↦2".
+      iMod ("Hclose2" with "Htlclose H↦2") as "[Htl $]".
+      by iMod ("Hclose1" with "Htl H↦1") as "[$$]".
+  Qed.
 
   Global Instance product2_send `{!Send ty1} `{!Send ty2} :
     Send (product2 ty1 ty2).
-  Proof. Admitted.
-    (* apply send_ct. *)
-    (* iIntros (tid1 tid2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @send_place_change_tid. *)
-  (* Qed. *)
+  Proof.
+    apply send_ct.
+    iIntros (tid1 tid2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @send_place_change_tid.
+  Qed.
 
   Global Instance product2_sync `{!Sync ty1} `{!Sync ty2} :
     Sync (product2 ty1 ty2).
   Proof.
-
     iIntros (κ tid1 ti2 l) "/=[#Hshr1 #Hshr2]". iSplit; by iApply @sync_change_tid.
+  Qed.
+
+  Lemma product2_unfold ty1 ty2 :
+    lft_ctx -∗
+    typelike_eq (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)) (ty_to_tyl (product2 ty1 ty2)).
+  Proof.
+    iIntros "#LFT". iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); try by iSplit; iIntros.
+    - iSplit => /=.
+      + iIntros "[H1 H2] !#". by iFrame.
+      + by iIntros "[$ $]".
+    - iSplit => /=.
+      + iIntros ">[>H1 >H2]". by iMod (bor_combine with "LFT H1 H2") as "?".
+      + iIntros ">H". by iMod (bor_sep with "LFT H") as "[$ $]".
   Qed.
 
   Definition product := foldr product2 unit0.
@@ -192,8 +211,8 @@ Section product.
     ty_outlives_E (product [ty1; ty2]) ϝ = ty_outlives_E ty1 ϝ ++ ty_outlives_E ty2 ϝ.
   Proof. rewrite /product /ty_outlives_E /= fmap_app //. Qed.
 
-  (* Global Instance product_ne : NonExpansive product. *)
-  (* Proof. intros ??. induction 1=>//=. by f_equiv. Qed. *)
+  Global Instance product_ne : NonExpansive product.
+  Proof. intros ??. induction 1=>//=. by f_equiv. Qed.
   Global Instance product_mono E L:
     Proper (Forall2 (subtype E L) ==> subtype E L) product.
   Proof. intros ??. induction 1=>//=. by f_equiv. Qed.

@@ -18,6 +18,9 @@ Definition shrN  := lrustN .@ "shr".
 
 Definition thread_id := na_inv_pool_name.
 
+Inductive bor_kind : Type :=
+| Owned (with_later : bool) | Uniq (κ : lft) | Shr (κ : lft).
+
 Record type `{!typeG Σ} :=
   { ty_size : nat;
     ty_own_val : thread_id → list val → iProp Σ;
@@ -193,208 +196,222 @@ Coercion ty_of_ct : complex_type >-> type.
 Delimit Scope lrust_type_scope with T.
 Bind Scope lrust_type_scope with type.
 
-(* (* OFE and COFE structures on types and simple types. *) *)
-(* Section ofe. *)
-(*   Context `{!typeG Σ}. *)
+Record typelike `{!typeG Σ} :=
+  { tyl_size : nat;
+    tyl_own : bor_kind → thread_id → loc → iProp Σ;
+  }.
 
-(*   Inductive type_equiv' (ty1 ty2 : type) : Prop := *)
-(*     Type_equiv : *)
-(*       ty1.(ty_size) = ty2.(ty_size) → *)
-(*       (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) → *)
-(*       (∀ tid l, ty1.(ty_own_place) tid l ≡ ty2.(ty_own_place) tid l) → *)
-(*       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡ ty2.(ty_shr) κ tid l) → *)
-(*       type_equiv' ty1 ty2. *)
-(*   Instance type_equiv : Equiv type := type_equiv'. *)
-(*   Inductive type_dist' (n : nat) (ty1 ty2 : type) : Prop := *)
-(*     Type_dist : *)
-(*       ty1.(ty_size) = ty2.(ty_size) → *)
-(*       (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ ty2.(ty_own_val) tid vs) → *)
-(*       (∀ tid l, ty1.(ty_own_place) tid l ≡{n}≡ ty2.(ty_own_place) tid l) → *)
-(*       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) → *)
-(*       type_dist' n ty1 ty2. *)
-(*   Instance type_dist : Dist type := type_dist'. *)
+Definition ty_to_tyl `{!typeG Σ} (ty : type) : typelike := {|
+  tyl_size := ty.(ty_size);
+  tyl_own b tid l := match b with
+               | Owned with_later => ▷?with_later ty.(ty_own_place) tid l
+               | Uniq κ => |={lftE}=> &{κ}(ty.(ty_own_place) tid l)
+               | Shr κ => ty.(ty_shr) κ tid l
+               end%I;
+|}.
 
-(*   Let T := prodO *)
-(*     (prodO (prodO natO (thread_id -d> list val -d> iProp Σ)) (thread_id -d> loc -d> iProp Σ)) *)
-(*     (lft -d> thread_id -d> loc -d> iProp Σ). *)
-(*   Let P (x : T) : Prop := *)
-(*     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧ *)
-(*     (∀ tid vl, x.1.1.2 tid vl -∗ ⌜length vl = x.1.1.1⌝) ∧ *)
-(*     (∀ tid l, x.1.2 tid l -∗ l↦∗: x.1.1.2 tid) ∧ *)
-(*     (∀ tid l vl, l↦∗vl -∗ x.1.1.2 tid vl -∗ x.1.2 tid l) ∧ *)
-(*     (∀ E κ l tid q, lftE ⊆ E → *)
-(*       lft_ctx -∗ &{κ} (x.1.2 tid l) -∗ *)
-(*       q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧ *)
-(*     (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l). *)
+(* OFE and COFE structures on types and simple types. *)
+Section ofe.
+  Context `{!typeG Σ}.
 
-(*   Definition type_unpack (ty : type) : T := *)
-(*     (ty.(ty_size), λ tid vl, (ty.(ty_own_val) tid vl),λ tid l, (ty.(ty_own_place) tid l), ty.(ty_shr)). *)
-(*   Program Definition type_pack (x : T) (H : P x) : type := *)
-(*     {| ty_size := x.1.1.1; ty_own_val tid vl := x.1.1.2 tid vl; ty_own_place tid l := x.1.2 tid l; ty_shr := x.2 |}. *)
-(*   Solve Obligations with by intros [[[??]?] ?] (?&?&?&?&?&?). *)
+  Inductive type_equiv' (ty1 ty2 : type) : Prop :=
+    Type_equiv :
+      ty1.(ty_size) = ty2.(ty_size) →
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) →
+      (∀ tid l, ty1.(ty_own_place) tid l ≡ ty2.(ty_own_place) tid l) →
+      (∀ κ tid l, ty1.(ty_shr) κ tid l ≡ ty2.(ty_shr) κ tid l) →
+      type_equiv' ty1 ty2.
+  Instance type_equiv : Equiv type := type_equiv'.
+  Inductive type_dist' (n : nat) (ty1 ty2 : type) : Prop :=
+    Type_dist :
+      ty1.(ty_size) = ty2.(ty_size) →
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ ty2.(ty_own_val) tid vs) →
+      (∀ tid l, ty1.(ty_own_place) tid l ≡{n}≡ ty2.(ty_own_place) tid l) →
+      (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) →
+      type_dist' n ty1 ty2.
+  Instance type_dist : Dist type := type_dist'.
 
-(*   Definition type_ofe_mixin : OfeMixin type. *)
-(*   Proof. *)
-(*     apply (iso_ofe_mixin type_unpack). *)
-(*     - split; [by destruct 1|by intros [[[??]?] ?]; constructor]. *)
-(*     - split; [by destruct 1|by intros [[[??]?] ?]; constructor]. *)
-(*   Qed. *)
-(*   Canonical Structure typeO : ofeT := OfeT type type_ofe_mixin. *)
+  Let T := prodO
+    (prodO (prodO natO (thread_id -d> list val -d> iProp Σ)) (thread_id -d> loc -d> iProp Σ))
+    (lft -d> thread_id -d> loc -d> iProp Σ).
+  Let P (x : T) : Prop :=
+    (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
+    (∀ tid vl, x.1.1.2 tid vl -∗ ⌜length vl = x.1.1.1⌝) ∧
+    (∀ tid l, x.1.2 tid l -∗ l↦∗: x.1.1.2 tid) ∧
+    (∀ tid l vl, l↦∗vl -∗ x.1.1.2 tid vl -∗ x.1.2 tid l) ∧
+    (∀ E κ l tid q, lftE ⊆ E →
+      lft_ctx -∗ &{κ} (x.1.2 tid l) -∗
+      q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧
+    (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
 
-(*   Global Instance ty_size_ne n : Proper (dist n ==> eq) ty_size. *)
-(*   Proof. intros ?? EQ. apply EQ. Qed. *)
-(*   Global Instance ty_size_proper : Proper ((≡) ==> eq) ty_size. *)
-(*   Proof. intros ?? EQ. apply EQ. Qed. *)
-(*   Global Instance ty_own_val_ne n: *)
-(*     Proper (dist n ==> eq ==> eq ==> dist n) ty_own_val. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ty_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_val. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ty_own_place_ne n: *)
-(*     Proper (dist n ==> eq ==> eq ==> dist n) ty_own_place. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ty_own_place_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_place. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ty_shr_ne n : *)
-(*     Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ty_shr. *)
-(*   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ty_shr_proper : *)
-(*     Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ty_shr. *)
-(*   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
+  Definition type_unpack (ty : type) : T :=
+    (ty.(ty_size), λ tid vl, (ty.(ty_own_val) tid vl),λ tid l, (ty.(ty_own_place) tid l), ty.(ty_shr)).
+  Program Definition type_pack (x : T) (H : P x) : type :=
+    {| ty_size := x.1.1.1; ty_own_val tid vl := x.1.1.2 tid vl; ty_own_place tid l := x.1.2 tid l; ty_shr := x.2 |}.
+  Solve Obligations with by intros [[[??]?] ?] (?&?&?&?&?&?).
 
-(*   Global Instance type_cofe : Cofe typeO. *)
-(*   Proof. *)
-(*     apply (iso_cofe_subtype' P type_pack type_unpack). *)
-(*     - by intros []. *)
-(*     - split; [by destruct 1|by intros [[[??]?] ?]; constructor]. *)
-(*     - by intros []. *)
-(*     - (* TODO: automate this *) *)
-(*       repeat apply limit_preserving_and; repeat (apply limit_preserving_forall; intros ?). *)
-(*       + apply bi.limit_preserving_Persistent=> n ty1 ty2 Hty; apply Hty. *)
-(*       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty. apply Hty. by rewrite Hty. *)
-(*       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty. *)
-(*       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty. *)
-(*       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty. *)
-(*       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty. *)
-(*   Qed. *)
+  Definition type_ofe_mixin : OfeMixin type.
+  Proof.
+    apply (iso_ofe_mixin type_unpack).
+    - split; [by destruct 1|by intros [[[??]?] ?]; constructor].
+    - split; [by destruct 1|by intros [[[??]?] ?]; constructor].
+  Qed.
+  Canonical Structure typeO : ofeT := OfeT type type_ofe_mixin.
 
-(*   Inductive st_equiv' (ty1 ty2 : simple_type) : Prop := *)
-(*     St_equiv : *)
-(*       (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) → *)
-(*       st_equiv' ty1 ty2. *)
-(*   Instance st_equiv : Equiv simple_type := st_equiv'. *)
-(*   Inductive st_dist' (n : nat) (ty1 ty2 : simple_type) : Prop := *)
-(*     St_dist : *)
-(*       (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ (ty2.(ty_own_val) tid vs)) → *)
-(*       st_dist' n ty1 ty2. *)
-(*   Instance st_dist : Dist simple_type := st_dist'. *)
+  Global Instance ty_size_ne n : Proper (dist n ==> eq) ty_size.
+  Proof. intros ?? EQ. apply EQ. Qed.
+  Global Instance ty_size_proper : Proper ((≡) ==> eq) ty_size.
+  Proof. intros ?? EQ. apply EQ. Qed.
+  Global Instance ty_own_val_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ty_own_val.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_val.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_place_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ty_own_place.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_place_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_place.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_shr_ne n :
+    Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ty_shr.
+  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Global Instance ty_shr_proper :
+    Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ty_shr.
+  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
 
-(*   Definition st_unpack (ty : simple_type) : thread_id -d> list val -d> iProp Σ := *)
-(*     λ tid vl, ty.(ty_own_val) tid vl. *)
+  Global Instance type_cofe : Cofe typeO.
+  Proof.
+    apply (iso_cofe_subtype' P type_pack type_unpack).
+    - by intros [].
+    - split; [by destruct 1|by intros [[[??]?] ?]; constructor].
+    - by intros [].
+    - (* TODO: automate this *)
+      repeat apply limit_preserving_and; repeat (apply limit_preserving_forall; intros ?).
+      + apply bi.limit_preserving_Persistent=> n ty1 ty2 Hty; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty. apply Hty. by rewrite Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+  Qed.
 
-(*   Definition st_ofe_mixin : OfeMixin simple_type. *)
-(*   Proof. *)
-(*     apply (iso_ofe_mixin st_unpack). *)
-(*     - split; [by destruct 1|by constructor]. *)
-(*     - split; [by destruct 1|by constructor]. *)
-(*   Qed. *)
-(*   Canonical Structure stO : ofeT := OfeT simple_type st_ofe_mixin. *)
+  Inductive st_equiv' (ty1 ty2 : simple_type) : Prop :=
+    St_equiv :
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) →
+      st_equiv' ty1 ty2.
+  Instance st_equiv : Equiv simple_type := st_equiv'.
+  Inductive st_dist' (n : nat) (ty1 ty2 : simple_type) : Prop :=
+    St_dist :
+      (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ (ty2.(ty_own_val) tid vs)) →
+      st_dist' n ty1 ty2.
+  Instance st_dist : Dist simple_type := st_dist'.
 
-(*   Global Instance st_own_ne n : *)
-(*     Proper (dist n ==> eq ==> eq ==> dist n) st_own. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance st_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) st_own. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
+  Definition st_unpack (ty : simple_type) : thread_id -d> list val -d> iProp Σ :=
+    λ tid vl, ty.(ty_own_val) tid vl.
 
-(*   Global Instance ty_of_st_ne : NonExpansive ty_of_st. *)
-(*   Proof. *)
-(*     intros n ?? EQ. constructor; try apply EQ. done. *)
-(*     - simpl. intros; repeat f_equiv. apply EQ. *)
-(*     - simpl. intros; repeat f_equiv. apply EQ. *)
-(*   Qed. *)
-(*   Global Instance ty_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st. *)
-(*   Proof. apply (ne_proper _). Qed. *)
+  Definition st_ofe_mixin : OfeMixin simple_type.
+  Proof.
+    apply (iso_ofe_mixin st_unpack).
+    - split; [by destruct 1|by constructor].
+    - split; [by destruct 1|by constructor].
+  Qed.
+  Canonical Structure stO : ofeT := OfeT simple_type st_ofe_mixin.
 
-(*   Inductive ct_equiv' (ty1 ty2 : complex_type) : Prop := *)
-(*     Ct_equiv : *)
-(*       ty1.(ct_size) = ty2.(ct_size) → *)
-(*       (∀ tid l, ty1.(ct_own) tid l ≡ ty2.(ct_own) tid l) → *)
-(*       (∀ κ tid l, ty1.(ct_shr) κ tid l ≡ ty2.(ct_shr) κ tid l) → *)
-(*       ct_equiv' ty1 ty2. *)
-(*   Instance ct_equiv : Equiv complex_type := ct_equiv'. *)
-(*   Inductive ct_dist' (n : nat) (ty1 ty2 : complex_type) : Prop := *)
-(*     Ct_dist : *)
-(*       ty1.(ct_size) = ty2.(ct_size) → *)
-(*       (∀ tid l, ty1.(ct_own) tid l ≡{n}≡ ty2.(ct_own) tid l) → *)
-(*       (∀ κ tid l, ty1.(ct_shr) κ tid l ≡{n}≡ ty2.(ct_shr) κ tid l) → *)
-(*       ct_dist' n ty1 ty2. *)
-(*   Instance ct_dist : Dist complex_type := ct_dist'. *)
+  Global Instance st_own_ne n :
+    Proper (dist n ==> eq ==> eq ==> dist n) st_own.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance st_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) st_own.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
 
-(*   Let CT := prodO *)
-(*     (prodO natO (thread_id -d> loc -d> iProp Σ)) *)
-(*     (lft -d> thread_id -d> loc -d> iProp Σ). *)
-(*   Let CP (x : CT) : Prop := *)
-(*     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧ *)
-(*     (∀ tid l, x.1.2 tid l -∗ l↦∗: (λ vl, ⌜length vl = x.1.1⌝ ∗ (∀ l, l ↦∗ vl -∗ x.1.2 tid l))) ∧ *)
-(*     (∀ E κ l tid q, lftE ⊆ E → *)
-(*       lft_ctx -∗ &{κ} (x.1.2 tid l) -∗ *)
-(*       q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧ *)
-(*     (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l). *)
+  Global Instance ty_of_st_ne : NonExpansive ty_of_st.
+  Proof.
+    intros n ?? EQ. constructor; try apply EQ. done.
+    - simpl. intros; repeat f_equiv. apply EQ.
+    - simpl. intros; repeat f_equiv. apply EQ.
+  Qed.
+  Global Instance ty_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st.
+  Proof. apply (ne_proper _). Qed.
 
-(*   Definition ct_unpack (ty : complex_type) : CT := *)
-(*     (ty.(ct_size), λ tid l, (ty.(ct_own) tid l), ty.(ct_shr)). *)
-(*   Program Definition ct_pack (x : CT) (H : CP x) : complex_type := *)
-(*     {| ct_size := x.1.1; ct_own tid l := x.1.2 tid l; ct_shr := x.2 |}. *)
-(*   Solve Obligations with by intros [[??] ?] (?&?&?&?). *)
+  Inductive ct_equiv' (ty1 ty2 : complex_type) : Prop :=
+    Ct_equiv :
+      ty1.(ct_size) = ty2.(ct_size) →
+      (∀ tid l, ty1.(ct_own) tid l ≡ ty2.(ct_own) tid l) →
+      (∀ κ tid l, ty1.(ct_shr) κ tid l ≡ ty2.(ct_shr) κ tid l) →
+      ct_equiv' ty1 ty2.
+  Instance ct_equiv : Equiv complex_type := ct_equiv'.
+  Inductive ct_dist' (n : nat) (ty1 ty2 : complex_type) : Prop :=
+    Ct_dist :
+      ty1.(ct_size) = ty2.(ct_size) →
+      (∀ tid l, ty1.(ct_own) tid l ≡{n}≡ ty2.(ct_own) tid l) →
+      (∀ κ tid l, ty1.(ct_shr) κ tid l ≡{n}≡ ty2.(ct_shr) κ tid l) →
+      ct_dist' n ty1 ty2.
+  Instance ct_dist : Dist complex_type := ct_dist'.
 
-(*   Definition ct_ofe_mixin : OfeMixin complex_type. *)
-(*   Proof. *)
-(*     apply (iso_ofe_mixin ct_unpack). *)
-(*     - split; [by destruct 1|by intros [[??] ?]; constructor]. *)
-(*     - split; [by destruct 1|by intros [[??] ?]; constructor]. *)
-(*   Qed. *)
-(*   Canonical Structure ctO : ofeT := OfeT complex_type ct_ofe_mixin. *)
+  Let CT := prodO
+    (prodO natO (thread_id -d> loc -d> iProp Σ))
+    (lft -d> thread_id -d> loc -d> iProp Σ).
+  Let CP (x : CT) : Prop :=
+    (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
+    (∀ tid l, x.1.2 tid l -∗ l↦∗: (λ vl, ⌜length vl = x.1.1⌝ ∗ (∀ l, l ↦∗ vl -∗ x.1.2 tid l))) ∧
+    (∀ E κ l tid q, lftE ⊆ E →
+      lft_ctx -∗ &{κ} (x.1.2 tid l) -∗
+      q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧
+    (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
 
-(*   Global Instance ct_size_ne n : Proper (dist n ==> eq) ct_size. *)
-(*   Proof. intros ?? EQ. apply EQ. Qed. *)
-(*   Global Instance ct_size_proper : Proper ((≡) ==> eq) ct_size. *)
-(*   Proof. intros ?? EQ. apply EQ. Qed. *)
-(*   Global Instance ct_own_ne n: *)
-(*     Proper (dist n ==> eq ==> eq ==> dist n) ct_own. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ct_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own. *)
-(*   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ct_shr_ne n : *)
-(*     Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ct_shr. *)
-(*   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ct_shr_proper : *)
-(*     Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ct_shr. *)
-(*   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
-(*   Global Instance ct_own_val_ne n : *)
-(*     Proper (dist n ==> eq ==> eq ==> dist n) ct_own_val. *)
-(*   Proof. *)
-(*     (* f_equiv does not try ct_size_ne directly since it tries to keep the relation the same *) *)
-(*     solve_proper_core ltac:(fun _ => eapply ct_size_ne || f_equiv). *)
-(*   Qed. *)
-(*   Global Instance ct_own_val_proper : *)
-(*     Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own_val. *)
-(*   Proof. *)
-(*     solve_proper_core ltac:(fun _ => eapply ct_size_proper || f_equiv). *)
-(*   Qed. *)
+  Definition ct_unpack (ty : complex_type) : CT :=
+    (ty.(ct_size), λ tid l, (ty.(ct_own) tid l), ty.(ct_shr)).
+  Program Definition ct_pack (x : CT) (H : CP x) : complex_type :=
+    {| ct_size := x.1.1; ct_own tid l := x.1.2 tid l; ct_shr := x.2 |}.
+  Solve Obligations with by intros [[??] ?] (?&?&?&?).
 
-(*   Global Instance ty_of_ct_ne : NonExpansive ty_of_ct. *)
-(*   Proof. *)
-(*     intros n ?? EQ. constructor; try apply EQ. *)
-(*     simpl. intros. f_equiv. apply EQ. *)
-(*   Qed. *)
-(*   Global Instance ty_of_ct_proper : Proper ((≡) ==> (≡)) ty_of_ct. *)
-(*   Proof. apply (ne_proper _). Qed. *)
-(* End ofe. *)
-(* Ltac solve_type_proper := *)
-(*   repeat intros ?; *)
-(*   try (apply ty_of_ct_ne || apply ty_of_st_ne); *)
-(*   constructor; *)
-(*   solve_proper_core ltac:(fun _ => eapply ct_size_ne || eapply ty_size_ne || f_contractive || f_equiv). *)
+  Definition ct_ofe_mixin : OfeMixin complex_type.
+  Proof.
+    apply (iso_ofe_mixin ct_unpack).
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+  Qed.
+  Canonical Structure ctO : ofeT := OfeT complex_type ct_ofe_mixin.
+
+  Global Instance ct_size_ne n : Proper (dist n ==> eq) ct_size.
+  Proof. intros ?? EQ. apply EQ. Qed.
+  Global Instance ct_size_proper : Proper ((≡) ==> eq) ct_size.
+  Proof. intros ?? EQ. apply EQ. Qed.
+  Global Instance ct_own_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ct_own.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ct_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ct_shr_ne n :
+    Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ct_shr.
+  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Global Instance ct_shr_proper :
+    Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ct_shr.
+  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Global Instance ct_own_val_ne n :
+    Proper (dist n ==> eq ==> eq ==> dist n) ct_own_val.
+  Proof.
+    (* f_equiv does not try ct_size_ne directly since it tries to keep the relation the same *)
+    solve_proper_core ltac:(fun _ => eapply ct_size_ne || f_equiv).
+  Qed.
+  Global Instance ct_own_val_proper :
+    Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own_val.
+  Proof.
+    solve_proper_core ltac:(fun _ => eapply ct_size_proper || f_equiv).
+  Qed.
+
+  Global Instance ty_of_ct_ne : NonExpansive ty_of_ct.
+  Proof.
+    intros n ?? EQ. constructor; try apply EQ.
+    simpl. intros. f_equiv. apply EQ.
+  Qed.
+  Global Instance ty_of_ct_proper : Proper ((≡) ==> (≡)) ty_of_ct.
+  Proof. apply (ne_proper _). Qed.
+End ofe.
+Ltac solve_type_proper :=
+  repeat intros ?;
+  try (apply ty_of_ct_ne || apply ty_of_st_ne);
+  constructor;
+  solve_proper_core ltac:(fun _ => eapply ct_size_ne || eapply ty_size_ne || f_contractive || f_equiv).
 
 Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   match n with
@@ -531,13 +548,13 @@ Section type.
     rewrite shr_locsE_shift na_own_union //. apply shr_locsE_disj.
   Qed.
 
-  (* Global Instance copy_equiv : Proper (equiv ==> impl) Copy. *)
-  (* Proof. *)
-  (*   intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. split. *)
-  (*   - intros. setoid_rewrite <-EQownval. rewrite -EQownplace. by apply copy_own. *)
-  (*   - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQownval. *)
-  (*     apply copy_shr_acc. *)
-  (* Qed. *)
+  Global Instance copy_equiv : Proper (equiv ==> impl) Copy.
+  Proof.
+    intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. split.
+    - intros. setoid_rewrite <-EQownval. rewrite -EQownplace. by apply copy_own.
+    - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQownval.
+      apply copy_shr_acc.
+  Qed.
 
   Global Program Instance ty_of_st_copy st : Copy (ty_of_st st).
   Next Obligation.
@@ -568,17 +585,17 @@ Section type.
     iExists _. iFrame. by iApply send_change_tid.
   Qed.
 
-  (* Global Instance send_equiv : Proper (equiv ==> impl) Send. *)
-  (* Proof. *)
-  (*   intros ty1 ty2 [EQsz%leibniz_equiv EQown EQshr] Hty1. *)
-  (*   rewrite /Send=>???. rewrite -!EQown. auto. *)
-  (* Qed. *)
+  Global Instance send_equiv : Proper (equiv ==> impl) Send.
+  Proof.
+    intros ty1 ty2 [EQsz%leibniz_equiv EQown EQshr] Hty1.
+    rewrite /Send=>???. rewrite -!EQown. auto.
+  Qed.
 
-  (* Global Instance sync_equiv : Proper (equiv ==> impl) Sync. *)
-  (* Proof. *)
-  (*   intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. *)
-  (*   rewrite /Send=>????. rewrite -!EQshr. auto. *)
-  (* Qed. *)
+  Global Instance sync_equiv : Proper (equiv ==> impl) Sync.
+  Proof.
+    intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1.
+    rewrite /Send=>????. rewrite -!EQshr. auto.
+  Qed.
 
   Global Instance ty_of_st_sync st : Send (ty_of_st st) → Sync (ty_of_st st).
   Proof.
@@ -614,11 +631,11 @@ Instance: Params (@eqtype) 4 := {}.
 Section subtyping.
   Context `{!typeG Σ}.
 
-  (* Global Instance type_incl_ne : NonExpansive2 type_incl. *)
-  (* Proof. *)
-  (*   intros n ?? [EQsz1%leibniz_equiv EQownval1 EQownplace1 EQshr1] ?? [EQsz2%leibniz_equiv EQownval2 EQownplace2 EQshr2]. *)
-  (*   rewrite /type_incl. repeat ((by auto) || f_equiv). *)
-  (* Qed. *)
+  Global Instance type_incl_ne : NonExpansive2 type_incl.
+  Proof.
+    intros n ?? [EQsz1%leibniz_equiv EQownval1 EQownplace1 EQshr1] ?? [EQsz2%leibniz_equiv EQownval2 EQownplace2 EQshr2].
+    rewrite /type_incl. repeat ((by auto) || f_equiv).
+  Qed.
 
   Global Instance type_incl_persistent ty1 ty2 : Persistent (type_incl ty1 ty2) := _.
 
@@ -662,8 +679,8 @@ Section subtyping.
     iIntros "!# * % #Hincl". by iApply "Hincl".
   Qed.
 
-  (* Lemma equiv_subtype E L ty1 ty2 : ty1 ≡ ty2 → subtype E L ty1 ty2. *)
-  (* Proof. unfold subtype, type_incl=>EQ. setoid_rewrite EQ. apply subtype_refl. Qed. *)
+  Lemma equiv_subtype E L ty1 ty2 : ty1 ≡ ty2 → subtype E L ty1 ty2.
+  Proof. unfold subtype, type_incl=>EQ. setoid_rewrite EQ. apply subtype_refl. Qed.
 
   Lemma eqtype_unfold E L ty1 ty2 :
     eqtype E L ty1 ty2 ↔
@@ -699,8 +716,8 @@ Section subtyping.
   Lemma eqtype_refl E L ty : eqtype E L ty ty.
   Proof. by split. Qed.
 
-  (* Lemma equiv_eqtype E L ty1 ty2 : ty1 ≡ ty2 → eqtype E L ty1 ty2. *)
-  (* Proof. by split; apply equiv_subtype. Qed. *)
+  Lemma equiv_eqtype E L ty1 ty2 : ty1 ≡ ty2 → eqtype E L ty1 ty2.
+  Proof. by split; apply equiv_subtype. Qed.
 
   Global Instance subtype_proper E L :
     Proper (eqtype E L ==> eqtype E L ==> iff) (subtype E L).
@@ -744,6 +761,59 @@ Section subtyping.
     rewrite /elctx_interp. by iApply big_sepL_submseteq.
   Qed.
 End subtyping.
+
+Definition typelike_eq `{!typeG Σ} (ty1 ty2 : typelike) : iProp Σ :=
+    (⌜ty1.(tyl_size) = ty2.(tyl_size)⌝ ∗
+     (□ ∀ b tid l, ty1.(tyl_own) b tid l ↔ ty2.(tyl_own) b tid l))%I.
+Instance: Params (@typelike_eq) 2 := {}.
+
+Definition eqtypelike `{!typeG Σ} (E : elctx) (L : llctx) (ty1 ty2 : typelike) : Prop :=
+  ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ typelike_eq ty1 ty2).
+Instance: Params (@eqtypelike) 4 := {}.
+
+Section subtypeliking.
+  Context `{!typeG Σ}.
+  Global Instance typelike_eq_persistent ty1 ty2 : Persistent (typelike_eq ty1 ty2) := _.
+
+  Lemma typelike_eq_refl ty : typelike_eq ty ty.
+  Proof. iSplit; first done. by iAlways; iIntros; iSplit; iIntros. Qed.
+
+  Lemma typelike_eq_trans ty1 ty2 ty3 :
+    typelike_eq ty1 ty2 -∗ typelike_eq ty2 ty3 -∗ typelike_eq ty1 ty3.
+  Proof.
+    iIntros "(% & #Ho1) (% & #Ho2)".
+    iSplit; first (iPureIntro; etrans; done).
+    iAlways; iIntros. iSplit; iIntros.
+    - iApply "Ho2". iApply "Ho1". done.
+    - iApply "Ho1". iApply "Ho2". done.
+  Qed.
+
+  Lemma eqtypelike_refl E L ty : eqtypelike E L ty ty.
+  Proof. iIntros (?) "? !# ?". iApply typelike_eq_refl. Qed.
+
+  (* Global Instance eqtypelike_equivalence E L : Equivalence (eqtypelike E L). *)
+  (* Proof. *)
+  (*   split. *)
+  (*   - intros ?. apply eqtypelike_refl. *)
+  (*   - intros ?? Heq. ; split; apply Heq. *)
+  (*   - intros ??? H1 H2. split; etrans; (apply H1 || apply H2). *)
+  (* Qed. *)
+
+  Lemma eqtypelike_type E L ty1 ty2:
+    eqtype E L ty1 ty2 → eqtypelike E L (ty_to_tyl ty1) (ty_to_tyl ty2).
+  Proof.
+    move => /eqtype_unfold Heq. iIntros (q) "HL".
+    iDestruct (Heq with "HL") as "#H". iIntros "!# HE".
+    iDestruct ("H" with "HE") as  "($ & #Ho & #Hshr)".
+    iIntros "!#" ([wl |κ|κ] tid l).
+    - iSplit; iIntros; iModIntro; by iApply "Ho".
+    - iSplit; iIntros "Hown"; iApply (bor_iff with "[] Hown"); first by iApply "Ho".
+      iIntros "!# !#". iSplit; iIntros; by iApply "Ho".
+    - by iApply "Hshr".
+  Qed.
+
+End subtypeliking.
+
 
 Section type_util.
   Context `{!typeG Σ}.
