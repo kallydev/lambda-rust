@@ -185,7 +185,8 @@ Section product.
     Unpin (product2 ty1 ty2).
   Proof.
     apply unpin_ct.
-    iIntros (tid ps1 ps2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @unpin_change_ps.
+    iIntros (tid ps1 ps2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @unpin_own_change_ps.
+    iIntros (κ tid ps1 ps2 l) "/=[H1 H2]". iSplitL "H1"; by iApply @unpin_shr_change_ps.
   Qed.
 
   Global Instance product2_send `{!Send ty1} `{!Send ty2} :

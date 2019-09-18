@@ -258,7 +258,10 @@ Section sum.
   Proof.
     move=>Hup. apply unpin_ct=>/=.
     iIntros (tid ps1 ps2 l) "H". iDestruct "H" as (i) "[Hframe Hown]".
-    iExists _. iFrame "Hown". iApply @unpin_change_ps; last done.
+    iExists _. iFrame "Hown". iApply @unpin_own_change_ps; last done.
+    by edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
+    iIntros (κ tid ps1 ps2 l) "H". iDestruct "H" as (i) "[Hframe Hown]".
+    iExists _. iFrame. iApply @unpin_shr_change_ps; last done.
     by edestruct nth_in_or_default as [| ->]; first by eapply List.Forall_forall.
   Qed.
 

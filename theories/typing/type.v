@@ -477,8 +477,10 @@ Global Instance lst_sync_nil `{!typeG Σ} : LstSync [] := List.Forall_nil _.
 Global Instance lst_sync_cons `{!typeG Σ} ty tys :
   Sync ty → LstSync tys → LstSync (ty :: tys) := List.Forall_cons _ _ _.
 
-Class Unpin `{!typeG Σ} (t : type) :=
-  unpin_change_ps tid ps1 ps2 l : t.(ty_own_place) tid ps1 l -∗ t.(ty_own_place) tid ps2 l.
+Class Unpin `{!typeG Σ} (t : type) := {
+  unpin_own_change_ps tid ps1 ps2 l : t.(ty_own_place) tid ps1 l -∗ t.(ty_own_place) tid ps2 l;
+  unpin_shr_change_ps κ tid ps1 ps2 l : t.(ty_shr) κ tid ps1 l -∗ t.(ty_shr) κ tid ps2 l
+}.
 Instance: Params (@Unpin) 2 := {}.
 
 Class LstUnpin `{!typeG Σ} (tys : list type) := lst_unpin : Forall Unpin tys.
@@ -600,15 +602,21 @@ Section type.
   Global Program Instance ty_of_st_copy_val st : CopyVal (ty_of_st st).
 
   (** Unpin types *)
-  Lemma unpin_not_pinned ty tid ps l `{!Unpin ty} :
+  Lemma unpin_own_not_pinned ty tid ps l `{!Unpin ty} :
     ty_own_place ty tid ps l ⊣⊢ ty_own_place ty tid NotPinned l.
-  Proof. by iSplit; iApply unpin_change_ps. Qed.
+  Proof. by iSplit; iApply unpin_own_change_ps. Qed.
+
+  Lemma unpin_shr_not_pinned κ ty tid ps l `{!Unpin ty} :
+    ty_shr ty κ tid ps l ⊣⊢ ty_shr ty κ tid NotPinned l.
+  Proof. by iSplit; iApply unpin_shr_change_ps. Qed.
 
   Global Program Instance ty_of_st_unpin st : Unpin (ty_of_st st).
-  Next Obligation. done. Qed.
+  Solve Obligations with done.
 
   Lemma unpin_ct t :
-    (∀ tid ps1 ps2 l, t.(ct_own) tid ps1 l -∗ t.(ct_own) tid ps2 l) → Unpin t.
+    (∀ tid ps1 ps2 l, t.(ct_own) tid ps1 l -∗ t.(ct_own) tid ps2 l) →
+    (∀ κ tid ps1 ps2 l, t.(ct_shr) κ tid ps1 l -∗ t.(ct_shr) κ tid ps2 l) →
+    Unpin t.
   Proof. done. Qed.
 
   (** Drop *)
@@ -618,7 +626,7 @@ Section type.
     iIntros (t ? ? E tid l [?<-]) "LFT HE Htl Hop Hk".
     wp_rec. wp_rec. wp_seq. wp_seq.
     iApply ("Hk" with "Htl").
-    rewrite unpin_not_pinned. iDestruct (ty_deref with "Hop") as (vl) "[H H2]".
+    rewrite unpin_own_not_pinned. iDestruct (ty_deref with "Hop") as (vl) "[H H2]".
     iExists _. iFrame. by iApply ty_size_eq.
   Qed.
   Global Instance ty_of_st_drop st : Drop (ty_of_st st) := ty_drop_nop st.
