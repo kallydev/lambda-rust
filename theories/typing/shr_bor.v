@@ -6,20 +6,20 @@ Set Default Proof Using "Type".
 Section shr_bor.
   Context `{!typeG Σ}.
 
-  Program Definition shr_bor (κ : lft) (ty : type) : type :=
+  Program Definition shr_bor (qp : pin_state) (κ : lft) (ty : type) : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ▷ ty.(ty_shr) κ tid NotPinned l
+         | [ #(LitLoc l) ] => ▷ ty.(ty_shr) κ tid qp l
          | _ => False
          end%I |}.
-  Next Obligation. by iIntros (κ ty tid [|[[]|][]]) "H". Qed.
-  Next Obligation. intros κ ty tid [|[[]|][]]; apply _. Qed.
+  Next Obligation. by iIntros (qp κ ty tid [|[[]|][]]) "H". Qed.
+  Next Obligation. intros qp κ ty tid [|[[]|][]]; apply _. Qed.
 
-  Global Instance shr_bor_wf κ ty `{!TyWf ty} : TyWf (shr_bor κ ty) :=
+  Global Instance shr_bor_wf qp κ ty `{!TyWf ty} : TyWf (shr_bor qp κ ty) :=
     { ty_lfts := [κ]; ty_wf_E := ty.(ty_wf_E) ++ ty_outlives_E ty κ }.
 
-  Lemma shr_type_incl κ1 κ2 ty1 ty2 :
-    κ2 ⊑ κ1 -∗ type_incl ty1 ty2 -∗ type_incl (shr_bor κ1 ty1) (shr_bor κ2 ty2).
+  Lemma shr_type_incl qp κ1 κ2 ty1 ty2 :
+    κ2 ⊑ κ1 -∗ type_incl ty1 ty2 -∗ type_incl (shr_bor qp κ1 ty1) (shr_bor qp κ2 ty2).
   Proof.
     iIntros "#Hκ #[_ [_ Hty]]". iApply type_incl_simple_type. simpl.
     iIntros "!#" (tid [|[[]|][]]) "H"; try done. iApply "Hty".
@@ -27,9 +27,9 @@ Section shr_bor.
   Qed.
 
   Global Instance shr_mono E L :
-    Proper (flip (lctx_lft_incl E L) ==> subtype E L ==> subtype E L) shr_bor.
+    Proper (eq ==> flip (lctx_lft_incl E L) ==> subtype E L ==> subtype E L) shr_bor.
   Proof.
-    intros κ1 κ2 Hκ ty1 ty2 Hty.
+    intros qp1 qp2 -> κ1 κ2 Hκ ty1 ty2 Hty.
     iIntros (?) "/= HL". iDestruct (Hκ with "HL") as "#Hincl".
     iDestruct (Hty with "HL") as "#Hty". iIntros "!# #HE".
     iApply shr_type_incl.
@@ -37,17 +37,17 @@ Section shr_bor.
     - by iApply "Hty".
   Qed.
   Global Instance shr_mono_flip E L :
-    Proper (lctx_lft_incl E L ==> flip (subtype E L) ==> flip (subtype E L)) shr_bor.
-  Proof. intros ??????. by apply shr_mono. Qed.
+    Proper (eq ==> lctx_lft_incl E L ==> flip (subtype E L) ==> flip (subtype E L)) shr_bor.
+  Proof. intros ??->??????. by apply shr_mono. Qed.
   Global Instance shr_proper E L :
-    Proper (lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) shr_bor.
-  Proof. intros ??[] ??[]. by split; apply shr_mono. Qed.
+    Proper (eq ==> lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) shr_bor.
+  Proof. intros ??[] ??[] ??[]. by split; apply shr_mono. Qed.
 
-  Global Instance shr_type_contractive κ : Contractive (shr_bor κ).
+  Global Instance shr_type_contractive qp κ : Contractive (shr_bor qp κ).
   Proof. (* solve_type_proper. Qed. *) Admitted.
 
-  Global Instance shr_send κ ty :
-    Sync ty → Send (shr_bor κ ty).
+  Global Instance shr_send qp κ ty :
+    Sync ty → Send (shr_bor qp κ ty).
   Proof.
     split.
     by iIntros (tid1 tid2 [|[[]|][]])=>//=; rewrite sync_change_tid.
@@ -55,9 +55,13 @@ Section shr_bor.
        iExists _; iFrame; rewrite sync_change_tid.
   Qed.
 
+  Global Instance shr_unpin qp κ ty : Unpin (shr_bor qp κ ty).
+  Proof. done. Qed.
+
 End shr_bor.
 
-Notation "&shr{ κ }" := (shr_bor κ) (format "&shr{ κ }") : lrust_type_scope.
+Notation "&shr{ κ }" := (shr_bor NotPinned κ) (format "&shr{ κ }") : lrust_type_scope.
+Notation "&pin_shr{ κ }" := (shr_bor Pinned κ) (format "&pin_shr{ κ }") : lrust_type_scope.
 
 Section typing.
   Context `{!typeG Σ}.
