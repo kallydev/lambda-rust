@@ -152,6 +152,9 @@ Section box.
 
   Definition box ty := own_ptr ty.(ty_size) ty.
 
+  Global Instance box_wf ty `{!TyWf ty} : TyWf (box ty) :=
+  { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
+
   Lemma box_type_incl ty1 ty2 :
     ▷ type_incl ty1 ty2 -∗ type_incl (box ty1) (box ty2).
   Proof.
