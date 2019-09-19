@@ -10,12 +10,13 @@ Set Default Proof Using "Type".
 Class TyWfα `{!typeG Σ} (t : lft → type) := ty_wf_forall :> ∀ α,  TyWf (t α).
 
 Class DerefPin `{!typeG Σ} (ptr : pin_state → lft → type) (target : type) := {
-  wf_target :> TyWf target;
-  wf_ptr ps :> TyWfα (ptr ps);
+  deref_wf_target :> TyWf target;
+  deref_wf_ptr ps :> TyWfα (ptr ps);
 
   (* pin_deref sometimes needs an extra ▷ (compared to deref), e.g. when pin_ptr = pin_shr *)
-  pin_deref : val;
-  pin_as_ref_type : typed_val pin_deref (fn(∀ '(α, β), ∅; &shr{α} (ptr Pinned β)) → &pin_shr{α} target);
+  (* TODO: type deref as a WP and define pin_deref in terms of it *)
+  deref : val;
+  deref_type ps: typed_val deref (fn(∀ '(α, β), ∅; &shr{α} (ptr ps β)) → shr_bor ps α target);
 
   (* This is trivial, but required to make sure that the `ptr`
   constructor actually returns related Pinned/NotPinned variants. *)
@@ -30,7 +31,7 @@ Section generic_def.
   (** PinBox **)
   Definition box_ptr (target : type) (ps : pin_state) (α : lft) := box' ps target.
   Program Definition pin_box_deref_pin `{!TyWf ty} : DerefPin (box_ptr ty) ty :=
-  {| pin_deref :=
+  {| deref :=
         funrec: <> ["x"] :=
           letlocal: "r" : 1%nat in
           "r" <- (! (! "x")) ;;
@@ -38,7 +39,7 @@ Section generic_def.
   |}.
   Next Obligation. intros ????. destruct ps; by apply @box_wf. Defined.
   Next Obligation.
-    intros ty tywf.
+    intros ty tywf ps.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros ([α β] ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
@@ -64,7 +65,7 @@ Section generic_def.
     wp_write.
     iIntros "[#Hshr Htok] !>". wp_seq.
     iMod ("Hclose1" with "Htok HL") as "HL".
-    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (&pin_shr{α} ty)]
+    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (shr_bor ps α ty)]
               with "[] LFT HE Htl HL HC"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc tctx_hasty_loc'//=.
       iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Hl0↦"; by iExists _; iFrame. }
@@ -80,18 +81,17 @@ Section generic_def.
   (** PinShr **)
   Definition shr_ptr (target : type) (ps : pin_state) (α : lft) := shr_bor ps α target.
   Program Definition pin_shr_deref_pin `{!TyWf ty} : DerefPin (shr_ptr ty) ty :=
-  {| pin_deref :=
+  {| deref :=
         funrec: <> ["x"] :=
           letlocal: "r" : 1%nat in
-          (* Split up to get an extra ▷ from the write *)
-          "r" <- ! "x" ;;
-          "r" <- ! (! "r") ;;
+          Skip ;;
+          "r" <- ! (! "x") ;;
           endlocal: "x" : 1 ;; return: ["r"];
   |}.
   Next Obligation. done. Qed.
   Next Obligation. intros ????; destruct ps; apply _. Defined.
   Next Obligation.
-    intros ty wfty.
+    intros ty wfty ps.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros ([α β] ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
@@ -104,31 +104,28 @@ Section generic_def.
     iDestruct "Hr" as (vl_r) "[Hr↦ %]".
     destruct vl_r as [|vr0 [|]]=>//=.  destruct vl_x as [|[[]|][]]=>//=.
     rewrite !heap_mapsto_vec_singleton.
+    do 2 wp_seq.
     (* Break down argument `x` *)
     wp_bind (!_)%E. wp_bind (of_val x).
     iApply (wp_wand with "[]"); first by iApply (wp_eval_path _ _ _ Hp).
     iIntros (? ->)=>/=.
     (* Deref first *)
     wp_read.
-    (* Write to get rid of later *)
-    wp_write.
     (* ▷: Get the second ↦ (&shr) *)
     iDestruct "Hovx" as (l') "[Hfrac Hshr]".
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Htok & HL & Hclose1)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hfrac Htok") as (q') "[>Hl↦ Hclose2]"; first done.
     destruct l' as [|[[]|][]]=>//=.
-    (* ▷: *)
-    rewrite heap_mapsto_vec_singleton. wp_read.
     (* Deref second *)
-    wp_read.
+    rewrite heap_mapsto_vec_singleton. wp_read.
     (* Token manipulation *)
     iMod ("Hclose2" with "Hl↦") as "Htok".
     (* Write *)
     wp_write.
     (* Close *)
-    iDestruct (lctx_lft_incl_incl α β with "HL HE") as "#Hαβ"; [solve_typing..|].
+    iDestruct (lctx_lft_incl_incl α β with "HL HE") as "#Hαβ"; [destruct ps; solve_typing..|].
     iMod ("Hclose1" with "Htok HL") as "HL".
-    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (&pin_shr{α} ty)]
+    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (shr_bor ps α ty)]
               with "[] LFT HE Htl HL HC"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc tctx_hasty_loc'//=.
       iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Hl0↦"; first by iExists _; iFrame.
@@ -146,7 +143,7 @@ Section generic_def.
   (** PinMut **)
   Definition uniq_ptr (target : type) (ps : pin_state) (α : lft) := uniq_bor ps α target.
   Program Definition pin_mut_deref_pin `{!TyWf ty} : DerefPin (uniq_ptr ty) ty :=
-  {| pin_deref :=
+  {| deref :=
         funrec: <> ["x"] :=
           letlocal: "r" : 1%nat in
           "r" <- (! (! "x")) ;;
@@ -154,7 +151,7 @@ Section generic_def.
   |}.
   Next Obligation. intros ????. destruct ps; by apply _. Defined.
   Next Obligation.
-    intros ty tywf.
+    intros ty tywf ps.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros ([α β] ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply type_letlocal; [solve_typing..|]; iIntros (r); simpl_subst.
@@ -172,7 +169,7 @@ Section generic_def.
     wp_read.
     iDestruct "Hovx" as (l') "[Hfrac #Hshr]".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hcloseα)"; [solve_typing..|].
-    iMod (lctx_lft_alive_tok β with "HE HL") as (qβ) "(Hβ & HL & Hcloseβ)"; [solve_typing..|].
+    iMod (lctx_lft_alive_tok β with "HE HL") as (qβ) "(Hβ & HL & Hcloseβ)"; [destruct ps; solve_typing..|].
     iMod (frac_bor_acc with "LFT Hfrac Hα") as (q') "[>Hl↦ Hclose2]"; first done.
     wp_read.
     iMod ("Hclose2" with "Hl↦") as "Hα".
@@ -183,14 +180,14 @@ Section generic_def.
     iIntros "[#Hshr Hβα] !>". wp_seq.
     iDestruct ("Hcloseβα" with "Hβα") as "[Hβ Hα]".
     iMod ("Hcloseβ" with "Hβ HL") as "HL". iMod ("Hcloseα" with "Hα HL") as "HL".
-    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (&pin_shr{α} ty)]
+    iApply (type_type _ _ _ [x ◁ uninit.uninit 1 ; (#r) ◁ (shr_bor ps α ty)]
               with "[] LFT HE Htl HL HC"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_loc tctx_hasty_loc'//=.
       iFrame. rewrite -2!heap_mapsto_vec_singleton. iSplitL "Hl0↦"; first by iExists _; iFrame.
       iExists _. iFrame. iApply (ty_shr_mono with "[] Hshr").
       iApply lft_incl_glb; last by iApply lft_incl_refl.
       rewrite /elctx_interp 2!big_sepL_app /=.
-      by iDestruct "HE" as "[[_ [$ _]]  _]". }
+      by iDestruct "HE" as "[[_ H] _]"; destruct ps=>/=; iDestruct "H" as "[$ _]". }
     iApply type_endlocal; [solve_typing..|].
     iApply type_jump; [solve_typing..].
   Qed.
@@ -233,8 +230,8 @@ Section generic_typing.
   Qed.
 
   Lemma pin_as_ref_type_generic :
-    typed_val pin_deref (fn(∀ '(α, β), ∅; &shr{α} (ptr Pinned β)) → &pin_shr{α} target).
-  Proof. by apply pin_as_ref_type. Qed.
+    typed_val deref (fn(∀ '(α, β), ∅; &shr{α} (ptr Pinned β)) → &pin_shr{α} target).
+  Proof. by apply deref_type. Qed.
 
 End generic_typing.
 
