@@ -45,7 +45,7 @@ Section own.
   (* Make sure 'simpl' doesn't unfold. *)
   Global Opaque freeable_sz.
 
-  Program Definition own_ptr (n : nat) (ty : type) : type :=
+  Program Definition own_ptr' (qp : pin_state) (n : nat) (ty : type) : type :=
     {| ct_size := 1;
        ct_own tid ps l := (∃ (l' : loc),
          (* We put a later in front of the †{q}, because we cannot use
@@ -55,19 +55,19 @@ Section own.
             Since this assertion is timeless, this should not cause
             problems. *)
            l ↦ #l' ∗
-             ▷ (ty.(ty_own_place) tid NotPinned l' ∗ freeable_sz n ty.(ty_size) l'))%I;
+             ▷ (ty.(ty_own_place) tid qp l' ∗ freeable_sz n ty.(ty_size) l'))%I;
        ct_shr κ tid ps l :=
          (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
-                            ty.(ty_shr) κ tid NotPinned l' ∗ q.[κ]))%I |}.
+                            ty.(ty_shr) κ tid qp l' ∗ q.[κ]))%I |}.
   Next Obligation.
-    iIntros (????) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists [_].
+    iIntros (?????) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists [_].
     rewrite heap_mapsto_vec_singleton. iFrame. iSplit => //.
     iIntros (?) "?". iExists _. rewrite heap_mapsto_vec_singleton. by iFrame.
   Qed.
   Next Obligation. done. Qed.
   Next Obligation.
-    move=>n ty N κ l tid ps ?? /=. iIntros "#LFT Hshr Htok".
+    move=>qp n ty N κ l tid ps ?? /=. iIntros "#LFT Hshr Htok".
     iMod (bor_exists with "LFT Hshr") as (l') "Hb"; first solve_ndisj.
     iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
     rewrite bi.later_sep.
@@ -77,7 +77,7 @@ Section own.
     iApply delay_sharing_later; done.
   Qed.
   Next Obligation.
-    intros _ ty κ κ' tid ps l. iIntros "#Hκ #H".
+    intros qp _ ty κ κ' tid ps l. iIntros "#Hκ #H".
     iDestruct "H" as (l') "[Hfb #Hvs]".
     iExists l'. iSplit. by iApply (frac_bor_shorten with "[]"). iIntros "!# *% Htok".
     iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); [solve_ndisj..|].
@@ -88,11 +88,11 @@ Section own.
   Qed.
   Next Obligation. done. Qed.
 
-  Global Instance own_ptr_wf n ty `{!TyWf ty} : TyWf (own_ptr n ty) :=
+  Global Instance own_ptr_wf qp n ty `{!TyWf ty} : TyWf (own_ptr' qp n ty) :=
     { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
 
-  Lemma own_type_incl n m ty1 ty2 :
-    ▷ ⌜n = m⌝ -∗ ▷ type_incl ty1 ty2 -∗ type_incl (own_ptr n ty1) (own_ptr m ty2).
+  Lemma own_type_incl qp n m ty1 ty2 :
+    ▷ ⌜n = m⌝ -∗ ▷ type_incl ty1 ty2 -∗ type_incl (own_ptr' qp n ty1) (own_ptr' qp m ty2).
   Proof.
     iIntros "#Heq (#Hsz & #Hp & #Hs)".
     iSplit => //. iSplit; iModIntro.
@@ -107,37 +107,37 @@ Section own.
   Qed.
 
   Global Instance own_mono E L n :
-    Proper (subtype E L ==> subtype E L) (own_ptr n).
+    Proper (subtype E L ==> subtype E L) (own_ptr' qp n).
   Proof.
-    intros ty1 ty2 Hincl. iIntros (qL) "HL".
+    intros qp ty1 ty2 Hincl. iIntros (qL) "HL".
     iDestruct (Hincl with "HL") as "#Hincl".
     iClear "∗". iIntros "!# #HE".
     iApply own_type_incl; first by auto. iApply "Hincl"; auto.
   Qed.
-  Lemma own_mono' E L n1 n2 ty1 ty2 :
-    n1 = n2 → subtype E L ty1 ty2 → subtype E L (own_ptr n1 ty1) (own_ptr n2 ty2).
+  Lemma own_mono' E L qp n1 n2 ty1 ty2 :
+    n1 = n2 → subtype E L ty1 ty2 → subtype E L (own_ptr' qp n1 ty1) (own_ptr' qp n2 ty2).
   Proof. intros -> *. by apply own_mono. Qed.
   Global Instance own_proper E L n :
-    Proper (eqtype E L ==> eqtype E L) (own_ptr n).
-  Proof. intros ??[]; split; by apply own_mono. Qed.
-  Lemma own_proper' E L n1 n2 ty1 ty2 :
-    n1 = n2 → eqtype E L ty1 ty2 → eqtype E L (own_ptr n1 ty1) (own_ptr n2 ty2).
+    Proper (eqtype E L ==> eqtype E L) (own_ptr' qp n).
+  Proof. intros ???[]; split; by apply own_mono. Qed.
+  Lemma own_proper' E L qp n1 n2 ty1 ty2 :
+    n1 = n2 → eqtype E L ty1 ty2 → eqtype E L (own_ptr' qp n1 ty1) (own_ptr' qp n2 ty2).
   Proof. intros -> *. by apply own_proper. Qed.
 
   (* FIXME *)
-  Global Instance own_contractive n : Contractive (own_ptr n).
+  Global Instance own_contractive qp n : Contractive (own_ptr' qp n).
   Proof. (* solve_type_proper. Qed. *) Admitted.
 
-  Global Instance own_send n ty :
-    Send ty → Send (own_ptr n ty).
+  Global Instance own_send qp n ty :
+    Send ty → Send (own_ptr' qp n ty).
   Proof.
     move => Hsend. apply send_ct => /=.
     iIntros (tid1 tid2 l). iDestruct 1 as (?) "[?[??]]".
     iExists _. iFrame. iNext. by iApply send_place_change_tid.
   Qed.
 
-  Global Instance own_sync n ty :
-    Sync ty → Sync (own_ptr n ty).
+  Global Instance own_sync qp n ty :
+    Sync ty → Sync (own_ptr' qp n ty).
   Proof.
     iIntros (Hsync κ tid1 tid2 ps l) "H".
     iDestruct "H" as (l') "[Hm #Hshr]".
@@ -145,45 +145,52 @@ Section own.
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iModIntro. iNext.
     iMod "Hfin" as "{Hshr} [Hshr $]". by iApply Hsync.
   Qed.
+
+  Global Instance own_unpin qp n ty : Unpin (own_ptr' qp n ty).
+  Proof. done. Qed.
+
+  Definition own_ptr n ty := own_ptr' NotPinned n ty.
 End own.
 
 Section box.
   Context `{!typeG Σ}.
 
-  Definition box ty := own_ptr ty.(ty_size) ty.
+  Definition box' qp ty := own_ptr' qp ty.(ty_size) ty.
 
   Global Instance box_wf ty `{!TyWf ty} : TyWf (box ty) :=
   { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
 
-  Lemma box_type_incl ty1 ty2 :
-    ▷ type_incl ty1 ty2 -∗ type_incl (box ty1) (box ty2).
+  Lemma box_type_incl qp ty1 ty2 :
+    ▷ type_incl ty1 ty2 -∗ type_incl (box' qp ty1) (box' qp ty2).
   Proof.
     iIntros "#Hincl". iApply own_type_incl; last done.
     iDestruct "Hincl" as "(? & _ & _)". done.
   Qed.
 
   Global Instance box_mono E L :
-    Proper (subtype E L ==> subtype E L) box.
+    Proper (eq ==> subtype E L ==> subtype E L) box'.
   Proof.
-    intros ty1 ty2 Hincl. iIntros (qL) "HL".
+    intros qp1 qp2 -> ty1 ty2 Hincl. iIntros (qL) "HL".
     iDestruct (Hincl with "HL") as "#Hincl".
     iClear "∗". iIntros "!# #HE".
     iApply box_type_incl. iApply "Hincl"; auto.
   Qed.
-  Lemma box_mono' E L ty1 ty2 :
-    subtype E L ty1 ty2 → subtype E L (box ty1) (box ty2).
+  Lemma box_mono' E L qp ty1 ty2 :
+    subtype E L ty1 ty2 → subtype E L (box' qp ty1) (box' qp ty2).
   Proof. intros. by apply box_mono. Qed.
   Global Instance box_proper E L :
-    Proper (eqtype E L ==> eqtype E L) box.
-  Proof. intros ??[]; split; by apply box_mono. Qed.
-  Lemma box_proper' E L ty1 ty2 :
-    eqtype E L ty1 ty2 → eqtype E L (box ty1) (box ty2).
+    Proper (eq ==> eqtype E L ==> eqtype E L) box'.
+  Proof. intros ??->??[]; split; by apply box_mono. Qed.
+  Lemma box_proper' E L qp ty1 ty2 :
+    eqtype E L ty1 ty2 → eqtype E L (box' qp ty1) (box' qp ty2).
   Proof. intros. by apply box_proper. Qed.
 
   (* FIXME *)
-  Global Instance box_contractive : Contractive box.
+  Global Instance box_contractive qp : Contractive (box' qp).
   Proof. (* solve_type_proper. Qed. *) Admitted.
 
+  Definition box ty := box' NotPinned ty.
+  Definition pin_box ty := box' Pinned ty.
 End box.
 
 Section util.

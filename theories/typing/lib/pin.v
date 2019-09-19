@@ -6,111 +6,6 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import product own shr_bor uniq_bor function cont util type_context programs.
 Set Default Proof Using "Type".
 
-(* FIXME: these are all copy/paste from the original definitions, with
-  NotPinned changed to Pinned. How to best remove the duplication? *)
-Section pinbox.
-  Context `{!typeG Σ}.
-
-  Program Definition pin_box (ty : type) : type :=
-    {| ct_size := 1;
-       ct_own tid ps l := (∃ (l' : loc),
-         l ↦ #l' ∗ ▷ (ty.(ty_own_place) tid Pinned l' ∗
-                        freeable_sz ty.(ty_size) ty.(ty_size) l'))%I;
-       ct_shr κ tid ps l :=
-         (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
-            □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
-                            ty.(ty_shr) κ tid Pinned l' ∗ q.[κ]))%I |}.
-  Next Obligation.
-    iIntros (ty tid l). iDestruct 1 as (l') "[Hmt [Hop Free]]".
-    rewrite -heap_mapsto_vec_singleton. iExists _. iFrame.
-    iSplit=>//. iIntros (l0) "H". iExists _. iFrame.
-    by rewrite heap_mapsto_vec_singleton.
-  Qed.
-  Next Obligation. done. Qed.
-  Next Obligation.
-    move=>ty N κ l tid ps ?? /=. iIntros "#LFT Hshr Htok".
-    iMod (bor_exists with "LFT Hshr") as (l') "Hb"; first solve_ndisj.
-    iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
-    rewrite bi.later_sep.
-    iMod (bor_sep with "LFT Hb2") as "[Hb2 _]"; first solve_ndisj.
-    iFrame. iExists l'.
-    iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "$"; first solve_ndisj.
-    iApply delay_sharing_later; done.
-  Qed.
-  Next Obligation.
-    intros ty κ κ' tid ps l. iIntros "#Hκ #H".
-    iDestruct "H" as (l') "[Hfb #Hvs]".
-    iExists l'. iSplit. by iApply (frac_bor_shorten with "[]"). iIntros "!# *% Htok".
-    iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); [solve_ndisj..|].
-    iMod (lft_incl_acc with "Hκ Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
-    iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
-    iMod "Hvs'" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
-    by iApply (ty.(ty_shr_mono) with "Hκ").
-  Qed.
-  Next Obligation. done. Qed.
-
-
-  Global Instance pin_box_wf ty `{!TyWf ty} : TyWf (pin_box ty) :=
-  { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
-
-  Lemma pin_box_type_incl ty1 ty2 :
-    ▷ type_incl ty1 ty2 -∗ type_incl (pin_box ty1) (pin_box ty2).
-  Proof.
-    iIntros "(#Hsz & #Hop & #Hshr)". iSplit; first done. iSplit.
-    - iIntros (tid ps l) "!>". iDestruct 1 as (l') "(Hmt & Hop1 & Hf1)".
-      iExists _. iFrame. iNext. iSplitL "Hop1";
-      by [iApply "Hop" | iDestruct "Hsz" as "<-"].
-    - iIntros (κ tid ps l) "!>". iDestruct 1 as (l') "[Hfrac1 #Hshr1]".
-      iExists l'. iFrame. iIntros (F q) "% !> Htok".
-      iMod ("Hshr1" with "[] Htok") as "H"; first done.
-      iIntros "!> !>". iMod ("H") as "[H $]". by iApply ("Hshr" with "H").
-  Qed.
-
-  Global Instance pin_box_mono E L :
-    Proper (subtype E L ==> subtype E L) pin_box.
-  Proof.
-    intros ty1 ty2 Hincl. iIntros (qL) "HL".
-    iDestruct (Hincl with "HL") as "#Hincl".
-    iIntros "!> #HE". iSpecialize ("Hincl" with "HE").
-    iApply pin_box_type_incl. iApply "Hincl"; auto.
-  Qed.
-  Lemma pin_box_mono' E L ty1 ty2 :
-    subtype E L ty1 ty2 → subtype E L (pin_box ty1) (pin_box ty2).
-  Proof. intros. by apply pin_box_mono. Qed.
-  Global Instance pin_box_proper E L :
-    Proper (eqtype E L ==> eqtype E L) pin_box.
-  Proof. intros ??[]; split; by apply pin_box_mono. Qed.
-  Lemma pin_box_proper' E L ty1 ty2 :
-    eqtype E L ty1 ty2 → eqtype E L (pin_box ty1) (pin_box ty2).
-  Proof. intros. by apply pin_box_proper. Qed.
-
-  Global Instance pin_box_contractive : Contractive pin_box.
-  Proof. (* solve_type_proper. Qed. *) Admitted.
-
-  (* impl<P> Unpin for Pin<P> where P : Unpin *)
-  (* i.e. where Box is Unpin -- which it is, unconditionally -- not ty *)
-  Global Instance pin_box_unpin :
-    Unpin (pin_box ty).
-  Proof. intros; apply unpin_ct; done. Qed.
-
-  Global Instance pin_box_send `{!Send ty} :
-    Send (pin_box ty).
-  Proof.
-    intros; apply send_ct=>/=; intros.
-    iDestruct 1 as (l') "[Hmt Hop]". rewrite send_place_change_tid.
-    by iExists _; iFrame.
-  Qed.
-
-  Global Instance pin_box_sync `{!Sync ty} :
-    Sync (pin_box ty).
-  Proof.
-    iIntros (κ tid1 tid2 ps l). iDestruct 1 as (l') "[#Hshr1 #Hshr2] /=".
-    iExists _. iSplit=>//.
-    iIntros "!>" (F q) "#H Htok". iSpecialize ("Hshr2" with "H Htok").
-    by rewrite sync_change_tid; iApply "Hshr2".
-  Qed.
-End pinbox.
-
 (*** Generic pins ***)
 Class TyWfα `{!typeG Σ} (t : lft → type) := ty_wf_forall :> ∀ α,  TyWf (t α).
 
@@ -132,13 +27,8 @@ Class DerefPin `{!typeG Σ} (ptr : pin_state → lft → type) (target : type) :
 Section generic_def.
   Context `{!typeG Σ}.
 
-  Definition box_ptr (target : type) (ps : pin_state) (α : lft) :=
-    match ps with
-    | NotPinned => box target
-    | Pinned => pin_box target
-    end.
-
   (** PinBox **)
+  Definition box_ptr (target : type) (ps : pin_state) (α : lft) := box' ps target.
   Program Definition pin_box_deref_pin `{!TyWf ty} : DerefPin (box_ptr ty) ty :=
   {| pin_deref :=
         funrec: <> ["x"] :=
@@ -146,7 +36,7 @@ Section generic_def.
           "r" <- (! (! "x")) ;;
           endlocal: "x" : 1 ;; return: ["r"];
   |}.
-  Next Obligation. intros ????. destruct ps. by apply @pin_box_wf. by apply @box_wf. Defined.
+  Next Obligation. intros ????. destruct ps; by apply @box_wf. Defined.
   Next Obligation.
     intros ty tywf.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
