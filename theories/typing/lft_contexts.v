@@ -51,7 +51,7 @@ Section lft_contexts.
     - iDestruct "H" as "[Hq Hq']".
       iDestruct "Hq" as (κ0) "(% & Hq & #?)".
       iDestruct "Hq'" as (κ0') "(% & Hq' & #?)". simpl in *. subst.
-      rewrite (inj ((lft_intersect_list κs) ⊓) κ0' κ0) //.
+      rewrite (inj ((lft_intersect_list κs) ⊓.) κ0' κ0) //.
       iExists κ0. by iFrame "∗#".
   Qed.
 

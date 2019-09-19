@@ -12,7 +12,7 @@ Implicit Types Lat : latticeT.
 Class boxG Lat Σ :=
   boxG_inG :> inG Σ (prodR
     (authR (optionUR (exclR (optionO (latO Lat)))))
-    (optionR (agreeR (laterO (Lat -d> iPreProp Σ))))).
+    (optionR (agreeR (laterO (Lat -d> iPrePropO Σ))))).
 
 Definition boxΣ Lat : gFunctors := #[
    GFunctor (authR (optionUR (exclR (optionO (latO Lat)))) *
@@ -228,7 +228,7 @@ Qed.
 
 Lemma box_empty E f P V :
   ↑N ⊆ E →
-  map_Forall (λ _, from_option (⊑ V) False) f →
+  map_Forall (λ _, from_option (.⊑ V) False) f →
   box N f P ={E}=∗ ▷ P V ∗ box N (const None <$> f) P.
 Proof.
   iDestruct 1 as (Φ) "[#HeqP Hf]".
@@ -237,7 +237,7 @@ Proof.
       inv N (slice_inv γ (Φ γ)))%I with "[> Hf]" as "[HΦ ?]".
   { rewrite -big_sepM_sep -big_sepM_fupd. iApply (@big_sepM_impl with "[$Hf]").
     iAlways; iIntros (γ o ?) "(Hγ' & #HγΦ & #Hinv)".
-    assert (Ho : from_option (⊑ V) False o) by eauto.
+    assert (Ho : from_option (.⊑ V) False o) by eauto.
     destruct o as [V'|]=>//. rewrite -Ho.
     iInv N as (b) "[>Hγ HΦ]" "Hclose".
     iDestruct (box_own_auth_agree γ b (Some _) with "[-]") as %EQ; first by iFrame.

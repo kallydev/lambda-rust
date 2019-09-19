@@ -175,7 +175,7 @@ Section defs.
       ⎡lft_bor_dead κ ∗ own_cnt κ (● 0)%nat ∗ lft_inh κ (Some V) Pi⎤)%I.
 
   Definition lft_has_view (A : gmap atomic_lft (bool * Lat)) (κ : lft) (Vκ : Lat) :=
-    ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑) ∘ snd) False (A !! Λ).
+    ∀ Λ : atomic_lft, Λ ∈ κ → from_option ((Vκ ⊑.) ∘ snd) False (A !! Λ).
   Definition lft_alive_in (A : gmap atomic_lft (bool * Lat)) (κ : lft) : Prop :=
     ∀ Λ : atomic_lft, Λ ∈ κ → fst <$> A !! Λ = Some true.
   Definition lft_dead_in (A : gmap atomic_lft (bool * Lat)) (κ : lft) : Prop :=

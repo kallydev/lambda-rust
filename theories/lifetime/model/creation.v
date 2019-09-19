@@ -36,7 +36,7 @@ Proof.
   iMod (box_empty with "Hbox") as "[HP Hbox]"=>//; first set_solver.
   { intros i s. by rewrite lookup_fmap fmap_Some=>-[? [/HB [?[-> ?]] ->]] /=. }
   rewrite lft_vs_unfold; iDestruct "Hvs" as (Vκ n) "(% & Hcnt & Hvs)".
-  iDestruct (big_sepS_filter_acc (⊂ κ) _ _ (dom _ I) with "Halive")
+  iDestruct (big_sepS_filter_acc (.⊂ κ) _ _ (dom _ I) with "Halive")
     as "[Halive Halive']"; [by eauto|].
   iApply fupd_trans. iApply (fupd_mask_mono (↑borN ∪ E0)); [set_solver+|].
   iMod ("Hvs" $! I Vs with "[//] [//] [HI Halive Hbox Hbor] HP Hκ")
@@ -117,13 +117,13 @@ Proof.
   iDestruct "Hmono" as %Hmono.
   rewrite /lft_inv. iDestruct "Hinv" as (Vκ) "[Hhv Hinv]".
   iDestruct "Hhv" as %Hhv. iDestruct "Hhv0" as %Hhv0.
-  unshelve iExists (<[κ := Vκ ⊔ foldr (⊔) ε (Vs <$> elements (filter (κ ⊂) K))]>Vs);
+  unshelve iExists (<[κ := Vκ ⊔ foldr (⊔) ε (Vs <$> elements (filter (κ ⊂.) K))]>Vs);
     try apply _; [shelve..|].
   repeat iSplit.
   - iPureIntro. intros κ' Hκ'K Λ HΛ. destruct (decide (κ = κ')) as [<-|].
     + rewrite functions.fn_lookup_insert. specialize (Hhv Λ HΛ).
       destruct (A !! Λ) as [[b VΛ]|] eqn:EQVΛ=>//=. apply lat_join_lub; [done|].
-      assert (HFA : Forall (λ κ', Vs κ' ⊑ VΛ) (elements (filter (κ ⊂) K))).
+      assert (HFA : Forall (λ κ', Vs κ' ⊑ VΛ) (elements (filter (κ ⊂.) K))).
       { apply set_Forall_elements. intros κ'. rewrite elem_of_filter=>-[Hκκ' Hκ'K'].
         specialize (λ H, Hhv0 κ' H Λ). rewrite EQVΛ in Hhv0. apply Hhv0.
         - rewrite elem_of_difference elem_of_singleton. split; [done|intros ->].
@@ -138,7 +138,7 @@ Proof.
       rewrite ?functions.fn_lookup_insert ?functions.fn_lookup_insert_ne //.
     + destruct (Hκmin κ2) as [_ []]=>//. apply strict_spec_alt. auto.
     + rewrite -lat_join_sqsubseteq_r.
-      assert (Hκ1K : κ1 ∈ elements (filter (κ ⊂) K)).
+      assert (Hκ1K : κ1 ∈ elements (filter (κ ⊂.) K)).
       { apply elem_of_elements. rewrite elem_of_filter.
         split; [|done]. apply strict_spec_alt. auto. }
       clear -Hκ1K. induction Hκ1K; solve_lat.
