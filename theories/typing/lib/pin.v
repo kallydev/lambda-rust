@@ -13,11 +13,12 @@ Class DerefPin `{!typeG Σ} (ptr : pin_state → lft → type) (target : type) :
   deref_wf_target :> TyWf target;
   deref_wf_ptr ps :> TyWfα (ptr ps);
 
-  (* pin_deref sometimes needs an extra ▷ (compared to deref), e.g. when pin_ptr = pin_shr *)
-  (* TODO: type deref as a WP and define pin_deref in terms of it *)
+  (* deref sometimes needs an extra ▷ / Skip, e.g. when ptr = shr *)
   deref : val;
   deref_type ps: typed_val deref (fn(∀ '(α, β), ∅; &shr{α} (ptr ps β)) → shr_bor ps α target);
 
+  (* technically, this also calls new_unchecked, but that's a no-op in Lambda Rust *)
+  pin_as_ref : val := deref;
   (* This is trivial, but required to make sure that the `ptr`
   constructor actually returns related Pinned/NotPinned variants. *)
   unpin_equiv `{!Unpin target} κ tid l :
@@ -199,7 +200,7 @@ Section generic_def.
   Next Obligation. done. Qed.
 
 End generic_def.
-(*  *)
+
 Section generic_typing.
   (* ptr is the pointer type constructor *)
   Context `{!typeG Σ} (target : type) (ptr : pin_state → lft → type) `{!DerefPin ptr target}.
@@ -230,7 +231,7 @@ Section generic_typing.
   Qed.
 
   Lemma pin_as_ref_type_generic :
-    typed_val deref (fn(∀ '(α, β), ∅; &shr{α} (ptr Pinned β)) → &pin_shr{α} target).
+    typed_val pin_deref (fn(∀ '(α, β), ∅; &shr{α} (ptr Pinned β)) → &pin_shr{α} target).
   Proof. by apply deref_type. Qed.
 
 End generic_typing.
