@@ -6,7 +6,7 @@ Set Default Proof Using "Type".
 Section shr_bor.
   Context `{!typeG Σ}.
 
-  Definition shr_bor_tyl (κ:lft) (ty:typelike) : typelike :=
+  Program Definition shr_bor_tyl (κ:lft) (ty:typelike) : typelike :=
     {| tyl_size := 1;
        tyl_own b tid l :=
          match b with
@@ -16,6 +16,9 @@ Section shr_bor.
          | Shr κ' => ∃ (l' : loc), &frac{κ'}(λ q, l↦{q}#l') ∗ ▷ ▷ ty.(tyl_own) (Shr κ) tid l'
          end%I;
     |}%I.
+  Next Obligation. done. Qed.
+  Next Obligation. by iIntros (????) "?". Qed.
+
 
   Global Instance shr_tyl_mono E L :
     Proper ((=) ==> eqtypelike E L ==> eqtypelike E L) shr_bor_tyl.
@@ -31,9 +34,9 @@ Section shr_bor.
   Qed.
 
   Program Definition shr_bor (κ:lft) (ty:type) : type :=
-    {| ct_size := (shr_bor_tyl κ (ty_to_tyl ty)).(tyl_size);
-       ct_own := (shr_bor_tyl κ (ty_to_tyl ty)).(tyl_own) (Owned false);
-       ct_shr κ' := (shr_bor_tyl κ (ty_to_tyl ty)).(tyl_own) (Shr κ');
+    {| ct_size := (shr_bor_tyl κ (◁ ty)).(tyl_size);
+       ct_own := (shr_bor_tyl κ (◁ ty)).(tyl_own) (Owned false);
+       ct_shr κ' := (shr_bor_tyl κ (◁ ty)).(tyl_own) (Shr κ');
     |}%I.
   Next Obligation.
     iIntros (????) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists [_].
@@ -122,7 +125,7 @@ Section shr_bor.
   (* Proof. by iIntros (Hsync tid1 tid2 [|[[]|][]]) "H"; try iApply Hsync. Qed. *)
 
   Lemma shr_bor_unfold κ ty :
-    typelike_eq (shr_bor_tyl κ (ty_to_tyl ty)) (ty_to_tyl (shr_bor κ ty)).
+    typelike_eq (shr_bor_tyl κ (◁ ty)) (◁ (shr_bor κ ty)).
   Proof. iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); iSplit; by iIntros. Qed.
 
 End shr_bor.

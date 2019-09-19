@@ -1,5 +1,6 @@
 From iris.proofmode Require Import tactics.
-From lrust.typing Require Import type lft_contexts uniq_bor own shr_bor product.
+From lrust.typing Require Import type lft_contexts.
+From lrust.typing Require Export uniq_bor own shr_bor product.
 Set Default Proof Using "Type".
 
 (* Inductive tytree `{!typeG Σ} : Type := *)
@@ -27,7 +28,7 @@ Section type_context.
   Context `{!typeG Σ}.
   Implicit Types T : tctx.
 
-  Definition blocked (κ : lft) (ty : type) : typelike := {|
+  Program Definition blocked (κ : lft) (ty : type) : typelike := {|
     tyl_size := ty.(ty_size);
     tyl_own b tid l :=
       match b with
@@ -36,6 +37,8 @@ Section type_context.
       | Shr κ => False
       end%I
   |}.
+  Next Obligation. iIntros (????) "$". Qed.
+  Next Obligation. done. Qed.
 
   (* Fixpoint tytree_interp (t : tytree) : typelike := *)
   (*   match t with *)
@@ -104,7 +107,7 @@ Section type_context.
   Proof. done. Qed.
 
   Global Instance tctx_ty_send T p ty :
-    SendC T → Send ty → SendC ((p ◁ₗ ty_to_tyl ty) :: T).
+    SendC T → Send ty → SendC ((p ◁ₗ ◁ ty) :: T).
   Proof.
     iIntros (HT Hty ??). rewrite !tctx_interp_cons.
     iIntros "[Hty HT]". iSplitR "HT".
@@ -239,7 +242,7 @@ Section type_context.
 
   (* TODO: allow rewriting with subtype further down *)
   Lemma subtype_tctx_incl E L p t1 t2 :
-    subtype E L t1 t2 → tctx_incl E L [p ◁ₗ ty_to_tyl t1] [p ◁ₗ ty_to_tyl t2].
+    subtype E L t1 t2 → tctx_incl E L [p ◁ₗ ◁ t1] [p ◁ₗ ◁ t2].
   Proof.
     iIntros (Ht ??) "#LFT #HE HL [[He Hf] _]" => /=.
     iDestruct (Ht with "HL HE") as "#(-> & #Ho & _)".
@@ -357,7 +360,7 @@ Section type_context.
   Qed.
 
   Global Program Instance unblock_tytree_unblocked κ ty :
-    UnblockTypelike κ (blocked κ ty) (ty_to_tyl ty).
+    UnblockTypelike κ (blocked κ ty) (◁ ty).
   Next Obligation. done. Qed.
   Next Obligation.
     iIntros (κ ty tid l) "#Hκ Hown". by iApply "Hown".
@@ -457,18 +460,18 @@ Section type_context.
 
 End type_context.
 
-(* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *)
-Hint Resolve tctx_extract_val_here_copy | 1 : lrust_typing.
-Hint Resolve tctx_extract_tytree_here tctx_extract_val_here | 20 : lrust_typing.
-Hint Resolve tctx_extract_tytree_further tctx_extract_val_further | 50 : lrust_typing.
-Hint Resolve tctx_extract_ctx_nil tctx_extract_ctx_tytree
-             tctx_extract_ctx_incl : lrust_typing.
-Hint Opaque tctx_extract_ctx tctx_extract_tytree
-            tctx_incl : lrust_typing.
+(* (* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *) *)
+(* Hint Resolve tctx_extract_val_here_copy | 1 : lrust_typing. *)
+(* Hint Resolve tctx_extract_tytree_here tctx_extract_val_here | 20 : lrust_typing. *)
+(* Hint Resolve tctx_extract_tytree_further tctx_extract_val_further | 50 : lrust_typing. *)
+(* Hint Resolve tctx_extract_ctx_nil tctx_extract_ctx_tytree *)
+(*              tctx_extract_ctx_incl : lrust_typing. *)
+(* Hint Opaque tctx_extract_ctx tctx_extract_tytree *)
+(*             tctx_incl : lrust_typing. *)
 
-(* (* In general, we want reborrowing to be tried before subtyping, so *)
-(*    that we get the extraction. However, in the case the types match *)
-(*    exactly, we want to NOT use reborrowing. Therefore, we add *)
-(*    [tctx_extract_hasty_here_eq] as a hint with a very low cost. *) *)
-(* Hint Resolve tctx_extract_hasty_here_eq | 2 : lrust_typing. *)
-Hint Resolve tctx_extract_tytree_here_eq | 2 : lrust_typing.
+(* (* (* In general, we want reborrowing to be tried before subtyping, so *) *)
+(* (*    that we get the extraction. However, in the case the types match *) *)
+(* (*    exactly, we want to NOT use reborrowing. Therefore, we add *) *)
+(* (*    [tctx_extract_hasty_here_eq] as a hint with a very low cost. *) *) *)
+(* (* Hint Resolve tctx_extract_hasty_here_eq | 2 : lrust_typing. *) *)
+(* Hint Resolve tctx_extract_tytree_here_eq | 2 : lrust_typing. *)

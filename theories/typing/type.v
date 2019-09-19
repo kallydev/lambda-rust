@@ -199,9 +199,14 @@ Bind Scope lrust_type_scope with type.
 Record typelike `{!typeG Σ} :=
   { tyl_size : nat;
     tyl_own : bor_kind → thread_id → loc → iProp Σ;
-  }.
 
-Definition ty_to_tyl `{!typeG Σ} (ty : type) : typelike := {|
+    tyl_own_to_later tid l : tyl_own (Owned true) tid l -∗ ▷ tyl_own (Owned false) tid l;
+    tyl_own_from_later tid l : tyl_own (Owned false) tid l -∗ tyl_own (Owned true) tid l;
+  }.
+Arguments tyl_own {_ _} !_ _ _ _ / : simpl nomatch.
+Bind Scope lrust_type_scope with typelike.
+
+Program Definition ty_to_tyl `{!typeG Σ} (ty : type) : typelike := {|
   tyl_size := ty.(ty_size);
   tyl_own b tid l := match b with
                | Owned with_later => ▷?with_later ty.(ty_own_place) tid l
@@ -209,6 +214,9 @@ Definition ty_to_tyl `{!typeG Σ} (ty : type) : typelike := {|
                | Shr κ => ty.(ty_shr) κ tid l
                end%I;
 |}.
+Next Obligation. done. Qed.
+Next Obligation. by iIntros (?????) "?". Qed.
+Notation "◁" := (ty_to_tyl) (at level 70).
 
 (* OFE and COFE structures on types and simple types. *)
 Section ofe.
@@ -800,7 +808,7 @@ Section subtypeliking.
   (* Qed. *)
 
   Lemma eqtypelike_type E L ty1 ty2:
-    eqtype E L ty1 ty2 → eqtypelike E L (ty_to_tyl ty1) (ty_to_tyl ty2).
+    eqtype E L ty1 ty2 → eqtypelike E L (◁ ty1) (◁ ty2).
   Proof.
     move => /eqtype_unfold Heq. iIntros (q) "HL".
     iDestruct (Heq with "HL") as "#H". iIntros "!# HE".

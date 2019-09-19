@@ -7,7 +7,7 @@ Set Default Proof Using "Type".
 Section uniq_bor.
   Context `{!typeG Σ}.
 
-  Definition uniq_bor_tyl (κ:lft) (ty:typelike) : typelike :=
+  Program Definition uniq_bor_tyl (κ:lft) (ty:typelike) : typelike :=
     {| tyl_size := 1;
        tyl_own b tid l :=
          match b with
@@ -18,6 +18,8 @@ Section uniq_bor.
              ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ⊓κ'] ={F,F ∖ ↑shrN}▷=∗ ty.(tyl_own) (Shr (κ⊓κ')) tid l' ∗ (q).[κ⊓κ']
          end%I;
     |}%I.
+  Next Obligation. done. Qed.
+  Next Obligation. by iIntros (????) "?". Qed.
 
   Lemma uniq_tyl_mono' κ ty1 ty2:
     typelike_eq ty1 ty2 -∗ typelike_eq (uniq_bor_tyl κ ty1) (uniq_bor_tyl κ ty2).
@@ -41,9 +43,9 @@ Section uniq_bor.
   Qed.
 
   Program Definition uniq_bor (κ:lft) (ty:type) : type :=
-    {| ct_size := (uniq_bor_tyl κ (ty_to_tyl ty)).(tyl_size);
-       ct_own := (uniq_bor_tyl κ (ty_to_tyl ty)).(tyl_own) (Owned false);
-       ct_shr κ' := (uniq_bor_tyl κ (ty_to_tyl ty)).(tyl_own) (Shr κ');
+    {| ct_size := (uniq_bor_tyl κ (◁ ty)).(tyl_size);
+       ct_own := (uniq_bor_tyl κ (◁ ty)).(tyl_own) (Owned false);
+       ct_shr κ' := (uniq_bor_tyl κ (◁ ty)).(tyl_own) (Shr κ');
     |}%I.
   Next Obligation.
     iIntros (????) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists [_].
@@ -119,7 +121,7 @@ Section uniq_bor.
   Qed.
 
   Lemma uniq_bor_unfold κ ty :
-    typelike_eq (uniq_bor_tyl κ (ty_to_tyl ty)) (ty_to_tyl (uniq_bor κ ty)).
+    typelike_eq (uniq_bor_tyl κ (◁ ty)) (◁ (uniq_bor κ ty)).
   Proof. iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); iSplit; by iIntros. Qed.
 
 End uniq_bor.

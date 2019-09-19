@@ -42,7 +42,7 @@ Section product.
   Global Instance unit0_sync : Sync unit0.
   Proof. iIntros (????) "_". done. Qed.
 
-  Definition product2_tyl (ty1 ty2:typelike) : typelike :=
+  Program Definition product2_tyl (ty1 ty2:typelike) : typelike :=
     {| tyl_size := ty1.(tyl_size) + ty2.(tyl_size);
        tyl_own b tid l :=
          match b with
@@ -51,7 +51,16 @@ Section product.
          | Shr κ => ty1.(tyl_own) (Shr κ) tid l ∗ ty2.(tyl_own) (Shr κ) tid (l +ₗ ty1.(tyl_size))
          end%I;
     |}%I.
-
+  Next Obligation.
+    iIntros (ty1 ty2 tid l) "[H1 H2]".
+    iDestruct (tyl_own_to_later with "H1") as "$".
+    iDestruct (tyl_own_to_later with "H2") as "$".
+  Qed.
+  Next Obligation.
+    iIntros (ty1 ty2 tid l) "[H1 H2]".
+    iDestruct (tyl_own_from_later with "H1") as "$".
+    iDestruct (tyl_own_from_later with "H2") as "$".
+  Qed.
 
   (* Only goes in one direction; not a split *)
   Lemma construct_prod_val' tid ty1 ty2 q l :
@@ -87,9 +96,9 @@ Section product.
   Qed.
 
   Program Definition product2 (ty1 ty2 : type) : type :=
-    {| ct_size := (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)).(tyl_size);
-       ct_own := (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)).(tyl_own) (Owned false);
-       ct_shr κ := (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)).(tyl_own) (Shr κ);
+    {| ct_size := (product2_tyl (◁ ty1) (◁ ty2)).(tyl_size);
+       ct_own := (product2_tyl (◁ ty1) (◁ ty2)).(tyl_own) (Owned false);
+       ct_shr κ := (product2_tyl (◁ ty1) (◁ ty2)).(tyl_own) (Shr κ);
     |}.
   Next Obligation. iIntros (ty1 ty2 tid l) "(P1 & P2)". iApply split_prod_place. iFrame. Qed.
   Next Obligation.
@@ -190,7 +199,7 @@ Section product.
 
   Lemma product2_unfold ty1 ty2 :
     lft_ctx -∗
-    typelike_eq (product2_tyl (ty_to_tyl ty1) (ty_to_tyl ty2)) (ty_to_tyl (product2 ty1 ty2)).
+    typelike_eq (product2_tyl (◁ ty1) (◁ ty2)) (◁ (product2 ty1 ty2)).
   Proof.
     iIntros "#LFT". iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); try by iSplit; iIntros.
     - iSplit => /=.

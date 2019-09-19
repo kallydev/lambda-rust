@@ -167,6 +167,9 @@ Section heap.
   Implicit Types σ : state.
   Implicit Types E : coPset.
 
+  (* TODO: merge this with the definition of heap_freeable? *)
+  Definition freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
+
   (** General properties of mapsto and freeable *)
   Global Instance heap_mapsto_timeless l q v : Timeless (l↦{q}v).
   Proof. rewrite heap_mapsto_eq /heap_mapsto_def. apply _. Qed.

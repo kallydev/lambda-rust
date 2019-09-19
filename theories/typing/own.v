@@ -8,9 +8,7 @@ Set Default Proof Using "Type".
 Section own.
   Context `{!typeG Σ}.
 
-  Definition freeable (l : loc) (sz : nat) : iProp Σ := († l … sz ∨ ⌜Z.of_nat sz = 0⌝)%I.
-
-  Definition box_tyl (ty:typelike) : typelike :=
+  Program Definition box_tyl (ty:typelike) : typelike :=
     {| tyl_size := 1;
        tyl_own b tid l :=
          match b with
@@ -28,6 +26,8 @@ Section own.
              ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ] ={F,F ∖ ↑shrN}▷=∗ ty.(tyl_own) (Shr (κ)) tid l' ∗ (q).[κ]
          end%I;
     |}%I.
+  Next Obligation. done. Qed.
+  Next Obligation. by iIntros (???) "?". Qed.
 
   Global Instance box_tyl_mono E L :
     Proper (eqtypelike E L ==> eqtypelike E L) box_tyl.
@@ -45,9 +45,9 @@ Section own.
   Qed.
 
   Program Definition box (ty : type) : type :=
-    {| ct_size := (box_tyl (ty_to_tyl ty)).(tyl_size);
-       ct_own := (box_tyl (ty_to_tyl ty)).(tyl_own) (Owned false);
-       ct_shr κ := (box_tyl (ty_to_tyl ty)).(tyl_own) (Shr κ);
+    {| ct_size := (box_tyl (◁ ty)).(tyl_size);
+       ct_own := (box_tyl (◁ ty)).(tyl_own) (Owned false);
+       ct_shr κ := (box_tyl (◁ ty)).(tyl_own) (Shr κ);
     |}.
   Next Obligation.
     iIntros (???) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists [_].
@@ -126,7 +126,7 @@ Section own.
   Qed.
 
   Lemma box_unfold ty :
-    typelike_eq (box_tyl (ty_to_tyl ty)) (ty_to_tyl (box ty)).
+    typelike_eq (box_tyl (◁ ty)) (◁ (box ty)).
   Proof. iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); by iSplit; iIntros. Qed.
 
 End own.
