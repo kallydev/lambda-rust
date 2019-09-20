@@ -1,12 +1,12 @@
+From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree.
-From iris.bi Require Import fractional.
+From gpfsl.gps Require Import middleware protocols.
+From lrust.logic Require Import gps.
 From lrust.lang Require Import memcpy.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing option.
 From lrust.typing.lib.rwlock Require Import rwlock rwlockreadguard rwlockwriteguard.
-From gpfsl.gps Require Import middleware protocols.
-From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 (** SYNCHRONIZATION CONDITIONS of rwlock *)

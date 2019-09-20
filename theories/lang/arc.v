@@ -1,11 +1,11 @@
 From Coq.QArith Require Import Qcanon.
-From iris.base_logic.lib Require Import invariants.
-From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
+From iris.proofmode Require Import tactics.
 From iris.algebra Require Import excl csum frac auth agree.
-From lrust.lang Require Import notation new_delete arc_cmra.
-From gpfsl.logic Require Import view_invariants.
+From iris.base_logic.lib Require Import invariants.
 From gpfsl.gps Require Import middleware protocols.
+From gpfsl.logic Require Import view_invariants.
+From lrust.lang Require Import notation new_delete arc_cmra.
 Set Default Proof Using "Type".
 
 (* Rust Arc has a maximum number of clones to prevent overflow. We currently
@@ -728,13 +728,13 @@ Section arc.
     { iIntros "!>" (t' [] v' [_ Ext']). rewrite /StrongTok. iIntros "!>". iSplit.
       - iIntros "#SI !>". iFrame "SI SMA". rewrite /StrongTok. iFrame "St".
         iDestruct "SI" as (st) "[% Eq]". subst v'. iExists (Z_of_arcstrong_st st).
-        destruct st as [[]|]; simpl; [|done]. iPureIntro. split; [done|lia].
+        destruct st as [[]|]; simpl; [|done]. iPureIntro. split; [done|split].
       - iDestruct 1 as (st) "(Eq1 & SA & SI)". iDestruct "Eq1" as %?. subst v'.
         destruct st as [[q' n]|]; simpl.
         + iModIntro. iFrame "SMA". rewrite /StrongTok. iFrame "St".
           iSplitR""; [iExists (Some (q',n))|iExists (Z.pos n)].
           * iSplitL""; [done|]. by iFrame.
-          * iPureIntro. split; [done|lia].
+          * iPureIntro. split; [done|split].
         + iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(?&?&EQ&?).
           rewrite /StrongTok. iFrame "St". done. }
     iIntros "!>" (t' [] v'). iDestruct 1 as "(_ & RR' & IS & Rs & St & SMA)".
@@ -1723,7 +1723,7 @@ Section arc.
           iSplitR "SD"; [iExists _; iFrame "WU SeenU'"|]. by iExists _.
         + iSplitL "SDA". { rewrite /Q Pos2Z.id decide_False; [|done].
                            iSplitR ""; [by iExists _|done]. }
-          rewrite decide_False; last first. { destruct n; try lia. done. }
+          rewrite decide_False; last first. { by destruct n; try lia. }
           iDestruct "WA" as (q2 Eq2) "WA".
           iExists (None, Some $ Cinl (q2, Pos.pred n)). iSplitL "".
           { iPureIntro. f_equal. by rewrite Z.sub_1_r -Pos2Z.inj_pred. }
@@ -2174,7 +2174,7 @@ Section arc.
         { by rewrite Qp_plus_assoc (Qp_plus_comm q2). } iFrame "HP".
         iExists _,_. iFrame "R' SM SD SeenD' oW".
         rewrite /Mt' (decide_False _ _ nEq). iFrame "SeenM'".
-        rewrite decide_False; last first. { simpl. destruct n; try lia. done. }
+        rewrite decide_False; last first. { simpl. by destruct n; try lia. }
         rewrite -Qp_plus_div. by iFrame "tok tok'". }
 
     (* finally done with the CAS *)

@@ -1,12 +1,12 @@
 From Coq.QArith Require Import Qcanon.
+From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree.
-From iris.bi Require Import fractional.
+From gpfsl.gps Require Import middleware.
+From lrust.logic Require Import gps.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From lrust.typing.lib.rwlock Require Import rwlock rwlockwriteguard.
-From gpfsl.gps Require Import middleware.
-From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 Section rwlockwriteguard_functions.

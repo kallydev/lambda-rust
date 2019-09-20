@@ -1,12 +1,12 @@
 From Coq.QArith Require Import Qcanon.
+From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree.
-From iris.bi Require Import fractional.
+From gpfsl.gps Require Import middleware protocols.
+From lrust.logic Require Import gps.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From lrust.typing.lib.rwlock Require Import rwlock rwlockreadguard.
-From gpfsl.gps Require Import middleware protocols.
-From lrust.logic Require Import gps.
 Set Default Proof Using "Type".
 
 Section rwlockreadguard_functions.
@@ -161,7 +161,7 @@ Section rwlockreadguard_functions.
                 tctx_hasty_val' //=; simpl.
         iFrame "Hx". iExists _,_,_,_. iFrame "Hx' Hαβ Hν H◯ H†".
         iExists _,_,_. iSplitL "R''".
-        - iExists _,_; by iDestruct "R''" as "[$ ?]". 
+        - iExists _,_; by iDestruct "R''" as "[$ ?]".
         - iFrame "EqO EqS". iExists _,_. by iFrame "R'". }
       iApply type_jump; solve_typing.
   Qed.

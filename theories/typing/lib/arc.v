@@ -1,15 +1,15 @@
 From Coq.QArith Require Import Qcanon.
 
+From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree.
-From iris.bi Require Import fractional.
+
+From gpfsl.gps Require Import middleware protocols escrows.
 
 From lrust.lang Require Import memcpy arc arc_cmra.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing option.
-
-From gpfsl.gps Require Import middleware protocols escrows.
 
 Set Default Proof Using "Type".
 
