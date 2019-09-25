@@ -201,7 +201,7 @@ Section generic_def.
   Next Obligation.
     intros ty tywf tyun κ tid l. iSplit=>//=;
     iDestruct 1 as (vl) "[Hmt H]"; iExists _; iFrame; destruct vl as [|[[]|][]]=>//=;
-    by [rewrite unpin_shr_change_ps | apply ty_shr_unpin].
+    by rewrite unpin_shr_change_ps.
   Qed.
   Next Obligation. done. Qed.
 
