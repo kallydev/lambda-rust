@@ -7,7 +7,7 @@ Section gps_at_bor_SP.
 Context `{!noprolG Σ, !gpsG Σ Prtcl, !lftG view_Lat (↑histN) Σ} (N: namespace).
 Local Notation vProp := (vProp Σ).
 
-Implicit Types (IP : interpC Σ Prtcl) (IPC: interpCasC Σ Prtcl) (l : loc)
+Implicit Types (IP : interpO Σ Prtcl) (IPC: interpCasO Σ Prtcl) (l : loc)
                (s : pr_stateT Prtcl) (t : time) (v : val) (E : coPset) (q: Qp)
                (κ : lft) (γ : gname).
 
@@ -235,7 +235,7 @@ Context `{!noprolG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG view_Lat (↑histN) �
         (N: namespace).
 Local Notation vProp := (vProp Σ).
 
-Implicit Types (IP : interpC Σ Prtcl) (l : loc)
+Implicit Types (IP : interpO Σ Prtcl) (l : loc)
                (s : pr_stateT Prtcl) (t : time) (v : val) (E : coPset) (q: Qp)
                (κ : lft) (γ : gname).
 

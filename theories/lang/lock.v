@@ -32,7 +32,7 @@ Section proof.
   Implicit Types (l : loc).
   Local Notation vProp := (vProp Σ).
 
-  Definition lock_interp (R : vProp) : interpC Σ unitProtocol :=
+  Definition lock_interp (R : vProp) : interpO Σ unitProtocol :=
     (λ pb _ _ _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
                  if pb then (if b then True else R) else True)%I.
 

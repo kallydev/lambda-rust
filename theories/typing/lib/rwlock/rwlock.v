@@ -166,7 +166,7 @@ Section rwlock_inv.
   (* GPS protocol definitions *)
   Definition rwlock_interp
     (γs: gname) (α : lft) (tyO: vProp) (tyS: lft → vProp)
-    : interpC Σ unitProtocol :=
+    : interpO Σ unitProtocol :=
     (λ pb l γ t _ vs, ∃ st, ⌜vs = #(Z_of_rwlock_st st)⌝ ∗
        (□ (∀ κ q E, ⌜lftE ⊆ E⌝ -∗ &{κ}tyO -∗ q.[κ] ={E}=∗ (□ tyS κ) ∗ q.[κ])) ∗
        if pb
@@ -187,7 +187,7 @@ Section rwlock_inv.
             end
        else True)%I.
 
-  Definition rwlock_noCAS : interpCasC Σ unitProtocol :=
+  Definition rwlock_noCAS : interpCasO Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #(-1)⌝)%I.
 
   Definition rwlock_proto' l γ γs κ (tyO: vProp) (tyS: lft → vProp): vProp :=

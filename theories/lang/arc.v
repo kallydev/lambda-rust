@@ -146,7 +146,7 @@ Section ArcInv.
     (* I have seen all upgrades by strong that I'm involved in --- γs *)
     WkUps γsw q Ut ∗ SeenActs γs ls Ut)%I.
 
-  Definition weak_interp ls γi γs γsw : interpC Σ unitProtocol :=
+  Definition weak_interp ls γi γs γsw : interpO Σ unitProtocol :=
     (λ pb lw γw t _ v, ∃ st, ⌜v = #(Z_of_arcweak_st st)⌝ ∗
        if pb
        (* Full interp *)
@@ -190,7 +190,7 @@ Section ArcInv.
             end
     )%I.
 
-  Definition weak_noCAS γsw : interpCasC Σ unitProtocol :=
+  Definition weak_noCAS γsw : interpCasO Σ unitProtocol :=
     (λ _ _ t _ v, ⌜v = #(-1)⌝ ∗ ∃ t' : time, ⌜(t < t')%positive⌝ ∗ StrDownCert γsw t')%I.
 
   Definition StrResources lw ls t v γi γs γw γsw q Mt Dt :=
@@ -203,7 +203,7 @@ Section ArcInv.
     (* weak resources I need to keep to use weak *)
     StrWkTok γsw q)%I.
 
-  Definition strong_interp lw γi γw γsw: interpC Σ unitProtocol :=
+  Definition strong_interp lw γi γw γsw: interpO Σ unitProtocol :=
     (λ pb ls γs t _ v, ∃ st, ⌜v = #(Z_of_arcstrong_st st)⌝ ∗
       if pb
        (* Full interp *)
@@ -226,7 +226,7 @@ Section ArcInv.
             end
     )%I.
 
-  Definition strong_noCAS : interpCasC Σ unitProtocol :=
+  Definition strong_noCAS : interpCasO Σ unitProtocol :=
     (λ _ _ _ _ v, ⌜v = #0⌝)%I.
 
   Definition strong_arc t q l γi γs γw γsw : vProp :=

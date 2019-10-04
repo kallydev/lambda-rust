@@ -51,7 +51,7 @@ Definition finishEscrow γc γe γi c Ψ :=
                             ∃ v, (c >> 1) ↦ v ∗ Ψ v)])%I.
 
 (* GPS protocol interpretation *)
-Definition spawn_interp γe γi Ψ : interpC Σ unitProtocol :=
+Definition spawn_interp γe γi Ψ : interpO Σ unitProtocol :=
   (λ _ c γc _ _ v, ∃ b : bool, ⌜v = #b⌝ ∗
        if b then finishEscrow γc γe γi c Ψ else True)%I.
 
