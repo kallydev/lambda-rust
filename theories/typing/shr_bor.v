@@ -18,19 +18,30 @@ Section shr_bor.
     |}%I.
   Next Obligation. done. Qed.
   Next Obligation. by iIntros (????) "?". Qed.
+  Next Obligation.
+    intros κ0 ty κ κ' tid l => /=. iIntros "#Hκ #H".
+    iDestruct "H" as (l') "[Hfb Hvs]".
+    iExists _. iFrame "Hvs".
+    by iApply frac_bor_shorten.
+  Qed.
 
-
-  Global Instance shr_tyl_mono E L :
-    Proper ((=) ==> eqtypelike E L ==> eqtypelike E L) shr_bor_tyl.
+  Lemma shr_tyl_mono' κ ty1 ty2:
+    typelike_eq ty1 ty2 -∗ typelike_eq (shr_bor_tyl κ ty1) (shr_bor_tyl κ ty2).
   Proof.
-    move => κ1 κ2 -> ty1 ty2  Hty. iIntros (?) "HL".
-    iDestruct (Hty with "HL") as "#Hty".
-    iIntros "!# #HE". iDestruct ("Hty" with "HE") as "(_ & #Ho)"; [done..|clear Hty].
+    iDestruct 1 as "(_ & #Ho)".
     iSplit => //. iIntros "!#" (b tid l). move: b => [wl|κ'|κ'] /=.
     (* TODO: these proofs are horrible, find a nicer way to do them *)
     - by iSplit; iDestruct 1 as (?) "[? ?]"; iExists _; iFrame; iApply "Ho".
     - iSplit; iIntros ">H"; iApply (bor_iff with "[] H"); iIntros "!# !#"; iSplit; iDestruct 1 as (?) "[? ?]"; iExists _; iFrame; by iApply "Ho".
     - iSplit; iDestruct 1 as (?) "[H Hshr]"; iExists _; iFrame "H"; by iApply "Ho".
+  Qed.
+
+  Global Instance shr_tyl_mono κ E L :
+    Proper (eqtypelike E L ==> eqtypelike E L) (shr_bor_tyl κ).
+  Proof.
+    move => ty1 ty2 Hty. iIntros (?) "HL".
+    iDestruct (Hty with "HL") as "#Hty".
+    iIntros "!# #HE". iApply shr_tyl_mono'. by iApply "Hty".
   Qed.
 
   Program Definition shr_bor (κ:lft) (ty:type) : type :=
@@ -51,12 +62,7 @@ Section shr_bor.
     iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "Hb1"; first solve_ndisj.
     iFrame. iExists l'. by iFrame.
   Qed.
-  Next Obligation.
-    intros κ0 ty κ κ' tid l => /=. iIntros "#Hκ #H".
-    iDestruct "H" as (l') "[Hfb Hvs]".
-    iExists _. iFrame "Hvs".
-    by iApply frac_bor_shorten.
-  Qed.
+  Next Obligation. iIntros (??????). iApply tyl_shr_mono. Qed.
 
   Global Instance shr_bor_wf κ ty `{!TyWf ty} : TyWf (shr_bor κ ty) :=
     { ty_lfts := [κ]; ty_wf_E := ty.(ty_wf_E) ++ ty_outlives_E ty κ }.

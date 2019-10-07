@@ -28,13 +28,22 @@ Section own.
     |}%I.
   Next Obligation. done. Qed.
   Next Obligation. by iIntros (???) "?". Qed.
+  Next Obligation.
+    intros ty κ κ' tid l. iIntros "#Hκ #H".
+    iDestruct "H" as (l') "[Hfb #Hvs]".
+    iExists l'. iSplit. by iApply (frac_bor_shorten with "[]"). iIntros "!# *% Htok".
+    iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); [solve_ndisj..|].
+    iMod (lft_incl_acc with "Hκ Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
+    iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
+    iMod "Hvs'" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
+    by iApply (ty.(tyl_shr_mono) with "Hκ").
+  Qed.
 
-  Global Instance box_tyl_mono E L :
-    Proper (eqtypelike E L ==> eqtypelike E L) box_tyl.
+  Lemma box_tyl_mono' ty1 ty2 :
+    typelike_eq ty1 ty2 -∗
+    typelike_eq (box_tyl ty1) (box_tyl ty2).
   Proof.
-    move => ty1 ty2  Hty. iIntros (?) "HL".
-    iDestruct (Hty with "HL") as "#Hty".
-    iIntros "!# #HE". iDestruct ("Hty" with "HE") as (Hsz) "#Ho"; [done..|clear Hty].
+    iDestruct 1 as (Hsz) "#Ho".
     iSplit => //. iIntros "!#" (b tid l). move: b => [wl|κ'|κ'] /=; rewrite ?Hsz.
     (* TODO: these proofs are horrible, find a nicer way to do them *)
     - iSplit; iDestruct 1 as (?) "[? [? ?]]"; iExists _; iFrame; by iApply "Ho".
@@ -42,6 +51,13 @@ Section own.
     - iSplit; iDestruct 1 as (?) "[H #Hshr]"; iExists _; iFrame "H";
         iIntros "!#" (F q ?) "Hq"; iMod ("Hshr" with "[//] Hq") as "Hshr2";
          iIntros "!# !#"; iMod "Hshr2" as "[? $]"; by iApply "Ho".
+  Qed.
+
+  Global Instance box_tyl_mono E L :
+    Proper (eqtypelike E L ==> eqtypelike E L) box_tyl.
+  Proof.
+    move => ty1 ty2  Hty. iIntros (?) "HL". iDestruct (Hty with "HL") as "#Hty".
+    iIntros "!# #HE". iApply box_tyl_mono'. by iApply "Hty".
   Qed.
 
   Program Definition box (ty : type) : type :=
@@ -63,16 +79,7 @@ Section own.
     iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "$"; first solve_ndisj.
     iApply delay_sharing_later; done.
   Qed.
-  Next Obligation.
-    intros ty κ κ' tid l. iIntros "#Hκ #H".
-    iDestruct "H" as (l') "[Hfb #Hvs]".
-    iExists l'. iSplit. by iApply (frac_bor_shorten with "[]"). iIntros "!# *% Htok".
-    iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); [solve_ndisj..|].
-    iMod (lft_incl_acc with "Hκ Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
-    iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
-    iMod "Hvs'" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
-    by iApply (ty.(ty_shr_mono) with "Hκ").
-  Qed.
+  Next Obligation. iIntros (?????). iApply tyl_shr_mono. Qed.
 
   Global Instance box_wf ty `{!TyWf ty} : TyWf (box ty) :=
     { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.

@@ -172,22 +172,33 @@ Proof.
   iModIntro; iSplit=> //. iFrame. by iApply "HΦ".
 Qed.
 
+Lemma wp_read_na_strong E l q v Φ:
+  ▷ l ↦{q} v -∗
+  (|={E,∅}▷=> (l ↦{q} v ={E,∅}▷=∗ Φ v)) -∗
+  WP Read Na1Ord (Lit $ LitLoc l) @ E {{ Φ }}.
+Proof.
+  iIntros ">Hv HΦ". iApply wp_lift_head_step; auto. iIntros (σ1 ???) "Hσ".
+  iMod (heap_read_na with "Hσ Hv") as (n) "(% & Hσ & Hσclose)".
+  iMod "HΦ". iModIntro; iSplit; first by eauto.
+  iNext; iIntros (e2 σ2 efs Hstep); inv_head_step. iMod "HΦ".
+  iModIntro. iFrame "Hσ". iSplit; last done.
+  clear dependent σ1 n.
+  iApply wp_lift_head_step; auto.
+  iIntros (σ1 ???) "Hσ". iMod ("Hσclose" with "Hσ") as (n) "(% & Hσ & Hv)".
+  iMod ("HΦ" with "Hv") as "HΦ".
+  iModIntro; iSplit; first by eauto.
+  iNext; iIntros (e2 σ2 efs Hstep); inv_head_step. iMod "HΦ". iModIntro.
+  iFrame "Hσ". iSplit; [|done]. iApply wp_value. iApply "HΦ".
+Qed.
+
 Lemma wp_read_na E l q v :
   {{{ ▷ l ↦{q} v }}} Read Na1Ord (Lit $ LitLoc l) @ E
   {{{ RET v; l ↦{q} v }}}.
 Proof.
-  iIntros (Φ) ">Hv HΦ". iApply wp_lift_head_step; auto. iIntros (σ1 ???) "Hσ".
-  iMod (heap_read_na with "Hσ Hv") as (n) "(% & Hσ & Hσclose)".
-  iMod (fupd_intro_mask' _ ∅) as "Hclose"; first set_solver.
-  iModIntro; iSplit; first by eauto.
-  iNext; iIntros (e2 σ2 efs Hstep); inv_head_step. iMod "Hclose" as "_".
-  iModIntro. iFrame "Hσ". iSplit; last done.
-  clear dependent σ1 n.
-  iApply wp_lift_atomic_head_step_no_fork; auto.
-  iIntros (σ1 ???) "Hσ". iMod ("Hσclose" with "Hσ") as (n) "(% & Hσ & Hv)".
-  iModIntro; iSplit; first by eauto.
-  iNext; iIntros (e2 σ2 efs Hstep) "!>"; inv_head_step.
-  iFrame "Hσ". iSplit; [done|]. by iApply "HΦ".
+  iIntros (Φ) ">Hv HΦ". iApply (wp_read_na_strong with "Hv").
+  iApply step_fupd_intro; first set_solver.
+  iIntros "!# Hv". iApply step_fupd_intro; first set_solver.
+  by iApply "HΦ".
 Qed.
 
 Lemma wp_write_sc E l e v v' :

@@ -70,8 +70,7 @@ Section util.
       iMod (lft_incl_acc _ _ κ' with "[] Htok") as (q') "[Hq2 Hclose2]"; first solve_ndisj.
       { iApply lft_incl_trans; first done. iApply lft_intersect_incl_r. }
       iMod (bor_acc_cons with "LFT Hbor Hq2") as "(Huniq & Hclose3)"; first solve_ndisj.
-      do 2 iModIntro. iMod (fupd_intro_mask' _ lftE) as "Hclose4"; first solve_ndisj.
-      iMod "Huniq" as "Huniq". iMod "Hclose4" as "_".
+      do 2 iModIntro. iMod (fupd_mask_mono with "Huniq") as "Huniq"; first solve_ndisj.
       rewrite ->bor_unfold_idx.
       iDestruct "Huniq" as (i') "[#HP Hbor]".
       iMod ("Hclose3" with "[] Hbor") as "[Hbor Htok]". {

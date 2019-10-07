@@ -202,7 +202,11 @@ Record typelike `{!typeG Σ} :=
 
     tyl_own_to_later tid l : tyl_own (Owned true) tid l -∗ ▷ tyl_own (Owned false) tid l;
     tyl_own_from_later tid l : tyl_own (Owned false) tid l -∗ tyl_own (Owned true) tid l;
+    tyl_shr_persistent κ tid l : Persistent (tyl_own (Shr κ) tid l);
+    tyl_shr_mono κ κ' tid l :
+      κ' ⊑ κ -∗ tyl_own (Shr κ) tid l -∗ tyl_own (Shr κ') tid l;
   }.
+Existing Instance tyl_shr_persistent.
 Arguments tyl_own {_ _} !_ _ _ _ / : simpl nomatch.
 Bind Scope lrust_type_scope with typelike.
 
@@ -216,6 +220,7 @@ Program Definition ty_to_tyl `{!typeG Σ} (ty : type) : typelike := {|
 |}.
 Next Obligation. done. Qed.
 Next Obligation. by iIntros (?????) "?". Qed.
+Next Obligation. iIntros (???????). iApply ty_shr_mono. Qed.
 Notation "◁" := (ty_to_tyl) (at level 70).
 
 (* OFE and COFE structures on types and simple types. *)
@@ -785,6 +790,9 @@ Section subtypeliking.
 
   Lemma typelike_eq_refl ty : typelike_eq ty ty.
   Proof. iSplit; first done. by iAlways; iIntros; iSplit; iIntros. Qed.
+
+  Lemma typelike_eq_sym ty1 ty2 : typelike_eq ty1 ty2 -∗ typelike_eq ty2 ty1.
+  Proof. iDestruct 1 as (Hsz) "#Ho". iSplit; first done. by iAlways; iIntros; iSplit; iIntros; iApply "Ho". Qed.
 
   Lemma typelike_eq_trans ty1 ty2 ty3 :
     typelike_eq ty1 ty2 -∗ typelike_eq ty2 ty3 -∗ typelike_eq ty1 ty3.

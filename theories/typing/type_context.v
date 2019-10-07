@@ -39,6 +39,7 @@ Section type_context.
   |}.
   Next Obligation. iIntros (????) "$". Qed.
   Next Obligation. done. Qed.
+  Next Obligation. by iIntros (??????) "? ?". Qed.
 
   (* Fixpoint tytree_interp (t : tytree) : typelike := *)
   (*   match t with *)
@@ -330,12 +331,18 @@ Section type_context.
   Class UnblockTctx (κ : lft) (T1 T2 : tctx) : Prop :=
     unblock_tctx : ∀ tid, [†κ] -∗ tctx_interp tid T1 ={⊤}=∗ ▷ tctx_interp tid T2.
 
-  Class UnblockTypelike (κ : lft) (t1 t2 : typelike) : Prop := {
-     unblock_tyl_sz : t1.(tyl_size) = t2.(tyl_size);
-     unblock_tyl_owned tid l : [†κ] -∗ t1.(tyl_own) (Owned false) tid l ={lftE}=∗ ▷ t2.(tyl_own) (Owned false) tid l;
-     unblock_tyl_owned_later tid l : [†κ] -∗ (|={lftE}=> t1.(tyl_own) (Owned true) tid l) ↔ (|={lftE}=> t2.(tyl_own) (Owned true) tid l);
-     unblock_tyl_uniq κ' tid l : [†κ] -∗ t1.(tyl_own) (Uniq κ') tid l ↔ t2.(tyl_own) (Uniq κ') tid l;
-  }.
+  Definition unblockable (κ : lft) (t1 t2 : typelike) : iProp Σ :=
+    (□ (⌜t1.(tyl_size) = t2.(tyl_size)⌝ ∗
+      (∀ tid l, [†κ] -∗ t1.(tyl_own) (Owned false) tid l ={lftE}=∗ ▷ t2.(tyl_own) (Owned false) tid l) ∗
+      (∀ tid l, [†κ] -∗ (|={lftE}=> t1.(tyl_own) (Owned true) tid l) ↔ (|={lftE}=> t2.(tyl_own) (Owned true) tid l)) ∗
+      (∀ κ' κ'' tid l, κ ⊑ κ'' -∗ [†κ''] -∗ t1.(tyl_own) (Uniq κ') tid l ↔ t2.(tyl_own) (Uniq κ') tid l)))%I.
+
+  Lemma unblockable_sz κ t1 t2 :
+    unblockable κ t1 t2 -∗ ⌜t1.(tyl_size) = t2.(tyl_size)⌝.
+  Proof. iDestruct 1 as "#[$ ?]". Qed.
+
+  Class UnblockTypelike (κ : lft) (t1 t2 : typelike) : Prop := unblock_tyl : unblockable κ t1 t2.
+  Arguments unblock_tyl {_ _ _} _.
 
   Global Instance unblock_tctx_nil κ : UnblockTctx κ [] [].
   Proof. by iIntros (tid) "_ $". Qed.
@@ -348,8 +355,9 @@ Section type_context.
     iIntros (H12 Ht tid) "#H†". rewrite !tctx_interp_cons.
     iIntros "[[Ht Hf] HT1]".
     iMod (H12 with "H† HT1") as "$".
-    iSplitR "Hf"; last by rewrite unblock_tyl_sz.
-    by iApply fupd_mask_mono; last by iApply unblock_tyl_owned.
+    iDestruct (unblock_tyl Ht) as (->) "#[Hown _]".
+    iSplitR "Hf" => //.
+    by iApply fupd_mask_mono; last by iApply "Hown".
   Qed.
 
   Global Instance unblock_tctx_cons κ T1 T2 x :
@@ -359,104 +367,153 @@ Section type_context.
     by iMod (H12 with "H† HT1") as "$".
   Qed.
 
-  Global Program Instance unblock_tytree_unblocked κ ty :
-    UnblockTypelike κ (blocked κ ty) (◁ ty).
-  Next Obligation. done. Qed.
-  Next Obligation.
-    iIntros (κ ty tid l) "#Hκ Hown". by iApply "Hown".
-  Qed.
-  Next Obligation.
-    iIntros (κ ty tid l) "#Hκ".
-    iSplit; iIntros "Huniq" => /=.
-    - iMod "Huniq". by iMod ("Huniq" with "Hκ").
-    - by iIntros "!# _".
-  Qed.
-  Next Obligation.
-    iIntros (κ ty κ' tid l) "#Hκ".
-    iSplit; iIntros "Huniq" => /=.
-    - by iApply "Huniq".
-    - by iIntros "_".
+  Lemma unblockable_blocked κ ty :
+    unblockable κ (blocked κ ty) (◁ ty).
+  Proof.
+    iModIntro. do ! iSplitR.
+    - done.
+    - iIntros (tid l) "#Hκ Hown". by iApply "Hown".
+    - iIntros (tid l) "#Hκ".
+      iSplit; iIntros "Huniq" => /=.
+      + iMod "Huniq". by iMod ("Huniq" with "Hκ").
+      + by iIntros "!# _".
+    - iIntros (κ' κ'' tid l) "#Hincl #Hκ".
+      iSplit; iIntros "Huniq" => /=; last by iIntros "_".
+      iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //.
+      by iApply "Huniq".
   Qed.
 
-  Global Program Instance unblock_tyl_box κ ty1 ty2 :
+  Global Instance unblock_tyl_blocked κ ty :
+    UnblockTypelike κ (blocked κ ty) (◁ ty).
+  Proof. apply unblockable_blocked. Qed.
+
+  Lemma unblockable_box κ ty1 ty2 :
+    unblockable κ ty1 ty2 -∗
+    unblockable κ (box_tyl ty1) (box_tyl ty2).
+  Proof.
+    iDestruct 1 as (Hsz) "#(_ & Hownlater & _)". iModIntro. do ! iSplitR.
+    - done.
+    - iIntros (tid l) "#Hκ Hown" => /=.
+      iDestruct "Hown" as (l') "[? [? Hown]]".
+      rewrite Hsz.
+      iExists _. iFrame. do 2 iModIntro.
+        by iApply "Hownlater".
+    - iIntros (tid l) "#Hκ" => /=.
+      iSplit; iMod 1 as (l') "[? [? Hown]]"; do 2 iModIntro;
+        rewrite Hsz; iExists _; iFrame;
+        by iApply "Hownlater".
+    - iIntros (κ' κ'' tid l) "#Hincl #Hκ".
+      iSplit.
+      all: iIntros ">H".
+      all: iApply (bor_iff with "[] H").
+      all: iIntros "!# !#".
+      all: iSplit.
+      all: iDestruct 1 as (?) "[? [? ?]]".
+      all: iExists _.
+      all: iFrame.
+      all: rewrite Hsz.
+      all: iFrame.
+      all: iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //.
+      all: by iApply "Hownlater".
+  Qed.
+
+  Global Instance unblock_tyl_box κ ty1 ty2 :
     UnblockTypelike κ ty1 ty2 →
     UnblockTypelike κ (box_tyl ty1) (box_tyl ty2).
-  Next Obligation. done. Qed.
-  Next Obligation.
-    iIntros (κ ty1 ty2 Hty tid l) "#Hκ Hown" => /=.
-    iDestruct "Hown" as (l') "[? [? Hown]]".
-    rewrite unblock_tyl_sz.
-    iExists _. iFrame. do 2 iModIntro.
-    by iApply unblock_tyl_owned_later.
-  Qed.
-  Next Obligation.
-    iIntros (κ ty1 ty2 Hty tid l) "#Hκ" => /=.
-    iSplit; iMod 1 as (l') "[? [? Hown]]"; do 2 iModIntro;
-      rewrite unblock_tyl_sz; iExists _; iFrame;
-        by iApply unblock_tyl_owned_later.
-  Qed.
-  Next Obligation.
-    iIntros (κ ty1 ty2 Hty κ' tid l) "#Hκ".
-    iSplit; iIntros ">H"; iApply (bor_iff with "[] H"); iIntros "!# !#"; iSplit; iDestruct 1 as (?) "[? [? ?]]"; iExists _; iFrame; rewrite unblock_tyl_sz; iFrame; by iApply unblock_tyl_owned_later.
+  Proof. move => ?. rewrite /UnblockTypelike. iApply unblockable_box. by iApply unblock_tyl. Qed.
+
+  Lemma unblockable_uniq_bor κ κ' ty1 ty2 :
+    unblockable κ ty1 ty2 -∗
+    unblockable κ (uniq_bor_tyl κ' ty1) (uniq_bor_tyl κ' ty2).
+  Proof.
+    iDestruct 1 as (Hsz) "#(_ & _ & Huniq)". iModIntro. do ! iSplitR.
+    - done.
+    - iIntros (tid l) "#Hκ Hown" => /=. iDestruct "Hown" as (l') "[? Hown]".
+      do 2 iModIntro. iExists _. iFrame. iApply ("Huniq" with "[] Hκ Hown").
+      by iApply lft_incl_refl.
+    - iIntros (tid l) "#Hκ".
+      iSplit.
+      all: iIntros ">H".
+      all: iDestruct "H" as (?) "[? ?]".
+      all: iIntros "!# !#".
+      all: iExists _; iFrame.
+      all: iApply ("Huniq" with "[] Hκ") => //.
+      all: by iApply lft_incl_refl.
+    - iIntros (κ'' κ''' tid l) "#Hincl #Hκ".
+    (* TODO unify this proof with the proof in uniq bor mono*)
+      iSplit.
+      all: iIntros ">H".
+      all: iApply (bor_iff with "[] H").
+      all: iIntros "!# !#".
+      all: iSplit; iDestruct 1 as (?) "[? ?]"; iExists _; iFrame; by iApply "Huniq".
   Qed.
 
-  Global Program Instance unblock_tyl_uniq_bor κ κ' ty1 ty2 :
+  Global Instance unblock_tyl_uniq_bor κ κ' ty1 ty2 :
     UnblockTypelike κ ty1 ty2 →
     UnblockTypelike κ (uniq_bor_tyl κ' ty1) (uniq_bor_tyl κ' ty2).
-  Next Obligation. done. Qed.
-  Next Obligation.
-    iIntros (κ κ' ty1 ty2 Hty tid l) "#Hκ Hown" => /=. do 2 iModIntro.
-    iDestruct "Hown" as (l') "[? Hown]". iExists _. iFrame.
-    by iApply unblock_tyl_uniq.
-  Qed.
-  Next Obligation.
-    iIntros (κ κ' ty1 ty2 Hty tid l) "#Hκ".
-    iSplit; iIntros ">H"; iDestruct "H" as (?) "[? ?]"; iIntros "!# !#"; iExists _; iFrame; by iApply unblock_tyl_uniq.
-  Qed.
-  Next Obligation.
-    iIntros (κ κ' ty1 ty2 Hty κ'' tid l) "#Hκ".
-    (* TODO unify this proof with the proof in uniq bor mono*)
-    iSplit; iIntros ">H"; iApply (bor_iff with "[] H"); iIntros "!# !#"; iSplit; iDestruct 1 as (?) "[? ?]"; iExists _; iFrame; by iApply unblock_tyl_uniq.
+  Proof. move => ?. rewrite /UnblockTypelike. iApply unblockable_uniq_bor. by iApply unblock_tyl. Qed.
+
+  Lemma unblockable_prod κ  ty1 ty1' ty2 ty2' :
+    unblockable κ ty1 ty1' -∗
+    unblockable κ ty2 ty2' -∗
+    unblockable κ (product2_tyl ty1 ty2) (product2_tyl ty1' ty2').
+  Proof.
+    iDestruct 1 as (Hsz1) "#(Hown1 & Hownl1 & Huniq1)".
+    iDestruct 1 as (Hsz2) "#(Hown2 & Hownl2 & Huniq2)". iModIntro. do ! iSplitR.
+    - by rewrite /= Hsz1 Hsz2.
+    - iIntros (tid l) "#Hκ [H1 H2]".
+      iMod ("Hown1" with "Hκ H1").
+      iMod ("Hown2" with "Hκ H2").
+      iIntros "!# !#". iFrame.
+      by rewrite Hsz1.
+    - iIntros (tid l) "#Hκ".
+      iSplit; iIntros ">[H1 H2]".
+      all: iMod ("Hownl1" with "Hκ H1").
+      all: iMod ("Hownl2" with "Hκ H2").
+      all: iFrame.
+      all: by rewrite Hsz1.
+    - iIntros (κ' κ'' tid l) "#Hincl #Hκ".
+      iSplit; iIntros ">[H1 H2]"; iModIntro.
+      all: iDestruct ("Huniq1" with "Hincl Hκ H1") as "H1".
+      all: iDestruct ("Huniq2" with "Hincl Hκ H2") as "H2".
+      all: iFrame.
+      all: by rewrite Hsz1.
   Qed.
 
-
-  Global Program Instance unblock_tyl_prod κ ty1 ty1' ty2 ty2' :
+  Global Instance unblock_tyl_prod κ ty1 ty1' ty2 ty2' :
     UnblockTypelike κ ty1 ty1' →
     UnblockTypelike κ ty2 ty2' →
     UnblockTypelike κ (product2_tyl ty1 ty2) (product2_tyl ty1' ty2').
-  Next Obligation.
-    iIntros (κ ty1 ty1' ty2 ty2' ??) => /=. by rewrite !unblock_tyl_sz.
-  Qed.
-  Next Obligation.
-    iIntros (κ ty1 ty1' ty2 ty2' ?? tid l) "#Hκ [H1 H2]".
-    iMod (@unblock_tyl_owned with "Hκ H1").
-    iMod (@unblock_tyl_owned with "Hκ H2").
-    iIntros "!# !#". iFrame.
-      by rewrite unblock_tyl_sz.
-  Qed.
-  Next Obligation.
-    iIntros (κ ty1 ty1' ty2 ty2' ?? tid l) "#Hκ".
-    iSplit; iIntros ">[H1 H2]".
-    all: iMod (@unblock_tyl_owned_later _ ty1 ty1' with "Hκ H1").
-    all: iMod (@unblock_tyl_owned_later _ ty2 ty2' with "Hκ H2").
-    all: iFrame.
-    all: by rewrite unblock_tyl_sz.
-  Qed.
-  Next Obligation.
-    iIntros (κ ty1 ty1' ty2 ty2' ?? κ' tid l) "#Hκ".
-    iSplit; iIntros ">[H1 H2]"; iModIntro.
-    all: iDestruct (@unblock_tyl_uniq _ ty1 ty1' with "Hκ H1") as "H1".
-    all: iDestruct (@unblock_tyl_uniq _ ty2 ty2' with "Hκ H2") as "H2".
-    all: iFrame.
-    all: by rewrite unblock_tyl_sz.
+  Proof. move => ??. rewrite /UnblockTypelike. iApply unblockable_prod; by iApply unblock_tyl. Qed.
+
+  Lemma unblockable_eq κ t1 t2 :
+    typelike_eq t1 t2 -∗ unblockable κ t1 t2.
+  Proof.
+    iDestruct 1 as (Hsz) "#Heq".
+    iModIntro. do ! iSplitR.
+    - done.
+    - iIntros (??) "??". by iApply "Heq".
+    - iIntros (??) "#?". by iSplit; iIntros; iApply "Heq".
+    - iIntros (????) "#? #?". by iSplit; iIntros; iApply "Heq".
   Qed.
 
-  Global Program Instance unblock_tyl_trivial κ t :
+  Global Instance unblock_tyl_trivial κ t :
     UnblockTypelike κ t t | 100.
-  Next Obligation. done. Qed.
-  Next Obligation. iIntros (????) "??". done. Qed.
-  Next Obligation. iIntros (????) "#?". by iSplit; iIntros. Qed.
-  Next Obligation. iIntros (?????) "#?". by iSplit; iIntros. Qed.
+  Proof. rewrite /UnblockTypelike. iApply unblockable_eq. iApply typelike_eq_refl. Qed.
+
+  Lemma unblockable_shorten κ κ' t1 t2 :
+    κ ⊑ κ' -∗ unblockable κ t1 t2 -∗ unblockable κ' t1 t2.
+  Proof.
+    iIntros "#Hincl". iDestruct 1 as (Hsz) "#(Hown & Hownl & Huniq)". iModIntro. do ! iSplitR.
+    - done.
+    - iIntros (tid l) "#Hκ Ho" => /=.
+      iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //. by iApply "Hown".
+    - iIntros (tid l) "#Hκ".
+      iSplit; iIntros ">H"; iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //; by iApply "Hownl".
+    - iIntros (κ'' κ''' tid l) "#Hincl2 #Hκ".
+      iApply ("Huniq" with "[] Hκ").
+      by iApply lft_incl_trans.
+  Qed.
 
 End type_context.
 

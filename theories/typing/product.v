@@ -61,6 +61,39 @@ Section product.
     iDestruct (tyl_own_from_later with "H1") as "$".
     iDestruct (tyl_own_from_later with "H2") as "$".
   Qed.
+  Next Obligation.
+    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
+    iSplitL "H1"; by iApply (tyl_shr_mono with "H⊑").
+  Qed.
+
+  Lemma product2_tyl_split E ty1 ty2 b tid l:
+    lftE ⊆ E →
+    tyl_own (product2_tyl ty1 ty2) b tid l ={E}=∗ tyl_own ty1 b tid l ∗ tyl_own ty2 b tid (l +ₗ ty1.(tyl_size)).
+  Proof.
+    move: b => [?|κ|κ] ?; iIntros "Hown /="; try by iFrame.
+    iMod (fupd_mask_mono with "Hown") as "Hown"; first solve_ndisj.
+    by iFrame.
+  Qed.
+
+  Lemma product2_tyl_combine ty1 ty2 b tid l:
+    tyl_own ty1 b tid l -∗ tyl_own ty2 b tid (l +ₗ ty1.(tyl_size)) -∗ tyl_own (product2_tyl ty1 ty2) b tid l.
+  Proof. move: b => [?|κ|κ]; by iIntros "$ $". Qed.
+
+  Lemma product2_tyl_split_eq ty1 ty2 ty1' ty2' b tid l:
+    (□((tyl_own ty1 b tid l ∗ tyl_own ty2 b tid (l +ₗ ty1.(tyl_size))) ↔ (tyl_own ty1' b tid l ∗ tyl_own ty2' b tid (l +ₗ ty1'.(tyl_size)))) -∗
+    tyl_own (product2_tyl ty1 ty2) b tid l ↔ tyl_own (product2_tyl ty1' ty2') b tid l)%I.
+  Proof. iIntros "#Heq". move: b => [?|κ|κ] //. by iSplit; iIntros ">H"; iModIntro; iApply "Heq". Qed.
+
+  Lemma product2_tyl_mono' ty1 ty1' ty2 ty2':
+    typelike_eq ty1 ty1' -∗ typelike_eq ty2 ty2' -∗ typelike_eq (product2_tyl ty1 ty2) (product2_tyl ty1' ty2').
+  Proof.
+    iDestruct 1 as (Hsz1) "#Ho1". iDestruct 1 as (Hsz2) "#Ho2".
+    iSplit; first by rewrite /= Hsz1 Hsz2.
+    iIntros "!#" (b tid l).
+    iApply product2_tyl_split_eq. iModIntro. rewrite Hsz1.
+    iSplit; iDestruct 1 as "[H1 H2]"; iSplitL "H1"; try by [iApply "Ho1"]; by iApply "Ho2".
+  Qed.
+
 
   (* Only goes in one direction; not a split *)
   Lemma construct_prod_val' tid ty1 ty2 q l :
@@ -108,10 +141,7 @@ Section product.
     iMod (ty2.(ty_share) with "LFT H2 Htok") as "[? Htok]"; first solve_ndisj.
     iModIntro. iFrame "Htok". iFrame.
   Qed.
-  Next Obligation.
-    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
-    iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
-  Qed.
+  Next Obligation. iIntros (??????). iApply tyl_shr_mono. Qed.
 
   Global Instance product2_ne : NonExpansive2 product2.
   Proof. solve_type_proper. Qed.
