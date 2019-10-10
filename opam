@@ -10,5 +10,5 @@ build: [make "-j%{jobs}%"]
 install: [make "install"]
 remove: [ "sh" "-c" "rm -rf '%{lib}%/coq/user-contrib/lrust'" ]
 depends: [
-  "coq-gpfsl" { (= "dev.2019-10-08.0.d8e4f7c3") | (= "dev") }
+  "coq-gpfsl" { (= "dev.2019-10-10.1.048c330a") | (= "dev") }
 ]
