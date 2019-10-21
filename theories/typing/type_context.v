@@ -3,13 +3,6 @@ From lrust.typing Require Import type lft_contexts.
 From lrust.typing Require Export uniq_bor own shr_bor product.
 Set Default Proof Using "Type".
 
-(* Inductive tytree `{!typeG Σ} : Type := *)
-(* | Tt_type (ty : type) *)
-(* | Tt_blocked (κ : lft) (ty : type) *)
-(* | Tt_deref (b : bor_kind) (t : tytree) *)
-(* | Tt_prod2 (t1 : tytree) (t2 : tytree). *)
-(* Bind Scope lrust_type_scope with tytree. *)
-
 (* Notation "◁ ty" := (Tt_type ty%list%T) (at level 70). *)
 (* Notation "◁{ κ } ty" := (Tt_blocked κ ty) (at level 70, format "◁{ κ }  ty"). *)
 (* Notation "!{ b } t" := (Tt_deref b t) (at level 70, format "!{ b } t"). *)
@@ -41,19 +34,6 @@ Section type_context.
   Next Obligation. done. Qed.
   Next Obligation. by iIntros (??????) "? ?". Qed.
 
-  (* Fixpoint tytree_interp (t : tytree) : typelike := *)
-  (*   match t with *)
-  (*   | ◁ ty => ty_to_tyl ty *)
-  (*   | ◁{κ} ty => blocked κ ty *)
-  (*   | !{b}t => *)
-  (*        match b with *)
-  (*        | Owned => box_tyl (tytree_interp t) *)
-  (*        | Uniq κ => uniq_bor_tyl κ (tytree_interp t) *)
-  (*        | Shr κ => shr_bor_tyl κ (tytree_interp t) *)
-  (*        end *)
-  (*   | [!t1,t2] => product2_tyl (tytree_interp t1) (tytree_interp t2) *)
-  (*   end%I%T. *)
-  (* Global Arguments tytree_interp : simpl never. *)
 
   (** Type context element *)
   Definition tctx_elt_interp (tid : thread_id) (x : tctx_elt) : iProp Σ :=
@@ -256,7 +236,7 @@ Section type_context.
   Proof.
     iIntros (Ht ??) "#LFT #HE HL [[He Hf] _]" => /=.
     rewrite tctx_interp_singleton.
-    iDestruct (Ht with "HL HE") as "#(-> & #Ho)".
+    iDestruct (Ht with "HL LFT HE") as "#(-> & #Ho)".
     iFrame. by iApply "Ho".
   Qed.
 
@@ -389,7 +369,7 @@ Section type_context.
 
   Lemma unblockable_box κ ty1 ty2 :
     unblockable κ ty1 ty2 -∗
-    unblockable κ (box_tyl ty1) (box_tyl ty2).
+    unblockable κ (!box ty1) (!box ty2).
   Proof.
     iDestruct 1 as (Hsz) "#(_ & Hownlater & _)". iModIntro. do ! iSplitR.
     - done.
@@ -403,7 +383,7 @@ Section type_context.
         rewrite Hsz; iExists _; iFrame;
         by iApply "Hownlater".
     - iIntros (κ' κ'' tid l) "#Hincl #Hκ".
-      iSplit.
+      iSplit => /=.
       all: iIntros ">H".
       all: iApply (bor_iff with "[] H").
       all: iIntros "!# !#".
@@ -419,12 +399,12 @@ Section type_context.
 
   Global Instance unblock_tyl_box κ ty1 ty2 :
     UnblockTypelike κ ty1 ty2 →
-    UnblockTypelike κ (box_tyl ty1) (box_tyl ty2).
+    UnblockTypelike κ (!box ty1) (!box ty2).
   Proof. move => ?. rewrite /UnblockTypelike. iApply unblockable_box. by iApply unblock_tyl. Qed.
 
   Lemma unblockable_uniq_bor κ κ' ty1 ty2 :
     unblockable κ ty1 ty2 -∗
-    unblockable κ (uniq_bor_tyl κ' ty1) (uniq_bor_tyl κ' ty2).
+    unblockable κ (!uniq{κ'} ty1) (!uniq{κ'} ty2).
   Proof.
     iDestruct 1 as (Hsz) "#(_ & _ & Huniq)". iModIntro. do ! iSplitR.
     - done.
@@ -432,7 +412,7 @@ Section type_context.
       do 2 iModIntro. iExists _. iFrame. iApply ("Huniq" with "[] Hκ Hown").
       by iApply lft_incl_refl.
     - iIntros (tid l) "#Hκ".
-      iSplit.
+      iSplit => /=.
       all: iIntros ">H".
       all: iDestruct "H" as (?) "[? ?]".
       all: iIntros "!# !#".
@@ -441,7 +421,7 @@ Section type_context.
       all: by iApply lft_incl_refl.
     - iIntros (κ'' κ''' tid l) "#Hincl #Hκ".
     (* TODO unify this proof with the proof in uniq bor mono*)
-      iSplit.
+      iSplit => /=.
       all: iIntros ">H".
       all: iApply (bor_iff with "[] H").
       all: iIntros "!# !#".
@@ -450,7 +430,7 @@ Section type_context.
 
   Global Instance unblock_tyl_uniq_bor κ κ' ty1 ty2 :
     UnblockTypelike κ ty1 ty2 →
-    UnblockTypelike κ (uniq_bor_tyl κ' ty1) (uniq_bor_tyl κ' ty2).
+    UnblockTypelike κ (!uniq{κ'} ty1) (!uniq{κ'} ty2).
   Proof. move => ?. rewrite /UnblockTypelike. iApply unblockable_uniq_bor. by iApply unblock_tyl. Qed.
 
   Lemma unblockable_prod κ  ty1 ty1' ty2 ty2' :
@@ -459,7 +439,7 @@ Section type_context.
     unblockable κ (product2_tyl ty1 ty2) (product2_tyl ty1' ty2').
   Proof.
     iDestruct 1 as (Hsz1) "#(Hown1 & Hownl1 & Huniq1)".
-    iDestruct 1 as (Hsz2) "#(Hown2 & Hownl2 & Huniq2)". iModIntro. do ! iSplitR.
+    iDestruct 1 as (Hsz2) "#(Hown2 & Hownl2 & Huniq2)". iModIntro. do ! iSplitR => /=.
     - by rewrite /= Hsz1 Hsz2.
     - iIntros (tid l) "#Hκ [H1 H2]".
       iMod ("Hown1" with "Hκ H1").
@@ -516,6 +496,99 @@ Section type_context.
   Qed.
 
 End type_context.
+
+Class FoldTypelike `{!typeG Σ} (E : elctx) (L : llctx) (tyl1 tyl2 : typelike) := fold_typelike_eq : eqtypelike E L tyl1 tyl2.
+Hint Mode FoldTypelike + + + + + - : typeclass_instances.
+Hint Mode FoldTypelike + + + + - + : typeclass_instances.
+
+Section folding.
+  Context `{!typeG Σ}.
+
+  Global Instance fold_tyl_shr E L ty tyl κ:
+    FoldTypelike E L (◁ ty) tyl →
+    FoldTypelike E L (◁ &shr{κ} ty) (!shr{κ} tyl) | 10.
+  Proof. by apply: shr_tyl_mono. Qed.
+
+  Global Instance fold_tyl_shr_rec E L tyl1 tyl2 κ:
+    FoldTypelike E L tyl1 tyl2 →
+    FoldTypelike E L (!shr{κ} tyl1) (!shr{κ} tyl2) | 20.
+  Proof. by apply: shr_tyl_mono. Qed.
+
+  Global Instance fold_tyl_uniq `{!typeG Σ} E L ty tyl κ :
+    FoldTypelike E L (◁ ty) tyl →
+    FoldTypelike E L (◁ &uniq{κ} ty) (!uniq{κ} tyl) | 10.
+  Proof. by apply: uniq_tyl_mono. Qed.
+
+  Global Instance fold_tyl_uniq_rec E L tyl1 tyl2 κ:
+    FoldTypelike E L tyl1 tyl2 →
+    FoldTypelike E L (!uniq{κ} tyl1) (!uniq{κ} tyl2) | 20.
+  Proof. by apply: uniq_tyl_mono. Qed.
+
+  Global Instance fold_tyl_box E L ty tyl :
+    FoldTypelike E L (◁ ty) tyl →
+    FoldTypelike E L (◁ box ty) (!box tyl) | 10.
+  Proof. by apply: box_tyl_mono. Qed.
+
+  Global Instance fold_tyl_box_rec E L tyl1 tyl2 :
+    FoldTypelike E L tyl1 tyl2 →
+    FoldTypelike E L (!box tyl1) (!box tyl2) | 20.
+  Proof. by apply: box_tyl_mono. Qed.
+
+  Global Instance fold_tyl_prod E L ty tys tyl tyls :
+    FoldTypelike E L (◁ ty) tyl →
+    FoldTypelike E L (◁ Π tys) tyls →
+    FoldTypelike E L (◁ Π (ty :: tys)) (product2_tyl tyl tyls) | 10.
+  Proof.
+    rewrite /FoldTypelike product_cons => Heq1 Heq2.
+    iIntros (?) "HL". iDestruct (Heq1 with "HL") as "#Hty1". iDestruct (Heq2 with "HL") as "#Hty2".
+    iIntros "!# #LFT #HE".
+    iApply typelike_eq_trans.
+    iApply (product2_fold with "LFT").
+    iApply product2_tyl_mono'; by [iApply "Hty1"| iApply "Hty2"].
+  Qed.
+
+  Global Instance fold_tyl_prod_rec E L tyl1 tyl1' tyl2 tyl2' :
+    FoldTypelike E L (tyl1) tyl1' →
+    FoldTypelike E L (tyl2) tyl2' →
+    FoldTypelike E L (product2_tyl tyl1 tyl2) (product2_tyl tyl1' tyl2') | 20.
+  Proof. move => ?. by apply: product2_tyl_mono. Qed.
+
+  Global Instance fold_tyl_id `{!typeG Σ} E L ty : FoldTypelike E L ty ty | 100.
+  Proof. apply: eqtypelike_refl. Qed.
+
+End folding.
+
+Section test.
+  Context `{!typeG Σ}.
+
+  Example test_unfold_shr E L κ ty : ∃ tyl, FoldTypelike E L (◁ (&shr{κ} ty)) tyl ∧
+                                            tyl = (!shr{κ} (◁ ty))%T.
+  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+
+  Example test_fold_shr E L κ ty : ∃ tyl, FoldTypelike E L tyl (!shr{κ} (◁ ty)) ∧ tyl = (◁ (&shr{κ} ty)).
+  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+
+  Example test_unfold_nested E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L (
+     ◁ (&shr{κ} (Π [ &uniq{κ'} ty1; box ty2]%T))) tyl ∧ tyl =
+     (!shr{κ} (product2_tyl (!uniq{κ'} (◁ ty1)) (product2_tyl (!box (◁ ty2)) (◁ (Π [])))))%T.
+  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+
+  Example test_fold_nested E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L tyl (
+    !shr{κ} (product2_tyl (!uniq{κ'} (◁ ty1)) (product2_tyl (!box (◁ ty2)) (◁ (Π [])))))
+    ∧ tyl = (◁ (&shr{κ} (product [ &uniq{κ'} ty1; box ty2]%T))).
+  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+
+  Example test_unfold_partial E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L (
+    !shr{κ} (product2_tyl (blocked κ' ty1) (◁ (Π [box ty2])))) tyl ∧ tyl =
+    !shr{κ}%T (product2_tyl (blocked κ' ty1) (product2_tyl (!box (◁ ty2)) (◁ Π []))).
+  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+
+  Example test_fold_partial E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L tyl (
+    !shr{κ}%T (product2_tyl (blocked κ' ty1) (product2_tyl (!box (◁ ty2)) (◁ Π []))))
+    ∧ tyl = !shr{κ}%T (product2_tyl (blocked κ' ty1) (◁ (Π [box ty2]))).
+  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+
+End test.
 
 (* (* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *) *)
 (* Hint Resolve tctx_extract_val_here_copy | 1 : lrust_typing. *)

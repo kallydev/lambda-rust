@@ -57,7 +57,7 @@ Section own.
     Proper (eqtypelike E L ==> eqtypelike E L) box_tyl.
   Proof.
     move => ty1 ty2  Hty. iIntros (?) "HL". iDestruct (Hty with "HL") as "#Hty".
-    iIntros "!# #HE". iApply box_tyl_mono'. by iApply "Hty".
+    iIntros "!# #LFT #HE". iApply box_tyl_mono'. by iApply "Hty".
   Qed.
 
   Program Definition box (ty : type) : type :=
@@ -132,11 +132,12 @@ Section own.
     iMod "Hfin" as "{Hshr} [Hshr $]". by iApply Hsync.
   Qed.
 
-  Lemma box_unfold ty :
-    typelike_eq (box_tyl (◁ ty)) (◁ (box ty)).
-  Proof. iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); by iSplit; iIntros. Qed.
-
 End own.
+
+(* Otherwise class search for FoldTypelike diverges. *)
+Typeclasses Opaque box box_tyl.
+
+Notation "!box" := (box_tyl) (format "!box") : lrust_type_scope.
 
 (* Section box. *)
 (*   Context `{!typeG Σ}. *)

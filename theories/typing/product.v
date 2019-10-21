@@ -94,6 +94,14 @@ Section product.
     iSplit; iDestruct 1 as "[H1 H2]"; iSplitL "H1"; try by [iApply "Ho1"]; by iApply "Ho2".
   Qed.
 
+  Global Instance product2_tyl_mono E L :
+    Proper (eqtypelike E L ==> eqtypelike E L ==> eqtypelike E L) product2_tyl.
+  Proof.
+    move => ty1 ty1' Hty1 ty2 ty2' Hty2. iIntros (?) "HL".
+    iDestruct (Hty1 with "HL") as "#Hty1". iDestruct (Hty2 with "HL") as "#Hty2".
+    iIntros "!# #LFT #HE". iApply product2_tyl_mono'. by iApply "Hty1". by iApply "Hty2".
+  Qed.
+
 
   (* Only goes in one direction; not a split *)
   Lemma construct_prod_val' tid ty1 ty2 q l :
@@ -227,17 +235,17 @@ Section product.
     iIntros (κ tid1 ti2 l) "/=[#Hshr1 #Hshr2]". iSplit; by iApply @sync_change_tid.
   Qed.
 
-  Lemma product2_unfold ty1 ty2 :
+  Lemma product2_fold ty1 ty2 :
     lft_ctx -∗
-    typelike_eq (product2_tyl (◁ ty1) (◁ ty2)) (◁ (product2 ty1 ty2)).
+    typelike_eq (◁ (product2 ty1 ty2)) (product2_tyl (◁ ty1) (◁ ty2)).
   Proof.
     iIntros "#LFT". iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); try by iSplit; iIntros.
     - iSplit => /=.
-      + iIntros "[H1 H2] !#". by iFrame.
       + by iIntros "[$ $]".
+      + iIntros "[H1 H2] !#". by iFrame.
     - iSplit => /=.
-      + iIntros ">[>H1 >H2]". by iMod (bor_combine with "LFT H1 H2") as "?".
       + iIntros ">H". by iMod (bor_sep with "LFT H") as "[$ $]".
+      + iIntros ">[>H1 >H2]". by iMod (bor_combine with "LFT H1 H2") as "?".
   Qed.
 
   Definition product := foldr product2 unit0.
@@ -331,6 +339,8 @@ Section typing.
     induction Wf as [|ty [] ?? IH]=>//=. rewrite IH fmap_app //.
   Qed.
 End typing.
+(* Otherwise class search for FoldTypelike diverges. *)
+Typeclasses Opaque product2 product2_tyl.
 
 Arguments product : simpl never.
 Hint Opaque product : lrust_typing lrust_typing_merge.

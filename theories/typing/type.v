@@ -221,7 +221,7 @@ Program Definition ty_to_tyl `{!typeG Σ} (ty : type) : typelike := {|
 Next Obligation. done. Qed.
 Next Obligation. by iIntros (?????) "?". Qed.
 Next Obligation. iIntros (???????). iApply ty_shr_mono. Qed.
-Notation "◁" := (ty_to_tyl) (at level 70).
+Notation "◁ ty" := (ty_to_tyl ty) (at level 70).
 
 (* OFE and COFE structures on types and simple types. *)
 Section ofe.
@@ -780,8 +780,9 @@ Definition typelike_eq `{!typeG Σ} (ty1 ty2 : typelike) : iProp Σ :=
      (□ ∀ b tid l, ty1.(tyl_own) b tid l ↔ ty2.(tyl_own) b tid l))%I.
 Instance: Params (@typelike_eq) 2 := {}.
 
+(* lft_ctx is necessary to prove folding between product2 and product2_tyl *)
 Definition eqtypelike `{!typeG Σ} (E : elctx) (L : llctx) (ty1 ty2 : typelike) : Prop :=
-  ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ typelike_eq ty1 ty2).
+  ∀ qL, llctx_interp L qL -∗ □ (lft_ctx -∗ elctx_interp E -∗ typelike_eq ty1 ty2).
 Instance: Params (@eqtypelike) 4 := {}.
 
 Section subtypeliking.
@@ -805,7 +806,7 @@ Section subtypeliking.
   Qed.
 
   Lemma eqtypelike_refl E L ty : eqtypelike E L ty ty.
-  Proof. iIntros (?) "? !# ?". iApply typelike_eq_refl. Qed.
+  Proof. iIntros (?) "? !# ? ?". iApply typelike_eq_refl. Qed.
 
   (* Global Instance eqtypelike_equivalence E L : Equivalence (eqtypelike E L). *)
   (* Proof. *)
@@ -819,7 +820,7 @@ Section subtypeliking.
     eqtype E L ty1 ty2 → eqtypelike E L (◁ ty1) (◁ ty2).
   Proof.
     move => /eqtype_unfold Heq. iIntros (q) "HL".
-    iDestruct (Heq with "HL") as "#H". iIntros "!# HE".
+    iDestruct (Heq with "HL") as "#H". iIntros "!# LFT HE".
     iDestruct ("H" with "HE") as  "($ & #Ho & #Hshr)".
     iIntros "!#" ([wl |κ|κ] tid l).
     - iSplit; iIntros; iModIntro; by iApply "Ho".

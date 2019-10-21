@@ -41,7 +41,7 @@ Section shr_bor.
   Proof.
     move => ty1 ty2 Hty. iIntros (?) "HL".
     iDestruct (Hty with "HL") as "#Hty".
-    iIntros "!# #HE". iApply shr_tyl_mono'. by iApply "Hty".
+    iIntros "!# #LFT #HE". iApply shr_tyl_mono'. by iApply "Hty".
   Qed.
 
   Program Definition shr_bor (κ:lft) (ty:type) : type :=
@@ -122,21 +122,28 @@ Section shr_bor.
     - iIntros "Htl Hl". iMod ("Hclose" with "Hl") as "$". by iApply "Htok".
   Qed.
 
-  (* Global Instance shr_send κ ty : *)
-    (* Sync ty → Send (shr_bor κ ty). *)
-  (* Proof. by iIntros (Hsync tid1 tid2 [|[[]|][]]) "H"; try iApply Hsync. Qed *)
+  Global Instance shr_send κ ty :
+    Sync ty → Send (shr_bor κ ty).
+  Proof.
+    move => Hsync. apply send_ct => tid1 tid2 l /=.
+    iDestruct 1 as (?) "[? ?]". iExists _. iFrame.
+    by iApply Hsync.
+  Qed.
 
-  (* Global Instance shr_sync κ ty : *)
-    (* Sync ty → Sync (shr_bor κ ty). *)
-  (* Proof. by iIntros (Hsync tid1 tid2 [|[[]|][]]) "H"; try iApply Hsync. Qed. *)
-
-  Lemma shr_bor_unfold κ ty :
-    typelike_eq (shr_bor_tyl κ (◁ ty)) (◁ (shr_bor κ ty)).
-  Proof. iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); iSplit; by iIntros. Qed.
+  Global Instance shr_sync κ ty :
+    Sync ty → Sync (shr_bor κ ty).
+  Proof.
+    move => Hsync κ' tid1 tid2 l.
+    iDestruct 1 as (?) "[? ?]". iExists _. iFrame.
+    by iApply Hsync.
+  Qed.
 
 End shr_bor.
+(* Otherwise class search for FoldTypelike diverges. *)
+Typeclasses Opaque shr_bor shr_bor_tyl.
 
 Notation "&shr{ κ }" := (shr_bor κ) (format "&shr{ κ }") : lrust_type_scope.
+Notation "!shr{ κ }" := (shr_bor_tyl κ) (format "!shr{ κ }") : lrust_type_scope.
 
 (* Section typing. *)
 (*   Context `{!typeG Σ}. *)

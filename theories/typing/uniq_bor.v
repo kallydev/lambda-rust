@@ -50,7 +50,7 @@ Section uniq_bor.
   Proof.
     move => ty1 ty2  Hty. iIntros (?) "HL".
     iDestruct (Hty with "HL") as "#Hty".
-    iIntros "!# #HE". iApply uniq_tyl_mono'. by iApply "Hty".
+    iIntros "!# #LFT #HE". iApply uniq_tyl_mono'. by iApply "Hty".
   Qed.
 
   Program Definition uniq_bor (κ:lft) (ty:type) : type :=
@@ -121,13 +121,14 @@ Section uniq_bor.
     iModIntro. iNext. iMod "Hfin" as "[Hshr $]". iApply Hsync. done.
   Qed.
 
-  Lemma uniq_bor_unfold κ ty :
-    typelike_eq (uniq_bor_tyl κ (◁ ty)) (◁ (uniq_bor κ ty)).
-  Proof. iSplit => //. iIntros "!#" ([|κ'|κ'] tid l); iSplit; by iIntros. Qed.
-
 End uniq_bor.
 
+(* Otherwise class search for FoldTypelike diverges. *)
+Typeclasses Opaque uniq_bor uniq_bor_tyl.
+
 Notation "&uniq{ κ }" := (uniq_bor κ) (format "&uniq{ κ }") : lrust_type_scope.
+Notation "!uniq{ κ }" := (uniq_bor_tyl κ) (format "!uniq{ κ }") : lrust_type_scope.
+
 
 (* Section typing. *)
 (*   Context `{!typeG Σ}. *)
