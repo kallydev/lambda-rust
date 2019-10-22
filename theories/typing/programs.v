@@ -393,72 +393,6 @@ End typing_rules.
 Section places.
   Context `{!typeG Σ}.
 
-  Definition bor_kind_min (b1 b2 : bor_kind) : bor_kind :=
-    match b1, b2 with
-    | Owned _, _ => b2
-    | _, Owned _ => b1
-    | Uniq κ1, Uniq κ2 => Uniq (κ1 ⊓ κ2)
-    | Shr κ1, Uniq κ2 => Shr (κ1 ⊓ κ2)
-    | Uniq κ1, Shr κ2 => Shr (κ1 ⊓ κ2)
-    | Shr κ1, Shr κ2 => Shr (κ1 ⊓ κ2)
-    end.
-  Arguments bor_kind_min : simpl nomatch.
-
-  Definition bor_kind_incl (b1 b2 : bor_kind) : iProp Σ :=
-    match b1, b2 with
-    | _, Owned _ => True
-    | Uniq κ1, Uniq κ2 => κ1 ⊑ κ2
-    | Shr κ1, Uniq κ2 => κ1 ⊑ κ2
-    | Shr κ1, Shr κ2 => κ1 ⊑ κ2
-    | _, _ => False
-    end%I.
-
-  Arguments bor_kind_incl : simpl nomatch.
-
-  Infix "⊑ₖ" := bor_kind_incl (at level 70) : bi_scope.
-  Infix "⊓ₖ" := bor_kind_min (at level 40) : stdpp_scope.
-
-  Global Instance bor_kind_incl_pers b1 b2 : Persistent (b1 ⊑ₖ b2).
-  Proof. move: b1 b2 => [?|?|?] [?|?|?]; apply _. Qed.
-
-  Lemma bor_kind_incl_refl b:
-    (b ⊑ₖ b)%I.
-  Proof. move: b => [|?|?] //; iApply lft_incl_refl. Qed.
-
-  Lemma bor_kind_min_incl_l b1 b2 :
-    (b1 ⊓ₖ b2 ⊑ₖ b1)%I.
-  Proof. move: b1 b2 => [?|?|?] [?|?|?] //=; eauto using lft_incl_refl, lft_intersect_incl_l. Qed.
-
-  Lemma bor_kind_min_incl_r b1 b2 :
-    (b1 ⊓ₖ b2 ⊑ₖ b2)%I.
-  Proof. move: b1 b2 => [?|?|?] [?|?|?] //=; eauto using lft_incl_refl, lft_intersect_incl_r. Qed.
-
-  Lemma bor_kind_incl_trans b1 b2 b3 :
-    (b1 ⊑ₖ b2 -∗ b2 ⊑ₖ b3 -∗ b1 ⊑ₖ b3)%I.
-  Proof.
-    move: b1 b2 b3 => [?|?|?] [?|?|?] [?|?|?] /=; iIntros "#?? //"; by iApply lft_incl_trans.
-  Qed.
-
-  Definition lctx_bor_kind_incl (E : elctx) (L : llctx) b1 b2 : Prop :=
-    match b1, b2 with
-    | _, Owned _ => True
-    | Uniq κ1, Uniq κ2 => lctx_lft_incl E L κ1 κ2
-    | Shr κ1, Uniq κ2 => lctx_lft_incl E L κ1 κ2
-    | Shr κ1, Shr κ2 => lctx_lft_incl E L κ1 κ2
-    | _, _ => False
-    end.
-
-  Lemma lctx_bor_kind_incl_use E L b1 b2 q :
-    lctx_bor_kind_incl E L b1 b2 → llctx_interp L q -∗ elctx_interp E -∗ b1 ⊑ₖ b2.
-  Proof. move: b1 b2 => [?|?|?] [?|?|?] //= Hincl; iIntros "HL #HE//"; iApply (Hincl with "HL HE").  Qed.
-
-  Definition bor_kind_alive (E : elctx) (L : llctx) (b : bor_kind) : Prop :=
-    match b with
-    | Owned _ => True
-    | Uniq κ => lctx_lft_alive E L κ
-    | Shr κ => lctx_lft_alive E L κ
-    end.
-
   Definition typed_place_cond (b : bor_kind) (tyli tyli2 : typelike) : iProp Σ :=
     match b with
     | Owned _ => ⌜tyli.(tyl_size) = tyli2.(tyl_size)⌝
@@ -1065,7 +999,7 @@ Hint Resolve place_prod_l | 10 : lrust_typing.
 Hint Resolve place_prod_r | 20 : lrust_typing.
 Hint Mode typed_place + + + + + + + - - - - : lrust_typing.
 Hint Opaque typed_read typed_write typed_borrow_uniq typed_borrow_shr typed_place : lrust_typing.
-Hint Unfold bor_kind_alive borrowable_uniq lctx_bor_kind_incl : lrust_typing.
+Hint Unfold borrowable_uniq : lrust_typing.
 
 Section tests.
   Context `{!typeG Σ}.
