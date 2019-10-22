@@ -89,7 +89,7 @@ Section cont_context.
     iIntros (HC1C2 HT1T2 ?) "#LFT #HE H". rewrite /cctx_interp.
     iIntros (x) "Hin". iDestruct "Hin" as %[->|Hin]%elem_of_cons.
     - iIntros (args) "Htl HL HT".
-      iMod (HT1T2 with "LFT HE HL HT") as "(HL & HT)".
+      iMod (HT1T2 with "LFT HE HL HT") as "(HL & HT)" => //.
       iApply ("H" $! (_ ◁cont(_, _)) with "[%] Htl HL HT").
       constructor.
     - iApply (HC1C2 with "LFT HE [H] [%]"); last done.

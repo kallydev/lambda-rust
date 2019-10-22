@@ -7,6 +7,21 @@ Set Default Proof Using "Type".
 Definition place := expr.
 Bind Scope expr_scope with place.
 
+(* TODO: move to lang/tactics.v?*)
+Class IntoPlaceExpr (e : expr) (K : _) (l : loc) := into_place_expr : e = fill K #l.
+Ltac solve_into_place_expr :=
+  match goal with
+  | |- IntoPlaceExpr ?e1 ?K1 ?l1 =>
+    let H := fresh "H" in
+    reshape_expr e1 ltac:(fun K2 e2 =>
+                            (* idtac K2 e2; *)
+                            match e2 with
+                            | Lit (LitLoc ?l2) => have H : (e1 = fill K2 #l2) by []; exact H
+                            end
+                         )
+  end.
+Hint Extern 0 (IntoPlaceExpr _ _ _) => solve_into_place_expr : typeclass_instances.
+
 Section typing.
   Context `{!typeG Σ}.
 
@@ -39,7 +54,7 @@ Section typing.
   Proof.
     intros C1 C2 HC T1 T2 HT e ? <-. iIntros "H".
     iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (HT with "LFT HE HL HT") as "(HL & HT)".
+    iMod (HT with "LFT HE HL HT") as "(HL & HT)" => //.
     iApply ("H" with "LFT HE Htl HL [HC] HT").
     by iApply (HC with "LFT HE HC").
   Qed.
@@ -64,10 +79,10 @@ Section typing.
   Proof.
     intros T11 T12 HT1 e ? <- T21 T22 HT2. iIntros "H".
     iIntros (Φ tid) "#LFT #HE Htl HL HT HΦ".
-    iMod (HT1 with "LFT HE HL HT") as "(HL & HT)".
+    iMod (HT1 with "LFT HE HL HT") as "(HL & HT)" => //.
     iApply wp_fupd. iApply ("H" with "LFT HE Htl HL HT").
     iIntros (v) "Htl HL HT".
-    iMod (HT2 with "LFT HE HL HT") as "(HL & HT)".
+    iMod (HT2 with "LFT HE HL HT") as "(HL & HT)" => //.
     by iApply ("HΦ" with "Htl HL HT").
   Qed.
 
@@ -94,10 +109,10 @@ Section typing.
   Proof.
     intros T11 T12 HT1 e ? <- ty ? <- T21 T22 HT2. iIntros "H".
     iIntros (Φ tid qL) "#LFT #HE Htl HL HT HΦ".
-    iMod (HT1 with "LFT HE HL HT") as "(HL & HT)".
+    iMod (HT1 with "LFT HE HL HT") as "(HL & HT)" => //.
     iApply wp_fupd. iApply ("H" with "LFT HE Htl HL HT").
     iIntros (v) "Htl HL Hv HT".
-    iMod (HT2 with "LFT HE HL HT") as "(HL & HT)".
+    iMod (HT2 with "LFT HE HL HT") as "(HL & HT)" => //.
     by iApply ("HΦ" with "Htl HL Hv HT").
   Qed.
 
@@ -107,7 +122,7 @@ Section typing.
   Proof. intros ????????????. by eapply typed_val_expr_mono. Qed.
 
   (** Writing and Reading places **)
-  (* TODO: write this as a hoare triple? *)
+  (* TODO: why don't we give the full mask? If we did, we could also give type_incl the full mask.  *)
   Definition typed_write (E : elctx) (L : llctx) (T1 : tctx) (p : place) (ty : type) (T2 : tctx) : iProp Σ :=
     (□ ∀ Φ tid F qL, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
@@ -116,43 +131,7 @@ Section typing.
        WP p @ F {{ Φ }})%I.
   Global Arguments typed_write _ _ _%T _%E _%T _%T.
 
-  (* Lemma typed_write_direct E L ty1 p ty ty2: *)
-  (*   ty1.(ty_size) = ty2.(ty_size) → *)
-  (*   (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ → *)
-  (*     lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗ *)
-  (*     ∃ vl, ⌜length vl = ty.(ty_size)⌝ ∗ l ↦∗ vl ∗ *)
-  (*       ▷ (ty.(ty_own_place) tid l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I → *)
-  (*      typed_write E L [p ◁ ty1] p ty [p ◁ ty2]. *)
-  (* Proof. *)
-  (*   iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ". *)
-  (*   rewrite tctx_interp_singleton. iApply wp_fupd. *)
-  (*   iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf". *)
-  (*   iMod (Hwrt with "[//] [$] [$] HL HT") as (vl) "(% & Hmt & Hcl)". *)
-  (*   iApply ("HΦ" with "[//] Hmt"). iIntros "!# !# ?". *)
-  (*   iMod ("Hcl" with "[$]") as "[$ ?]". *)
-  (*   rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame. *)
-  (* Qed. *)
-
-  (* Lemma typed_write_deref E L ty1 p ty ty2: *)
-  (*   ty1.(ty_size) = ty2.(ty_size) → *)
-  (*   (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ → *)
-  (*     lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗ *)
-  (*     ∃ (l' : loc) q, l ↦{q} #l' ∗ |={F}▷=> (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗ *)
-  (*       ▷ (ty.(ty_own_place) tid l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l)))%I → *)
-  (*      typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2]. *)
-  (* Proof. *)
-  (*   iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ". *)
-  (*   rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p. *)
-  (*   iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf". *)
-  (*   iMod (Hwrt with "[//] [$] [$] HL HT") as (l' q) "[Hmt >Hwrt]". *)
-  (*   wp_read. iMod "Hwrt" as (vl) "Hwrt". *)
-  (*   iMod ("Hwrt" with "[$]") as "(% & Hmt & Hcl)". iModIntro. *)
-  (*   iApply ("HΦ" with "[//] [$]"). iIntros "!# ?". *)
-  (*   iMod ("Hcl" with "[$]") as "[$ ?]". *)
-  (*   rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame. *)
-  (* Qed. *)
-
-  (* Technically speaking, we could remvoe the vl quantifiaction here and use
+  (* Technically speaking, we could remove the vl quantifiaction here and use
      mapsto_pred instead (i.e., l ↦∗: ty.(ty_own) tid). However, that would
      make work for some of the provers way harder, since they'd have to show
      that nobody could possibly have changed the vl (because only half the
@@ -166,41 +145,6 @@ Section typing.
        WP p @ F {{ Φ }})%I.
   Global Arguments typed_read _ _ _%T _%E _%T _%T.
 
-  (* Lemma typed_read_direct E L ty1 p ty ty2: *)
-  (*   ty1.(ty_size) = ty2.(ty_size) → *)
-  (*   (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ → *)
-  (*     lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗ *)
-  (*     ∃ vl q, l ↦∗{q} vl ∗ ▷ ty.(ty_own_val) tid vl ∗ *)
-  (*       ▷ (l ↦∗{q} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I → *)
-  (*      typed_read E L [p ◁ ty1] p ty [p ◁ ty2]. *)
-  (* Proof. *)
-  (*   iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ". *)
-  (*   rewrite tctx_interp_singleton. iApply wp_fupd. *)
-  (*   iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf". *)
-  (*   iMod (Hrd with "[//] [$] [$] [$] HL HT") as (vl q) "(Hmt & Hown & Hcl)". *)
-  (*   iApply ("HΦ" with "Hmt [$]"). iIntros "!# !# ?". *)
-  (*   iMod ("Hcl" with "[$]") as "[$ [$ ?]]". *)
-  (*   rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame. *)
-  (* Qed. *)
-
-  (* Lemma typed_read_deref E L ty1 p ty ty2: *)
-  (*   ty1.(ty_size) = ty2.(ty_size) → *)
-  (*   (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ → *)
-  (*     lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid l ={F}=∗ *)
-  (*     ∃ (l':loc) q, l↦{q}#l' ∗ |={F}▷=> ∃ vl q', l↦{q}#l' ={F}=∗ l' ↦∗{q'} vl ∗ ▷ ty.(ty_own_val) tid vl ∗ *)
-  (*       ▷ (l' ↦∗{q'} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid l))%I → *)
-  (*      typed_read E L [p ◁ ty1] !p ty [p ◁ ty2]. *)
-  (* Proof. *)
-  (*   iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ". *)
-  (*   rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p. *)
-  (*   iApply (wp_hasty with "HT"). iIntros (l ?) "HT Hf". *)
-  (*   iMod (Hrd with "[//] [$] [$] [$] HL HT") as (l' q) "(Hmt & >Hrd)". *)
-  (*   wp_read. iMod "Hrd" as (vl q') "Hrd". *)
-  (*   iMod ("Hrd" with "[$]") as "(Hmt & Hown & Hcl)". *)
-  (*   iApply ("HΦ" with "Hmt [$]"). iIntros "!# !# ?". *)
-  (*   iMod ("Hcl" with "[$]") as "[$ [$ ?]]". *)
-  (*   rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame. *)
-  (* Qed. *)
   Definition typed_borrow_uniq (E : elctx) (L : llctx) (T1 : tctx) (p : place) (κ : lft) (ty : type) (T2 : tctx) : iProp Σ :=
     (□ ∀ Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
@@ -216,11 +160,6 @@ Section typing.
        WP p @ F {{ Φ }})%I.
 
 End typing.
-
-(* Definition typed_val_expr_ty `{!typeG Σ} (E : elctx) (L : llctx) (T : tctx) *)
-    (* (e : expr) (ty : type) : iProp Σ := *)
-  (* typed_val_expr E L T e ty []. *)
-(* Arguments typed_val_expr_ty {_ _} _ _ _ _%E _%T. *)
 
 Definition typed_val `{!typeG Σ} (v : val) (ty : type) : Prop :=
   ∀ E L, typed_val_expr E L [] (of_val v) ty [].
@@ -251,7 +190,7 @@ Section typing_rules.
   (* TODO: give local variables a lifetime? *)
   Lemma type_letlocal {E L} C T (x : string) n e :
     Closed (x :b: []) e →
-    (∀ (l : loc), typed_body E L C ((l ◁ₗ ◁ $ uninit n)::T) (subst x #l e)) -∗
+    (∀ (l : loc), typed_body E L C ((l ◁ₗ ◁ uninit n)::T) (subst x #l e)) -∗
     typed_body E L C T (letlocal: x : n in e).
   Proof.
     iIntros (HC) "He". iIntros (tid) "#? #? ????".
@@ -329,11 +268,11 @@ Section typing_rules.
   Qed.
 
   (* We need the two steps here *)
-  Lemma type_endlft E L C T1 T2 κ κs e :
-    Closed [] e → UnblockTctx κ T1 T2 →
-    typed_body E L C T2 e -∗ typed_body E ((κ ⊑ₗ κs) :: L) C T1 (Endlft ;; e).
+  Lemma type_endlft E L C T1 T2 T2' κ κs e :
+    Closed [] e → UnblockTctx κ T1 T2 → fold_tctx E L T2' T2 →
+    typed_body E L C T2' e -∗ typed_body E ((κ ⊑ₗ κs) :: L) C T1 (Endlft ;; e).
   Proof.
-    iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
+    iIntros (Hc Hub [_ <-]) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
     iApply (wp_mask_mono _ (↑lftN)); first done.
@@ -414,13 +353,12 @@ Section typing_rules.
     iApply wp_value. by iApply ("HΦ" with "[$] [$] [$] [$]").
   Qed.
 
-  Lemma type_deref {E L} ty T1 T1' T T' p :
-    ty.(ty_size) = 1%nat → typed_read E L T1 p ty T1' →
-    tctx_extract_ctx E L T1 T T' →
-    typed_val_expr E L T (!p) ty (T1' ++ T').
+  Lemma type_deref {E L} ty T T' p :
+    ty.(ty_size) = 1%nat →
+    typed_read E L T p ty T' →
+    typed_val_expr E L T (!p) ty T'.
   Proof.
-    unfold tctx_extract_ctx. iIntros (Hsz Hread -> Φ tid qL) "#LFT #HE Htl HL HT HΦ".
-    rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
+    iIntros (Hsz Hread Φ tid qL) "#LFT #HE Htl HL HT HΦ".
     wp_bind p. iApply (Hread with "[] [] [] [$] [$] [$]") => //.
     iIntros (l vl q) "Hl Hvl Hclose".
     iDestruct (ty_size_eq with "Hvl") as "#>%". rewrite ->Hsz in *.
@@ -430,27 +368,23 @@ Section typing_rules.
     by iApply ("HΦ" with "[$] [$] [$] [$]").
   Qed.
 
-  Lemma type_borrow_uniq {E L} p ty T T' T1 T2 κ:
-    typed_borrow_uniq E L T1 p κ ty T2 →
-    tctx_extract_ctx E L T1 T T' →
-    typed_val_expr E L T p (&uniq{κ} ty) (T2 ++ T').
+  Lemma type_borrow_uniq {E L} p ty T T' κ:
+    typed_borrow_uniq E L T p κ ty T' →
+    typed_val_expr E L T p (&uniq{κ} ty) T'.
   Proof.
-    unfold tctx_extract_ctx. iIntros (Hbor -> Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
-    rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
+    iIntros (Hbor Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
     iApply (Hbor with "[] [$] [$] [$] [$] [$]") => //. iIntros (l) "Hl Htl HL HT2".
-    iApply ("HΦ" with "[$] [$] [Hl]"). 2: rewrite tctx_interp_app; by iFrame.
+    iApply ("HΦ" with "[$] [$] [Hl] [$]") => /=.
     iSplit => //=. iIntros (l') "Hl'". rewrite heap_mapsto_vec_singleton. eauto with iFrame.
   Qed.
 
-  Lemma type_borrow_shr {E L} p ty T T' T1 T2 κ:
-    typed_borrow_shr E L T1 p κ ty T2 →
-    tctx_extract_ctx E L T1 T T' →
-    typed_val_expr E L T p (&shr{κ} ty) (T2 ++ T').
+  Lemma type_borrow_shr {E L} p ty T T' κ:
+    typed_borrow_shr E L T p κ ty T' →
+    typed_val_expr E L T p (&shr{κ} ty) T'.
   Proof.
-    unfold tctx_extract_ctx. iIntros (Hbor -> Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
-    rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
+    iIntros (Hbor Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
     iApply (Hbor with "[] [$] [$] [$] [$] [$]") => //. iIntros (l) "Hl Htl HL HT2".
-    iApply ("HΦ" with "[$] [$] [Hl]"); last by rewrite tctx_interp_app; iFrame.
+    iApply ("HΦ" with "[$] [$] [Hl] [$]") => /=.
     iSplit => //=. iIntros (l') "Hl'". rewrite heap_mapsto_vec_singleton. eauto with iFrame.
   Qed.
 
@@ -505,22 +439,18 @@ Section places.
     move: b1 b2 b3 => [?|?|?] [?|?|?] [?|?|?] /=; iIntros "#?? //"; by iApply lft_incl_trans.
   Qed.
 
-  Definition lctx_bor_kind_incl (E : elctx) (L : llctx) b b' : Prop :=
-    ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ b ⊑ₖ b').
-
-  Definition steps_bor_kind (b : bor_kind) : nat :=
-    match b with
-    | Owned _ => 0
-    | Uniq _ => 1
-    | Shr _ => 1
+  Definition lctx_bor_kind_incl (E : elctx) (L : llctx) b1 b2 : Prop :=
+    match b1, b2 with
+    | _, Owned _ => True
+    | Uniq κ1, Uniq κ2 => lctx_lft_incl E L κ1 κ2
+    | Shr κ1, Uniq κ2 => lctx_lft_incl E L κ1 κ2
+    | Shr κ1, Shr κ2 => lctx_lft_incl E L κ1 κ2
+    | _, _ => False
     end.
 
-  Definition owned_later_false (b : bor_kind) : bool :=
-    match b with
-    | Owned with_later => negb with_later
-    | Uniq κ => true
-    | Shr κ => true
-    end.
+  Lemma lctx_bor_kind_incl_use E L b1 b2 q :
+    lctx_bor_kind_incl E L b1 b2 → llctx_interp L q -∗ elctx_interp E -∗ b1 ⊑ₖ b2.
+  Proof. move: b1 b2 => [?|?|?] [?|?|?] //= Hincl; iIntros "HL #HE//"; iApply (Hincl with "HL HE").  Qed.
 
   Definition bor_kind_alive (E : elctx) (L : llctx) (b : bor_kind) : Prop :=
     match b with
@@ -539,21 +469,25 @@ Section places.
   Global Instance typed_place_cond_pers b tyli tyli2 : Persistent (typed_place_cond b tyli tyli2).
   Proof. destruct b; apply _. Qed.
 
-  Lemma typed_place_cond_incl b1 b2 tyli tyli2 :
-   b1 ⊑ₖ b2 -∗ typed_place_cond b1 tyli tyli2 -∗ typed_place_cond b2 tyli tyli2.
+  Lemma typed_place_cond_mono b1 b2 tyli tyli' tyli2 :
+   b1 ⊑ₖ b2 -∗ typelike_eq tyli tyli' -∗ typed_place_cond b1 tyli tyli2 -∗ typed_place_cond b2 tyli' tyli2.
   Proof.
-    move: b1 b2 => [?|?|?] [?|?|?] /=; iIntros "? Hcond//".
+    move: b1 b2 => [?|?|?] [?|?|?] /=; iIntros "? #Heq Hcond//".
+    all: iPoseProof "Heq" as (Hsz) "#Hb".
+    - by rewrite Hsz.
     - by iDestruct "Hcond" as (->) "?".
-    - by iApply (unblockable_shorten with "[$]").
-    - by iDestruct "Hcond" as (->) "?".
-    - iApply unblockable_eq. by iApply typelike_eq_sym.
+    - by iApply (unblockable_mono with "[$] Heq").
+    - by iDestruct "Hcond" as (<-) "?".
+    - iApply unblockable_eq. iApply (typelike_eq_trans with "[Hcond] Heq"). by iApply typelike_eq_sym.
+    - iApply (typelike_eq_trans with "[] Hcond"). by iApply typelike_eq_sym.
   Qed.
 
   Lemma typed_place_cond_sz b tyli tyli2 :
     typed_place_cond b tyli tyli2 -∗ ⌜tyli.(tyl_size) = tyli2.(tyl_size)⌝.
   Proof.
-    iIntros "Hcond". iDestruct (typed_place_cond_incl _ (Owned false) with "[] Hcond") as "$".
-    by destruct b.
+    iIntros "Hcond". iDestruct (typed_place_cond_mono _ (Owned false) with "[] [] Hcond") as "$".
+      by destruct b.
+      by iApply typelike_eq_refl.
   Qed.
 
   Lemma typed_place_cond_refl b tyl :
@@ -561,7 +495,7 @@ Section places.
   Proof. destruct b => /=. by iPureIntro. iApply unblockable_eq. all: iApply typelike_eq_refl. Qed.
 
   Lemma box_tyl_cond b ty1 ty2 :
-    typed_place_cond b ty1 ty2 -∗ typed_place_cond b (box_tyl ty1) (box_tyl ty2).
+    typed_place_cond b ty1 ty2 -∗ typed_place_cond b (!box ty1) (!box ty2).
   Proof.
     move: b => [?|κ|κ] //=; iIntros "? //".
       by iApply unblockable_box.
@@ -569,7 +503,7 @@ Section places.
   Qed.
 
   Lemma uniq_bor_tyl_cond b κ ty1 ty2 :
-    typed_place_cond b ty1 ty2 -∗ typed_place_cond b (uniq_bor_tyl κ ty1) (uniq_bor_tyl κ ty2).
+    typed_place_cond b ty1 ty2 -∗ typed_place_cond b (!uniq{κ} ty1) (!uniq{κ} ty2).
   Proof.
     move: b => [?|κ'|κ'] //=; iIntros "? //".
       by iApply unblockable_uniq_bor.
@@ -577,7 +511,7 @@ Section places.
   Qed.
 
   Lemma shr_bor_tyl_cond b κ ty1 ty2 κ' :
-    b ⊑ₖ Shr κ' -∗ typed_place_cond b ty1 ty2 -∗ typed_place_cond b (shr_bor_tyl κ ty1) (shr_bor_tyl κ ty2).
+    b ⊑ₖ Shr κ' -∗ typed_place_cond b ty1 ty2 -∗ typed_place_cond b (!shr{κ} ty1) (!shr{κ} ty2).
   Proof. move: b => [?|κ''|κ''] //=; iIntros "? //". by iApply shr_tyl_mono'. Qed.
 
   Lemma product2_tyl_cond b ty1 ty1' ty2 ty2' :
@@ -589,16 +523,12 @@ Section places.
     - iIntros "H1 H2". by iApply (product2_tyl_mono' with "H1 H2").
   Qed.
 
-
-  (* TODO: move or find an existing lemma which does this *)
-  Lemma step_fupdN_intro E1 E2 (P : iProp Σ) n:
-     E2 ⊆ E1 → ▷^n P ={E1,E2}▷=∗^n P.
-  Proof.
-    move => HE.
-    elim: n => // ? IH. iIntros "?".
-    iApply step_fupd_intro; first solve_ndisj. iModIntro.
-      by iApply IH.
-  Qed.
+  Definition owned_later_false (b : bor_kind) : bool :=
+    match b with
+    | Owned with_later => negb with_later
+    | Uniq κ => true
+    | Shr κ => true
+    end.
 
   (* TODO: make cond a Prop to make it more amendable for automatic solving? *)
   (* TODO: should tyli2 be on the outside? this might be a problem for
@@ -623,16 +553,21 @@ Section places.
                               llctx_interp L qL ∗ (tylp tyli2).(tyl_own) b1 tid l) -∗ Φ #l') -∗
        WP (fill P #l) @ F {{ Φ }})%I.
 
-  Lemma place_id E L tyl b:
-    typed_place E L tyl b [] tyl b (Owned false) id.
+  Lemma place_id E L tyl tyl' b:
+    fold_typelike E L tyl' tyl →
+    typed_place E L tyl b [] tyl' b (Owned false) id.
   Proof.
-    iIntros (l Φ tid F qL ?) "!# #HLFT #HE HL HP HΦ /=". iApply wp_value. iApply ("HΦ" with "HP").
-    by iIntros (? ?) "$ _ $".
+    iIntros (Hfold l Φ tid F qL ?) "!# #HLFT #HE HL HP HΦ /=".
+    iDestruct (Hfold with "HL HLFT HE") as (Hsz) "#Ho".
+    iApply wp_value. iApply ("HΦ" with "[HP]"). by iApply "Ho".
+    iIntros (? ?) "Hcond _ $ !#". iFrame.
+    iApply (typed_place_cond_mono with "[] [] Hcond"). by iApply bor_kind_incl_refl.
+    by iSplit.
   Qed.
 
   Lemma place_box_owned tyl2 tylp b2 tyli P E L bmin :
     typed_place E L tyl2 (Owned false) P tyli b2 bmin tylp →
-    typed_place E L (box_tyl tyl2) (Owned false) (ReadCtx Na1Ord :: P) tyli b2 bmin (box_tyl ∘ tylp).
+    typed_place E L (!box tyl2) (Owned false) (ReadCtx Na1Ord :: P) tyli b2 bmin (!box%T ∘ tylp).
   Proof.
     move => Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE HL HP HΦ/=".
     iDestruct "HP" as (l') "(Hl' & Hf & Hown)".
@@ -651,7 +586,7 @@ Section places.
   Lemma place_box_uniq tyl2 tylp b2 tyli κ P E L bmin :
     lctx_lft_alive E L κ →
     typed_place E L tyl2 (Owned false) P tyli b2 bmin tylp →
-    typed_place E L (box_tyl tyl2) (Uniq κ) (ReadCtx Na1Ord :: P) tyli b2 (Uniq κ ⊓ₖ bmin) (box_tyl ∘ tylp).
+    typed_place E L (!box tyl2) (Uniq κ) (ReadCtx Na1Ord :: P) tyli b2 (Uniq κ ⊓ₖ bmin) (!box%T ∘ tylp).
   Proof.
     move => Halive Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE [HL1 HL2] Hown HΦ/=".
     iMod (fupd_mask_mono with "Hown") as "Hown"; first solve_ndisj.
@@ -677,15 +612,16 @@ Section places.
     }
     iIntros "!# Hown #Hdead !# !#". iDestruct "Hown" as (?) "(Hmt & Hf & Hown)".
     iExists _. iFrame.
-    iDestruct (typed_place_cond_incl _ (Uniq κ') with "[] Hcond2") as "(_ & _ & Hcond3 & _)".
+    iDestruct (typed_place_cond_mono _ (Uniq κ') with "[] [] Hcond2") as "(_ & _ & Hcond3 & _)".
     { iApply bor_kind_incl_trans => //. iApply bor_kind_incl_trans. by iApply bor_kind_min_incl_l. done. }
+    { by iApply typelike_eq_refl. }
     by iApply "Hcond3".
   Qed.
 
   Lemma place_box_shr tyl2 tylp b2 tyli κ P E L bmin :
     lctx_lft_alive E L κ →
     typed_place E L tyl2 (Shr κ) P tyli b2 bmin tylp →
-    typed_place E L (box_tyl tyl2) (Shr κ) (ReadCtx Na1Ord :: P) tyli b2 bmin (box_tyl ∘ tylp).
+    typed_place E L (!box tyl2) (Shr κ) (ReadCtx Na1Ord :: P) tyli b2 bmin (!box%T ∘ tylp).
   Proof.
     move => Halive Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE [HL1 HL2] Hown HΦ/=".
     iDestruct "Hown" as (l') "[#Hl' #Hshr]".
@@ -707,7 +643,7 @@ Section places.
 
   Lemma place_uniq_owned κ tyl2 tylp b2 tyli P E L bmin:
     typed_place E L tyl2 (Uniq κ) P tyli b2 bmin tylp →
-    typed_place E L (uniq_bor_tyl κ tyl2) (Owned false) (ReadCtx Na1Ord :: P) tyli b2 bmin ((uniq_bor_tyl κ) ∘ tylp).
+    typed_place E L (!uniq{κ} tyl2) (Owned false) (ReadCtx Na1Ord :: P) tyli b2 bmin (!uniq{κ}%T ∘ tylp).
   Proof.
     move => Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE HL HP HΦ/=".
     iDestruct "HP" as (l') "(Hl' & Hown)".
@@ -723,7 +659,7 @@ Section places.
   Lemma place_uniq_uniq κ κ' tyl2 tylp b2 tyli P E L bmin:
     lctx_lft_alive E L κ' →
     typed_place E L tyl2 (Uniq κ) P tyli b2 bmin tylp →
-    typed_place E L (uniq_bor_tyl κ tyl2) (Uniq κ') (ReadCtx Na1Ord :: P) tyli b2 (Uniq κ' ⊓ₖ bmin) ((uniq_bor_tyl κ) ∘ tylp).
+    typed_place E L (!uniq{κ} tyl2) (Uniq κ') (ReadCtx Na1Ord :: P) tyli b2 (Uniq κ' ⊓ₖ bmin) (!uniq{κ}%T ∘ tylp).
   Proof.
     move => Halive Hp. iIntros (l Φ tid F qL ?)"!# #LFT #HE [HL1 HL2] Hown HΦ/=".
     iMod (fupd_mask_mono with "Hown") as "Hown"; first solve_ndisj.
@@ -741,8 +677,9 @@ Section places.
     } 2: { iModIntro. iExists _. by iFrame. }
     iIntros "!# Hown #Hdead !# !#". iDestruct "Hown" as (?) "(Hmt & Hown)".
     iExists _. iFrame.
-    iDestruct (typed_place_cond_incl _ (Uniq κ') with "[] Hcond") as "(_ & _ & _ & #Hcond2)".
+    iDestruct (typed_place_cond_mono _ (Uniq κ') with "[] [] Hcond") as "(_ & _ & _ & #Hcond2)".
     { iApply bor_kind_incl_trans => //. iApply bor_kind_incl_trans. by iApply bor_kind_min_incl_l. iApply bor_kind_incl_refl. }
+    { by iApply typelike_eq_refl. }
     by iApply "Hcond2".
   Qed.
 
@@ -753,7 +690,7 @@ Section places.
     (* TODO understand why we need the lifetime inclusion here and not for any other typed_place else *)
     (* TODO: it feels like the answer to this questions is because we give a lifetime token to ty_share *)
     lctx_lft_incl E L κ' κ →
-    typed_place E L (uniq_bor_tyl κ tyl2) (Shr κ') (ReadCtx Na1Ord :: P) tyli b2 bmin ((uniq_bor_tyl κ) ∘ tylp).
+    typed_place E L (!uniq{κ} tyl2) (Shr κ') (ReadCtx Na1Ord :: P) tyli b2 bmin (!uniq{κ}%T ∘ tylp).
   Proof.
     move => Hp Halive Hincl. iIntros (l Φ tid F qL ?)"!# #LFT #HE (HL1 & HL2) Hown HΦ/=".
     iDestruct "Hown" as (l') "(#Hfrac & #Hown)".
@@ -783,7 +720,7 @@ Section places.
 
   Lemma place_shr_owned κ tyl2 tylp b2 tyli P E L bmin:
     typed_place E L tyl2 (Shr κ) P tyli b2 bmin tylp →
-    typed_place E L (shr_bor_tyl κ tyl2) (Owned false) (ReadCtx Na1Ord :: P) tyli b2 (Shr κ ⊓ₖ bmin) ((shr_bor_tyl κ) ∘ tylp).
+    typed_place E L (!shr{κ} tyl2) (Owned false) (ReadCtx Na1Ord :: P) tyli b2 (Shr κ ⊓ₖ bmin) (!shr{κ}%T ∘ tylp).
   Proof.
     move => Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE HL HP HΦ/=".
     iDestruct "HP" as (l') "(Hl' & Hown)".
@@ -803,7 +740,7 @@ Section places.
   Lemma place_shr_uniq κ κ' tyl2 tylp b2 tyli P E L bmin:
     lctx_lft_alive E L κ' →
     typed_place E L tyl2 (Shr κ) P tyli b2 bmin tylp →
-    typed_place E L (shr_bor_tyl κ tyl2) (Uniq κ') (ReadCtx Na1Ord :: P) tyli b2 (Shr κ ⊓ₖ bmin) ((shr_bor_tyl κ) ∘ tylp).
+    typed_place E L (!shr{κ} tyl2) (Uniq κ') (ReadCtx Na1Ord :: P) tyli b2 (Shr κ ⊓ₖ bmin) (!shr{κ}%T ∘ tylp).
   Proof.
     move => Halive Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE [HL1 HL2] Hown HΦ/=".
     iMod (fupd_mask_mono with "Hown") as "Hown"; first solve_ndisj.
@@ -829,15 +766,16 @@ Section places.
     iIntros "!# Hown !# !#".
     iDestruct "Hown" as (?) "[Hmt Hown]".
     iExists _. iFrame.
-    iDestruct (typed_place_cond_incl _ (Shr κ) with "[] Hcond") as "[_ #Heq]".
+    iDestruct (typed_place_cond_mono _ (Shr κ) with "[] [] Hcond") as "[_ #Heq]".
     { iApply bor_kind_incl_trans => //. by iApply bor_kind_min_incl_l. }
+    { by iApply typelike_eq_refl. }
       by iApply "Heq".
   Qed.
 
   Lemma place_shr_shr κ κ' tyl2 tylp b2 tyli P E L bmin:
     lctx_lft_alive E L κ' →
     typed_place E L tyl2 (Shr κ) P tyli b2 bmin tylp →
-    typed_place E L (shr_bor_tyl κ tyl2) (Shr κ') (ReadCtx Na1Ord :: P) tyli b2 (Shr κ ⊓ₖ bmin) ((shr_bor_tyl κ) ∘ tylp).
+    typed_place E L (!shr{κ} tyl2) (Shr κ') (ReadCtx Na1Ord :: P) tyli b2 (Shr κ ⊓ₖ bmin) (!shr{κ}%T ∘ tylp).
   Proof.
     move => Halive Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE [HL1 HL2] Hown HΦ/=".
     iMod (Halive with "HE HL2") as (q') "[Htok Hclose1]"; first solve_ndisj.
@@ -874,11 +812,12 @@ Section places.
     iApply (product2_tyl_cond with "Hcond"). by iApply typed_place_cond_refl.
   Qed.
 
-  Lemma place_prod_r tyl1 tyl2 tylp b2 tyli b P E L bmin:
+  Lemma place_prod_r tyl1 tyl2 tylp b2 tyli b P E L bmin (n : Z):
+    n = (tyl1.(tyl_size)) →
     typed_place E L tyl2 b P tyli b2 bmin tylp →
-    typed_place E L (product2_tyl tyl1 tyl2) b (BinOpLCtx OffsetOp (#(LitInt (tyl1.(tyl_size)))) :: P) tyli b2 bmin ((product2_tyl tyl1) ∘ tylp).
+    typed_place E L (product2_tyl tyl1 tyl2) b (BinOpLCtx OffsetOp ((Lit $ LitInt n)) :: P) tyli b2 bmin ((product2_tyl tyl1) ∘ tylp).
   Proof.
-    move => Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE HL HP HΦ /=".
+    move => -> Hp. iIntros (l Φ tid F qL ?) "!# #LFT #HE HL HP HΦ /=".
     iMod (product2_tyl_split with "HP") as "(Hown1 & Hown2)"; first solve_ndisj.
     apply tac_wp_bind. wp_op => /=.
     iApply (Hp with "[//] LFT HE HL Hown2").
@@ -889,33 +828,45 @@ Section places.
     by iApply (product2_tyl_combine with "Hown1").
   Qed.
 
-  Lemma use_typed_place tyli2 E L tylo ty b bmin tylp P p F Φ qL tid :
+  Lemma use_typed_place tyli2 E L tylo tylo' tylend ty b bmin tylp P p F Φ qL tid T T':
     lftE ∪ ↑lrustN ⊆ F →
-    typed_place E L tylo (Owned false) P ((◁) ty) b bmin tylp →
-    lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ tctx_interp tid [p ◁ₗ tylo] -∗
-      typed_place_cond bmin ((◁) ty) tyli2 -∗
-            (∀ (l: loc), tyl_own ((◁) ty) b tid l -∗ (tyl_own tyli2 b tid l
-                  ={F}=∗ tctx_interp tid [p ◁ₗ tylp (tyli2)] ∗ llctx_interp L qL) ={F}=∗ Φ #l) -∗
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    fold_typelike E L tylend (tylp (tyli2)) →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ tctx_interp tid T -∗
+      typed_place_cond bmin (◁ ty) tyli2 -∗
+            (∀ (l: loc), tyl_own (◁ ty) b tid l -∗ (tyl_own tyli2 b tid l
+                  ={F}=∗ tctx_interp tid ((p ◁ₗ tylend) :: T') ∗ llctx_interp L qL) ={F}=∗ Φ #l) -∗
     WP fill P #p @ F {{ Φ }}.
   Proof.
-    iIntros (? HP) "#LFT #HE HL [[Hp Hf] _] Hcond HΦ". iApply wp_fupd.
-    iApply (HP with "[//] LFT HE HL Hp"). iIntros (l') "Hown Hcl".
+    iIntros (? Hex Hfold Hfoldend HP) "#LFT #HE HL HT Hcond HΦ".
+    iMod (Hex with "LFT HE HL HT") as "[HL [[Hp Hf] HT]]"; first solve_ndisj.
+    iDestruct (Hfold with "HL LFT HE") as (->) "#Ho".
+    iDestruct (Hfoldend with "HL LFT HE") as (Hsz) "#Hend". iApply wp_fupd.
+    iApply (HP with "[//] LFT HE HL [Hp]"). by iApply "Ho". iIntros (l') "Hown Hcl".
     iApply ("HΦ" with "Hown"). iIntros "Hown".
     iMod ("Hcl" $! tyli2 bmin with "Hcond [] Hown") as "(Hcond & $ & Hown)".
     { by iApply bor_kind_incl_refl. }
     iDestruct (typed_place_cond_sz with "Hcond") as %->.
-    rewrite tctx_interp_singleton. by iFrame.
+    rewrite tctx_interp_cons -Hsz. iFrame.
+    by iApply "Hend".
   Qed.
 
-  Lemma read_move tylo tylp P E L ty (p : loc) b bmin e:
-    e = (fill P #p) →
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma read_move tylo tylo' tylend tylp P E L ty p b bmin e T T':
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (◁ (uninit ty.(ty_size)))) →
     Owned false = b →
     Owned false = bmin →
-    typed_read E L [p ◁ₗ tylo] e ty [p ◁ₗ tylp (◁ (uninit ty.(ty_size)))].
+    typed_read E L T e ty ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (-> HP <- <- Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
-    iApply (use_typed_place (◁ (uninit ty.(ty_size))) with "LFT HE HL HT") => //.
+    iIntros (-> ? Hf1 HP Hf2 <- <- Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
+    iApply (use_typed_place (◁ (uninit ty.(ty_size))) with "LFT HE HL HT"); [
+      done | done | apply Hf1| done | done | done|..
+    ].
     iIntros (l) "Hown Hcl".
     iDestruct (ty_deref with "Hown") as (vl) "[Hl'' Hvl]".
     iDestruct (ty_size_eq with "Hvl") as %?.
@@ -924,15 +875,20 @@ Section places.
     iMod ("Hcl" with "[Hl'']") as "($ & $)" => //.
     iExists _. by iFrame.
   Qed.
-
-  Lemma read_copy tylo tylp P E L ty p b bmin `{!Copy ty} :
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma read_copy tylo tylo' tylend tylp e P E L ty p b bmin T T' `{!Copy ty} :
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (◁ ty)) →
     owned_later_false b →
     bor_kind_alive E L b →
-    typed_read E L [p ◁ₗ tylo] (fill P #p) ty [p ◁ₗ tylp (◁ ty)].
+    typed_read E L T e ty ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (HP Hlater Halive Φ tid F qL ?) "!# #LFT #HE Htl [HL1 HL2] HT HΦ".
-    iApply (use_typed_place (◁ ty) with "LFT HE HL1 HT") => //.
+    iIntros (-> ? Hf1 HP ? Hlater Halive Φ tid F qL ?) "!# #LFT #HE Htl [HL1 HL2] HT HΦ".
+     iApply (use_typed_place (◁ ty) with "LFT HE HL1 HT"); [
+      done | done | apply Hf1| done | done |..
+    ].
     { by iApply typed_place_cond_refl. }
     iIntros (l) "Hown Hcl".
     destruct b as [[]|κ|κ] => //=.
@@ -940,7 +896,7 @@ Section places.
       iDestruct (ty_size_eq with "Hvl") as %?.
       iApply ("HΦ" with "[$] [$]").
       iIntros "!# !# Hl''". iFrame.
-      iMod ("Hcl" with "[Hl'']") as "($ & $)" => //.
+      iMod ("Hcl" with "[Hl'']") as "(H & $)" => //.
       by iApply (ty_ref with "Hl''").
     - iMod (fupd_mask_mono with "Hown") as "Hown"; first solve_ndisj.
       iMod (Halive with "HE HL2") as (q') "[Htok Hclose1]"; first solve_ndisj.
@@ -961,15 +917,21 @@ Section places.
       by iMod ("Hcl" with "Hown") as "($ & $)".
   Qed.
 
-  Lemma write_own tylo tylp P E L ty ty2 p b bmin:
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma write_own tylo tylo' tylp tylend e P E L ty ty2 p b bmin T T':
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (◁ ty2)) →
     Owned false = b →
     Owned false = bmin →
     ty.(ty_size) = ty2.(ty_size) →
-    typed_write E L [p ◁ₗ tylo] (fill P #p) ty2 [p ◁ₗ tylp (◁ ty2)].
+    typed_write E L T e ty2 ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (HP <- <- Hsz Φ tid F qL ?) "!# #LFT #HE HL HT HΦ".
-    iApply (use_typed_place (◁ ty2) with "LFT HE HL HT") => //.
+    iIntros (-> ? Hf1 HP ? <- <- Hsz Φ tid F qL ?) "!# #LFT #HE HL HT HΦ".
+    iApply (use_typed_place (◁ ty2) with "LFT HE HL HT"); [
+      done | done | apply Hf1| done | done | done|..
+    ].
     iIntros (l') "Hown Hcl".
     iDestruct (ty_deref with "Hown") as (vl) "[Hl'' Hvl]".
     iDestruct (ty_size_eq with "Hvl") as %?.
@@ -978,14 +940,20 @@ Section places.
     by iMod ("Hcl" with "[$]") as "($ & $)".
   Qed.
 
-  Lemma write_uniq tylo tylp P E L ty p b bmin κ:
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma write_uniq tylo tylo' tylend tylp e P E L ty p b bmin κ T T':
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (◁ ty)) →
     Uniq κ = b →
     lctx_lft_alive E L κ →
-    typed_write E L [p ◁ₗ tylo] (fill P #p) ty [p ◁ₗ tylp (◁ ty)].
+    typed_write E L T e ty ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (HP <- Halive Φ tid F qL ?) "!# #LFT #HE [HL1 HL2] HT HΦ".
-    iApply (use_typed_place (◁ ty) with "LFT HE HL1 HT") => //.
+    iIntros (-> ? Hf1 HP ? <- Halive Φ tid F qL ?) "!# #LFT #HE [HL1 HL2] HT HΦ".
+    iApply (use_typed_place (◁ ty) with "LFT HE HL1 HT"); [
+      done | done | apply Hf1| done | done | ..
+    ].
     { by iApply typed_place_cond_refl. }
     iIntros (l') "Hown Hcl /=".
     iMod (fupd_mask_mono with "Hown") as "Hown"; first solve_ndisj.
@@ -1005,16 +973,22 @@ Section places.
     | Shr _ => False
     end.
 
-  Lemma borrow_uniq tylo tylp P E L ty p b bmin κ:
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma borrow_uniq tylo tylo' tylend tylp e P E L ty p b bmin κ T T':
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (blocked κ ty)) →
     borrowable_uniq E L κ b →
     lctx_bor_kind_incl E L (Uniq κ) bmin →
-    typed_borrow_uniq E L [p ◁ₗ tylo] (fill P #p) κ ty [p ◁ₗ tylp (blocked κ ty)].
+    typed_borrow_uniq E L T e κ ty ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (HP Hbor Hincl Φ tid F qL ?) "!# #LFT #HE Htl [HL1 HL2] HT HΦ".
-    iDestruct (Hincl with "HL2 HE") as "#Hincl".
-    iApply (use_typed_place (blocked κ ty) with "LFT HE HL1 HT") => //.
-    { iApply typed_place_cond_incl => //. iApply unblockable_blocked. }
+    iIntros (-> ? Hf1 HP ? Hbor Hincl Φ tid F qL ?) "!# #LFT #HE Htl [HL1 HL2] HT HΦ".
+    iDestruct (lctx_bor_kind_incl_use with "HL2 HE") as "#Hincl" => //.
+    iApply (use_typed_place (blocked κ ty) with "LFT HE HL1 HT"); [
+      done | done | apply Hf1| done | done | ..
+    ].
+    { iApply typed_place_cond_mono => //. by iApply typelike_eq_refl. by iApply unblockable_blocked. }
     iIntros (l') "Hown Hcl /=".
     destruct b as [[]|κ'|κ'] => //=.
     2: iDestruct (Hbor with "HL2 HE") as "#Hincl2".
@@ -1027,18 +1001,24 @@ Section places.
     all: iApply ("HΦ" with "Hbor Htl [$HL1 $HL2] HT").
   Qed.
 
-  Lemma borrow_shr_uniq tylo tylp P E L ty p b bmin κ:
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma borrow_shr_uniq tylo tylo' tylend tylp e P E L ty p b bmin κ T T':
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (blocked κ ty)) →
     lctx_lft_alive E L κ →
     borrowable_uniq E L κ b →
     lctx_bor_kind_incl E L (Uniq κ) bmin →
-    typed_borrow_shr E L [p ◁ₗ tylo] (fill P #p) κ ty [p ◁ₗ tylp (blocked κ ty)].
+    typed_borrow_shr E L T e κ ty ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (HP Halive Hbor Hincl Φ tid F qL ?) "!# #LFT #HE Htl (HL1 & HL2 & HL3) HT HΦ".
-    iDestruct (Hincl with "HL2 HE") as "#Hincl".
+    iIntros (-> ? Hf1 HP ? Halive Hbor Hincl Φ tid F qL ?) "!# #LFT #HE Htl (HL1 & HL2 & HL3) HT HΦ".
+    iDestruct (lctx_bor_kind_incl_use with "HL2 HE") as "#Hincl" => //.
     iMod (Halive with "HE HL2") as (q) "[Htok Hclose1]"; first solve_ndisj.
-    iApply (use_typed_place (blocked κ ty) with "LFT HE HL1 HT") => //.
-    { iApply typed_place_cond_incl => //. iApply unblockable_blocked. }
+    iApply (use_typed_place (blocked κ ty) with "LFT HE HL1 HT"); [
+      done | done | apply Hf1| done | done | ..
+    ].
+    { iApply typed_place_cond_mono => //. by iApply typelike_eq_refl. by iApply unblockable_blocked. }
     iIntros (l') "Hown Hcl /=".
     destruct b as [[]|κ'|κ'] => //=.
     2: iDestruct (Hbor with "HL3 HE") as "#Hincl2".
@@ -1053,77 +1033,103 @@ Section places.
     all: iApply ("HΦ" with "Hshr Htl [$HL1 $HL2 $HL3] HT").
   Qed.
 
-  Lemma borrow_shr_shr tylo tylp P E L ty p b bmin κ κ':
-    typed_place E L tylo (Owned false) P (◁ ty) b bmin tylp →
+  Lemma borrow_shr_shr tylo tylo' tylend tylp e P E L ty p b bmin κ κ' T T':
+    IntoPlaceExpr e P p →
+    tctx_extract_tyl E L p tylo T T' →
+    fold_typelike E L tylo tylo' →
+    typed_place E L tylo' (Owned false) P (◁ ty) b bmin tylp →
+    fold_typelike E L tylend (tylp (◁ ty)) →
     Shr κ' = b →
     lctx_lft_incl E L κ κ' →
-    typed_borrow_shr E L [p ◁ₗ tylo] (fill P #p) κ ty [p ◁ₗ tylp (◁ ty)].
+    typed_borrow_shr E L T e κ ty ((p ◁ₗ tylend) :: T').
   Proof.
-    iIntros (HP <- Hincl Φ tid F qL ?) "!# #LFT #HE Htl (HL1 & HL2) HT HΦ".
+    iIntros (-> ? Hf1 HP ? <- Hincl Φ tid F qL ?) "!# #LFT #HE Htl (HL1 & HL2) HT HΦ".
     iDestruct (Hincl with "HL2 HE") as "#Hincl".
-    iApply (use_typed_place (◁ ty) with "LFT HE HL1 HT") => //.
+    iApply (use_typed_place (◁ ty) with "LFT HE HL1 HT"); [
+      done | done | apply Hf1| done | done | ..
+    ].
     { by iApply typed_place_cond_refl. }
     iIntros (l') "#Hown Hcl /=".
     iMod ("Hcl" with "Hown") as "(HT & HL1)".
     iApply ("HΦ" with "[] Htl [$HL1 $HL2] HT").
      by iApply ty_shr_mono.
   Qed.
-
-
-  (* TODO: prove solve examples and see how well the unification and automation works *)
-
-  Example test1 l1 ty1 :
-    ∃ T2, (typed_read [] [] [ l1 ◁ₗ (box_tyl (◁ty1))] (! #l1) ty1 T2 ∗ ⌜T2 = [ l1 ◁ₗ (box_tyl (◁ (uninit (ty1).(ty_size))))]⌝)%I.
-  Proof.
-    eexists. iSplit.
-
-    have ->: ((! #l1)%E = (fill [ReadCtx Na1Ord] #l1)) by [].
-    iApply read_move. done.
-    (* Set Printing All. *)
-    (* Fail match goal with *)
-    (* | |- ?e = _ => idtac e; reshape_expr e ltac:(fun x => idtac x) *)
-    (* end.*)
-     iApply place_box_owned.
-    iApply place_id.
-    done.
-    done.
-    simpl. done.
-  Qed.
-
-  Example test2 l1 ty1 κ1 κ2 κ3 `{!Copy ty1} :
-    ∃ T2, (typed_read [] [κ1 ⊑ₗ []; κ2 ⊑ₗ [κ3]; κ3 ⊑ₗ [] ] [ l1 ◁ₗ uniq_bor_tyl κ1 $ shr_bor_tyl κ2 $ uniq_bor_tyl κ3 $ ◁ ty1] (! ! ! #l1) ty1 T2 ∗ ⌜T2 = [ l1 ◁ₗ uniq_bor_tyl κ1 $ shr_bor_tyl κ2 $ uniq_bor_tyl κ3 $ ◁ ty1]⌝)%I.
-  Proof.
-    eexists. iSplit.
-    (* reshape_expr (! (#l1))%E ltac:(fun x => idtac x). *)
-    have ->: ((! ! ! #l1)%E = (fill [ReadCtx Na1Ord; ReadCtx Na1Ord; ReadCtx Na1Ord] #l1)) by [].
-    iApply read_copy.
-    iApply place_uniq_owned.
-    iApply place_shr_uniq. solve_typing.
-    iApply place_uniq_shr.
-    iApply place_id.
-    solve_typing. solve_typing.
-    done. simpl. solve_typing.
-    simpl. done.
-  Qed.
-
-  Example test3 l1 ty1 κ1 κ2 κ3 :
-    ∃ T2, (typed_borrow_uniq [κ3 ⊑ₑ κ2] [κ1 ⊑ₗ []; κ2 ⊑ₗ [] ] [ l1 ◁ₗ uniq_bor_tyl κ1 $ box_tyl $ uniq_bor_tyl κ2 $ ◁ ty1] (! ! ! #l1) κ3 ty1 T2 ∗ ⌜T2 = [ l1 ◁ₗ uniq_bor_tyl κ1 $ box_tyl $ uniq_bor_tyl κ2 $ blocked κ3 ty1]⌝)%I.
-  Proof.
-    eexists. iSplit.
-    (* reshape_expr (! (#l1))%E ltac:(fun x => idtac x). *)
-    have ->: ((! ! ! #l1)%E = (fill [ReadCtx Na1Ord; ReadCtx Na1Ord; ReadCtx Na1Ord] #l1)) by [].
-    iApply borrow_uniq.
-    iApply place_uniq_owned.
-    iApply place_box_uniq. solve_typing.
-    iApply place_uniq_owned.
-    iApply place_id. simpl. solve_typing.
-    simpl. rewrite /lctx_bor_kind_incl. admit.
-    simpl. done.
-  Abort.
-
-  (* TODO: add automatic folding and unfolding of typelikes *)
 End places.
-
+Hint Opaque blocked : typeclass_instances lrust_typing.
 (* Hint Resolve read_place_copy | 20 : lrust_typing. *)
 (* Hint Resolve write_place read_place_move | 50 : lrust_typing. *)
-(* Hint Opaque typed_read typed_write : lrust_typing. *)
+Hint Resolve place_id place_box_owned place_box_uniq place_box_shr
+     place_uniq_owned place_uniq_uniq place_uniq_shr
+     place_shr_owned place_shr_uniq place_shr_shr : lrust_typing.
+Hint Resolve place_prod_l | 10 : lrust_typing.
+Hint Resolve place_prod_r | 20 : lrust_typing.
+Hint Mode typed_place + + + + + + + - - - - : lrust_typing.
+Hint Opaque typed_read typed_write typed_borrow_uniq typed_borrow_shr typed_place : lrust_typing.
+Hint Unfold bor_kind_alive borrowable_uniq lctx_bor_kind_incl : lrust_typing.
+
+Section tests.
+  Context `{!typeG Σ}.
+
+  Example test_read_move ty l : ty_size ty = 1%nat → ∃ T2,
+    typed_val_expr [] [] [l ◁ₗ ◁ box ty] (
+                     ! ! #l
+               ) ty T2 ∧ T2 = [l ◁ₗ (◁ box (uninit (ty_size ty)))].
+  Proof.
+    eexists. split.
+    iApply type_deref; [solve_typing..|].
+    iApply read_move; solve_typing.
+    done. Unshelve. Fail idtac.
+  Abort.
+
+  Example test_read_copy ty l `{!Copy ty} κ1 κ2 κ3 : ty_size ty = 1%nat → ∃ T2,
+    typed_val_expr [] [κ1 ⊑ₗ [κ2]; κ2 ⊑ₗ [κ3]; κ3 ⊑ₗ []]
+                   [l ◁ₗ ◁ box (&uniq{κ1} (&shr{κ2} (&uniq{κ3} ty)))] (
+                     ! ! ! ! ! #l
+               ) ty T2 ∧ T2 = [l ◁ₗ (◁ box (&uniq{κ1} (&shr{κ2} (&uniq{κ3} ty))))].
+  Proof.
+    eexists. split.
+    iApply type_deref; [solve_typing..|].
+    iApply read_copy; solve_typing.
+    done. Unshelve. Fail idtac.
+  Abort.
+
+  Example test_borrow_uniq ty l κ1 κ2 κ3 e `{!Copy ty} `{!Closed [] e} : ty_size ty = 1%nat →
+        typed_body [] [κ1 ⊑ₗ [κ2]; κ2 ⊑ₗ [κ3]; κ3 ⊑ₗ []] []
+                   [l ◁ₗ ◁ &uniq{κ2} (&uniq{κ1} (Π [ty; ty]))] e -∗
+        typed_body [] [κ1 ⊑ₗ [κ2]; κ2 ⊑ₗ [κ3]; κ3 ⊑ₗ []] []
+                   [l ◁ₗ ◁ &uniq{κ2} (&uniq{κ1} (Π [ty; ty]))] (
+                     letlocal: "x" : 1%nat in
+                     Newlft;;
+                     "x" <- (((! ! #l) +ₗ #(ty.(ty_size))) +ₗ #0);;
+                     ((! !#l) +ₗ #0) <- (! ! "x");;
+                     Endlft;;
+                     endlocal: "x" : 1%nat;;
+                     e
+).
+  Proof.
+    move => ?. iIntros "He".
+    iApply type_letlocal. iIntros (x). simpl_subst.
+    iApply (type_newlft [κ1]). iIntros (κ).
+    iApply type_seq. {
+      iApply (type_assign (&shr{κ} ty) _ _ [x ◁ₗ (◁ uninit 1)] _ [l ◁ₗ (◁ &uniq{κ2} (&uniq{κ1} (Π [ty; ty])))]).
+      - iApply write_own; solve_typing.
+      - iApply type_borrow_shr.
+        iApply borrow_shr_uniq; [simpl; solve_typing..].
+      - solve_typing.
+    }
+    simpl.
+    iApply type_seq. {
+      iApply (type_assign ty _ _ [l ◁ₗ !uniq{κ2} (!uniq{κ1} (product2_tyl (◁ ty) (product2_tyl (blocked κ ty) (◁ Π []))))] _ [x ◁ₗ (◁ &shr{κ} ty)]).
+      - iApply write_uniq; solve_typing.
+      - iApply type_deref; [solve_typing..|].
+        iApply read_copy; solve_typing.
+      - solve_typing.
+    }
+    simpl.
+    iApply (type_endlft); [solve_typing..|].
+    iApply type_endlocal; [solve_typing..|].
+    iApply "He".
+    Unshelve. Fail idtac.
+  Abort.
+
+End tests.

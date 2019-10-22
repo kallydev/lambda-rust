@@ -124,7 +124,7 @@ Section uniq_bor.
 End uniq_bor.
 
 (* Otherwise class search for FoldTypelike diverges. *)
-Typeclasses Opaque uniq_bor uniq_bor_tyl.
+Hint Opaque uniq_bor uniq_bor_tyl : typeclass_instances lrust_typing.
 
 Notation "&uniq{ κ }" := (uniq_bor κ) (format "&uniq{ κ }") : lrust_type_scope.
 Notation "!uniq{ κ }" := (uniq_bor_tyl κ) (format "!uniq{ κ }") : lrust_type_scope.

@@ -140,7 +140,7 @@ Section shr_bor.
 
 End shr_bor.
 (* Otherwise class search for FoldTypelike diverges. *)
-Typeclasses Opaque shr_bor shr_bor_tyl.
+Hint Opaque shr_bor shr_bor_tyl : typeclass_instances lrust_typing.
 
 Notation "&shr{ κ }" := (shr_bor κ) (format "&shr{ κ }") : lrust_type_scope.
 Notation "!shr{ κ }" := (shr_bor_tyl κ) (format "!shr{ κ }") : lrust_type_scope.

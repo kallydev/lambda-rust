@@ -135,7 +135,7 @@ Section own.
 End own.
 
 (* Otherwise class search for FoldTypelike diverges. *)
-Typeclasses Opaque box box_tyl.
+Hint Opaque box box_tyl : typeclass_instances lrust_typing.
 
 Notation "!box" := (box_tyl) (format "!box") : lrust_type_scope.
 

@@ -340,7 +340,7 @@ Section typing.
   Qed.
 End typing.
 (* Otherwise class search for FoldTypelike diverges. *)
-Typeclasses Opaque product2 product2_tyl.
+Hint Opaque product2 product2_tyl : typeclass_instances lrust_typing.
 
 Arguments product : simpl never.
 Hint Opaque product : lrust_typing lrust_typing_merge.

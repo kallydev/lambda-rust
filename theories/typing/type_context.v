@@ -171,31 +171,31 @@ Section type_context.
 
   (** Type context inclusion *)
   Definition tctx_incl (E : elctx) (L : llctx) (T1 T2 : tctx): Prop :=
-    ∀ tid q2, lft_ctx -∗ elctx_interp E -∗ llctx_interp L q2 -∗
-              tctx_interp tid T1 ={⊤}=∗ llctx_interp L q2 ∗ tctx_interp tid T2.
+    ∀ tid F q2, lftE ∪ ↑lrustN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L q2 -∗
+              tctx_interp tid T1 ={F}=∗ llctx_interp L q2 ∗ tctx_interp tid T2.
   Global Instance : ∀ E L, RewriteRelation (tctx_incl E L) := {}.
 
   Global Instance tctx_incl_preorder E L : PreOrder (tctx_incl E L).
   Proof.
     split.
-    - by iIntros (???) "_ _ $ $".
-    - iIntros (??? H1 H2 ??) "#LFT #HE HL H".
-      iMod (H1 with "LFT HE HL H") as "(HL & H)".
+    - by iIntros (?????) "_ _ $ $".
+    - iIntros (??? H1 H2 ????) "#LFT #HE HL H".
+      iMod (H1 with "LFT HE HL H") as "(HL & H)" => //.
       by iMod (H2 with "LFT HE HL H") as "($ & $)".
   Qed.
 
   Lemma contains_tctx_incl E L T1 T2 : T1 ⊆+ T2 → tctx_incl E L T2 T1.
   Proof.
-    rewrite /tctx_incl. iIntros (Hc ??) "_ _ $ H". by iApply big_sepL_submseteq.
+    rewrite /tctx_incl. iIntros (Hc ????) "_ _ $ H". by iApply big_sepL_submseteq.
   Qed.
 
   Global Instance tctx_incl_app E L :
     Proper (tctx_incl E L ==> tctx_incl E L ==> tctx_incl E L) app.
   Proof.
-    intros ?? Hincl1 ?? Hincl2 ??. rewrite /tctx_interp !big_sepL_app.
+    intros ?? Hincl1 ?? Hincl2 ????. rewrite /tctx_interp !big_sepL_app.
     iIntros "#LFT #HE HL [H1 H2]".
-    iMod (Hincl1 with "LFT HE HL H1") as "(HL & $)".
-    iApply (Hincl2 with "LFT HE HL H2").
+    iMod (Hincl1 with "LFT HE HL H1") as "(HL & $)" => //.
+    by iApply (Hincl2 with "LFT HE HL H2").
   Qed.
   Global Instance tctx_incl_cons E L x :
     Proper (tctx_incl E L ==> tctx_incl E L) (cons x).
@@ -210,7 +210,7 @@ Section type_context.
 
   Lemma copy_tctx_incl E L p ty :
     CopyVal ty → tctx_incl E L [p ◁ᵥ ty] [p ◁ᵥ ty; p ◁ᵥ ty].
-  Proof. iIntros (???) "_ _ $ * [#$ $] //". Qed.
+  Proof. iIntros (?????) "_ _ $ * [#$ $] //". Qed.
 
   Lemma copy_elem_of_tctx_incl E L T vl `{!CopyVal ty} :
     vl ◁ᵥ ty ∈ T → tctx_incl E L T ((vl ◁ᵥ ty) :: T).
@@ -225,7 +225,7 @@ Section type_context.
   Lemma subtype_tctx_incl E L p t1 t2 :
     subtype E L t1 t2 → tctx_incl E L [p ◁ₗ ◁ t1] [p ◁ₗ ◁ t2].
   Proof.
-    iIntros (Ht ??) "#LFT #HE HL [[He Hf] _]" => /=.
+    iIntros (Ht ????) "#LFT #HE HL [[He Hf] _]" => /=.
     iDestruct (Ht with "HL HE") as "#(-> & #Ho & _)".
     rewrite tctx_interp_singleton.
     iModIntro. iFrame. by iApply "Ho".
@@ -234,7 +234,7 @@ Section type_context.
   Lemma eqtypelike_tctx_incl E L p t1 t2 :
     eqtypelike E L t1 t2 → tctx_incl E L [p ◁ₗ t1] [p ◁ₗ t2].
   Proof.
-    iIntros (Ht ??) "#LFT #HE HL [[He Hf] _]" => /=.
+    iIntros (Ht ????) "#LFT #HE HL [[He Hf] _]" => /=.
     rewrite tctx_interp_singleton.
     iDestruct (Ht with "HL LFT HE") as "#(-> & #Ho)".
     iFrame. by iApply "Ho".
@@ -481,65 +481,102 @@ Section type_context.
     UnblockTypelike κ t t | 100.
   Proof. rewrite /UnblockTypelike. iApply unblockable_eq. iApply typelike_eq_refl. Qed.
 
-  Lemma unblockable_shorten κ κ' t1 t2 :
-    κ ⊑ κ' -∗ unblockable κ t1 t2 -∗ unblockable κ' t1 t2.
+  Lemma unblockable_mono κ κ' tyl1 tyl2 tyl2' :
+    κ ⊑ κ' -∗ typelike_eq tyl2 tyl2' -∗ unblockable κ tyl1 tyl2 -∗ unblockable κ' tyl1 tyl2'.
   Proof.
-    iIntros "#Hincl". iDestruct 1 as (Hsz) "#(Hown & Hownl & Huniq)". iModIntro. do ! iSplitR.
-    - done.
+    iIntros "#Hincl". iDestruct 1 as (Hsz1) "#Heq".
+    iDestruct 1 as (Hsz) "#(Hown & Hownl & Huniq)". iModIntro. do ! iSplitR.
+    - iPureIntro. congruence.
     - iIntros (tid l) "#Hκ Ho" => /=.
-      iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //. by iApply "Hown".
+      iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //. iApply "Heq". by iApply "Hown".
     - iIntros (tid l) "#Hκ".
-      iSplit; iIntros ">H"; iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //; by iApply "Hownl".
+      iSplit.
+      all: iIntros ">H".
+      all: iMod (lft_incl_dead with "Hincl Hκ") as "#?" => //.
+      1: by iApply "Heq"; iApply "Hownl".
+      iDestruct ("Heq" with "H") as "H".
+      by iApply "Hownl".
     - iIntros (κ'' κ''' tid l) "#Hincl2 #Hκ".
-      iApply ("Huniq" with "[] Hκ").
-      by iApply lft_incl_trans.
+      iSplit; iIntros "H".
+      1: iApply "Heq".
+      2: iDestruct ("Heq" with "H") as "H".
+      all: iApply ("Huniq" with "[] Hκ") => //.
+      all: by iApply lft_incl_trans.
   Qed.
 
 End type_context.
 
-Class FoldTypelike `{!typeG Σ} (E : elctx) (L : llctx) (tyl1 tyl2 : typelike) := fold_typelike_eq : eqtypelike E L tyl1 tyl2.
-Hint Mode FoldTypelike + + + + + - : typeclass_instances.
-Hint Mode FoldTypelike + + + + - + : typeclass_instances.
-
 Section folding.
   Context `{!typeG Σ}.
 
-  Global Instance fold_tyl_shr E L ty tyl κ:
-    FoldTypelike E L (◁ ty) tyl →
-    FoldTypelike E L (◁ &shr{κ} ty) (!shr{κ} tyl) | 10.
-  Proof. by apply: shr_tyl_mono. Qed.
+  Definition fold_tctx (E : elctx) (L : llctx) (T1 T2 : tctx) := tctx_incl E L T1 T2 ∧ tctx_incl E L T2 T1.
 
-  Global Instance fold_tyl_shr_rec E L tyl1 tyl2 κ:
-    FoldTypelike E L tyl1 tyl2 →
-    FoldTypelike E L (!shr{κ} tyl1) (!shr{κ} tyl2) | 20.
-  Proof. by apply: shr_tyl_mono. Qed.
+  Definition fold_typelike (E : elctx) (L : llctx) (tyl1 tyl2 : typelike) := eqtypelike E L tyl1 tyl2.
 
-  Global Instance fold_tyl_uniq `{!typeG Σ} E L ty tyl κ :
-    FoldTypelike E L (◁ ty) tyl →
-    FoldTypelike E L (◁ &uniq{κ} ty) (!uniq{κ} tyl) | 10.
-  Proof. by apply: uniq_tyl_mono. Qed.
+  Lemma fold_tctx_nil E L : fold_tctx E L [] [].
+  Proof. done. Qed.
 
-  Global Instance fold_tyl_uniq_rec E L tyl1 tyl2 κ:
-    FoldTypelike E L tyl1 tyl2 →
-    FoldTypelike E L (!uniq{κ} tyl1) (!uniq{κ} tyl2) | 20.
-  Proof. by apply: uniq_tyl_mono. Qed.
-
-  Global Instance fold_tyl_box E L ty tyl :
-    FoldTypelike E L (◁ ty) tyl →
-    FoldTypelike E L (◁ box ty) (!box tyl) | 10.
-  Proof. by apply: box_tyl_mono. Qed.
-
-  Global Instance fold_tyl_box_rec E L tyl1 tyl2 :
-    FoldTypelike E L tyl1 tyl2 →
-    FoldTypelike E L (!box tyl1) (!box tyl2) | 20.
-  Proof. by apply: box_tyl_mono. Qed.
-
-  Global Instance fold_tyl_prod E L ty tys tyl tyls :
-    FoldTypelike E L (◁ ty) tyl →
-    FoldTypelike E L (◁ Π tys) tyls →
-    FoldTypelike E L (◁ Π (ty :: tys)) (product2_tyl tyl tyls) | 10.
+  Lemma fold_tctx_val E L T1 T2 v ty :
+    fold_tctx E L T1 T2 →
+    fold_tctx E L ((v ◁ᵥ ty) :: T1) ((v ◁ᵥ ty) :: T2).
   Proof.
-    rewrite /FoldTypelike product_cons => Heq1 Heq2.
+    move => [H1 H2].
+    split; iIntros (????) "??? [$ ?]".
+    - by iApply (H1 with "[$] [$] [$] [$]").
+    - by iApply (H2 with "[$] [$] [$] [$]").
+  Qed.
+
+  Lemma fold_tctx_tyl E L T1 T2 l tyl1 tyl2 :
+    fold_typelike E L tyl1 tyl2 →
+    fold_tctx E L T1 T2 →
+    fold_tctx E L ((l ◁ₗ tyl1) :: T1) ((l ◁ₗ tyl2) :: T2).
+  Proof.
+    move => Hfold [H1 H2].
+    split; iIntros (????) "#? #? ? [[? ?] ?]".
+    all: iDestruct (Hfold with "[$] [//] [//]") as (Hsz) "#Ho".
+    1: iMod (H1 with "[$] [$] [$] [$]") as "[$ $]" => //; rewrite Hsz.
+    2: iMod (H2 with "[$] [$] [$] [$]") as "[$ $]" => //; rewrite -Hsz.
+    all: iFrame.
+    all: by iApply "Ho".
+  Qed.
+
+
+  Lemma fold_tyl_shr E L ty tyl κ:
+    fold_typelike E L (◁ ty) tyl →
+    fold_typelike E L (◁ &shr{κ} ty) (!shr{κ} tyl).
+  Proof. by apply: shr_tyl_mono. Qed.
+
+  Lemma fold_tyl_shr_rec E L tyl1 tyl2 κ:
+    fold_typelike E L tyl1 tyl2 →
+    fold_typelike E L (!shr{κ} tyl1) (!shr{κ} tyl2).
+  Proof. by apply: shr_tyl_mono. Qed.
+
+  Lemma fold_tyl_uniq `{!typeG Σ} E L ty tyl κ :
+    fold_typelike E L (◁ ty) tyl →
+    fold_typelike E L (◁ &uniq{κ} ty) (!uniq{κ} tyl).
+  Proof. by apply: uniq_tyl_mono. Qed.
+
+  Lemma fold_tyl_uniq_rec E L tyl1 tyl2 κ:
+    fold_typelike E L tyl1 tyl2 →
+    fold_typelike E L (!uniq{κ} tyl1) (!uniq{κ} tyl2).
+  Proof. by apply: uniq_tyl_mono. Qed.
+
+  Lemma fold_tyl_box E L ty tyl :
+    fold_typelike E L (◁ ty) tyl →
+    fold_typelike E L (◁ box ty) (!box tyl).
+  Proof. by apply: box_tyl_mono. Qed.
+
+  Lemma fold_tyl_box_rec E L tyl1 tyl2 :
+    fold_typelike E L tyl1 tyl2 →
+    fold_typelike E L (!box tyl1) (!box tyl2).
+  Proof. by apply: box_tyl_mono. Qed.
+
+  Lemma fold_tyl_prod E L ty tys tyl tyls :
+    fold_typelike E L (◁ ty) tyl →
+    fold_typelike E L (◁ Π tys) tyls →
+    fold_typelike E L (◁ Π (ty :: tys)) (product2_tyl tyl tyls).
+  Proof.
+    rewrite /fold_typelike product_cons => Heq1 Heq2.
     iIntros (?) "HL". iDestruct (Heq1 with "HL") as "#Hty1". iDestruct (Heq2 with "HL") as "#Hty2".
     iIntros "!# #LFT #HE".
     iApply typelike_eq_trans.
@@ -547,46 +584,64 @@ Section folding.
     iApply product2_tyl_mono'; by [iApply "Hty1"| iApply "Hty2"].
   Qed.
 
-  Global Instance fold_tyl_prod_rec E L tyl1 tyl1' tyl2 tyl2' :
-    FoldTypelike E L (tyl1) tyl1' →
-    FoldTypelike E L (tyl2) tyl2' →
-    FoldTypelike E L (product2_tyl tyl1 tyl2) (product2_tyl tyl1' tyl2') | 20.
+  Lemma fold_tyl_prod_rec E L tyl1 tyl1' tyl2 tyl2' :
+    fold_typelike E L (tyl1) tyl1' →
+    fold_typelike E L (tyl2) tyl2' →
+    fold_typelike E L (product2_tyl tyl1 tyl2) (product2_tyl tyl1' tyl2').
   Proof. move => ?. by apply: product2_tyl_mono. Qed.
 
-  Global Instance fold_tyl_id `{!typeG Σ} E L ty : FoldTypelike E L ty ty | 100.
+  Lemma fold_tyl_refl `{!typeG Σ} E L ty : fold_typelike E L ty ty.
   Proof. apply: eqtypelike_refl. Qed.
 
 End folding.
 
+Hint Mode fold_typelike + + + + + - : lrust_typing.
+Hint Mode fold_typelike + + + + - + : lrust_typing.
+
+Hint Resolve fold_tctx_nil fold_tctx_val fold_tctx_tyl : lrust_typing.
+Hint Resolve fold_tyl_shr fold_tyl_uniq fold_tyl_box fold_tyl_prod | 10 : lrust_typing.
+Hint Resolve fold_tyl_shr_rec fold_tyl_uniq_rec fold_tyl_box_rec fold_tyl_prod_rec | 20 : lrust_typing.
+Hint Resolve fold_tyl_refl | 100 : lrust_typing.
+Hint Opaque fold_typelike fold_tctx : lrust_typing.
+
+(* Hint Resolve tctx_extract_hasty_here_copy | 1 : lrust_typing. *)
+Hint Resolve tctx_extract_val_here_copy | 1 : lrust_typing.
+Hint Resolve tctx_extract_tyl_here_eq tctx_extract_val_here | 20 : lrust_typing.
+Hint Resolve tctx_extract_tyl_further tctx_extract_val_further | 50 : lrust_typing.
+Hint Resolve tctx_extract_ctx_nil tctx_extract_ctx_tyl
+             tctx_extract_ctx_incl : lrust_typing.
+Hint Opaque tctx_extract_ctx tctx_extract_tyl tctx_incl : lrust_typing.
+
+
 Section test.
   Context `{!typeG Σ}.
 
-  Example test_unfold_shr E L κ ty : ∃ tyl, FoldTypelike E L (◁ (&shr{κ} ty)) tyl ∧
+  Example test_unfold_shr E L κ ty : ∃ tyl, fold_typelike E L (◁ (&shr{κ} ty)) tyl ∧
                                             tyl = (!shr{κ} (◁ ty))%T.
-  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+  Proof. eexists. split. solve_typing. done. Unshelve. Fail idtac. Abort.
 
-  Example test_fold_shr E L κ ty : ∃ tyl, FoldTypelike E L tyl (!shr{κ} (◁ ty)) ∧ tyl = (◁ (&shr{κ} ty)).
-  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+  Example test_fold_shr E L κ ty : ∃ tyl, fold_typelike E L tyl (!shr{κ} (◁ ty)) ∧ tyl = (◁ (&shr{κ} ty)).
+  Proof. eexists. split. solve_typing. done. Unshelve. Fail idtac. Abort.
 
-  Example test_unfold_nested E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L (
+  Example test_unfold_nested E L κ κ' ty1 ty2 : ∃ tyl, fold_typelike E L (
      ◁ (&shr{κ} (Π [ &uniq{κ'} ty1; box ty2]%T))) tyl ∧ tyl =
      (!shr{κ} (product2_tyl (!uniq{κ'} (◁ ty1)) (product2_tyl (!box (◁ ty2)) (◁ (Π [])))))%T.
-  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+  Proof. eexists. split. solve_typing. done. Unshelve. Fail idtac. Abort.
 
-  Example test_fold_nested E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L tyl (
+  Example test_fold_nested E L κ κ' ty1 ty2 : ∃ tyl, fold_typelike E L tyl (
     !shr{κ} (product2_tyl (!uniq{κ'} (◁ ty1)) (product2_tyl (!box (◁ ty2)) (◁ (Π [])))))
     ∧ tyl = (◁ (&shr{κ} (product [ &uniq{κ'} ty1; box ty2]%T))).
-  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+  Proof. eexists. split. solve_typing. done. Unshelve. Fail idtac. Abort.
 
-  Example test_unfold_partial E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L (
+  Example test_unfold_partial E L κ κ' ty1 ty2 : ∃ tyl, fold_typelike E L (
     !shr{κ} (product2_tyl (blocked κ' ty1) (◁ (Π [box ty2])))) tyl ∧ tyl =
     !shr{κ}%T (product2_tyl (blocked κ' ty1) (product2_tyl (!box (◁ ty2)) (◁ Π []))).
-  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+  Proof. eexists. split. solve_typing. done. Unshelve. Fail idtac. Abort.
 
-  Example test_fold_partial E L κ κ' ty1 ty2 : ∃ tyl, FoldTypelike E L tyl (
+  Example test_fold_partial E L κ κ' ty1 ty2 : ∃ tyl, fold_typelike E L tyl (
     !shr{κ}%T (product2_tyl (blocked κ' ty1) (product2_tyl (!box (◁ ty2)) (◁ Π []))))
     ∧ tyl = !shr{κ}%T (product2_tyl (blocked κ' ty1) (◁ (Π [box ty2]))).
-  Proof. eexists. split. by apply _. done. Unshelve. Fail idtac. Abort.
+  Proof. eexists. split. solve_typing. done. Unshelve. Fail idtac. Abort.
 
 End test.
 
