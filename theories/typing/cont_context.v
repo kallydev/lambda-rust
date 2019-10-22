@@ -10,7 +10,7 @@ Section cont_context_def.
 
   Record cctx_elt : Type :=
     CCtx_iscont { cctxe_k : val; cctxe_L : llctx;
-                  cctxe_n : nat; cctxe_T : vec val cctxe_n → tctx }.
+                  cctxe_n : nat; cctxe_T : vec loc cctxe_n → tctx }.
 End cont_context_def.
 Add Printing Constructor cctx_elt.
 
@@ -25,7 +25,7 @@ Section cont_context.
   Definition cctx_elt_interp (tid : thread_id) (x : cctx_elt) : iProp Σ :=
     let '(k ◁cont(L, T)) := x in
     (∀ args, na_own tid top -∗ llctx_interp L 1 -∗ tctx_interp tid (T args) -∗
-         WP k (of_val <$> (args : list _)) {{ _, cont_postcondition }})%I.
+         WP k ((Lit ∘ LitLoc) <$> (args : list loc)) {{ _, cont_postcondition }})%I.
   Definition cctx_interp (tid : thread_id) (C : cctx) : iProp Σ :=
     (∀ (x : cctx_elt), ⌜x ∈ C⌝ -∗ cctx_elt_interp tid x)%I.
 
@@ -82,7 +82,7 @@ Section cont_context.
     iApply ("H" with "[%]"). by apply HC1C2.
   Qed.
 
-  Lemma cctx_incl_cons_match E k L n (T1 T2 : vec val n → tctx) C1 C2 :
+  Lemma cctx_incl_cons_match E k L n (T1 T2 : vec loc n → tctx) C1 C2 :
     cctx_incl E C1 C2 → (∀ args, tctx_incl E L (T2 args) (T1 args)) →
     cctx_incl E (k ◁cont(L, T1) :: C1) (k ◁cont(L, T2) :: C2).
   Proof.
@@ -99,7 +99,7 @@ Section cont_context.
   Lemma cctx_incl_nil E C : cctx_incl E C [].
   Proof. apply incl_cctx_incl. by set_unfold. Qed.
 
-  Lemma cctx_incl_cons E k L n (T1 T2 : vec val n → tctx) C1 C2 :
+  Lemma cctx_incl_cons E k L n (T1 T2 : vec loc n → tctx) C1 C2 :
     k ◁cont(L, T1) ∈ C1 →
     (∀ args, tctx_incl E L (T2 args) (T1 args)) →
     cctx_incl E C1 C2 →

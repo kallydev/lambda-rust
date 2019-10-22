@@ -22,12 +22,12 @@ Section fn.
   Program Definition fn (fp : A → fn_params) : type :=
     {| st_own tid vl := tc_opaque (∃ fb kb xb e H,
          ⌜vl = [@RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
-         ▷ ∀ (x : A) (ϝ : lft) (k : val) (xl : vec val (length xb)),
+         ▷ ∀ (x : A) (ϝ : lft) (k : val) (xl : vec loc (length xb)),
             □ typed_body ((fp x).(fp_E)  ϝ) [ϝ ⊑ₗ []]
-                         [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ (fp x).(fp_ty)])]
-                         (zip_with (TCtx_hasty ∘ of_val) xl
+                         [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ₗ ◁ (fp x).(fp_ty)])]
+                         (zip_with (λ l ty, l ◁ₗ ◁ ty) xl
                                    ((vec_to_list (fp x).(fp_tys))))
-                         (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e))%I |}.
+                         (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::(vmap (LitV ∘ LitLoc) xl)) e))%I |}.
   Next Obligation.
     iIntros (fp tid vl) "H". iDestruct "H" as (fb kb xb e ?) "[% _]". by subst.
   Qed.
@@ -83,18 +83,18 @@ Section fn.
     do 12 f_equiv. f_contractive. do 16 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv).
     - rewrite !cctx_interp_singleton /=. do 5 f_equiv.
       rewrite !tctx_interp_singleton /tctx_elt_interp /=.
-          do 5 f_equiv. apply Hfp. apply Hfp.
+          do 2 f_equiv. apply Hfp. apply Hfp.
     - rewrite /tctx_interp !big_sepL_zip_with /=. do 4 f_equiv.
       cut (∀ n tid p i, Proper (dist n ==> dist n)
         (λ (l : list type),
             match l !! i with
-            | Some ty => tctx_elt_interp tid (p ◁ ty) | None => emp
+            | Some ty => tctx_elt_interp tid (p ◁ₗ ◁ ty) | None => emp
             end)%I).
       { intros Hprop. apply Hprop. symmetry. eapply Forall2_impl; first apply Hfp. intros.
         apply dist_later_dist. done. }
       clear. intros n tid p i x y. rewrite list_dist_lookup=>/(_ i).
       case _ : (x !! i)=>[tyx|]; case  _ : (y !! i)=>[tyy|]; inversion_clear 1 => //.
-      rewrite /tctx_elt_interp. suff ->: tyx.(ty_size) = tyy.(ty_size); by solve_proper.
+      rewrite /tctx_elt_interp /=. suff ->: tyx.(ty_size) = tyy.(ty_size); by solve_proper.
   Qed.
 End fn.
 
@@ -163,22 +163,22 @@ Section typing.
       iApply ("HC" $! (_ ◁cont(_, _)) with "[%] Htl HL [> -]").
       { by apply elem_of_list_singleton. }
       rewrite /tctx_interp !big_sepL_singleton /=.
-      iDestruct "HT" as (v) "[HP [Hown Hfree]]". iExists v. iFrame "HP".
+      iDestruct "HT" as "[Hown Hfree]" => /=.
       iDestruct ("Hty" ) as (->) "(#Hincl & _)". iFrame.
       by iApply "Hincl".
     - iClear "Hf". rewrite /tctx_interp
          -{2}(fst_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?vec_to_list_length //
          -{2}(snd_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?vec_to_list_length //
-         !zip_with_fmap_r !(zip_with_zip (λ _ _, (_ ∘ _) _ _)) !big_sepL_fmap.
+             !zip_with_fmap_r !(zip_with_zip (λ _ _, _ ◁ₗ _)) !big_sepL_fmap.
       iApply (big_sepL_impl with "HT"). iIntros "!#".
       iIntros (i [p [ty1' ty2']]) "#Hzip H /=".
-      iDestruct "H" as (v) "[? [Hown Hfree]]". iExists v. iFrame.
+      iDestruct "H" as "[Hown Hfree]".
       rewrite !lookup_zip_with.
       iDestruct "Hzip" as %(? & ? & ([? ?] & (? & Hty'1 &
         (? & Hty'2 & [=->->])%bind_Some)%bind_Some & [=->->->])%bind_Some)%bind_Some.
       iDestruct (big_sepL_lookup with "Htys") as "#Hty'".
       { rewrite lookup_zip_with /=. erewrite Hty'2. simpl. by erewrite Hty'1. }
-      iDestruct ("Hty'") as (Hsz) "(#Hincl & _)". rewrite Hsz /=. iFrame.
+      iDestruct ("Hty'") as (Hsz) "(#Hincl & _)". rewrite /= Hsz /=. iFrame.
       by iApply "Hincl".
   Qed.
 
@@ -221,39 +221,51 @@ Section typing.
 
   (* In principle, proving this hard-coded to an empty L would be sufficient --
      but then we would have to require elctx_sat as an Iris assumption. *)
-  Lemma type_call_iris' E L (κs : list lft) {A} x (ps : list path) qκs qL tid
-        p (k : expr) (fp : A → fn_params (length ps)) :
+  Lemma type_call_iris' E L (κs : list lft) {A} x (es : list expr) (ps : list loc) qκs qL tid
+        p (k : expr) (fp : A → fn_params (length es)) :
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) L ((fp x).(fp_E) ϝ)) →
     AsVal k →
+    (* TODO: create a typeclass for this? *)
+    Forall2 (λ e p, e = (#(LitLoc p))%E) es ps →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp L qL -∗
     qκs.[lft_intersect_list κs] -∗
     (fn fp).(ty_own_val) tid [p] -∗
-    ([∗ list] y ∈ zip_with TCtx_hasty ps (vec_to_list (fp x).(fp_tys)),
+    ([∗ list] y ∈ zip_with (λ l ty, l ◁ₗ ◁ ty) ps (vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid top -∗ llctx_interp L qL -∗ qκs.[lft_intersect_list κs] -∗
-             tctx_elt_interp tid (ret ◁ fp_ty (fp x)) -∗
-             WP k [ret] {{ _, cont_postcondition }}) -∗
-    WP (call: p ps → k) {{ _, cont_postcondition }}.
+             tctx_elt_interp tid (ret ◁ₗ ◁ fp_ty (fp x)) -∗
+             WP k [ #ret] {{ _, cont_postcondition }}) -∗
+    WP (call: p es → k) {{ _, cont_postcondition }}.
   Proof.
-    iIntros (HE [k' <-]) "#LFT #HE Htl HL Hκs Hf Hargs Hk".
+    iIntros (HE [k' <-] Hes) "#LFT #HE Htl HL Hκs Hf Hargs Hk".
     iApply (wp_app_vec _ _ (_::_) ((λ v, ⌜v = (λ: ["_r"], (#☠ ;; #☠) ;; k' ["_r"])%V⌝):::
-               vmap (λ ty (v : val), tctx_elt_interp tid (v ◁ ty)) (fp x).(fp_tys))%I
+               vmap (λ ty (v : val), ∃ (l : loc), ⌜v = #l⌝ ∗ tctx_elt_interp tid (l ◁ₗ ◁ ty)) (fp x).(fp_tys))%I
             with "[Hargs]").
     - rewrite /=. iSplitR "Hargs".
       { simpl. iApply wp_value. by unlock. }
       remember (fp_tys (fp x)) as tys. clear dependent k' p HE fp x.
-      iInduction ps as [|p ps] "IH" forall (tys); first by simpl.
+      iInduction Hes as [|e p es ps -> Hes] "IH" forall (tys); first by simpl.
       simpl in tys. inv_vec tys=>ty tys. simpl.
       iDestruct "Hargs" as "[HT Hargs]". iSplitL "HT".
-      + iApply (wp_hasty with "HT"). iIntros (?). rewrite tctx_hasty_loc. iIntros "? $ $".
+      + iApply (wp_value). iExists _. by iSplit.
       + iApply "IH". done.
-    - simpl. change (@length expr ps) with (length ps).
+    - simpl.
       iIntros (vl'). inv_vec vl'=>kv vl; csimpl.
       iIntros "[-> Hvl]". iDestruct "Hf" as (fb kb xb e ?) "[EQ [EQl #Hf]]".
       iDestruct "EQ" as %[=->]. iDestruct "EQl" as %EQl.
       revert vl fp HE. rewrite /= -EQl=>vl fp HE. wp_rec.
       iMod (lft_create with "LFT") as (ϝ) "[Htk #Hinh]"; first done.
-      iSpecialize ("Hf" $! x ϝ _ vl). iDestruct (HE ϝ with "HL") as "#HE'".
+      iAssert (∃ (pl : vec loc (length xb)), ⌜vl = (vmap (LitV ∘ LitLoc) pl)⌝ ∗ [∗ list] p;ty ∈ pl ; (fp_tys (fp x)), tctx_elt_interp tid (p ◁ₗ (◁ ty)))%I with "[Hvl]" as (pl ->) "Hpl". {
+        iClear "#%". move: ((fp_tys (fp x))) => tys. clear.
+        iInduction xb as [|] "IH"; simpl in tys, vl; inv_vec vl; inv_vec tys => //=.
+        { iExists [# ]. by iSplit. }
+        iIntros (ty tys p pl).
+        iDestruct "Hvl" as "[Hv Hrest]".
+        iDestruct "Hv" as (l ->) "Hl".
+        iDestruct ("IH" with "Hrest") as (pl' ->) "Hrest".
+        iExists (l ::: pl'). iSplit; first done. by iFrame.
+      }
+      iSpecialize ("Hf" $! x ϝ _ pl). iDestruct (HE ϝ with "HL") as "#HE'".
       iMod (bor_create _ ϝ with "LFT Hκs") as "[Hκs HκsI]"; first done.
       iDestruct (frac_bor_lft_incl with "LFT [>Hκs]") as "#Hκs".
       { iApply (bor_fracture with "LFT"); first done. by rewrite Qp_mult_1_r. }
@@ -274,105 +286,109 @@ Section typing.
         iApply (wp_step_fupd with "Hinh"); [solve_ndisj..|]. wp_seq.
         iIntros "#Htok !>". wp_seq. iMod ("HκsI" with "Htok") as ">Hκs".
         by iApply ("Hk" with "Htl HL Hκs").
-      + rewrite /tctx_interp vec_to_list_map !zip_with_fmap_r
-                (zip_with_zip (λ v ty, (v, _))) zip_with_zip !big_sepL_fmap.
-        iApply (big_sepL_mono' with "Hvl"); last done. by iIntros (i [v ty']).
+      + iClear "#". move: ((fp_tys (fp x))) => tys. clear. rewrite /tctx_interp.
+        iInduction xb as [|] "IH"; simpl in tys, pl; inv_vec pl; inv_vec tys => //= ????.
+        iDestruct "Hpl" as "[$ Hpl]".
+        by iApply "IH".
   Qed.
 
-  Lemma type_call_iris E (κs : list lft) {A} x (ps : list path) qκs tid
-        f (k : expr) (fp : A → fn_params (length ps)) :
+  Lemma type_call_iris E (κs : list lft) {A} x (es : list expr) (ps : list loc) qκs tid
+        f (k : expr) (fp : A → fn_params (length es)) :
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) [] ((fp x).(fp_E) ϝ)) →
     AsVal k →
+    Forall2 (λ e p, e = (#(LitLoc p))%E) es ps →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     qκs.[lft_intersect_list κs] -∗
     (fn fp).(ty_own_val) tid [f] -∗
-    ([∗ list] y ∈ zip_with TCtx_hasty ps (vec_to_list (fp x).(fp_tys)),
+    ([∗ list] y ∈ zip_with (λ l ty, l ◁ₗ ◁ ty) ps (vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid top -∗ qκs.[lft_intersect_list κs] -∗
-             tctx_elt_interp tid (ret ◁ fp_ty (fp x)) -∗
-             WP k [ret] {{ _, cont_postcondition }}) -∗
-    WP (call: f ps → k) {{ _, cont_postcondition }}.
+             tctx_elt_interp tid (ret ◁ₗ ◁ fp_ty (fp x)) -∗
+             WP k [ #ret] {{ _, cont_postcondition }}) -∗
+    WP (call: f es → k) {{ _, cont_postcondition }}.
   Proof.
-    iIntros (HE Hk') "#LFT #HE Htl Hκs Hf Hargs Hk".
+    iIntros (HE Hes Hk') "#LFT #HE Htl Hκs Hf Hargs Hk".
     iApply (type_call_iris' with "LFT HE Htl [] Hκs Hf Hargs [Hk]"); [done..| |].
     - instantiate (1 := 1%Qp). by rewrite /llctx_interp.
     - iIntros "* Htl _". iApply "Hk". done.
   Qed.
 
-  Lemma type_call' E L (κs : list lft) T T1 T2 f (ps : list path)
-                   {A} (fp : A → fn_params (length ps)) (k : val) x :
+  Lemma type_call' E L (κs : list lft) T T1 T2 f (es : list expr) (ps : list loc)
+                   {A} (fp : A → fn_params (length es)) (k : val) x :
     Forall (lctx_lft_alive E L) κs →
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) L ((fp x).(fp_E) ϝ)) →
+    Forall2 (λ e p, e = (#(LitLoc p))%E) es ps →
     typed_val_expr E L T1 f (fn fp) T2 -∗
-    typed_body E L [k ◁cont(L, λ v : vec _ 1, (v!!!0 ◁ (fp x).(fp_ty)) :: T2 ++ T)]
+    typed_body E L [k ◁cont(L, λ v : vec _ 1, (v!!!0 ◁ₗ ◁ (fp x).(fp_ty)) :: T2 ++ T)]
                (T1 ++
-                zip_with TCtx_hasty ps (vec_to_list (fp x).(fp_tys)) ++
+                zip_with (λ l ty, l ◁ₗ ◁ ty) ps (vec_to_list (fp x).(fp_tys)) ++
                 T)
-               (call: f ps → k).
+               (call: f es → k).
   Proof.
-    iIntros (Hκs HE) "Hfun". iIntros (tid) "#LFT #HE Htl HL HC (Hf & Hargs & HT)".
+    iIntros (Hκs HE Hes) "Hfun". iIntros (tid) "#LFT #HE Htl HL HC (Hf & Hargs & HT)".
     iMod (lctx_lft_alive_tok_list _ _ κs with "HE HL") as (q) "(Hκs & HL & Hclose)"; [done..|].
     (* TODO why is Hf unfolded here? *)
     wp_apply ("Hfun" with "[$] [$] [$] [$] [$]"). iIntros (p) "Htl HL Hf HT2".
-    iApply (type_call_iris' with "LFT HE Htl HL Hκs [Hf] Hargs"); [done| by simpl |].
+    iApply (type_call_iris' with "LFT HE Htl HL Hκs [Hf] Hargs"); [done|done| by simpl |].
     iIntros (r) "Htl HL Hκs Hret". iMod ("Hclose" with "Hκs HL") as "HL".
     iSpecialize ("HC" with "[]"); first by (iPureIntro; apply elem_of_list_singleton).
-    wp_apply (wp_hasty with "Hret"). iIntros (l ?) "Hl Hf".
-    iApply ("HC" $! [# LitV l] with "Htl HL").
-    rewrite tctx_interp_cons tctx_hasty_loc' //. iFrame.
+    (* wp_apply (wp_hasty with "Hret"). iIntros (l ?) "Hl Hf". *)
+    iApply ("HC" $! [# r] with "Htl HL").
+    rewrite tctx_interp_cons. iFrame.
   Qed.
 
   (* Specialized type_call':  Adapted for use by solve_typing; fixed "list of
      alive lifetimes" to be the local ones. *)
-  Lemma type_call {A} x E L C T T1 T2 T' T'' p (ps : list path)
-                        (fp : A → fn_params (length ps)) k :
+  Lemma type_call {A} x E L C T T1 T2 T' T'' p (es : list expr) (ps : list loc)
+                        (fp : A → fn_params (length es)) k :
     typed_val_expr E L T1 p (fn fp) T2 →
     Forall (lctx_lft_alive E L) (L.*1) →
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
-    tctx_extract_ctx E L (T1 ++ zip_with TCtx_hasty ps
+    Forall2 (λ e p, e = (#(LitLoc p))%E) es ps →
+    tctx_extract_ctx E L (T1 ++ zip_with (λ l ty, l ◁ₗ ◁ ty) ps
                                    (vec_to_list (fp x).(fp_tys))) T T' →
     k ◁cont(L, T'') ∈ C →
-    (∀ ret : val, tctx_incl E L ((ret ◁ (fp x).(fp_ty)):: T2 ++ T') (T'' [# ret])) →
-    typed_body E L C T (call: p ps → k).
+    (∀ ret : loc, tctx_incl E L ((ret ◁ₗ ◁ (fp x).(fp_ty)):: T2 ++ T') (T'' [# ret])) →
+    typed_body E L C T (call: p es → k).
   Proof.
-    intros Hfn HL HE HTT' HC HT'T''.
+    intros Hfn HL HE Hes HTT' HC HT'T''.
     rewrite -typed_body_mono /flip; last done; first by iApply type_call' => //; iApply Hfn.
     - etrans. eapply (incl_cctx_incl _ [_]); first by intros ? ->%elem_of_list_singleton.
       apply cctx_incl_cons_match; first done. intros args. by inv_vec args.
     - unfold tctx_extract_ctx in HTT'. by rewrite HTT' assoc.
   Qed.
 
-  Lemma type_letcall {A} x E L C T T1 T2 T' p (ps : list path)
-                        (fp : A → fn_params (length ps)) b e :
-    Closed (b :b: []) e → Closed [] p → Forall (Closed []) ps →
+  Lemma type_letcall {A} x E L C T T1 T2 T' p (es : list expr) (ps : list loc)
+                        (fp : A → fn_params (length es)) b e :
+    Closed (b :b: []) e → Closed [] p →
+    Forall2 (λ e p, e = (#(LitLoc p))%E) es ps →
     typed_val_expr E L T1 p (fn fp) T2 →
     Forall (lctx_lft_alive E L) (L.*1) →
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
-    tctx_extract_ctx E L (T1 ++ zip_with TCtx_hasty ps
+    tctx_extract_ctx E L (T1 ++ zip_with (λ l ty, l ◁ₗ ◁ ty) ps
                                    (vec_to_list (fp x).(fp_tys))) T T' →
-    (∀ ret : val, typed_body E L C ((ret ◁ (fp x).(fp_ty)):: T2 ++ T') (subst' b ret e)) -∗
-    typed_body E L C T (letcall: b := p ps in e).
+    (∀ ret : loc, typed_body E L C ((ret ◁ₗ ◁ (fp x).(fp_ty)):: T2 ++ T') (subst' b #ret e)) -∗
+    typed_body E L C T (letcall: b := p es in e).
   Proof.
-    iIntros (?? Hpsc ????) "He".
-    iApply (type_cont_norec [_] _ (λ r, (r!!!0 ◁ (fp x).(fp_ty)) :: T2 ++ T')).
+    iIntros (?? Hes ????) "He".
+    iApply (type_cont_norec [_] _ (λ r, (r!!!0 ◁ₗ ◁ (fp x).(fp_ty)) :: T2 ++ T')).
     - (* TODO : make [solve_closed] work here. *)
       eapply is_closed_weaken; first done. set_solver+.
     - (* TODO : make [solve_closed] work here. *)
       rewrite /Closed /= !andb_True. split.
       + by eapply is_closed_weaken, list_subseteq_nil.
-      + eapply Is_true_eq_left, forallb_forall, List.Forall_forall, Forall_impl=>//.
-        intros. eapply Is_true_eq_true, is_closed_weaken=>//. set_solver+.
+      + elim: Hes => // ???? -> //.
     - iIntros (k).
       (* TODO : make [simpl_subst] work here. *)
-      change (subst' "_k" k (p ((λ: ["_r"], (#☠ ;; #☠) ;; "_k" ["_r"])%E :: ps))) with
-             ((subst "_k" k p) ((λ: ["_r"], (#☠ ;; #☠) ;; k ["_r"])%E :: map (subst "_k" k) ps)).
+      change (subst' "_k" k (p ((λ: ["_r"], (#☠ ;; #☠) ;; "_k" ["_r"])%E :: es))) with
+             ((subst "_k" k p) ((λ: ["_r"], (#☠ ;; #☠) ;; k ["_r"])%E :: map (subst "_k" k) es)).
       rewrite is_closed_nil_subst //.
-      assert (map (subst "_k" k) ps = ps) as ->.
-      { clear -Hpsc. induction Hpsc=>//=. rewrite is_closed_nil_subst //. congruence. }
-      iApply type_call; try done. constructor. done.
+      assert (map (subst "_k" k) es = es) as ->.
+      { clear -Hes. induction Hes=>//=. subst. by f_equal. }
+      iApply type_call => //. constructor. done.
     - simpl. iIntros (k ret). inv_vec ret=>ret. rewrite /subst_v /=.
       rewrite ->(is_closed_subst []); last set_solver+; last first.
-      { apply subst'_is_closed; last done. apply is_closed_of_val. }
+      { by apply subst'_is_closed.  }
       (iApply typed_body_mono; last by iApply "He"); [|done..].
       apply incl_cctx_incl. set_solver+.
   Qed.
@@ -381,13 +397,13 @@ Section typing.
         (fp : A → fn_params n) T `{!CopyC T, !SendC T, !Closed _ e} :
     IntoVal ef (funrec: fb argsb := e) →
     n = length argsb →
-    □ (∀ x ϝ (f : val) k (args : vec val (length argsb)),
+    □ (∀ x ϝ (f : val) k (args : vec loc (length argsb)),
           typed_body ((fp x).(fp_E) ϝ) [ϝ ⊑ₗ []]
-                     [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ (fp x).(fp_ty)])]
+                     [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ₗ ◁ (fp x).(fp_ty)])]
                      (([f] ◁ᵥ fn fp) ::
-                        zip_with (TCtx_hasty ∘ of_val) args
+                                     zip_with (λ l ty, l ◁ₗ ◁ ty) args
                                  (vec_to_list (fp x).(fp_tys)) ++ T)
-                     (subst_v (fb :: BNamed "return" :: argsb) (f ::: k ::: args) e)) -∗
+                     (subst_v (fb :: BNamed "return" :: argsb) (f ::: k ::: (vmap (LitV ∘ LitLoc) args)) e)) -∗
     typed_val_expr E L T ef (fn fp) T.
   Proof.
     iIntros (<- ->) "#Hbody /=". iIntros (Φ tid qL) "#LFT _ Htl HL #HT HΦ". iApply wp_value.
@@ -404,12 +420,12 @@ Section typing.
         (fp : A → fn_params n) T `{!CopyC T, !SendC T, !Closed _ e} :
     IntoVal ef (funrec: <> argsb := e) →
     n = length argsb →
-    □ (∀ x ϝ k (args : vec val (length argsb)),
+    □ (∀ x ϝ k (args : vec loc (length argsb)),
         typed_body ((fp x).(fp_E) ϝ) [ϝ ⊑ₗ []]
-                   [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ (fp x).(fp_ty)])]
-                   (zip_with (TCtx_hasty ∘ of_val) args
+                   [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ₗ ◁ (fp x).(fp_ty)])]
+                   (zip_with (λ l ty, l ◁ₗ ◁ ty) args
                              (vec_to_list (fp x).(fp_tys)) ++ T)
-                   (subst_v (BNamed "return" :: argsb) (k ::: args) e)) -∗
+                   (subst_v (BNamed "return" :: argsb) (k ::: (vmap (LitV ∘ LitLoc) args)) e)) -∗
     typed_val_expr E L T ef (fn fp) T.
   Proof.
     iIntros (??) "#He". iApply type_rec; try done. iIntros "!# *".
