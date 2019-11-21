@@ -27,11 +27,10 @@ variables:
 
 ## Build jobs
 
-build-coq.dev:
+build-coq.8.10.1:
   <<: *template
   variables:
-    OCAML: "ocaml-base-compiler.4.07.0"
-    OPAM_PINS: "coq version dev"
+    OPAM_PINS: "coq version 8.10.1"
 
 build-coq.8.9.0:
   <<: *template
@@ -41,11 +40,6 @@ build-coq.8.9.0:
     TIMING_CONF: "coq-8.9.0"
   tags:
   - fp-timing
-
-build-coq.8.8.2:
-  <<: *template
-  variables:
-    OPAM_PINS: "coq version 8.8.2"
 
 build-iris.dev:
   <<: *template
