@@ -33,7 +33,7 @@ Proof.
   iDestruct "Hl" as (v) "[>Hl P]".
   set Q' : time → gname → vProp :=
     (λ t γ, Q t v γ ∗ GPS_SWReader l t s v γ)%I.
-  iMod (GPS_SWRaw_Init_vs_strong IP l IPC true _ _ Q' with "Hl [HP P]")
+  iMod (GPS_SWRaw_Init_vs_strong IP l IPC true _ s Q' with "Hl [HP P]")
     as (γ t) "[Inv [Q R]]".
   { iIntros (t γ) "W". iDestruct (GPS_SWWriter_Reader with "W") as "#$".
     by iApply ("HP" with "P W"). }

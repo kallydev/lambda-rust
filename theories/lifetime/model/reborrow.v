@@ -193,7 +193,7 @@ Proof.
   iCombine "HP' HV'" as "HP'V'".
   iDestruct (monPred_in_intro with "HP'V'") as (V) "(HV & HP'V & %)".
   iMod (raw_bor_unnest Vκ with "[HP'V] [$HI $Hinvκ] Hidx Hs [Hbox H● HB] [Hvs]")
-    as (Pb'') "HH"; [solve_ndisj|try done..]; [| | |].
+    as (Pb'') "HH"; [solve_ndisj|done|done|done|done| | | |].
   { iIntros "!>!>!>". by iDestruct  "HP'V" as "#HP'V". }
   { rewrite /lft_bor_alive (big_sepM_delete _ B i') //. iDestruct "HB" as "[_ HB]".
     iExists (delete i' B). rewrite -fmap_delete. iFrame.

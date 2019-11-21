@@ -152,7 +152,8 @@ Proof.
   iDestruct "Hinv" as (Vκ) "[>% [[Hinv >%]|[Hinv >%]]]"; last first.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
     iDestruct "H†" as (V) "H†".
-    iDestruct (lft_tok_dead $! (Vtok⊔V) with "Htok H†") as "[]". }
+    set (V' := Vtok ⊔ V).
+    iDestruct (lft_tok_dead $! V' with "Htok H†") as "[]". }
   rewrite [in _ Vκ]lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iMod (bor_open_internal with "Hs Halive Hbor Htok") as (V) "(% & Halive & Hf & HP)".
@@ -250,7 +251,8 @@ Proof.
   { iMod (lft_dead_in_tok with "HA") as "[_ H†]". done.
     iDestruct (monPred_in_intro with "Htok") as (Vtok) "[_ Htok]".
     iDestruct "H†" as (V) "H†". iAssert ⎡False⎤%I as %[]. iModIntro.
-    iApply (lft_tok_dead $! (Vtok⊔V) with "Htok H†"). }
+    set (V' := Vtok ⊔ V).
+    iApply (lft_tok_dead $! V' with "Htok H†"). }
   rewrite [in _ Vκ]lft_inv_alive_unfold.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   iCombine "Hbor Htok" as "HborHtok".
@@ -282,7 +284,7 @@ Proof.
     as %[EQB%to_borUR_included _]%auth_both_valid.
   iDestruct (slice_delete_empty _ true with "Hs Hbox") as (Pb') "[EQ Hbox]".
     by rewrite lookup_fmap EQB.
-  iMod (slice_insert_empty _ _ true with "Hbox") as (j) "(% & #Hs' & Hbox)".
+  iMod (slice_insert_empty _ _ true _ Q with "Hbox") as (j) "(% & #Hs' & Hbox)".
   iMod (own_bor_update_2 with "Hown Hbor") as "Hown".
   { apply auth_update. etrans.
     - apply delete_singleton_local_update, _.

@@ -335,7 +335,7 @@ Global Instance bor_ne κ n : Proper (dist n ==> dist n) (bor κ).
 Proof. solve_proper. Qed.
 Global Instance bor_contractive κ : Contractive (bor κ).
 Proof. solve_contractive. Qed.
-Global Instance bor_proper κ : Proper ((≡) ==> (≡)) (bor κ).
+Global Instance bor_proper κ : Proper ((⊣⊢) ==> (⊣⊢)) (bor κ).
 Proof. apply (ne_proper _). Qed.
 
 (*** PersistentP and TimelessP and instances  *)
