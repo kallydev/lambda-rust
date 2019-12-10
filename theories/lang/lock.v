@@ -117,7 +117,7 @@ Section proof.
     iIntros "#LFT !#" (Φ) "[#Hproto Htok] HΦ". wp_rec.
     iDestruct "Hproto" as (R0) "[#Eq Hproto]".
     iDestruct "Hproto" as (t v) "PP".
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     iApply (GPS_aPP_CAS_int_simple N (lock_interp R0) l κ q t () _
                 (Z_of_bool false) #true _ _ _ γ True%I (λ _ _, R0)%I
                 (λ t _, lock_interp R0 false l γ t () #false)

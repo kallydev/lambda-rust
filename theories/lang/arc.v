@@ -301,7 +301,8 @@ Section arc.
   Qed.
 
   Global Instance arc_inv_proper :
-    Proper (pointwise_relation _ (≡) ==> (≡) ==> eq ==> eq ==> eq ==> eq ==> eq ==> (≡))
+    Proper (pointwise_relation _ (≡) ==> (≡) ==>
+                eq ==> eq ==> eq ==> eq ==> eq ==> (≡))
            arc_inv.
   Proof.
     move => ?????????????????????. subst.
@@ -890,7 +891,7 @@ Section arc.
       (λ tr sr, strong_interp P1 (l >> 1) γi γw γsw true l γs tr sr #z).
     set R: time → unitProtocol → lit → vProp :=
       (λ _ _ _, StrongTok γsw q ∗ StrongMoveAuth γsw Mt ∗ StrMoves γsw q Mt)%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw)
             _ strong_noCAS false Relaxed Relaxed Relaxed z #(z+1) _ _ _ (q/2) _
@@ -1107,7 +1108,7 @@ Section arc.
     set R: time → unitProtocol → lit → vProp :=
       (λ _ _ _, StrongDownAuth γsw DtA ∗ StrDowns γsw q Dt ∗
                 agown γsw (awk_n ((Some q, ε))))%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ _ z #(z+1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
@@ -1275,7 +1276,7 @@ Section arc.
       (λ tr sr, weak_interp P2 l γi γs γsw true (l >> 1) γw tr sr #z).
     set R: time → unitProtocol → lit → vProp :=
       (λ _ _ _, WeakTok γsw q ∗ StrongDownAuth γsw Dt)%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) false Relaxed Relaxed Relaxed z #(z+1) _ _ _ _ _
@@ -1460,7 +1461,7 @@ Section arc.
       (λ tr sr, strong_interp P1 (l >> 1) γi γw γsw true l γs tr sr #z).
     set R: time → unitProtocol → lit → vProp :=
       (λ _ _ _, WeakUpAuth γsw UtA ∗ WkUps γsw q Ut)%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS Relaxed Relaxed Relaxed z #(z+1) _ _ _ _
@@ -2415,7 +2416,7 @@ Section arc.
     set R: time → unitProtocol → lit → vProp :=
       (λ _ _ _, StrongDownAuth γsw DtA ∗ StrDowns γsw q Dt ∗
                 agown γsw (awk_n ((Some q, ε))))%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ _ 1 #(-1) _ _ _ _ True%I Q Q1 Q2 R _ Vb
@@ -2649,7 +2650,7 @@ Section arc.
       (λ tr sr, strong_interp P1 (l >> 1) γi γw γsw true l γs tr sr #1).
     set R: time → unitProtocol → lit → vProp :=
       (λ _ _ _, StrongTok γsw q ∗ StrongMoveAuth γsw Mt ∗ StrMoves γsw q Mt)%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_strong (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS false _ _ _ 1 #0 _ _ _ q _

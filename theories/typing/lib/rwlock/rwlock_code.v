@@ -218,7 +218,7 @@ Section rwlock_functions.
         (λ t _, rwlock_interp γs β tyO tyS true lx γ t () #(Z_of_rwlock_st st'))%I.
       set R : time → () → lit → vProp Σ := (λ _ _ _, True)%I.
       set P : vProp Σ := (<obj> (qβ / 2).[β])%I.
-      iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+      iMod (rel_True_intro tid) as "#rTrue".
 
       iApply (GPS_aSP_SharedWriter_CAS_int_weak rwlockN (rwlock_interp γs β tyO tyS)
                 rwlock_noCAS _ β _ _ _ _ (Z_of_rwlock_st st') #(Z_of_rwlock_st st' + 1)
@@ -279,7 +279,7 @@ Section rwlock_functions.
           + iExists (Some (inr (ν, (1 / 2)%Qp, 1%positive))). iSplitL ""; [done|].
             iFrame "Share g W'". iExists _. iFrame "H† Hshr Htok1 R2".
             rewrite Qp_div_2. iSplitR ""; [|done].
-            iIntros "Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
+            iIntros "!> Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
 
       iNext. simpl.
       iIntros (b t2 [] v2) "(Hβtok1&_& [([%[%%]]&_& Hβtok2 & Hβ) | ([% _] &_&_& P)])".
@@ -359,7 +359,7 @@ Section rwlock_functions.
         (λ t _, rwlock_interp γs β tyO tyS false lx γ t () #0)%I.
     set Q2: time → () → vProp Σ :=
         (λ t _, rwlock_interp γs β tyO tyS true lx γ t () #0)%I.
-    iMod (rel_True_intro True%I tid with "[//]") as "#rTrue".
+    iMod (rel_True_intro tid) as "#rTrue".
     iApply (GPS_aSP_SharedWriter_CAS_int_weak rwlockN
               (rwlock_interp γs β tyO tyS) rwlock_noCAS _ β qβ _ _ _
               0 #(-1) tP () _ _ True%I Q Q1 Q2 (λ _ _ _, True)%I _ (⊤ ∖ ↑rwlockN)

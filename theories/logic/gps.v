@@ -133,7 +133,7 @@ Lemma GPS_aSP_SharedWriter_CAS_int_weak
               (∀ t'' , ⌜(t' < t'')%positive⌝ -∗
                   ▷ GPS_SWSharedWriter l t'' s'' vw γ ={E ∖ ↑N}=∗
                   (<obj> (▷ Q1 t' s' ={E ∖ ↑N}=∗ ▷ IP false l γ t' s' #vr)) ∗
-                  |={E ∖ ↑N,E'}▷=> Q t'' s'' ∗ IP true l γ t'' s'' vw))) ) ∧
+                  |={E ∖ ↑N,E'}▷=> Q t'' s'' ∗ ▷ IP true l γ t'' s'' vw))) ) ∧
         ▷ (∀ (v: lit), ⌜lit_neq vr v⌝ -∗
         <obj> ((IP false l γ t' s' #v ={E ∖ ↑N}=∗ IP false l γ t' s' #v ∗ R t' s' v) ∧
                (IP true l γ t' s' #v ={E ∖ ↑N}=∗ IP true l γ t' s' #v ∗ R t' s' v) ∧
@@ -183,7 +183,7 @@ Lemma GPS_aSP_SharedWriter_CAS_int_strong
             (∀ t'' , ⌜(t' < t'')%positive⌝ -∗ ▷ GPS_SWSharedWriter l t'' s'' vw γ -∗
               (if dropR then ▷ GPS_SWSharedReader l t'' s'' vw qs γ else True) ={E ∖ ↑N}=∗
               (<obj> (▷ Q1 t' s' ={E ∖ ↑N}=∗ ▷ IP false l γ t' s' #vr)) ∗
-              |={E ∖ ↑N,E'}▷=> Q t'' s'' ∗ IP true l γ t'' s'' vw)) ) ∧
+              |={E ∖ ↑N,E'}▷=> Q t'' s'' ∗ ▷ IP true l γ t'' s'' vw)) ) ∧
       ▷ (∀ (v: lit), ⌜lit_neq vr v⌝ -∗
         <obj> ((IP false l γ t' s' #v ={E ∖ ↑N}=∗ IP false l γ t' s' #v ∗ R t' s' v) ∧
                (IP true l γ t' s' #v ={E ∖ ↑N}=∗ IP true l γ t' s' #v ∗ R t' s' v))))%I in
@@ -330,7 +330,7 @@ Lemma GPS_aPP_CAS_int_simple IP l κ q t s v (vr: Z) (vw: val) orf or ow γ
        (P -∗ ▷ Q2 t' s' ={E ∖ ↑N}=∗ ∃ s'', ⌜s' ⊑ s''⌝ ∗
           (∀ t , ⌜(t' < t)%positive⌝ -∗ ▷ (GPS_PP_Local l t s'' vw γ) ={E ∖ ↑N}=∗
               (<obj> (▷ Q1 t' s' ={E ∖ ↑N}=∗ ▷ IP false l γ t' s' #vr)) ∗
-              |={E ∖ ↑N}▷=> Q t s'' ∗ IP true l γ t s'' vw)) ) ∧
+              |={E ∖ ↑N}▷=> Q t s'' ∗ ▷ IP true l γ t s'' vw)) ) ∧
       (▷ ∀ (v: lit), ⌜lit_neq vr v⌝ -∗
           <obj> ((IP false l γ t' s' #v ={E ∖ ↑N}=∗
                     IP false l γ t' s' #v ∗ R t' s' v) ∧
