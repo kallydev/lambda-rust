@@ -75,7 +75,7 @@ Global Instance finish_handle_contractive n γc γe c :
 Proof.
   move => ???. do 3 (apply bi.exist_ne => ?).
   apply bi.sep_ne; [done|]. apply bi.sep_ne; [|done].
-  apply GPS_vSP_Writer_contractive. destruct n; [done|].
+  apply GPS_vSP_Writer_contractive; [|done]. destruct n; [done|].
   simpl => ??????. apply bi.exist_ne => b'.
   apply bi.sep_ne; [done|]. destruct b'; [|done]. solve_proper.
 Qed.

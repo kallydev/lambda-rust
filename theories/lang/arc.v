@@ -290,8 +290,8 @@ Section arc.
     Proper (pointwise_relation _ (dist n) ==> dist n ==>
                 eq ==> eq ==> eq ==> eq ==> eq ==> dist n) arc_inv.
   Proof.
-    move => ?????????????????????. subst.
-    apply bi.sep_ne; [done|]. apply bi.sep_ne; apply GPS_INV_ne.
+    repeat intro. subst.
+    apply bi.sep_ne; [done|]. apply bi.sep_ne; apply GPS_INV_ne; [|done| |done].
     - move => b ?????. apply bi.exist_ne => st.
       apply bi.sep_ne; [done|]. destruct b; [|done]. apply bi.sep_ne; [done|].
       destruct st as [[]|]; [|done]. solve_proper.
@@ -305,7 +305,7 @@ Section arc.
                 eq ==> eq ==> eq ==> eq ==> eq ==> (≡))
            arc_inv.
   Proof.
-    move => ?????????????????????. subst.
+    repeat intro. subst.
     apply bi.sep_proper; [done|].
     apply bi.sep_proper; apply GPS_INV_proper; auto;
     move => b ?????; apply bi.exist_proper => ?; solve_proper.
@@ -316,7 +316,7 @@ Section arc.
                          eq ==> eq ==> eq ==> eq ==> eq ==> eq ==> dist n)
            is_arc.
   Proof.
-    move => ????????????????????????. subst. constructor => ?.
+    repeat intro. subst. constructor => ?.
     rewrite /is_arc. apply view_inv_contractive.
     destruct n; [done|by apply arc_inv_ne].
   Qed.
@@ -325,7 +325,7 @@ Section arc.
     Proper (pointwise_relation _ (≡) ==> (≡) ==> eq
                 ==> eq ==> eq ==> eq ==> eq ==> eq ==> (≡)) is_arc.
   Proof.
-    move => ????????????????????????. subst.
+    repeat intro. subst.
     by apply view_inv_proper, arc_inv_proper.
   Qed.
 
