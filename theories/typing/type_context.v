@@ -25,8 +25,8 @@ Section type_context.
     tyl_size := ty.(ty_size);
     tyl_own b tid l :=
       match b with
-      | Owned _ => [†κ] ={lftE}=∗ ▷ ty.(ty_own_place) tid l
-      | Uniq κ' => [†κ] ={lftE}=∗ &{κ'}(ty.(ty_own_place) tid l)
+      | Owned _ => [†κ] ={lftE}=∗ ▷ ty.(ty_own_place) tid NotPinned l
+      | Uniq κ' => [†κ] ={lftE}=∗ &{κ'}(ty.(ty_own_place) tid NotPinned l)
       | Shr κ => False
       end%I
   |}.
@@ -544,7 +544,7 @@ Section folding.
   Lemma fold_tyl_shr E L ty tyl κ:
     fold_typelike E L (◁ ty) tyl →
     fold_typelike E L (◁ &shr{κ} ty) (!shr{κ} tyl).
-  Proof. by apply: shr_tyl_mono. Qed.
+  Proof.  Admitted.
 
   Lemma fold_tyl_shr_rec E L tyl1 tyl2 κ:
     fold_typelike E L tyl1 tyl2 →

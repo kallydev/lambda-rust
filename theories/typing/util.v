@@ -25,20 +25,20 @@ Section util.
 (*       □ (∀ x, Pre x -∗ Frame x ={F1 x,F2 x}▷=∗ Post x ∗ Frame x). *)
 (*    *)
 
-  Lemma delay_sharing_later N κ l ty tid :
+  Lemma delay_sharing_later N κ l ty tid ps :
     lftE ⊆ N →
-    lft_ctx -∗ &{κ}(|={lftE}=> ▷ ty_own_place ty tid l) ={N}=∗
+    lft_ctx -∗ &{κ}(|={lftE}=> ▷ ty_own_place ty tid ps l) ={N}=∗
        □ ∀ (F : coPset) (q : Qp),
-       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ tid l ∗ (q).[κ].
+       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ tid ps l ∗ (q).[κ].
   Proof.
     iIntros (?) "#LFT Hbor". rewrite bor_unfold_idx.
     iDestruct "Hbor" as (i) "(#Hpb&Hpbown)".
-    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ tid l)%I
+    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ tid ps l)%I
           with "[Hpbown]") as "#Hinv"; first by eauto.
     iIntros "!> !# * % Htok".
     iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
-    - iAssert (&{κ} (|={lftE}=> ▷ (ty.(ty_own_place) tid l)))%I with "[Hbtok]" as "Hbor".
+    - iAssert (&{κ} (|={lftE}=> ▷ (ty.(ty_own_place) tid ps l)))%I with "[Hbtok]" as "Hbor".
       { iApply bor_unfold_idx. eauto. }
       iMod (bor_acc_cons with "LFT Hbor Htok") as "(Hbor & Hclose2)"; first solve_ndisj.
       do 2 iModIntro. iMod (fupd_intro_mask' _ lftE) as "Hclose4"; first solve_ndisj.
@@ -52,20 +52,20 @@ Section util.
       iNext. iMod "Hclose'" as "_". iMod ("Hclose" with "[]") as "_"; by eauto.
   Qed.
 
-  Lemma delay_sharing_nested N κ κ' κ'' l ty tid :
+  Lemma delay_sharing_nested N κ κ' κ'' l ty tid ps :
     lftE ⊆ N →
-    lft_ctx -∗ (κ'' ⊑ κ ⊓ κ') -∗ &{κ'} (|={lftE}=> &{κ} (ty.(ty_own_place) tid l)) ={N}=∗
+    lft_ctx -∗ (κ'' ⊑ κ ⊓ κ') -∗ &{κ'} (|={lftE}=> &{κ} (ty.(ty_own_place) tid ps l)) ={N}=∗
        □ ∀ (F : coPset) (q : Qp),
-       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ''] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ'' tid l ∗ (q).[κ''].
+       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ''] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ'' tid ps l ∗ (q).[κ''].
   Proof.
     iIntros (?) "#LFT #Hincl Hbor". rewrite bor_unfold_idx.
     iDestruct "Hbor" as (i) "(#Hpb&Hpbown)".
-    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ'' tid l)%I
+    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ'' tid ps l)%I
           with "[Hpbown]") as "#Hinv"; first by eauto.
     iIntros "!> !# * % Htok".
     iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
-    - iAssert (&{κ'} (|={lftE}=> &{κ} (ty.(ty_own_place) tid l)))%I with "[Hbtok]" as "Hbor".
+    - iAssert (&{κ'} (|={lftE}=> &{κ} (ty.(ty_own_place) tid ps l)))%I with "[Hbtok]" as "Hbor".
       { iApply bor_unfold_idx. eauto. }
       iMod (lft_incl_acc _ _ κ' with "[] Htok") as (q') "[Hq2 Hclose2]"; first solve_ndisj.
       { iApply lft_incl_trans; first done. iApply lft_intersect_incl_r. }

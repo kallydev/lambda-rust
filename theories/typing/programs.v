@@ -127,7 +127,7 @@ Section typing.
     (□ ∀ Φ tid F qL, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
        (∀ (l : loc) vl, ⌜length vl = ty.(ty_size)⌝ -∗ l ↦∗ vl -∗
-        ▷ (ty.(ty_own_place) tid l ={F}=∗ llctx_interp L qL ∗ tctx_interp tid T2) -∗ Φ (#l)) -∗
+        ▷ (ty.(ty_own_place) tid NotPinned l ={F}=∗ llctx_interp L qL ∗ tctx_interp tid T2) -∗ Φ (#l)) -∗
        WP p @ F {{ Φ }})%I.
   Global Arguments typed_write _ _ _%T _%E _%T _%T.
 
@@ -148,14 +148,14 @@ Section typing.
   Definition typed_borrow_uniq (E : elctx) (L : llctx) (T1 : tctx) (p : place) (κ : lft) (ty : type) (T2 : tctx) : iProp Σ :=
     (□ ∀ Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
-       (∀ (l : loc), &{κ}(ty.(ty_own_place) tid l) -∗ na_own tid F -∗
+       (∀ (l : loc), &{κ}(ty.(ty_own_place) tid NotPinned l) -∗ na_own tid F -∗
                               llctx_interp L qL -∗ tctx_interp tid T2 -∗ Φ #l) -∗
        WP p @ F {{ Φ }})%I.
 
   Definition typed_borrow_shr (E : elctx) (L : llctx) (T1 : tctx) (p : place) (κ : lft) (ty : type) (T2 : tctx) : iProp Σ :=
     (□ ∀ Φ tid F qL, ⌜lftE ∪ ↑lrustN ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ tctx_interp tid T1 -∗
-       (∀ (l : loc), ▷ ty.(ty_shr) κ tid l -∗ na_own tid F -∗
+       (∀ (l : loc), ▷ ty.(ty_shr) κ tid NotPinned l -∗ na_own tid F -∗
                               llctx_interp L qL -∗ tctx_interp tid T2 -∗ Φ #l) -∗
        WP p @ F {{ Φ }})%I.
 
@@ -384,8 +384,7 @@ Section typing_rules.
   Proof.
     iIntros (Hbor Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
     iApply (Hbor with "[] [$] [$] [$] [$] [$]") => //. iIntros (l) "Hl Htl HL HT2".
-    iApply ("HΦ" with "[$] [$] [Hl] [$]") => /=.
-    iSplit => //=. iIntros (l') "Hl'". rewrite heap_mapsto_vec_singleton. eauto with iFrame.
+    by iApply ("HΦ" with "[$] [$] [Hl] [$]") => /=.
   Qed.
 
 End typing_rules.

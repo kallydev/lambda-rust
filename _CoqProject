@@ -61,6 +61,7 @@ theories/typing/lib/panic.v
 theories/typing/lib/option.v
 theories/typing/lib/fake_shared.v
 theories/typing/lib/cell.v
+theories/typing/lib/pin.v
 theories/typing/lib/spawn.v
 theories/typing/lib/join.v
 theories/typing/lib/diverging_static.v
@@ -89,3 +90,4 @@ theories/typing/examples/unbox.v
 theories/typing/examples/init_prod.v
 theories/typing/examples/lazy_lft.v
 theories/typing/examples/nonlexical.v
+theories/typing/examples/self_ref.v
