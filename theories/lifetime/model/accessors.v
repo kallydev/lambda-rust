@@ -64,7 +64,7 @@ Lemma extend_lft_view A κ q V :
   ∃ A', (q).[κ] V ∗ own_alft_auth A' ∗ ⌜atomic_map_extension A A' κ V⌝.
 Proof.
   iIntros "Htok HA". rewrite /lft_tok /= . setoid_rewrite ->monPred_at_big_sepMS.
-  iDestruct (big_opMS_forall (A := atomic_lft)
+  iDestruct (big_opMS_gen_proper (A := atomic_lft)
     (λ P Q, ∀ A, P -∗ own_alft_auth A ==∗
          ∃ A', own_alft_auth A' ∗ Q ∗ ⌜∀ Λ, fst <$> A' !! Λ = fst <$> A !! Λ⌝ ∗
                     ⌜∀ κ Vκ, lft_has_view A κ Vκ → lft_has_view A' κ Vκ⌝)
