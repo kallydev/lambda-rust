@@ -158,7 +158,7 @@ Section frac_bor.
       - destruct (decide (0 < qφ1)%Qc); [|done]. iCombine "HV HVb" as "HH".
         iDestruct (monPred_in_intro with "HH") as (VV) "(HVV & % & %)".
         iApply (monPred_in_elim with "HVV"). iFrame. }
-    rewrite -Hqκ'. iClear "Hκκ' HV". clear dependent qφ0' qtok qφ1 Vb qφ0 V.
+    rewrite -Hqκ'. iClear "Hκκ' HV HVVb". clear dependent qφ0' qtok qφ1 Vb qφ0 V.
     iIntros "!> Hφ". iApply ("Hclose" with "[>-]"). clear κ.
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; [done|].
     iCombine "H HV0" as "HH".
