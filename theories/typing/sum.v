@@ -22,7 +22,7 @@ Section sum.
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
-  Definition is_pad i tyl (vl : list val) : iProp Σ :=
+  Definition is_pad i (tyl : list type) (vl : list val) : iProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
   Lemma split_sum_mt l tid q tyl :
@@ -76,11 +76,12 @@ Section sum.
     by iFrame.
   Qed.
   Next Obligation.
-    iIntros (tyl κ κ' tid l) "#Hord H".
+    iIntros (tyl κ κ' tid l (*n*)) "#Hord H".
     iDestruct "H" as (i) "[Hown0 Hown]". iExists i.
     iSplitL "Hown0".
-    - by iApply (frac_bor_shorten with "Hord").
-    - iApply ((nth i tyl emp0).(ty_shr_mono) with "Hord"); done.
+    - by iApply (frac_bor_shorten)(*; last done.
+      by iApply lft_incl_syntactic'_semantic*).
+    - iApply ((nth i tyl emp0).(ty_shr_mono)); done.
   Qed.
 
   Global Instance sum_wf tyl `{!TyWfLst tyl} : TyWf (sum tyl) :=

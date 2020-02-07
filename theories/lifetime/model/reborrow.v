@@ -176,6 +176,124 @@ Proof.
     [done|by apply gmultiset_union_subseteq_r|].
   iMod (raw_idx_bor_unnest with "LFT HP' Hbor") as "Hbor";
     [done|by apply gmultiset_union_subset_l|].
+  (*destruct (decide (κ'0 ⊆ κ')).*)
+  (*- admit.
+  - assert (strict (⊆) κ' κ'0).
+    { rewrite /strict.
+      split.
+      apply n.
+      auto.
+
+  destruct (decide (κ ⊆ κ')).
+  - assert (κ' = κ ⊓ κ') as Hκ' by (apply subseteq_union in s; apply leibniz_equiv; set_solver).
+    rewrite -Hκ'.
+    admit.
+  - destruct (decide (κ' = κ)).
+    + assert (κ = κ ⊓ κ') as Hκ' by (apply subseteq_union in s; apply leibniz_equiv; rewrite comm; set_solver).
+      rewrite -Hκ'.
+      
+rewrite [(&{κ'}_)%I]/bor.
+    set_solver.
+    done.
+
+  rewrite [(&{κ'}_)%I]/bor. iDestruct "Hbor" as (κ'0) "[#Hκ'κ'0 Hbor]".
+  (*destruct (decide (κ'0 = static)) as [->|Hκ'0].*)
+  destruct i as [κ0 i].
+  destruct (decide (κ'0 ⊆ κ0)) as [(*->*)|Hκ'0].
+  { iMod (bor_acc_strong (*_ _ κ'0*) with "LFT [Hbor] []") as (?) "(Z_ & Hbor & X_)";
+      [done| | (*by iApply (lft_tok_static 1)*) | ]. (*iApply (lft_tok_static 1) |].*)
+    -  rewrite /bor. iExists (*κ'0*)κ'0. iFrame. (*iApply lft_intersect_left_id. *) iApply "Hκ'κ'0".
+    - 
+      (*rewrite -> (bor_unfold_idx κ(*, (κ0, i))*) P).
+      iAssert (bor_unfold_idx )%I with "[HP]" as "Hbor".*)
+      (*iApply bor_acc_strong.
+      rewrite /lft_tok.
+      iMod (bor_acc_strong with "LFT [Hbor] []") as (?) "(_ & Hbor & _)";
+             [done| |iApply (lft_tok_static 1)|].
+ 
+      setoid_rewrite <- s.*)
+      
+      rewrite /lft_tok.
+      rewrite /idx_bor.
+      iDestruct "HP" as "[Hκ HP]".
+      iDestruct "HP" as (P') "[HP' Hslice]".
+      rewrite /slice /borN.
+      rewrite /box_own_prop.
+      cbn.
+      rewrite /lft_ctx.
+      unfold lfts_inv.
+      rewrite /slice_inv.
+      iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
+
+      iInv "LFT" as .
+      iApply own_alft_auth_agree.
+      
+      iAssert (▷ idx_bor_own 1 (κ0, i))%I with "[HP]" as ">Hidx"; [by iApply "HP'"|].
+
+      iApply lft_alive_in_subseteq.
+      admit.
+       (*iApply lft_incl_refl.*)
+    - iDestruct "Hbor" as ">Hbor".
+      iApply bor_shorten; [|by rewrite bor_unfold_idx; auto].
+      iApply lft_intersect_incl_l.
+      (*rewrite /bor. iExists (*κ'0*)static. iFrame. (*iApply lft_intersect_left_id. *) iApply lft_incl_refl.
+    - rewrite /lft_tok.
+      rewrite big_sepS_empty.*)
+      (* rewrite /bor. iApply (lft_tok_static 1).
+      assert (κ'0 = static).
+      { apply leibniz_equiv.
+        eapply intersection_empty_l.
+        
+      rewrite /lft_tok.
+      rewrite /bor.
+      
+      big_sepS_elem_of.
+      apply (big_sepS_elem_of _ κ'0).
+      rewrite -Hκ'0.
+
+      set_solver.
+      eauto.
+      cbn.
+      simpl.
+      iDestruct "HP" as "Hp".
+      unfold lft_incl.
+      iPoseProof (lft_tok_static 1) as "Hκ''".
+      rewrite bor_horten.
+      iApply (lft_tok_static 1).
+    - *) (*iDestruct "Hbor" as ">Hbor".
+      iApply bor_shorten; [|by rewrite bor_unfold_idx; auto].
+      iApply lft_intersect_incl_l. }*)
+  (* destruct (decide (κ'0 = static)) as [->|Hκ'0].
+  { iMod (bor_acc_strong with "LFT [Hbor] []") as (?) "(_ & Hbor & _)";
+      [done| |iApply (lft_tok_static 1)|].
+    - rewrite /bor. iExists static. iFrame. iApply lft_incl_refl.
+    - iDestruct "Hbor" as ">Hbor".
+      iApply bor_shorten; [|by rewrite bor_unfold_idx; auto].
+      iApply lft_intersect_incl_l. *) }
+  rewrite /idx_bor /bor. (*destruct i as [κ0 i].*)
+  iDestruct "HP" as "[Hκκ0 HP]". iDestruct "HP" as (P') "[HPP' HP']".
+  iMod (raw_bor_shorten _ _ (κ0 ⊓ κ'0) with "LFT Hbor") as "Hbor";
+    [done|by apply union_subseteq_r|].
+  iMod (raw_idx_bor_unnest with "LFT HP' Hbor") as "Hbor";
+    [done| rewrite /strict /lft_intersect; by set_solver| ]. 
+  (*apply collection_not_subset_inv.
+    set_solver.
+    
+    done.
+    done.*)
+  (*apply elem_of_subset. rewrite /lft_intersect. split; first set_solver.
+  intros Hcontra.
+  specialize (Hcontra 1%positive).
+  
+  apply Hκ'0.
+  specialize (Hcontra ∅).
+  eauto.
+  
+  done.
+  apply (Hc
+  intuition.
+    intuition set_solver.
+  set_solver. intros. rewrite /lft_intersect. set_solver. apply H2. set_solver. set_solver. apply assert (x'0 ≠ static). union_subseteq_l|]. *)*)
   iExists _. iDestruct (raw_bor_iff with "HPP' Hbor") as "$".
     by iApply lft_intersect_mono.
 Qed.

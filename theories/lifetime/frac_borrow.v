@@ -134,6 +134,7 @@ Section frac_bor.
   Qed.
 End frac_bor.
 
+(* Problem *)
 Lemma frac_bor_lft_incl `{invG Σ, lftG Σ, frac_borG Σ} κ κ' q:
   lft_ctx -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
 Proof.

@@ -45,7 +45,7 @@ Section uninit.
     iApply (bor_iff with "[] Hvl"). iIntros "!> !#". setoid_rewrite uninit0_own.
     iSplit; iIntros; done.
   Qed.
-  Next Obligation. intros. by apply ty_shr_mono. Qed.
+  Next Obligation. intros. by iApply ty_shr_mono. Qed.
 
   Global Instance uninit_wf n : TyWf (uninit n) :=
     { ty_lfts := []; ty_wf_E := [] }.

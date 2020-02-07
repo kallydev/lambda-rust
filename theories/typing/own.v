@@ -60,12 +60,21 @@ Section own.
          | _ => False
          end%I;
        ty_shr κ tid l :=
-         (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
-            □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
-                            ty.(ty_shr) κ tid l' ∗ q.[κ]))%I |}.
-  Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
+         (∃ l':loc, (*∀ κ', *)&frac{κ}(λ q', l ↦{q'} #l') ∗
+            □ (∀ F q, (*κ' ⊑ κ →  *)⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ(*'*)] ={F,F∖↑shrN}▷=∗
+                            (ty.(ty_shr) κ(*'*) tid l') ∗ q.[κ(*'*)]))%I |}.
+  (* □ (∀ κ', κ' ⊑ κ → ty.(ty_shr) κ' tid l) *)
+  (*Next Obligation.
+    intros.
+    rewrite /Persistent.
+    iIntros "H".
+    iIntros (κ').
+    iSpecialize ("H" $! κ').
+    solve_persistent.*)
   Next Obligation.
-    move=>n ty N κ l tid ?? /=. iIntros "#LFT Hshr Htok".
+      by iIntros (q ty tid [|[[]|][]]) "H". Qed.
+  Next Obligation.
+    move=>n ty N κ l tid q Hlft /=. iIntros "#LFT Hshr Htok".
     iMod (bor_exists with "LFT Hshr") as (vl) "Hb"; first solve_ndisj.
     iMod (bor_sep with "LFT Hb") as "[Hb1 Hb2]"; first solve_ndisj.
     destruct vl as [|[[|l'|]|][]];
@@ -74,17 +83,66 @@ Section own.
     rewrite bi.later_sep.
     iMod (bor_sep with "LFT Hb2") as "[Hb2 _]"; first solve_ndisj.
     iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "$"; first solve_ndisj.
-    iApply delay_sharing_later; done.
+    (*iModIntro.*)
+    (*iPoseProof (delay_sharing_later with "LFT Hb2") as "Hdelay"; first done.*)
+    (*iIntros (κ').*)
+    (*iApply fupd_plain_forall; try solve_ndisj.*)
+    (*iIntros (x).
+    apply intuitionistically_plain.
+    apply forall_plain.
+    intros.
+    apply forall_plain.
+    intros.
+    apply impl_plain.
+    apply _.
+    admit
+    rewrite /lft_incl.
+    apply _.
+    *)
+    (*admit.*)
+    (* iApply fupd_elim.
+    rewrite (fupd_introN).
+    rewrite bupd_fupd_mask.
+    by iApply delay_sharing_later. *)
+    (*iApply (delay_sharing_later with "LFT Hb2"); done.*)
+    (*admit.*)
+    iApply (delay_sharing_later with "LFT Hb2"); done.
   Qed.
   Next Obligation.
-    intros _ ty κ κ' tid l. iIntros "#Hκ #H".
-    iDestruct "H" as (l') "[Hfb #Hvs]".
-    iExists l'. iSplit. by iApply (frac_bor_shorten with "[]"). iIntros "!# *% Htok".
+    intros _ ty κ κ' tid l.
+    iIntros "#Hκ".
+    iIntros "#H".
+    iDestruct "H" as (l') "H".
+    (*"[Hfb #Hvs]".*)
+    iExists l'.
+    (*iIntros (κ'0).*)
+    iDestruct ("H" (*$! κ'0*)) as "[Hfb #Hvs]".
+    iSplit. iApply (frac_bor_shorten with "[]"); try done.
+    (*by iApply lft_incl_syntactic'_semantic.*) iIntros "!# *".  (*#Hκ'*)iIntros " % Htok".
     iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); [solve_ndisj..|].
     iMod (lft_incl_acc with "Hκ Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
-    iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
+    (*iMod (lft_incl_acc with "[] Htok") as (q') "[Htok Hclose]"; first solve_ndisj.*)
+    (*done.*)
+    (*by iApply lft_incl_syntactic'_semantic.*)
+    (*iMod ("Hclose" with "Htok") as "Htok".*)
+    (*iSpecialize ("Hvs" $! F q).*)
+    iMod ("Hvs" with "[%] Htok" (*"[Hκ Hκ'] [%] Htok"*)) as "Hvs'"; first solve_ndisj.
+    iModIntro. iNext.
     iMod "Hvs'" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
     by iApply (ty.(ty_shr_mono) with "Hκ").
+    (* by iApply lft_incl_trans. *)
+    (* iApply 
+    (*by iApply lft_incl_syntactic'_semantic.*)
+
+    iFrame.
+    
+    iMod ("Hvs" with "[Hκ Hκ'] [%] Htok") as "Hvs'". (*by iApply lft_incl_syntactic'_semantic.*)
+    iApply "Hκ".
+    solve_ndisj. iModIntro. iNext.
+    iMod "Hvs'" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
+    iSpecialize ("Hvs" $! κ' F q with "Hκ").
+    iApply ty.(ty_shr_mono).
+    iApply "Hvs". *)
   Qed.
 
   Global Instance own_ptr_wf n ty `{!TyWf ty} : TyWf (own_ptr n ty) :=
@@ -98,9 +156,13 @@ Section own.
       iDestruct "H" as "[Hmt H†]". iNext. iDestruct ("Hsz") as %<-.
       iDestruct "Heq" as %->. iFrame. iApply (heap_mapsto_pred_wand with "Hmt").
       iApply "Ho".
-    - iIntros (???) "H". iDestruct "H" as (l') "[Hfb #Hvs]".
-      iExists l'. iFrame. iIntros "!#". iIntros (F' q) "% Htok".
-      iMod ("Hvs" with "[%] Htok") as "Hvs'". done. iModIntro. iNext.
+    - iIntros (???) "H".
+      iDestruct "H" as (l') "H".
+      iExists l'. (*iIntros (κ').*)
+      iDestruct ("H" (*$! κ'*)) as "[Hfb #Hvs]".
+      iFrame. iIntros "!#". iIntros (F' q) (*"Hκ % Htok"*)"% Htok".
+      iMod ("Hvs" with (*"Hκ [%] Htok"*)"[%] Htok") as "Hvs'"; first done.
+      iModIntro. iNext.
       iMod "Hvs'" as "[Hshr $]". iApply ("Hs" with "Hshr").
   Qed.
 

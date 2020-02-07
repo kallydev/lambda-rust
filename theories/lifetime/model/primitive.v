@@ -157,12 +157,28 @@ Proof.
 Qed.
 
 (** Alive and dead *)
+(* (* WORKS: *) Global Instance lft_alive_in_dec A κ : Decision (lft_alive_in A κ) := _.*)
 Global Instance lft_alive_in_dec A κ : Decision (lft_alive_in A κ).
 Proof.
-  refine (cast_if (decide (set_Forall (λ Λ, A !! Λ = Some true)
+  (*apply _.
+  solve_decision.*)
+  refine (cast_if (decide (set_Forall (λ (Λ : atomic_lft), A !! Λ = Some true)
                   (dom (gset atomic_lft) κ))));
-    rewrite /lft_alive_in; by setoid_rewrite <-gmultiset_elem_of_dom.
+  rewrite /lft_alive_in; by setoid_rewrite <- gmultiset_elem_of_dom.
+  (*rewrite elem_of_dom.
+    rewrite /lft_alive_in; first by setoid_rewrite <- elem_of_dom.
+  apply _.
+  simpl in s.
+  intros.
+  rewrite elem_of.
+  apply elem_of.
+  Print Instances FinMapDom.
+  apply _. intros. change (_ = Some true) with (is_Some (A !! Λ)).
+  rewrite <- (elem_of_dom A Λ). apply (elem_of_dom mapset_d.
+  rewrite <- elem_of_dom. setoid_rewrite <- (elem_of_dom mapset_dom_spec). by setoid_rewrite <- (elem_of_dom mapset_dom_spec).*)
 Qed.
+
+(* (* WORKS: *) Global Instance lft_dead_in_dec A κ : Decision (lft_dead_in A κ) := _. *)
 Global Instance lft_dead_in_dec A κ : Decision (lft_dead_in A κ).
 Proof.
   refine (cast_if (decide (set_Exists (λ Λ, A !! Λ = Some false)
@@ -179,6 +195,12 @@ Proof.
   destruct (decide (set_Exists (λ Λ, A !! Λ = Some false) (dom (gset _) κ)))
     as [(Λ & HΛ%gmultiset_elem_of_dom & ?)|HA'%(not_set_Exists_Forall _)]; first eauto.
   right; left. intros Λ HΛ%gmultiset_elem_of_dom.
+  (*(*WORKS:*)
+  destruct (decide (set_Exists (λ Λ, A !! Λ = None) κ))
+    as [(Λ & ? & HAΛ)|HA%(not_set_Exists_Forall _)]; first eauto.
+  destruct (decide (set_Exists (λ Λ, A !! Λ = Some false) κ))
+    as [(Λ & HΛ & ?)|HA'%(not_set_Exists_Forall _)]; first eauto.
+  right; left. intros Λ HΛ.*)
   move: (HA _ HΛ) (HA' _ HΛ)=> /=. case: (A !! Λ)=>[[]|]; naive_solver.
 Qed.
 Lemma lft_alive_and_dead_in A κ : lft_alive_in A κ → lft_dead_in A κ → False.
@@ -186,7 +208,7 @@ Proof. intros Halive (Λ&HΛ&?). generalize (Halive _ HΛ). naive_solver. Qed.
 
 Lemma lft_alive_in_subseteq A κ κ' :
   lft_alive_in A κ → κ' ⊆ κ → lft_alive_in A κ'.
-Proof. intros Halive ? Λ ?. by eapply Halive, gmultiset_elem_of_subseteq. Qed.
+Proof. intros Halive ? Λ ?. by eapply Halive, gmultiset_elem_of_subseteq(*elem_of_subseteq*). Qed.
 
 Lemma lft_alive_in_insert A κ Λ b :
   A !! Λ = None → lft_alive_in A κ → lft_alive_in (<[Λ:=b]> A) κ.
@@ -256,15 +278,58 @@ Qed.
 (** Basic rules about lifetimes  *)
 Instance lft_inhabited : Inhabited lft := _.
 Instance bor_idx_inhabited : Inhabited bor_idx := _.
+(*Instance lft_intersect_idemp : IdemP eq lft_intersect := _.
+  intros ?.
+  apply leibniz_equiv, union_idemp.
+Qed. *)
+
 Instance lft_intersect_comm : Comm eq lft_intersect := _.
 Instance lft_intersect_assoc : Assoc eq lft_intersect := _.
 Instance lft_intersect_inj_1 κ : Inj eq eq (lft_intersect κ) := _.
 Instance lft_intersect_inj_2 κ : Inj eq eq (λ κ', lft_intersect κ' κ) := _.
 Instance lft_intersect_left_id : LeftId eq static lft_intersect := _.
 Instance lft_intersect_right_id : RightId eq static lft_intersect := _.
+(*Instance lft_intersect_antisymm : AntiSymm eq (λ κ κ', lft_intersect κ κ' = κ) := _.
+Proof. intros x y H1 H2. by rewrite -H1 lft_intersect_comm H2. Qed.*)
 
-Lemma lft_tok_sep q κ1 κ2 : q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
-Proof. by rewrite /lft_tok -big_sepMS_union. Qed.
+Lemma lft_intersect_static_L κ κ' : κ ⊓ κ' = static → κ = static.
+Proof.
+  rewrite gmultiset_eq.
+  setoid_rewrite multiplicity_union.
+  setoid_rewrite multiplicity_empty.
+  setoid_rewrite Nat.eq_add_0.
+  rewrite gmultiset_eq.
+  setoid_rewrite multiplicity_empty.
+  naive_solver.
+Qed.
+
+Lemma lft_tok_sep q κ1 κ2 : (*κ1 ⊓ κ2 ≠ κ1 → κ1 ⊓ κ2 ≠ κ2 → *)(q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2])%I.
+Proof.
+  by rewrite /lft_tok -big_sepMS_union.
+  (*intros.
+  rewrite /lft_tok.
+  rewrite -big_sepS_union; first done.
+  unfold disjoint, collection_disjoint.
+  (*eauto.
+  assert (ElemOf atomic_lft (gmultiset atomic_lft)) by apply _.
+  (*assert (EqDecision atomic_lft) by apply _.*)
+  (* assert (Countable atomic_lft) by apply pos_countable.
+  assert (SimpleCollection atomic_lft (gmultiset atomic_lft)) by apply _.
+  assert (LeibnizEquiv (gmultiset atomic_lft)) by apply _. *)
+  (* pose proof (@of_list_app_L). *)
+  unfold lft_intersect. *)
+  Admitted.*)
+  (*rewrite gmultiset_elements_union.
+  rewrite <- (@of_list_app_L _ _ X); try auto.
+  rewrite <- (@of_list_app_L _ _ X); try auto.
+  rewrite 
+  rewrite /lft_tok.
+  rewrite -big_sepMS_union.
+  rewrite elem_of_of_list.
+  apply elem_of.
+  set_solver.
+  setoid_rewrite big_sepMS_union.  apply _. done. unfold disjoint. unfold collection_disjoint. set_solver. apply _. rewrite /apply _. done. unfold disjoint. by rewrite /lft_tok -big_sepS_union. *)
+Qed.
 
 Lemma lft_dead_or κ1 κ2 : [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
 Proof.
@@ -275,13 +340,13 @@ Qed.
 Lemma lft_tok_dead q κ : q.[κ] -∗ [† κ] -∗ False.
 Proof.
   rewrite /lft_tok /lft_dead. iIntros "H"; iDestruct 1 as (Λ') "[% H']".
-  iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
+  iDestruct (@(*big_sepS_elem_of*)big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
   iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_own_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
 Lemma lft_tok_static q : q.[static]%I.
-Proof. by rewrite /lft_tok big_sepMS_empty. Qed.
+Proof. by rewrite /lft_tok (*big_sepS_empty*)big_sepMS_empty. Qed.
 
 Lemma lft_dead_static : [† static] -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ) "[% H']". set_solver. Qed.
@@ -289,7 +354,8 @@ Proof. rewrite /lft_dead. iDestruct 1 as (Λ) "[% H']". set_solver. Qed.
 (* Fractional and AsFractional instances *)
 Global Instance lft_tok_fractional κ : Fractional (λ q, q.[κ])%I.
 Proof.
-  intros p q. rewrite /lft_tok -big_sepMS_sepMS. apply big_sepMS_proper.
+  intros p q. rewrite /lft_tok -(*big_sepS_sepS*)big_sepMS_sepMS.
+  apply big_sepMS_proper(*big_sepS_proper*).
   intros Λ ?. rewrite -Cinl_op -op_singleton auth_frag_op own_op //.
 Qed.
 Global Instance lft_tok_as_fractional κ q :
@@ -305,6 +371,28 @@ Global Instance idx_bor_own_as_fractional i q :
 Proof. split. done. apply _. Qed.
 
 (** Lifetime inclusion *)
+(*Instance lft_incl_plain κ κ' : Plain (lft_incl κ κ') := _.
+  rewrite /lft_incl.
+  apply intuitionistically_plain.
+  apply sep_plain.
+  apply forall_plain.
+  intros.
+  apply wand_plain.
+  rewrite /lft_tok.
+  apply big_sepS_plain.
+  intros.
+  rewrite plainly_intro.
+  rewrite /own.
+  apply _.
+  
+  iInd
+  rewrite /
+  apply _.
+  Set Printing All.
+  rewrite /
+  apply _.
+  apply _.
+Proo*)
 Lemma lft_incl_acc E κ κ' q :
   ↑lftN ⊆ E →
   κ ⊑ κ' -∗ q.[κ] ={E}=∗ ∃ q', q'.[κ'] ∗ (q'.[κ'] ={E}=∗ q.[κ]).

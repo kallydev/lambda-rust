@@ -18,6 +18,232 @@ Definition shrN  := lrustN .@ "shr".
 
 Definition thread_id := na_inv_pool_name.
 
+Definition lft_incl_syntactic' κ κ' := λ n, Nat.iter n (lft_intersect κ) κ ⊑₀ κ'.
+
+Lemma Nat_iter_assoc (A : Type) (E : Equiv A) n (f : A -> A -> A) x y :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  Nat.iter n (f x) (f x y) ≡ f (Nat.iter n (f x) x) y.
+Proof.
+  intros.
+  rewrite -Nat_iter_S_r.
+  induction n; first done.
+  simpl in IHn.
+  by rewrite /= IHn assoc.
+Qed.
+
+Lemma Nat_iter_mul n1 {A : Type} n2 f (x y : A) :
+             Nat.iter (n1 * n2) (f x) y = Nat.iter n1 (Nat.iter n2 (f x)) y.
+Proof.
+  intros.
+  induction n1; first done.
+  by rewrite /= Nat_iter_add IHn1.
+Qed.
+
+Global Instance Nat_iter_proper {A : Type} n a : Proper (pointwise_relation A eq ==> eq) (λ f, Nat.iter n f a).
+Proof.
+  clear -A.
+  intros ??.
+  intros.
+  induction n; first done.
+  by rewrite /= -IHn -H.
+Qed.
+
+Lemma Nat_iter_inj n {A : Type} (f : A -> A -> A) x1 a1 x2 a2 :
+  Assoc eq f ->
+  Comm eq f ->
+  f (Nat.iter n (f x1) a1) (Nat.iter n (f x2) a2) =
+  Nat.iter n (f (f x1 x2)) (f a1 a2).
+Proof.
+  clear.
+  intros.
+  induction n; first done.
+  by rewrite /= -IHn -!assoc (assoc _ x2 _ _) (comm _ x2 (Nat.iter _ _ a1)) -assoc.
+Qed.
+
+Lemma Nat_iter_comm (A : Type) (E : Equiv A) n (f : A -> A -> A) x y z :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Comm equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  f (Nat.iter n (f x) y) z ≡ f (Nat.iter n (f x) z) y.
+Proof.
+  intros.
+  induction n; first done.
+  rewrite /=.
+  by rewrite /= -assoc IHn.
+Qed.
+
+Lemma Nat_iter_assoc_2 (A : Type) (E : Equiv A) n (f : A -> A -> A) x y z :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  (*Nat.iter n (f x) (f x y) ≡ f (Nat.iter n (f x) x) y.*)
+  Nat.iter n (f (f x y)) (f x z) ≡ f (Nat.iter n (f (f x y)) x) z
+(*Nat.iter n (f (f x y)) (f x y) ≡ f (Nat.iter n (f (f x y)) x) y.*).
+
+Proof.
+  intros.
+  induction n; first done.
+  by rewrite /= IHn -!assoc.
+Qed.
+
+Lemma Nat_iter_swap n {A : Type} {E : Equiv A} (f : A -> A -> A) (x : A) :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  ∀ a, Nat.iter (S n) (f x) a ≡ f (Nat.iter n (f x) x) a.
+Proof.
+  clear.
+  intros.
+  rewrite -Nat_iter_assoc.
+  by rewrite -Nat_iter_S_r.
+Qed.
+
+
+Global Instance lft_incl_syntactic'_semantic `(invG Σ) `(lftG Σ) n
+  (*(lft_intersect_inj_1 : ∀ κ, Inj eq eq (lft_intersect κ))
+  (lft_intersect_inj_2 : ∀ κ, Inj eq eq (λ κ', lft_intersect κ' κ))*)
+
+  : subrelation (λ κ κ', lft_incl_syntactic' κ κ' n)%I (λ κ κ', lft_incl κ κ')%I.
+Proof.
+  rewrite /lft_incl_syntactic'.
+  iIntros (?? Hxy).
+  remember x as x' in Hxy.
+  rewrite {2}Heqx' in Hxy.
+  iAssert (x' ⊑ x ∗ x ⊑ x')%I as "#Hincl"; first by rewrite Heqx' -lft_incl_refl.
+  apply lft_incl_syntactic_semantic in Hxy.
+  clear Heqx'.
+  iInduction n as [] "IH" forall (x Hxy) "Hincl".
+  - simpl in Hxy. iApply Hxy. (*rewrite Hxy; by iApply lft_intersect_incl_l.*)
+  - rewrite Nat_iter_S_r in Hxy.
+    iApply (lft_incl_trans _ (x' ⊓ x)).
+    iApply lft_incl_glb; [iDestruct "Hincl" as "[Ha Hb]"; naive_solver| iApply lft_incl_refl].
+    iApply "IH"; first done.
+    iIntros "!>".
+    iSplit.
+    + iApply lft_incl_glb; [iApply lft_incl_refl|iDestruct "Hincl" as "[Ha Hb]"; naive_solver].
+    + iApply lft_intersect_incl_l.
+  (*revert x' Hxy.
+  revert x x' y z Hincl Hxy.
+  induction n.
+  - simpl.
+    intros.
+    rewrite Hxy.
+    by apply lft_intersect_incl_l.
+  - intros.
+    rewrite Nat_iter_S_r in Hxy.
+    pose proof (IHn (x' ⊓ x) x' y z).
+    iPoseProof Hincl as "Hincl".
+    iApply (lft_incl_trans _ (x' ⊓ x)).
+    iApply 
+    iPoseProof (lft_incl_glb x' x x' with "Hincl") as "Hincl'".
+    pose proof (lft_incl_glb x' x x' Hincl).
+    apply lft_intersect_incl_l in Hincl.
+    rewrite (lft_incl_trans _ _ _ (lft_incl_refl x) Hincl) in H0.
+    pose proof (lft
+    pose proof (lft_intersect_incl_l x' x).
+    pose proof (IHn (x' ⊓ x) x' y z). H0 Hxy).
+    (* rewrite inj (Inj := lft_intersect_inj_1 x) _ _ _) in H0. *)
+    apply 
+    eapply 
+    eapply lft_intersect_incl_r.
+    by apply lft_intersect_incl_r.
+    rewrite Nat_iter_S_r in Hxy.
+    pose proof (IHn (x' ⊓ x) y z).
+    eapply IHn.
+    eauto.
+    eauto.
+    done.
+    
+    simpl in Hxy.
+    rewrite (comm _ x) in Hxy.
+    rewrite -Hxy in IHn.
+  
+  
+  
+  iApply lft_incl_glb.
+  intros ?? [z Hxy%(inj (Inj := lft_intersect_inj_1 x) _ _ _)].
+  rewrite -Hxy.
+  by apply lft_intersect_incl_l.*)
+Qed.
+
+Lemma lft_syntactic'_intersect_mono
+(*       (lft_intersect_inj_1 : ∀ κ, Inj eq eq (lft_intersect κ))
+  (lft_intersect_inj_2 : ∀ κ, Inj eq eq (λ κ', lft_intersect κ' κ))*)
+ κ1 κ1' κ2 κ2' n' n'':
+
+  (lft_incl_syntactic' κ1 κ1' n')%I → (lft_incl_syntactic' κ2 κ2' n'')%I → (lft_incl_syntactic' (κ1 ⊓ κ2)  (κ1' ⊓ κ2') ((S n'') * n' + n'')%nat)%I.
+Proof.
+  intros (*[κ'0 [n' H0]]
+         [κ''0 [n'' H1]]*)H0 H1.
+  (* (k1 + k2)^(S n' * S n'') =
+     (k1^(S n'))^(S n'') * (k2^(S n''))^(S n') =
+     (k1^(S n') * k2^(S n'')) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
+     (k1' * κ'0) * (κ2' * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
+     (k1' * κ2') * (κ'0 * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
+     (k1' * κ2') * (κ'0 * κ''0) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
+     (k1' * κ2') * (κ'0 * κ''0) * (k1^(n''))^(S n') * (k2^(n'))^(S n'')
+*)
+  (*exists (Nat.iter (n'') (lft_intersect (κ1' ⊓ κ'0)) κ'0 ⊓
+          Nat.iter (n') (lft_intersect (κ2' ⊓ κ''0)) κ''0),
+         ((S n'') * n' + n'')%nat.*)
+  unfold lft_incl_syntactic' in *.
+  rewrite -!Nat_iter_inj.
+  rewrite /=.
+  rewrite -{1}Nat.add_assoc.
+  rewrite (Nat.add_comm (n'' * n') n'').
+  rewrite {1}(Nat.mul_comm n'' n').
+  change (n'' + n' * n'')%nat with ((S n') * n'')%nat.
+  rewrite (Nat.add_comm n' (S n' * n'')%nat).
+  change (n' + n'' * n')%nat with (S n'' * n')%nat.
+  rewrite Nat_iter_add.
+  rewrite Nat_iter_add.
+  rewrite (Nat.mul_comm _ n') (Nat.mul_comm _ n'').
+
+  apply lft_syntactic_intersect_mono.
+
+  rewrite Nat_iter_mul.
+  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n' lft_intersect κ1 _ _ _)).
+  rewrite -(left_id _ _ (Nat.iter n' (lft_intersect κ1) κ1)).
+  rewrite (Nat_iter_assoc_2 _ _ n'' (lft_intersect) static (Nat.iter n' (lft_intersect κ1) κ1)).
+  by eapply lft_incl_syntactic_trans; first by apply lft_intersect_incl_syntactic_r.
+
+  rewrite Nat_iter_mul.
+  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n'' lft_intersect κ2 _ _ _)).
+  rewrite -(left_id _ _ (Nat.iter n'' (lft_intersect κ2) κ2)).
+  rewrite (Nat_iter_assoc_2 _ _ n' (lft_intersect) static (Nat.iter n'' (lft_intersect κ2) κ2)).
+  by eapply lft_incl_syntactic_trans; first by apply lft_intersect_incl_syntactic_r.
+
+  (* intros [κ'0 [n' H0]]
+         [κ''0 [n'' H1]].
+  (* (k1 + k2)^(S n' * S n'') =
+     (k1^(S n'))^(S n'') * (k2^(S n''))^(S n') =
+     (k1^(S n') * k2^(S n'')) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
+     (k1' * κ'0) * (κ2' * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
+     (k1' * κ2') * (κ'0 * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
+     (k1' * κ2') * (κ'0 * κ''0) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
+     (k1' * κ2') * (κ'0 * κ''0) * (k1^(n''))^(S n') * (k2^(n'))^(S n'')
+*)
+  exists (Nat.iter (n'') (lft_intersect (κ1' ⊓ κ'0)) κ'0 ⊓
+           Nat.iter (n') (lft_intersect (κ2' ⊓ κ''0)) κ''0),
+          ((S n'') * n' + n'')%nat.
+  rewrite Nat_iter_add -!Nat_iter_inj.
+
+  rewrite assoc -(assoc _ κ1' κ2') (comm _ κ2' _) -!assoc assoc.
+  rewrite  (comm _ κ1' _) (Nat_iter_comm _ _ n'') -Nat_iter_assoc_2.
+  rewrite (comm _ κ2' _) (Nat_iter_comm _ _ n') -Nat_iter_assoc_2.
+
+  rewrite -H0 -H1.
+  rewrite -(Nat_iter_proper _ _ _ _ (Nat_iter_swap n' lft_intersect κ1 _ _ _)).
+  rewrite -(Nat_iter_proper _ _ _ _ (Nat_iter_swap n'' lft_intersect κ2 _ _ _)).
+  rewrite -!Nat_iter_mul -!Nat_iter_add.
+  do 2 f_equal; rewrite (Nat.mul_comm _ (S _)) /=;
+                            try omega; rewrite {1}Nat.mul_comm; try omega. *)
+Qed.
+
+
 Record type `{typeG Σ} :=
   { ty_size : nat;
     ty_own : thread_id → list val → iProp Σ;
@@ -42,8 +268,9 @@ Record type `{typeG Σ} :=
     ty_share E κ l tid q : lftE ⊆ E →
       lft_ctx -∗ &{κ} (l ↦∗: ty_own tid) -∗ q.[κ] ={E}=∗
       ty_shr κ tid l ∗ q.[κ];
-    ty_shr_mono κ κ' tid l :
-      κ' ⊑ κ -∗ ty_shr κ tid l -∗ ty_shr κ' tid l
+    ty_shr_mono κ κ' tid l (* n *) :
+      κ' ⊑ κ -∗
+      (*lft_incl_syntactic' (*⊓*) κ' (*κ' ⊑₀(*₀*)*) κ n(*%I -∗*)→*) ty_shr κ tid l -∗ ty_shr κ' tid l
   }.
 Existing Instance ty_shr_persistent.
 Instance: Params (@ty_size) 2 := {}.
@@ -112,6 +339,54 @@ Proof.
       (etrans; [|done]); solve_typing.
 Qed.
 
+(* Record ext_type `{typeG Σ} :=
+  { ety_size : nat;
+    ety_own : thread_id → list val → iProp Σ;
+    ety_shr : lft → thread_id → loc → iProp Σ;
+
+    ety_shr_persistent κ tid l : Persistent (ety_shr κ tid l);
+
+    ety_size_eq tid vl : ety_own tid vl -∗ ⌜length vl = ety_size⌝;
+    (* The mask for starting the sharing does /not/ include the
+       namespace N, for allowing more flexibility for the user of
+       this type (typically for the [own] type). AFAIK, there is no
+       fundamental reason for this.
+       This should not be harmful, since sharing typically creates
+       invariants, which does not need the mask.  Moreover, it is
+       more consistent with thread-local tokens, which we do not
+       give any.
+
+       The lifetime token is needed (a) to make the definition of simple types
+       nicer (they would otherwise require a "∨ □|=>[†κ]"), and (b) so that
+       we can have emp == sum [].
+     *)
+    ety_share E κ l tid q : lftE ⊆ E →
+      lft_ctx -∗ &{κ} (l ↦∗: ety_own tid) -∗ q.[κ] ={E}=∗
+      ety_shr κ tid l ∗ q.[κ];
+    ety_shr_mono κ κ' tid l :
+      (κ' ⊑ κ)%I -∗ ety_shr κ tid l -∗ ety_shr κ' tid l
+  }.
+Existing Instance ety_shr_persistent.
+Instance: Params (@ety_size) 2 := {}.
+Instance: Params (@ety_own) 2 := {}.
+Instance: Params (@ety_shr) 2 := {}.
+
+Program Definition ty_of_ety `{typeG Σ} (ty : ext_type) : type :=
+  {| ty_size := ety_size ty;
+     ty_own := ety_own ty;
+     ty_shr := ety_shr ty;
+     ty_shr_persistent := ety_shr_persistent ty;
+     ty_size_eq := ety_size_eq ty;
+     ty_share := ety_share ty
+  |}.
+Next Obligation.
+  iIntros (?? st κ κ' tid l n Hord) "H".
+  iApply ety_shr_mono; last done.
+  by iApply lft_incl_syntactic'_semantic.
+Qed.
+
+Coercion ty_of_ety : ext_type >-> type. *)
+
 Record simple_type `{typeG Σ} :=
   { st_own : thread_id → list val → iProp Σ;
     st_size_eq tid vl : st_own tid vl -∗ ⌜length vl = 1%nat⌝;
@@ -119,6 +394,27 @@ Record simple_type `{typeG Σ} :=
 Existing Instance st_own_persistent.
 Instance: Params (@st_own) 2 := {}.
 
+(* Program Definition ety_of_st `{typeG Σ} (st : simple_type) : ext_type :=
+  {| ety_size := 1; ety_own := st.(st_own);
+     (* [st.(st_own) tid vl] needs to be outside of the fractured
+         borrow, otherwise I do not know how to prove the shr part of
+         [subtype_shr_mono]. *)
+     ety_shr := λ κ tid l,
+               (∃ vl, &frac{κ} (λ q, l ↦∗{q} vl) ∗ ▷ st.(st_own) tid vl)%I
+  |}.
+Next Obligation. intros. apply st_size_eq. Qed.
+Next Obligation.
+  iIntros (?? st E κ l tid ??) "#LFT Hmt Hκ".
+  iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
+  iMod (bor_sep with "LFT Hmt") as "[Hmt Hown]"; first solve_ndisj.
+  iMod (bor_persistent with "LFT Hown Hκ") as "[Hown $]"; first solve_ndisj.
+  iMod (bor_fracture with "LFT [Hmt]") as "Hfrac"; by eauto with iFrame.
+Qed.
+Next Obligation.
+  iIntros (?? st κ κ' tid l) "#Hord H".
+  iDestruct "H" as (vl) "[#Hf #Hown]".
+  iExists vl. iFrame "Hown". by iApply (frac_bor_shorten).
+Qed. *)
 Program Definition ty_of_st `{typeG Σ} (st : simple_type) : type :=
   {| ty_size := 1; ty_own := st.(st_own);
      (* [st.(st_own) tid vl] needs to be outside of the fractured
@@ -138,9 +434,10 @@ Qed.
 Next Obligation.
   iIntros (?? st κ κ' tid l) "#Hord H".
   iDestruct "H" as (vl) "[#Hf #Hown]".
-  iExists vl. iFrame "Hown". by iApply (frac_bor_shorten with "Hord").
+  iExists vl. iFrame "Hown". by iApply (frac_bor_shorten).
 Qed.
 
+(*Coercion ety_of_st : simple_type >-> ext_type.*)
 Coercion ty_of_st : simple_type >-> type.
 
 Delimit Scope lrust_type_scope with T.
@@ -174,7 +471,7 @@ Section ofe.
     (∀ E κ l tid q, lftE ⊆ E →
       lft_ctx -∗ &{κ} (l ↦∗: λ vs, x.1.2 tid vs) -∗
       q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧
-    (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
+    (∀ κ κ' tid l(* n*), (*Nat.iter n (lft_intersect κ') κ' ⊑₀ κ*)(*κ' ⊑₀ κ*)κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
 
   Definition type_unpack (ty : type) : T :=
     (ty.(ty_size), λ tid vl, (ty.(ty_own) tid vl), ty.(ty_shr)).
@@ -220,6 +517,60 @@ Section ofe.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
   Qed.
 
+  (* Instance ext_type_equiv : Equiv ext_type := type_equiv.
+  Instance ext_type_dist : Dist ext_type := type_dist.
+
+  Let EP (x : T) : Prop :=
+    (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
+    (∀ tid vl, x.1.2 tid vl -∗ ⌜length vl = x.1.1⌝) ∧
+    (∀ E κ l tid q, lftE ⊆ E →
+      lft_ctx -∗ &{κ} (l ↦∗: λ vs, x.1.2 tid vs) -∗
+      q.[κ] ={E}=∗ x.2 κ tid l ∗ q.[κ]) ∧
+    (∀ κ κ' tid l, κ' ⊑ κ -∗ x.2 κ tid l -∗ x.2 κ' tid l).
+
+  Definition ext_type_unpack : ext_type → T := type_unpack.
+  Program Definition ext_type_pack (x : T) (H : EP x) : ext_type :=
+    {| ety_size := x.1.1; ety_own tid vl := x.1.2 tid vl; ety_shr := x.2 |}.
+  Solve Obligations with by intros [[??] ?] (?&?&?&?).
+
+  Definition ext_type_ofe_mixin : OfeMixin ext_type.
+  Proof.
+    apply (iso_ofe_mixin ext_type_unpack).
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+  Qed.
+  Canonical Structure ext_typeC : ofeT := OfeT ext_type ext_type_ofe_mixin.
+
+  Global Instance ety_size_ne n : Proper (dist n ==> eq) ety_size := ty_size_ne n.
+  Global Instance ety_size_proper : Proper ((≡) ==> eq) ety_size := ty_size_proper.
+  Global Instance ety_own_ne n : Proper (dist n ==> eq ==> eq ==> dist n) ety_own := ty_own_ne n.
+  Global Instance ety_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ety_own := ty_own_proper.
+  Global Instance ety_shr_ne n :
+    Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ety_shr := ty_shr_ne n.
+  Global Instance ety_shr_proper :
+    Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ety_shr := ty_shr_proper.
+
+  Global Instance ty_of_ety_ne : NonExpansive ty_of_ety.
+  Proof.
+    by intros n ?? EQ.
+  Qed.
+  Global Instance ty_of_ety_proper : Proper ((≡) ==> (≡)) ty_of_ety.
+  Proof. apply (ne_proper _). Qed.
+
+  Global Instance ext_type_cofe : Cofe ext_typeC.
+  Proof.
+    apply (iso_cofe_subtype' EP ext_type_pack ext_type_unpack).
+    - by intros [].
+    - split; [by destruct 1|by intros [[??] ?]; constructor].
+    - by intros [].
+    - (* TODO: automate this *)
+      repeat apply limit_preserving_and; repeat (apply limit_preserving_forall; intros ?).
+      + apply bi.limit_preserving_Persistent=> n ty1 ty2 Hty; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty. apply Hty. by rewrite Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
+  Qed. *)
+
   Inductive st_equiv' (ty1 ty2 : simple_type) : Prop :=
     St_equiv :
       (∀ tid vs, ty1.(ty_own) tid vs ≡ ty2.(ty_own) tid vs) →
@@ -248,13 +599,21 @@ Section ofe.
   Global Instance st_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) st_own.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
 
-  Global Instance ty_of_st_ne : NonExpansive ty_of_st.
+  Global Instance ety_of_st_ne : NonExpansive ty_of_st.
   Proof.
     intros n ?? EQ. constructor; try apply EQ. done.
     - simpl. intros; repeat f_equiv. apply EQ.
   Qed.
-  Global Instance ty_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st.
+  Global Instance ety_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st.
   Proof. apply (ne_proper _). Qed.
+
+  (* Global Instance ety_of_st_ne : NonExpansive ety_of_st.
+  Proof.
+    intros n ?? EQ. constructor; try apply EQ. done.
+    - simpl. intros; repeat f_equiv. apply EQ.
+  Qed.
+  Global Instance ety_of_st_proper : Proper ((≡) ==> (≡)) ety_of_st.
+  Proof. apply (ne_proper _). Qed. *)
 End ofe.
 
 (** Special metric for type-nonexpansive and Type-contractive functions. *)
@@ -369,6 +728,15 @@ Section type_contractive.
     - intros. destruct n; first done; simpl. f_equiv. done.
     - intros. solve_contractive.
   Qed.
+
+  (*Global Instance ety_of_st_type_ne n :
+    Proper (dist_later n ==> type_dist2 n) ety_of_st.
+  Proof.
+    intros ???. constructor.
+    - done.
+    - intros. destruct n; first done; simpl. f_equiv. done.
+    - intros. solve_contractive.
+  Qed.*)
 End type_contractive.
 
 (* Tactic automation. *)
@@ -637,6 +1005,53 @@ Section subtyping.
     - intros ?? Heq; split; apply Heq.
     - intros ??? H1 H2. split; etrans; (apply H1 || apply H2).
   Qed.
+
+  (* Lemma type_incl_ext_type :
+    Proper (type_incl ==> type_incl ==> iff) (
+    ∀ (R : (type → type → _) → Type), R (type_incl) → R (λ ty1' ty2', (∀ ty1 ty2, ⌜ty1' = ty_of_ety ty1⌝ → ⌜ty2' = ty_of_ety ty2⌝ → type_incl ty1 ty2)%I).
+  Proof.
+
+  Lemma type_incl_ext_type :
+    ∀ (R : (type → type → _) → Type), R (type_incl) → R (λ ty1' ty2', (∀ ty1 ty2, ⌜ty1' = ty_of_ety ty1⌝ → ⌜ty2' = ty_of_ety ty2⌝ → type_incl ty1 ty2)%I).
+  Proof.
+    intros.
+    assert (type_incl (∀ ty1 ty2 : ext_type, ⌜ty1' = ty1⌝ → ⌜ty2' = ty2⌝ → type_incl ty1 ty2)%I
+    
+    
+    ∀ ty1', ty1' = ext_type ty1 → ∀ ty2', ty2' = ext_type ty2 → R 
+                                                                                                                      ((λ (ty1 ty2 : ext_type), type_incl ty1 ty2)).
+                                             (∀ ty1 ty2, R (type_incl ty1 ty2) (P ty1 ty2)) → R (type_incl ty1 ty2) (P ty1 ty2).
+  Proof.
+    done.
+  Qed.
+
+  Lemma type_incl_ext_type' (ty1 ty2 : ext_type):
+    ∀ P (R : Prop -> Prop -> Prop), Proper (type_incl ==> P ==> R) R.
+      Proper 
+    ∀ (R : Prop → Prop → Prop) P, (∀ ty1 ty2, R (type_incl ty1 ty2) (P ty1 ty2)) → R (type_incl ty1 ty2) (P ty1 ty2).
+  Proof.
+    done.
+  Qed.
+
+    intros.
+        done.
+
+    apply X.
+    done.
+  Qed.
+  
+    Proper (type_incl) ty_of_ety.
+
+    Proper (ty1 
+    □ (∀ tid vl, st1.(ety_own) tid vl -∗ st2.(st_own) tid vl) -∗
+    type_incl st1 st2.
+  Proof.
+    iIntros "#Hst". iSplit; first done. iSplit; iAlways.
+    - iIntros. iApply "Hst"; done.
+    - iIntros (???). iDestruct 1 as (vl) "[Hf Hown]". iExists vl. iFrame "Hf".
+      by iApply "Hst".
+  Qed. *)
+
 
   Lemma type_incl_simple_type (st1 st2 : simple_type) :
     □ (∀ tid vl, st1.(st_own) tid vl -∗ st2.(st_own) tid vl) -∗

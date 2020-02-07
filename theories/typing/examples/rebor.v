@@ -20,8 +20,8 @@ Section rebor.
     typed_val rebor (fn(∅; Π[int; int], Π[int; int]) → int).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros ([] ϝ ret p). inv_vec p=>t1 t2. simpl_subst.
-    iApply (type_newlft []). iIntros (α).
+      iIntros ([] ϝ ϝl qϝl ret p). inv_vec p=>t1 t2. simpl_subst.
+    iApply (type_newlft []). iIntros ([α [? ?]]).
     iApply (type_letalloc_1 (&uniq{α}(Π[int; int]))); [solve_typing..|]. iIntros (x). simpl_subst.
     iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst.
     iApply (type_letpath (&uniq{α}int)); [solve_typing|]. iIntros (y). simpl_subst.

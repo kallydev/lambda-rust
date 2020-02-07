@@ -9,9 +9,9 @@ Section shr_bor.
   Program Definition shr_bor (κ : lft) (ty : type) : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ty.(ty_shr) κ tid l
+         | [ #(LitLoc l) ] => (*□ (∀ κ', κ' ⊑ κ → *)ty.(ty_shr) κ(*'*) tid l(*)*)
          | _ => False
-         end%I |}.
+         end%I; |}.
   Next Obligation. by iIntros (κ ty tid [|[[]|][]]) "H". Qed.
   Next Obligation. intros κ ty tid [|[[]|][]]; apply _. Qed.
 
@@ -21,9 +21,16 @@ Section shr_bor.
   Lemma shr_type_incl κ1 κ2 ty1 ty2 :
     κ2 ⊑ κ1 -∗ type_incl ty1 ty2 -∗ type_incl (shr_bor κ1 ty1) (shr_bor κ2 ty2).
   Proof.
-    iIntros "#Hκ #[_ [_ Hty]]". iApply type_incl_simple_type. simpl.
-    iIntros "!#" (tid [|[[]|][]]) "H"; try done. iApply "Hty".
-    iApply (ty1.(ty_shr_mono) with "Hκ"). done.
+    iIntros "#Hκ #[_ [_ #Hty]]". iApply type_incl_simple_type. simpl.
+    iIntros "!#" (tid [|[[]|][]]) "#H"; try done.
+    (*iIntros "!>" (κ') "#Hκ'".*)
+    iApply "Hty".
+    iApply (ty1.(ty_shr_mono)(* _ _ _ _ 0*)); last first.
+    iApply "H".
+    done.
+    (* iApply lft_incl_trans; last by iApply "Hκ"; done.
+    iApply "Hκ'".
+    apply lft_incl_syntactic_refl. *)
   Qed.
 
   Global Instance shr_mono E L :
@@ -32,8 +39,11 @@ Section shr_bor.
     intros κ1 κ2 Hκ ty1 ty2 Hty.
     iIntros (?) "/= HL". iDestruct (Hκ with "HL") as "#Hincl".
     iDestruct (Hty with "HL") as "#Hty". iIntros "!# #HE".
+    iDestruct ("Hincl" with "HE") as "%".
     iApply shr_type_incl.
-    - by iApply "Hincl".
+    - (*iDestruct ("Hincl" with "HE") as "%".
+      by iApply lft_incl_syntactic_semantic.*)
+      by iApply lft_incl_syntactic_semantic.
     - by iApply "Hty".
   Qed.
   Global Instance shr_mono_flip E L :
@@ -54,7 +64,12 @@ Section shr_bor.
 
   Global Instance shr_send κ ty :
     Sync ty → Send (shr_bor κ ty).
-  Proof. by iIntros (Hsync tid1 tid2 [|[[]|][]]) "H"; try iApply Hsync. Qed.
+  Proof. iIntros (Hsync tid1 tid2 [|[[]|][]]) "#H"; rewrite /=; try done; by iApply Hsync.
+         (* iIntros "!>".
+         iIntros.
+         iApply Hsync.
+         by iApply "H". *)
+  Qed.
 End shr_bor.
 
 Notation "&shr{ κ }" := (shr_bor κ) (format "&shr{ κ }") : lrust_type_scope.
@@ -74,10 +89,21 @@ Section typing.
     lctx_lft_incl E L κ' κ →
     tctx_incl E L [p ◁ &shr{κ}ty] [p ◁ &shr{κ'}ty; p ◁{κ} &shr{κ}ty].
   Proof.
-    iIntros (Hκκ' tid ?) "#LFT #HE HL [H _]". iDestruct (Hκκ' with "HL HE") as "#Hκκ'".
+    iIntros (Hκκ' tid ?) "#LFT #HE HL [H _]". iDestruct (Hκκ' with "HL HE") as "%".
     iFrame. rewrite /tctx_interp /=.
     iDestruct "H" as ([[]|]) "[% #Hshr]"; try done. iModIntro. iSplit.
-    - iExists _. iSplit. done. by iApply (ty_shr_mono with "Hκκ' Hshr").
+    - iExists _. iSplit. done.
+      (*rewrite /=.
+      iIntros "!>".
+      iIntros (κ'0) "#Hκ".*)
+      iApply (ty_shr_mono(* _ _ _ _ _ 0*)); last first.
+      iApply "Hshr".
+      by iApply lft_incl_syntactic_semantic.
+      (*iApply lft_incl_trans; last by iApply lft_incl_syntactic_semantic; first done.
+      iApply "Hκ".
+      apply lft_incl_syntactic_refl.*)
+      (*by iApply (ty_shr_mono _ _ _ _ _ 0 with "Hshr"). *)
+      (* apply lft_incl_syntactic_semantic in H0. iPoseProof H0 as "Hκ'". by iApply (ty_shr_mono with "Hκ' Hshr"). *)
     - iSplit=> //. iExists _. auto.
   Qed.
 
@@ -87,8 +113,9 @@ Section typing.
     iIntros (Hcopy Halive) "!#".
     iIntros ([[]|] tid F qL ?) "#LFT #HE Htl HL #Hshr"; try done.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
-    iMod (copy_shr_acc with "LFT Hshr Htl Hκ") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
+    iMod (copy_shr_acc with "LFT [Hshr] Htl Hκ") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
     { rewrite ->shr_locsE_shrN. solve_ndisj. }
+    iApply "Hshr"; by iApply lft_incl_refl.
     iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro. iExists _, _, _.
     iFrame "∗#". iSplit; first done. iIntros "Hmt".
     iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]"; first by iExists _; iFrame.

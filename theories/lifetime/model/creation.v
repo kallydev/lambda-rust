@@ -92,10 +92,20 @@ Proof.
   { intros κ' ? [??]%strict_spec_alt.
     rewrite elem_of_difference elem_of_singleton; eauto. }
   { intros κ' ??. eapply HK'; [|done|].
-    - by eapply lft_alive_in_subseteq, gmultiset_subset_subseteq.
+    - (*eapply lft_alive_in_subseteq; first done.
+      by apply H2.*)
+      (* apply H2.
+      set_solver.
+      rewrite H2.*)
+      (*by eapply lft_alive_in_subseteq, mapset_subset_subseteq.*)
+      by eapply lft_alive_in_subseteq, gmultiset_subset_subseteq.
     - intros ?. eapply (minimal_strict_1 _ _ _ Hκmin); eauto.
       apply elem_of_filter; split; last done.
-      eapply lft_alive_in_subseteq, gmultiset_subset_subseteq; eauto. }
+      (*eapply lft_alive_in_subseteq; first done.
+      by apply H2.*)
+      (*mapset_subset_subseteq; eauto.*)
+      eapply lft_alive_in_subseteq, gmultiset_subset_subseteq; eauto.
+  }
   iModIntro. rewrite /Iinv (big_sepS_delete _ K) //. iFrame.
 Qed.
 
@@ -123,11 +133,11 @@ Proof.
     - iLeft. iFrame "Hκ". iPureIntro. by apply lft_alive_in_insert.
     - iRight. iFrame "Hκ". iPureIntro. by apply lft_dead_in_insert. }
   iModIntro; iExists {[ Λ ]}.
-  rewrite {1}/lft_tok big_sepMS_singleton. iFrame "HΛ".
+  rewrite {1}/lft_tok big_sepMS_singleton(*big_sepS_singleton*); iFrame "HΛ".
   clear I A HΛ. iIntros "!# HΛ".
   iApply (step_fupd_mask_mono (↑lftN) _ _ (↑lftN∖↑mgmtN));  [set_solver..|].
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
-  rewrite /lft_tok big_sepMS_singleton.
+  rewrite /lft_tok big_sepMS_singleton(*big_sepS_singleton*).
   iDestruct (own_valid_2 with "HA HΛ")
     as %[[s [?%leibniz_equiv ?]]%singleton_included _]%auth_valid_discrete_2.
   iMod (own_update_2 with "HA HΛ") as "[HA HΛ]".
@@ -152,7 +162,7 @@ Proof.
   iMod (lfts_kill A I K K' with "[$HI $HinvD] HinvK") as "[[HI HinvD] HinvK]".
   { done. }
   { intros κ κ' [??]%elem_of_kill_set ??. apply elem_of_kill_set.
-    split; last done. by eapply gmultiset_elem_of_subseteq. }
+    split; last done. by eapply gmultiset_elem_of_subseteq(*elem_of_subseteq*). }
   { intros κ ???. rewrite elem_of_difference elem_of_filter elem_of_dom. auto. }
   iModIntro. iMod ("Hclose" with "[-]") as "_"; last first.
   { iModIntro. rewrite /lft_dead. iExists Λ. rewrite elem_of_singleton. auto. }

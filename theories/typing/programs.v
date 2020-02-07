@@ -57,7 +57,7 @@ Section typing.
   Definition typed_write (E : elctx) (L : llctx) (ty1 ty ty2 : type) : iProp Σ :=
     (□ ∀ v tid F qL, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
-        ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = #l⌝ ∗ l ↦∗ vl ∗
+        ∃ (l : loc) vl qL', ⌜length vl = ty.(ty_size) ∧ v = #l⌝ ∗ l ↦∗ vl ∗
           (▷ l ↦∗: ty.(ty_own) tid ={F}=∗
             llctx_interp L qL ∗ ty2.(ty_own) tid [v]))%I.
   Global Arguments typed_write _ _ _%T _%T _%T.
@@ -97,7 +97,7 @@ Section typing_rules.
 
   (* TODO: Proof a version of this that substitutes into a compatible context...
      if we really want to do that. *)
-  Lemma type_equivalize_lft E L C T κ1 κ2 e :
+  (* Lemma type_equivalize_lft E L C T κ1 κ2 e :
     typed_body ((κ1 ⊑ₑ κ2) :: (κ2 ⊑ₑ κ1) :: E) L C T e →
     typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
   Proof.
@@ -105,7 +105,7 @@ Section typing_rules.
     iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]".
     iApply (He with "LFT [Hκ1 Hκ2 HE] Htl HL HC HT").
     rewrite /elctx_interp /=. by iFrame.
-  Qed.
+  Qed. *)
 
   Lemma type_let' E L T1 T2 (T : tctx) C xb e e' :
     Closed (xb :b: []) e' →
@@ -153,24 +153,29 @@ Section typing_rules.
     iIntros (Hc) "He". iIntros (tid) "#LFT #HE Htl HL HC HT".
     iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; first done.
     set (κ' := lft_intersect_list κs). wp_seq.
-    iApply ("He" $! (κ' ⊓ Λ) with "LFT HE Htl [HL Htk] HC HT").
+    iApply ("He" $! ((κ' ⊓ Λ),(1%Qp,static)) with "LFT HE Htl [HL Htk] HC HT").
     rewrite /llctx_interp /=. iFrame "HL".
-    iExists Λ. iSplit; first done. iFrame. done.
+    iExists Λ. iSplit; first by rewrite /= right_id. iFrame.
+    rewrite /= -lft_tok_static.
+    by iSplitL.
   Qed.
 
   (* TODO: It should be possible to show this while taking only one step.
      Right now, we could take two. *)
-  Lemma type_endlft E L C T1 T2 κ κs e :
+  Lemma type_endlft E L C T1 T2 κ q0 κ0 κs e :
     Closed [] e → UnblockTctx κ T1 T2 →
-    typed_body E L C T2 e -∗ typed_body E ((κ ⊑ₗ κs) :: L) C T1 (Endlft ;; e).
+    typed_body E L C T2 e -∗ typed_body E (((κ,(q0,κ0)) ⊑ₗ κs) :: L) C T1 (Endlft ;; e).
   Proof.
     iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
-    iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
+    iDestruct "Hκ" as (Λ) "(% & Htok & Htok' & #Hend)".
+    rewrite Qp_mult_1_l.
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
     iApply (wp_mask_mono _ (↑lftN)); first done.
     iApply (wp_step_fupd with "Hend"). done. set_solver. wp_seq.
     iIntros "#Hdead !>". wp_seq. iApply ("He" with "LFT HE Htl HL HC [> -]").
-    iApply (Hub with "[] HT"). simpl in *. subst κ. rewrite -lft_dead_or. auto.
+    iApply (Hub with "[Htok'] HT"). simpl in *. subst κ.
+    do 2 rewrite -lft_dead_or.
+    auto.
   Qed.
 
   Lemma type_path_instr {E L} p ty :

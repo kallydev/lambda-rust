@@ -71,8 +71,8 @@ Section product.
     iModIntro. iFrame "Htok". iFrame.
   Qed.
   Next Obligation.
-    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
-    iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
+    intros ty1 ty2 κ κ' tid l(* n*). iIntros "#Hord /= [H1 H2]".
+    iSplitL "H1"; by iApply ty_shr_mono.
   Qed.
 
   Global Instance product2_type_ne n:
@@ -220,8 +220,8 @@ Section typing.
     - iDestruct "H" as (? ?) "(% & % & ?)". by subst.
     - iExists [], _. eauto.
     - iDestruct "H" as "(? & ?)". rewrite shift_loc_0.
-      iApply ty_shr_mono; last done.
-      iApply lft_incl_refl.
+      iApply (ty_shr_mono (*_ _ _ _ _ 0*)); last done.
+      iApply lft_incl_refl(*syntactic_refl*).
     - simpl. rewrite shift_loc_0. by iFrame.
   Qed.
 
