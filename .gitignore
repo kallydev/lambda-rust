@@ -12,6 +12,7 @@
 build-dep/
 Makefile.coq
 Makefile.coq.conf
+.Makefile.coq.d
 .coqdeps.d
 _opam
 *.crashcoqide
