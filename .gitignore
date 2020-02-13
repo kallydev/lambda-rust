@@ -14,3 +14,4 @@ build-dep/
 Makefile.coq
 Makefile.coq.conf
 _opam
+/ghostcell-examples/target
