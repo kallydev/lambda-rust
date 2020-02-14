@@ -60,4 +60,3 @@ fn print_list<T: fmt::Debug>(list: Option<&RefCell<Node<T>>>) {
     }
     println!("]");
 }
-

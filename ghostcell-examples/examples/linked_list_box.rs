@@ -41,18 +41,11 @@ pub fn main() {
     print_list(reversed.as_deref());
 }
 
-fn print_list<T: fmt::Debug>(list: Option<&Node<T>>) {
-    let mut next : &Option<Box<Node<T>>>;
+fn print_list<T: fmt::Debug>(mut list: Option<&Node<T>>) {
     print!("[");
-    next = if let Some(node) = list {
+    while let Some(node) = list {
         print!("{:?}, ", node.data);
-        &node.next
-    } else {
-        return
-    };
-    while let Some(node) = next {
-        print!("{:?}, ", node.data);
-        next = &node.next;
+        list = node.next.as_deref();
     }
     println!("]");
 }

@@ -155,22 +155,6 @@ mod boxlist {
     }
 
     /// Reverse the list.
-    // pub fn reverse<T>(mut list: Box<Node<T>>) -> Option<Box<Node<T>>> {
-    //     let mut reversed = None;
-    //     loop {
-    //         let next = {
-    //             let node : &mut Node<_> = list.borrow_mut();
-    //             mem::replace(&mut node.next, reversed)
-    //         };
-    //         reversed = Some(list);
-    //         if let Some(next) = next {
-    //             list = next;
-    //         } else {
-    //             break;
-    //         }
-    //     }
-    //     reversed
-    // }
     pub fn reverse<T>(mut list: Box<Node<T>>) -> Option<Box<Node<T>>> {
         let mut reversed = None;
         loop {
@@ -188,17 +172,10 @@ mod boxlist {
         reversed
     }
 
-    pub fn print_list<T: fmt::Debug>(list: Option<&Node<T>>, print: impl Fn(&T)) {
-        let mut next : &Option<Box<Node<T>>>;
-        next = if let Some(node) = list {
+    pub fn print_list<T: fmt::Debug>(mut list: Option<&Node<T>>, print: impl Fn(&T)) {
+        while let Some(node) = list {
             print(&node.data);
-            &node.next
-        } else {
-            return
-        };
-        while let Some(node) = next {
-            print(&node.data);
-            next = &node.next;
+            list = node.next.as_deref();
         }
     }
 
@@ -210,16 +187,51 @@ mod boxlist {
     }
 }
 
+
+mod immut {
+    use std::{
+        rc::Rc,
+    };
+
+    pub struct Node<T> {
+        data: T,
+        next: Option<Rc<Node<T>>>,
+    }
+
+    /// Create a linked list segment.
+    pub fn init(list_size: u32) -> Rc<Node<u32>> {
+        let mut numbers = Node { data: 0, next: None };
+
+        for i in 1..list_size {
+            numbers = Node {
+                data: i,
+                next: Some(Rc::new(numbers)),
+            };
+        }
+        Rc::new(numbers)
+    }
+
+    pub fn print_list<T>(mut list: Option<&Node<T>>, print: impl Fn(&T)) {
+        while let Some(node) = list {
+            print(&node.data);
+            list = node.next.as_deref();
+        }
+    }
+}
+
+
 fn bench_linked_list(c: &mut Criterion) {
     c.bench_function("linked list boxlist", |b| b.iter(|| boxlist::main(black_box(1000), |n| { black_box(n); } )));
     c.bench_function("linked list boxlist init", |b| b.iter(|| boxlist::init(black_box(1000))));
-    // c.bench_function("linked list boxlist reverse", |b| {
-    //     let list = boxlist::init(1000);
-    //     b.iter(|| list = black_box(boxlist::reverse(list)).unwrap());
-    // });
     c.bench_function("linked list boxlist print", |b| {
         let list = boxlist::init(1000);
         b.iter(|| black_box(boxlist::print_list(Some(&*list), |n| { black_box(n); })));
+    });
+
+    c.bench_function("linked list immut init", |b| b.iter(|| immut::init(black_box(1000))));
+    c.bench_function("linked list immut print", |b| {
+        let list = immut::init(1000);
+        b.iter(|| black_box(immut::print_list(Some(&*list), |n| { black_box(n); })));
     });
 
     c.bench_function("linked list refcell", |b| b.iter(|| refcell::main(black_box(1000), |n| { black_box(n); } )));
