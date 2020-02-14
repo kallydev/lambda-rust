@@ -10,7 +10,7 @@ This version is known to compile with:
  - A development version of [GPFSL].
 
 The easiest way to install the correct versions of the dependencies is through
-opam (1.2.2 or newer).  You will need the Coq and Iris opam repositories:
+opam (2.0.0 or newer).  You will need the Coq and Iris opam repositories:
 
     opam repo add coq-released https://coq.inria.fr/opam/released
     opam repo add iris-dev https://gitlab.mpi-sws.org/iris/opam.git
