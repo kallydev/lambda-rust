@@ -1,6 +1,9 @@
 *.vo
 *.vio
 *.v.d
+*.vok
+*.vos
+*.coq.d
 .coqdeps.d
 *.glob
 *.cache
