@@ -37,7 +37,7 @@ Section util.
           with "[Hpbown]") as "#Hinv".
     { iModIntro. eauto. }
     iIntros "!> !# * % Htok".
-    iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
+    iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - rewrite -(Qp_div_2 q).
       iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
@@ -68,7 +68,7 @@ Section util.
           with "[Hpbown]") as "#Hinv".
     { iModIntro. auto. }
     iIntros "!> !# * % Htok".
-    iMod (inv_open with "Hinv") as "[INV Hclose]"; first solve_ndisj.
+    iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - rewrite -(Qp_div_2 q).
       iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
