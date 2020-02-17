@@ -6,7 +6,7 @@ From lrust.typing Require Import util uninit type_context programs.
 Set Default Proof Using "Type".
 
 Section own.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Program Definition freeable_sz (n : nat) (sz : nat) (l : loc) : iProp Σ :=
     match sz, n return _ with
@@ -246,7 +246,7 @@ Section box.
 End box.
 
 Section util.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Lemma ownptr_own n ty tid v :
     (own_ptr n ty).(ty_own) tid [v] ⊣⊢
@@ -277,7 +277,7 @@ Section util.
 End util.
 
 Section typing.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   (** Typing *)
   Lemma write_own {E L} ty ty' n :
@@ -285,7 +285,7 @@ Section typing.
   Proof.
     iIntros (Hsz) "!#". iIntros ([[]|] tid F qL ?) "_ _ $ Hown"; try done.
     rewrite /= Hsz. iDestruct "Hown" as "[H↦ $]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
-    iDestruct (ty_size_eq with "Hown") as "#>%". iExists _, _. iFrame "H↦". auto.
+    iDestruct (ty_size_eq with "Hown") as "#>%". iExists _, _, 1%Qp. iFrame "H↦". auto.
   Qed.
 
   Lemma read_own_copy E L ty n :

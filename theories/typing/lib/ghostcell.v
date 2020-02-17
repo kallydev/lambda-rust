@@ -9,7 +9,7 @@ From iris.base_logic.lib Require Import auth cancelable_invariants na_invariants
 From lrust.lifetime Require Import (*lifetime *)na_borrow.
 From lrust.typing Require Import typing lib.panic.
 From lrust.lang Require Import proofmode notation.
-From stdpp Require Import gmap (*list option*) (*relations*) (*pretty*) pmap set.
+From stdpp Require Import gmap (*list option*) (*relations*) (*pretty*) pmap sets.
 Set Default Proof Using "Type".
 
 (* Definition foo := fix go (n : nat) {struct n} := 3%nat.

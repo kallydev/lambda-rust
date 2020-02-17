@@ -4,7 +4,7 @@ From lrust.typing Require Import lft_contexts type_context programs.
 Set Default Proof Using "Type".
 
 Section shr_bor.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Program Definition shr_bor (κ : lft) (ty : type) : type :=
     {| st_own tid vl :=
@@ -16,7 +16,7 @@ Section shr_bor.
   Next Obligation. intros κ ty tid [|[[]|][]]; apply _. Qed.
 
   Global Instance shr_bor_wf κ ty `{!TyWf ty} : TyWf (shr_bor κ ty) :=
-    { ty_lfts := [κ]; ty_wf_E := ty.(ty_wf_E) ++ ty.(ty_outlives_E) κ }.
+    { ty_lfts := [κ]; ty_wf_E := ty.(ty_wf_E) ++ ty_outlives_E ty κ }.
 
   Lemma shr_type_incl κ1 κ2 ty1 ty2 :
     κ2 ⊑ κ1 -∗ type_incl ty1 ty2 -∗ type_incl (shr_bor κ1 ty1) (shr_bor κ2 ty2).
@@ -28,9 +28,6 @@ Section shr_bor.
     iApply (ty1.(ty_shr_mono)(* _ _ _ _ 0*)); last first.
     iApply "H".
     done.
-    (* iApply lft_incl_trans; last by iApply "Hκ"; done.
-    iApply "Hκ'".
-    apply lft_incl_syntactic_refl. *)
   Qed.
 
   Global Instance shr_mono E L :
@@ -65,10 +62,6 @@ Section shr_bor.
   Global Instance shr_send κ ty :
     Sync ty → Send (shr_bor κ ty).
   Proof. iIntros (Hsync tid1 tid2 [|[[]|][]]) "#H"; rewrite /=; try done; by iApply Hsync.
-         (* iIntros "!>".
-         iIntros.
-         iApply Hsync.
-         by iApply "H". *)
   Qed.
 End shr_bor.
 
@@ -93,17 +86,9 @@ Section typing.
     iFrame. rewrite /tctx_interp /=.
     iDestruct "H" as ([[]|]) "[% #Hshr]"; try done. iModIntro. iSplit.
     - iExists _. iSplit. done.
-      (*rewrite /=.
-      iIntros "!>".
-      iIntros (κ'0) "#Hκ".*)
       iApply (ty_shr_mono(* _ _ _ _ _ 0*)); last first.
       iApply "Hshr".
       by iApply lft_incl_syntactic_semantic.
-      (*iApply lft_incl_trans; last by iApply lft_incl_syntactic_semantic; first done.
-      iApply "Hκ".
-      apply lft_incl_syntactic_refl.*)
-      (*by iApply (ty_shr_mono _ _ _ _ _ 0 with "Hshr"). *)
-      (* apply lft_incl_syntactic_semantic in H0. iPoseProof H0 as "Hκ'". by iApply (ty_shr_mono with "Hκ' Hshr"). *)
     - iSplit=> //. iExists _. auto.
   Qed.
 

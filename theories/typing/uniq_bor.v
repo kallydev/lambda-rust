@@ -5,7 +5,7 @@ From lrust.typing Require Import util lft_contexts type_context programs.
 Set Default Proof Using "Type".
 
 Section uniq_bor.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Program Definition uniq_bor (κ:lft) (ty:type) :=
     {| ty_size := 1;
@@ -20,26 +20,6 @@ Section uniq_bor.
            □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ⊓κ']
                ={F, F∖↑shrN}▷=∗ ty.(ty_shr) (κ⊓κ') tid l' ∗ q.[κ⊓κ'])%I
     |}%I.
-  (*Next Obligation. intros.
-                   rewrite /=.
-                   rewrite /Persistent.
-                   iIntros "H".
-                   
-                   iApply bi.persistently_intro.
-                   iIntros "H".
-                   iApply bi.persistently_impl_wand_2.
-                   iIntros "H".
-                   apply 
-                   iApply bi.impl_wand_2.
-                   apply bi.impl_wand_2.
-                   eapply _; eauto.
-                   solve_persistent.
-                   apply _.
-                   apply _.
-                   iIntros "#H".
-                   intros ?.
-                   apply _.
-                   iIntros (q ty tid [|[[]|][]]) "H". Qed. *)
   Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
     move=> κ ty N κ' l tid ??/=. iIntros "#LFT Hshr Htok".
@@ -48,13 +28,6 @@ Section uniq_bor.
       try (iMod (bor_persistent with "LFT Hb2 Htok") as "[>[] _]"; solve_ndisj).
     iFrame. iExists l'. subst. rewrite heap_mapsto_vec_singleton.
     iMod (bor_fracture (λ q, l ↦{q} #l')%I with "LFT Hb1") as "$"; first solve_ndisj.
-    (* iPoseProof (bor_unnest with "LFT Hb2") as "Hbor"; try done.
-    iMod "Hbor".
-    .
-    iModIntro.
-
-    "Hbor".
-    iFrame. *)
     iApply delay_sharing_nested; try done. iApply lft_incl_refl.
   Qed.
   Next Obligation.
@@ -69,32 +42,10 @@ Section uniq_bor.
     iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
     iMod "Hvs'" as "[#Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
     iApply ty_shr_mono; try done.
-    (*apply (lft_syntactic'_intersect_mono _ _ _ _ 0); last done.
-    by apply lft_incl_syntactic_refl.*)
-(*
-     ety_shr := λ κ tid l,
-               (∃ vl, &frac{κ} (λ q, l ↦∗{q} vl) ∗ ▷ st.(st_own) tid vl)%I
-
-  iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
-  iMod (bor_sep with "LFT Hmt") as "[Hmt Hown]"; first solve_ndisj.
-  iMod (bor_persistent with "LFT Hown Hκ") as "[Hown $]"; first solve_ndisj.
-  iMod (bor_fracture with "LFT [Hmt]") as "Hfrac"; by eauto with iFrame.
-*)
-    (*iMod bor_fracture
-    iApply ety_shr_mono.
-    iPoseProof ety_shr_mono as "Hty".
-    rewrite /ety_shr /=.
-      in "Hty".
-    iApply "Hty".
-    iApply (ty_shr_mono). ; last done.
-  with "[Hκ0 Hκ]"); last done.
-    (∃ x, κ' = κ * x.
-    rewrite /=.
-    iApply lft_intersect_mono_syntactic. *)
   Qed.
 
   Global Instance uniq_bor_wf κ ty `{!TyWf ty} : TyWf (uniq_bor κ ty) :=
-    { ty_lfts := [κ]; ty_wf_E := ty.(ty_wf_E) ++ ty.(ty_outlives_E) κ }.
+    { ty_lfts := [κ]; ty_wf_E := ty.(ty_wf_E) ++ ty_outlives_E ty κ }.
 
   Global Instance uniq_mono E L :
     Proper (flip (lctx_lft_incl E L) ==> eqtype E L ==> subtype E L) uniq_bor.
@@ -103,10 +54,10 @@ Section uniq_bor.
     iDestruct (Hty with "HL") as "#Hty". iDestruct (Hκ with "HL") as "#Hκ".
     iIntros "!# #HE". iSplit; first done.
     iDestruct ("Hty" with "HE") as "(_ & #Ho & #Hs)"; [done..|clear Hty].
-    iDestruct ("Hκ" with "HE") as "%". iSplit; iAlways.
+    iDestruct ("Hκ" with "HE") as %H. iSplit; iAlways.
     - iIntros (? [|[[]|][]]) "H"; try done.
-      apply lft_incl_syntactic_semantic in H0.
-      iPoseProof H0 as "Hκ'".
+      apply lft_incl_syntactic_semantic in H.
+      iPoseProof H as "Hκ'".
       iApply (bor_shorten with "Hκ'"). iApply bor_iff; last done.
       iNext. iAlways. iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
       iExists vl; iFrame; by iApply "Ho".
@@ -118,8 +69,6 @@ Section uniq_bor.
       iMod "Hupd'" as "[H Htok]". iMod ("Hclose" with "Htok") as "$".
       iApply ty_shr_mono; last by iApply "Hs".
       iApply lft_intersect_mono; by [iApply lft_incl_refl|iApply lft_incl_syntactic_semantic].
-      (*by apply (lft_syntactic'_intersect_mono _ _ _ _ 0 0);
-          last by apply lft_incl_syntactic_refl.*)
   Qed.
   Global Instance uniq_mono_flip E L :
     Proper (lctx_lft_incl E L ==> eqtype E L ==> flip (subtype E L)) uniq_bor.
@@ -209,7 +158,7 @@ Section typing.
     iMod (Halive with "HE HL") as (q) "[Htok Hclose]"; first solve_ndisj.
     iMod (bor_acc with "LFT Hown Htok") as "[H↦ Hclose']"; first solve_ndisj.
     iDestruct "H↦" as (vl) "[>H↦ Hown]". rewrite ty.(ty_size_eq).
-    iDestruct "Hown" as ">%". iModIntro. iExists _, _. iSplit; first done.
+    iDestruct "Hown" as ">%". iModIntro. iExists _, _, 1%Qp. iSplit; first done.
     iFrame. iIntros "Hown". iDestruct "Hown" as (vl') "[H↦ Hown]".
     iMod ("Hclose'" with "[H↦ Hown]") as "[$ Htok]". by iExists _; iFrame.
     by iMod ("Hclose" with "Htok") as "($ & $ & $)".
