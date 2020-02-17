@@ -347,7 +347,7 @@ Qed.  *)
                    {A} (fp : A → fn_params (length ps)) (k : val) x :
     Forall (lctx_lft_alive E L) κs →
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) L ((fp x).(fp_E) ϝ)) →
-    typed_body E L [k ◁cont(L, λ v : vec _ 1, (v!!!0 ◁ box (fp x).(fp_ty)) :: T)]
+    typed_body E L [k ◁cont(L, λ v : vec _ 1, ((v!!!0%fin:val) ◁ box (fp x).(fp_ty)) :: T)]
                ((p ◁ fn fp) ::
                 zip_with TCtx_hasty ps (box <$> vec_to_list (fp x).(fp_tys)) ++
                 T)
@@ -425,7 +425,7 @@ Qed.  *)
     □ (∀ x ϝ ϝl qϝl (f : val) k (args : vec val (length argsb)),
           typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl))
                      [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]]
-                     [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [v!!!0 ◁ box (fp x).(fp_ty)])]
+                     [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                      ((f ◁ fn fp) ::
                         zip_with (TCtx_hasty ∘ of_val) args
                                  (box <$> vec_to_list (fp x).(fp_tys)) ++ T)
@@ -449,7 +449,7 @@ Qed.  *)
     □ (∀ x ϝ ϝl qϝl k (args : vec val (length argsb)),
         typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl))
                    [(ϝ ⊓ lft_intersect_list ϝl,(qϝl, lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]]
-                   [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [v!!!0 ◁ box (fp x).(fp_ty)])]
+                   [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                    (zip_with (TCtx_hasty ∘ of_val) args
                              (box <$> vec_to_list (fp x).(fp_tys)) ++ T)
                    (subst_v (BNamed "return" :: argsb) (k ::: args) e)) -∗
