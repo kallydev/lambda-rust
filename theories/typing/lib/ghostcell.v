@@ -1700,7 +1700,7 @@ End pred_finite_infinite.
 
 
 Section set_finite_infinite.
-  Context (*`{SemiSet}*) `{SimpleCollection A C}.
+  Context (*`{SemiSet}*) `{SemiSet A C}.
   Implicit Types X Y : C.
 
   Lemma set_not_infinite_finite X : set_infinite X → set_finite X → False.
@@ -1739,7 +1739,7 @@ Section set_finite_infinite.
 End set_finite_infinite.
 
 Section more_finite.
-  Context `{(*Set_*)Collection A C}.
+  Context `{(*Set_*)Set_ A C}.
   Implicit Types X Y : C.
 
   (*Lemma intersection_finite_l X Y : set_finite X → set_finite (X ∩ Y).
@@ -1926,7 +1926,7 @@ Next Obligation. unfold fresh. by intros A ? xs1 xs2 ->. Qed. *)
 (* Program Instance string_infinite : Infinite string :=
   search_infinite pretty. *)
 Section option_and_list_to_set.
-  Context `{(*SemiSet*)SimpleCollection A C}.
+  Context `{(*SemiSet*)SemiSet A C}.
   Implicit Types l : list A.
 
   (* Lemma elem_of_option_to_set (x : A) mx: x ∈ option_to_set (C:=C) mx ↔ mx = Some x.
@@ -1980,7 +1980,7 @@ End option_and_list_to_set.
     naive_solver.
   Qed.
 
-  (* Lemma disjoint_difference_l `{Collection A C} (X Y Z : C) : Y ⊆ Z → X ∖ Z ## Y.
+  (* Lemma disjoint_difference_l `{Set_ A C} (X Y Z : C) : Y ⊆ Z → X ∖ Z ## Y.
   Proof.
     set_solver.
   Qed. *)
@@ -2071,7 +2071,7 @@ Section gsingleton.
   Instance gsingleton_unit : Unit gsingleton := (ε, ε) : (Unit gsingleton).
   Instance gsingleton_valid : Valid gsingleton :=
     λ p, ✓(p.1) ∧ match p.2 with
-         | CoPset c =>  (coPset.of_gset (dom _ p.1)) ## c ∧ set_infinite (⊤ ∖ c)
+         | CoPset c =>  (gset_to_coPset (dom _ p.1)) ## c ∧ set_infinite (⊤ ∖ c)
          | CoPsetBot => False
          end.
 
@@ -2144,14 +2144,14 @@ Section gsingleton.
       split; first by rewrite -Hxy1.
       inversion Hxy2; subst.
       destruct Hxv as [Hxv Hxf].
-      unfold disjoint, collection_disjoint in *.
+      unfold disjoint, set_disjoint in *.
       split; last done.
       clear Hxf.
       intros x.
-      rewrite coPset.elem_of_of_gset.
+      rewrite elem_of_gset_to_coPset.
       specialize (Hxv x).
       rewrite /= in Hxy1.
-      setoid_rewrite coPset.elem_of_of_gset in Hxv.
+      setoid_rewrite elem_of_gset_to_coPset in Hxv.
       rewrite /equiv /map_equiv /= in Hxy1.
       specialize (Hxy1 x).
       simpl in *.
@@ -2166,10 +2166,10 @@ Section gsingleton.
         by specialize (Hxv H1 H0).
       + symmetry in Hxy1.
         apply equiv_None in Hxy1.
-        assert (to_gmap x (dom (gset _) y1) = const x <$> y1) by apply to_gmap_dom.
-        pose proof (lookup_to_gmap_None y1 (gset_dom y1) x).
+        assert (gset_to_gmap x (dom (gset _) y1) = const x <$> y1) by apply gset_to_gmap_dom.
+        pose proof (lookup_gset_to_gmap_None y1 (gset_dom y1) x).
         apply H2 in H; first done.
-        by rewrite to_gmap_dom lookup_fmap fmap_None.
+        by rewrite gset_to_gmap_dom lookup_fmap fmap_None.
     - intros [??].
       split.
       by apply (cmra_pcore_l).
@@ -2226,16 +2226,16 @@ Section gsingleton.
       intros [H Hf].
       split.
       + clear Hf.
-        apply (disjoint_union_l (coPset.of_gset (dom (gset positive) x2))).
+        apply (disjoint_union_l (gset_to_coPset (dom (gset positive) x2))).
         apply (disjoint_union_r _ y2).
-        rewrite (comm _ (coPset.of_gset _)).
+        rewrite (comm _ (gset_to_coPset _)).
         rewrite (comm _ y2).
         intros i.
         rewrite elem_of_union.
-        rewrite !coPset.elem_of_of_gset.
+        rewrite !elem_of_gset_to_coPset.
         rewrite -elem_of_union.
         rewrite -dom_op.
-        rewrite -coPset.elem_of_of_gset.
+        rewrite -elem_of_gset_to_coPset.
         by revert i.
       + setoid_rewrite difference_union_distr_r in Hf.
         eapply set_infinite_subseteq; last done.
@@ -2259,7 +2259,7 @@ Section gsingleton.
            split; first done.
            split.
            + intros i.
-             rewrite coPset.elem_of_of_gset.
+             rewrite elem_of_gset_to_coPset.
              by rewrite dom_empty.
            + setoid_rewrite difference_empty.
              apply coPset_top_infinite.
@@ -2276,7 +2276,7 @@ Section gsingleton.
   Canonical Structure gsingletonUR : ucmraT := UcmraT gsingleton gsingleton_ucmra_mixin.
 
   (* Definition gsingletonUR' : ucmraT :=
-    ofe_funUR (λ i : { g : gsingleton & set_infinite g }, gsingletonR (projT1 i)). *)
+    discrete_funUR (λ i : { g : gsingleton & set_infinite g }, gsingletonR (projT1 i)). *)
 
 
   Global Instance gsingleton_core_id x : CoreId ((x, ε) : gsingleton).
@@ -2289,7 +2289,7 @@ Section gsingleton.
   Qed.
 
   (* Canonical Structure gsingletonC : ofeT :=
-    prodC (gmapC positive (agreeC positiveC)) coPset_disjC. *)
+    prodO (gmapO positive (agreeO positiveO)) coPset_disjO. *)
 
   (* Canonical Structure mnatR : cmraT := discreteR mnat mnat_ra_mixin. *)
 
@@ -2380,7 +2380,7 @@ Section gsingleton.
       destruct (coPset_split _ (proj2 Hv)) as [x [y [Hfeq [Hvxy [Hfx Hfy]]]]].
       apply leibniz_equiv_iff, disjoint_intersection in Hvxy.
       simpl.
-      exists ((g0, CoPset (x ∖ (coPset.of_gset (dom _ (g0)))))).
+      exists ((g0, CoPset (x ∖ (gset_to_coPset (dom _ (g0)))))).
       = x ∪ y).
       assert ((⊤ ∖ (c0 ∪ c) : coPset) = (⊤ ∖ (c0 ∪ c)) ∖ x ∪ (⊤ ∖ (c0 ∪ c)) ∖ y).
       { rewrite Hfeq.
@@ -2581,7 +2581,7 @@ Section gsingleton.
         rewrite (comm _ X Z).
         rewrite -difference_difference.
         by apply difference_infinite. }
-      pose proof (coPset_split_infinite (⊤ ∖ (coPset.of_gset (dom (gset positive) (g0 ⋅ g)) ∪ c)) (H3 _ _ _ (of_gset_finite _) H2)) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
+      pose proof (coPset_split_infinite (⊤ ∖ (gset_to_coPset (dom (gset positive) (g0 ⋅ g)) ∪ c)) (H3 _ _ _ (gset_to_coPset_finite _) H2)) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
       exists ((g0, CoPset ((*c0 ⋅ *)c0'1)) : gsingleton).
       rewrite /validN /cmra_validN /= /discrete_validN /=.
       split; first by exists ((*c0 ⋅ *)c0'1).
@@ -2608,7 +2608,7 @@ Section gsingleton.
         clear.
         rewrite !dom_op.
         set_solver.
-        pose proof (@disjoint_sym positive coPset coPset_elem_of coPset_empty _ _ collection_simple).
+        pose proof (@disjoint_sym positive coPset coPset_elem_of coPset_empty _ _ set_semi_set).
         apply H.
         eapply disjoint_difference_l.
         pose proof (@union_subseteq_l positive coPset (coPset_elem_of) (coPset_empty) (coPset_singleton) (coPset_union)).
@@ -2619,7 +2619,7 @@ Section gsingleton.
         rewrite (@disjoint_sym) 
         setoid_rewrite comm.
         pose proof (@union_subseteq_l positive coPset (coPset_elem_of) (coPset_empty) (coPset_singleton) (coPset_union)).
-        apply (union_subseteq_l (C := coPset) (H3 := collection_simple (Collection := coPset_collection))).
+        apply (union_subseteq_l (C := coPset) (H3 := set_semi_set (Set_ := coPset_set))).
         set_solver.
         done.
         rewrite disjoint_intersection.
@@ -2637,7 +2637,7 @@ Section gsingleton.
         eapply (set_infinite_subseteq); last by apply Hinf4.
         clear -Hinf1 Hinf2; set_solver.
         (* set_solver.
-        pose proof ((H3 _ _ _ (of_gset_finite (dom (gset positive) (g0 ⋅ g))) Hinf4)).
+        pose proof ((H3 _ _ _ (gset_to_coPset_finite (dom (gset positive) (g0 ⋅ g))) Hinf4)).
         last by apply H6.
         rewrite Hinf1.
         assert (c0'2 ## c) by (clear -Hinf1; set_solver).
@@ -2681,7 +2681,7 @@ Section gsingleton.
 
       rewrite 
       (*[|apply union_infinite_r].*)
-      (*assert ((coPset.of_gset (dom _ g0)) ⋅ (coPset.of_gset (dom _ g)) ## (c0 ⋅ c0'1) ⋅ c).
+      (*assert ((gset_to_coPset (dom _ g0)) ⋅ (gset_to_coPset (dom _ g)) ## (c0 ⋅ c0'1) ⋅ c).
       { *)
       rewrite cmra_op.
 
@@ -2697,14 +2697,14 @@ Section gsingleton.
       admit.
       eapply cmra_valid_included.
       simpl.
-      assert ((coPset.of_gset (dom _ g0)) ⋅ (coPset.of_gset (dom _ g)) ## c0 ⋅ c0'1).
+      assert ((gset_to_coPset (dom _ g0)) ⋅ (gset_to_coPset (dom _ g)) ## c0 ⋅ c0'1).
       { 
 
         simpl in H0.
         rewrite coPset_op_union
         rewrite coPset_
         intros i.
-        rewrite elem_of_union !coPset.elem_of_of_gset.
+        rewrite elem_of_union !elem_of_gset_to_coPset.
         intros.
         
         rewrite -elem_of_to_gset. last by apply singleton_finite.
@@ -2730,7 +2730,7 @@ $      ## g, CoPset c)).
       destruct (coPset_split _ (proj2 Hv)) as [x [y [Hfeq [Hvxy [Hfx Hfy]]]]].
       apply leibniz_equiv_iff, disjoint_intersection in Hvxy.
       simpl.
-      exists ((g0, CoPset (x ∖ (coPset.of_gset (dom _ (g0)))))).
+      exists ((g0, CoPset (x ∖ (gset_to_coPset (dom _ (g0)))))).
       = x ∪ y).
       assert ((⊤ ∖ (c0 ∪ c) : coPset) = (⊤ ∖ (c0 ∪ c)) ∖ x ∪ (⊤ ∖ (c0 ∪ c)) ∖ y).
       { rewrite Hfeq.
@@ -2868,7 +2868,7 @@ $      ## g, CoPset c)).
         rewrite (comm _ X Z).
         rewrite -difference_difference.
         by apply difference_infinite. }
-      pose proof (coPset_split_infinite (⊤ ∖ (coPset.of_gset (dom (gset positive) g0))) (difference_infinite _ _ coPset_top_infinite (of_gset_finite _))) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
+      pose proof (coPset_split_infinite (⊤ ∖ (gset_to_coPset (dom (gset positive) g0))) (difference_infinite _ _ coPset_top_infinite (gset_to_coPset_finite _))) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
       exists ((g0, CoPset ((*c0 ⋅ *)c0'1)) : gsingleton).
       (* exists (g0, c0). *)
       rewrite /validN /cmra_validN /= /discrete_validN /=.
@@ -2947,7 +2947,7 @@ $      ## g, CoPset c)).
       rewrite insert_singleton_op; first (rewrite -assoc -insert_singleton_op; first by apply insert_valid=>//).
       eapply (not_elem_of_dom (D := gset positive)).
       intros ?.
-      apply coPset.elem_of_of_gset in H4.
+      apply elem_of_gset_to_coPset in H4.
       destruct Hv as [Hv Hv''].
       specialize (Hv i).
       apply Hv.
@@ -2955,7 +2955,7 @@ $      ## g, CoPset c)).
       set_solver.
       eapply (not_elem_of_dom (D := gset positive)).
       intros ?.
-      apply coPset.elem_of_of_gset in H4.
+      apply elem_of_gset_to_coPset in H4.
       destruct Hv as [Hv Hv''].
       specialize (Hv i).
       apply Hv.
@@ -2968,9 +2968,9 @@ $      ## g, CoPset c)).
       assert (c0 ∖ {[i]} ⊆ (c0 : coPset)) by (clear; set_solver).
       assert ((c0 ∪ c) ∖ {[i]} ≡ (c0 ∖ {[i]} ∪ c)) by set_solver.
       rewrite -H7.
-      assert (coPset.of_gset (dom (gset positive) (<[i:=to_agree j]> g0 ⋅ g)) ≡ coPset.of_gset (dom (gset positive) (g0 ⋅ g)) ∪ {[i]}).
+      assert (gset_to_coPset (dom (gset positive) (<[i:=to_agree j]> g0 ⋅ g)) ≡ gset_to_coPset (dom (gset positive) (g0 ⋅ g)) ∪ {[i]}).
       { intros x.
-        rewrite elem_of_union !coPset.elem_of_of_gset.
+        rewrite elem_of_union !elem_of_gset_to_coPset.
         rewrite -elem_of_to_gset; last by apply singleton_finite.
         rewrite -elem_of_union.
         revert x.
@@ -3025,9 +3025,9 @@ $      ## g, CoPset c)).
       assert (c0 ∖ {[i]} ⊆ (c0 : coPset)) by (clear; set_solver).
       (* assert ((c0) ∖ {[i]} ≡ (c0 ∖ {[i]})) by set_solver.
       rewrite -H5. *)
-      assert (coPset.of_gset (dom (gset positive) (<[i:=to_agree j]> g0)) ≡ coPset.of_gset (dom (gset positive) (g0)) ∪ {[i]}).
+      assert (gset_to_coPset (dom (gset positive) (<[i:=to_agree j]> g0)) ≡ gset_to_coPset (dom (gset positive) (g0)) ∪ {[i]}).
       { intros x.
-        rewrite elem_of_union !coPset.elem_of_of_gset.
+        rewrite elem_of_union !elem_of_gset_to_coPset.
         rewrite -elem_of_to_gset; last by apply singleton_finite.
         rewrite -elem_of_union.
         revert x.
@@ -3088,14 +3088,14 @@ $      ## g, CoPset c)).
         admit.
         
         rewrite -elem_of_union.
-        setoid_rewrite (coPset.elem_of_of_gset (dom (gset positive) (g0 ⋅ g))).
+        setoid_rewrite (elem_of_gset_to_coPset (dom (gset positive) (g0 ⋅ g))).
         set_solver.
       rewrite -dom_empty.
       apply (disjoint_union_l (C := coPset)
-                                   (coPset.of_gset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))).
+                                   (gset_to_coPset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))).
 
       apply (disjoint_union_r (C := coPset)
-                                   (coPset.of_gset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))).
+                                   (gset_to_coPset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))).
 
       set_solver.
       { set_solver.
@@ -3103,11 +3103,11 @@ $      ## g, CoPset c)).
         assert ({[i]} ## c) by set_solver.
         set_solver. }
       
-      rewrite -coPset.elem_of_of_gset.
+      rewrite -elem_of_gset_to_coPset.
         
         rewrite singleton_union_difference.
       apply (disjoint_union_r (C := coPset)
-                                   (coPset.of_gset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))).
+                                   (gset_to_coPset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))).
       apply disjoint_intersection.
       apply H5 in H6.
       specialize (H5 _ _ H6).
@@ -3122,7 +3122,7 @@ $      ## g, CoPset c)).
 O      
 c
       pose proof (disjoint_union_r (C := coPset)
-                                   (coPset.of_gset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))
+                                   (gset_to_coPset (dom (gset positive) (<[i:=j]> g0 ⋅ g)))
                                    (c0 ∖ {[i]})
                                    (c)
                                    ).
@@ -3132,7 +3132,7 @@ c
       pose proof (disjoint_union_l (C := coPset)).
       apply difference_disjoint.
       intros x.
-      rewrite coPset.elem_of_of_gset.
+      rewrite elem_of_gset_to_coPset.
       intros.
       set_solver.
 
@@ -3141,14 +3141,14 @@ c
 
 
       intros x.
-      rewrite coPset.elem_of_of_gset.
+      rewrite elem_of_gset_to_coPset.
       
       rewrite -H5.
       
 
 
       intros x.
-      rewrite coPset.elem_of_of_gset.
+      rewrite elem_of_gset_to_coPset.
       rewrite elem_of_dom.
       rewrite dom_insert.
       rewrite lookup_op.
@@ -3156,7 +3156,7 @@ c
       Ore
       
       intros x.
-      rewrite coPset.elem_of_of_gset. 
+      rewrite elem_of_gset_to_coPset. 
       revert x.
       change (∀ x : positive, _) with ((dom (gset positive) (<[i:=j]> g0 ⋅ g)) ## c0 ∖ {[i]} ∪ c).
 
@@ -3167,10 +3167,10 @@ c
       specialize (H1 x).
       specialize (d x).
       specialize (d0 x).
-      setoid_rewrite coPset.elem_of_of_gset in H8.
-      setoid_rewrite coPset.elem_of_of_gset in H0.
-      setoid_rewrite coPset.elem_of_of_gset in H1.
-      setoid_rewrite coPset.elem_of_of_gset in H6.
+      setoid_rewrite elem_of_gset_to_coPset in H8.
+      setoid_rewrite elem_of_gset_to_coPset in H0.
+      setoid_rewrite elem_of_gset_to_coPset in H1.
+      setoid_rewrite elem_of_gset_to_coPset in H6.
       
       set_solver.
       intros Hx.
@@ -3230,7 +3230,7 @@ c
       destruct (coPset_split _ (proj2 Hv)) as [x [y [Hfeq [Hvxy [Hfx Hfy]]]]].
       apply leibniz_equiv_iff, disjoint_intersection in Hvxy.
       simpl.
-      exists ((g0, CoPset (x ∖ (coPset.of_gset (dom _ (g0)))))).
+      exists ((g0, CoPset (x ∖ (gset_to_coPset (dom _ (g0)))))).
       = x ∪ y).
       assert ((⊤ ∖ (c0 ∪ c) : coPset) = (⊤ ∖ (c0 ∪ c)) ∖ x ∪ (⊤ ∖ (c0 ∪ c)) ∖ y).
       { rewrite Hfeq.
@@ -3609,13 +3609,13 @@ End gsingleton.
 *)
 (*Definition singleton_stR (Σ : gFunctors) K `{Countable K} :=
   (*(prodR
-     agreeR (ofe_funUR (λ i : gid Σ), )
-     (ofe_funUR (λ i : gid Σ, gmapUR gname ((Σ i) (agreeR positiveR))))
+     agreeR (discrete_funUR (λ i : gid Σ), )
+     (discrete_funUR (λ i : gid Σ, gmapUR gname ((Σ i) (agreeR positiveR))))
      (agreeR positiveR)
      (*(gmapUR (coPset (agreeR positiveR)))*)).*)
   (*prodR (gmapR coPset.agreeR *)
   (*(prodR coPset.coPset_disjR (gset.gset_disjR positive))*)
-  (*gmapUR positive (agreeR (laterC (iPreProp Σ)))*)
+  (*gmapUR positive (agreeR (laterO (iPreProp Σ)))*)
   (*agreeR (iPreProp Σ)*)
   gmapR K ((*agreeR (iPreProp Σ)*)agreeR (positiveR(*iProp Σ*)))
   (*agreeR (coPset.coPset_disjUR positiveR)*).
@@ -4432,10 +4432,10 @@ End lft_incl'.
 *)
 
 Definition ghostcell'_stR :=
-  (optionUR (csumR (exclR unitC) ((prodR (agreeR lftC) fracR)))).
+  (optionUR (csumR (exclR unitO) ((prodR (agreeR lftC) fracR)))).
 Class ghostcell'G Σ := Ghostcell'G {
   ghostcell'_inG :> inG Σ (authR (ghostcell'_stR));
-  (* ghostbor'_inG :> inG Σ (authR ((*optionUR unitR)*)optionUR (csumR (exclR unitC)
+  (* ghostbor'_inG :> inG Σ (authR ((*optionUR unitR)*)optionUR (csumR (exclR unitO)
                                                                     (agreeR lftC)))); *)
 }.
 Definition ghostcell'Σ : gFunctors :=
@@ -10870,11 +10870,11 @@ Defined.*)
          lft_incl_syntactic_solid p'.1 p.1 ∧ lft_incl_syntactic_solid p'.2 p.2) 
       (κ ⊑ₑ κ')
 *)
-(*Definition solidC := sigC (curry4 solid) (prodC (prodC lftC lftC) (prodC lftC lftC)).*)
+(*Definition solidC := sigO (curry4 solid) (prodO (prodO lftC lftC) (prodO lftC lftC)).*)
 
 Program Definition lft_incl_stronger'_pre' :
-  (prodC lftC lftC → iProp Σ) →
-  prodC lftC lftC → iProp Σ := curry ∘ go_lft_incl_stronger' ∘ uncurry.
+  (prodO lftC lftC → iProp Σ) →
+  prodO lftC lftC → iProp Σ := curry ∘ go_lft_incl_stronger' ∘ uncurry.
 (* Next Obligation.
   intros Hκκ' κ κ'. apply (go_lft_incl_stronger' κ κ' Hκκ').
 (*  app
@@ -10888,17 +10888,17 @@ Program Definition lft_incl_stronger'_pre' :
   apply X.
   apply X0.*)
 Defined. *)
-(*  ((*sigC (curry (solid κ κ')) *)(prodC lftC lftC) → iProp Σ) →
-  (*sigC (curry (solid κ κ')) (prodC lftC lftC)*)
-  (prodC lftC lftC) → iProp Σ :=
+(*  ((*sigO (curry (solid κ κ')) *)(prodO lftC lftC) → iProp Σ) →
+  (*sigO (curry (solid κ κ')) (prodO lftC lftC)*)
+  (prodO lftC lftC) → iProp Σ :=
   _.
   go_lft_incl_stronger'.
   curry ∘ go_lft_incl_stronger' ∘ uncurry
   _.
   curry4 ∘ go_lft_incl_stronger' ∘ uncurry2.
   (λ H, (λ f : ∀ κ κ', ) let H' := go_lft_incl_stronger' (`H).1 (`H).2 _ in
-    (λ H : (curry lft_incl_syntactic_solid) (prodC lftC lftC), H' (H.1) (H.2) )).
-  (λ (H : sigC (curry lft_incl_syntactic_solid) (prodC lftC lftC)),
+    (λ H : (curry lft_incl_syntactic_solid) (prodO lftC lftC), H' (H.1) (H.2) )).
+  (λ (H : sigO (curry lft_incl_syntactic_solid) (prodO lftC lftC)),
    go_lft_incl_stronger' (projT1 (ofe_car H)).1 (projT1 (ofe_car H)).2 (projT2 (ofe_car H))).
   curry ∘ (λ (κ κ' : lft) H, go_lft_incl_stronger' κ κ') ∘ uncurry.*)
 
@@ -10983,7 +10983,7 @@ Qed.
 
 Program Definition lft_inv_stronger' (κ : lft) (κ' : lft) : iProp Σ :=
   Fix_F_2 (A := lft) (B := lft) (R := (λ p p', lft_incl_syntactic_solid p'.1 (*⊑₀ *)p.1 ∧ lft_incl_syntactic_solid p'.2 (*⊑₀ *)p.2)) _ (x := κ) (x' := κ') go_lft_incl_stronger' _.
-  (*Fix_F (A := lft * lft) (go_lft_incl_stronger') (*(λ p, _ ) (κ, κ')*)_(*(gmultiset_wf(*collection_wf*) κ)*)(*(x := (κ, κ')) (*(x' := κ' * κ)*) _*)(x := (κ, κ')).*)
+  (*Fix_F (A := lft * lft) (go_lft_incl_stronger') (*(λ p, _ ) (κ, κ')*)_(*(gmultiset_wf(*set_wf*) κ)*)(*(x := (κ, κ')) (*(x' := κ' * κ)*) _*)(x := (κ, κ')).*)
 Next Obligation.
   intros.
   constructor.
@@ -11375,7 +11375,7 @@ Proof.
   iSplitL.
   - rewrite lft_intersect_comm.
     rewrite {1}/lft_incl_stronger'.
-    iPoseProof (@greatest_fixpoint_coind _ _ _ _ (λ p : prodC lftC lftC, sbi_internal_eq (A := lftC) (p.1) (p.2))) as "H".
+    iPoseProof (@greatest_fixpoint_coind _ _ _ _ (λ p : prodO lftC lftC, sbi_internal_eq (A := lftC) (p.1) (p.2))) as "H".
     { solve_proper. }
     iApply "H"; last done.
     iAlways.
@@ -11399,7 +11399,7 @@ Proof.
     
     simpl.
       done. simpl.
-    (A := prodC lftC lftC) _ (λ p : prodC lftC lftC, sbi_internal_eq (A := lftC) (p.1) (p.2))) as "?".
+    (A := prodO lftC lftC) _ (λ p : prodO lftC lftC, sbi_internal_eq (A := lftC) (p.1) (p.2))) as "?".
     ; last first.
     iApply (bi.internal_eq_refl (A := lftC) _ (κ' ⊓ κ'')).
     _ (λ p, (p.1 ≡ p.2 : (iProp Σ))%I)).
@@ -13148,7 +13148,7 @@ Proof.
   iSplitL.
   - rewrite lft_intersect_comm.
     rewrite {1}/lft_incl_stronger'.
-    iPoseProof (@greatest_fixpoint_coind _ _ _ _ (λ p : prodC lftC lftC, sbi_internal_eq (A := lftC) (p.1) (p.2))) as "H".
+    iPoseProof (@greatest_fixpoint_coind _ _ _ _ (λ p : prodO lftC lftC, sbi_internal_eq (A := lftC) (p.1) (p.2))) as "H".
     { solve_proper. }
     iApply "H"; last by rewrite left_id.
     iAlways.
@@ -22405,7 +22405,7 @@ Qed.
 
 Definition ghostcell_stR := (*gmapUR lft (*natR*)(*intR*)*)mnatUR. (*(authR mnatUR).*)
 (*    optionUR (prodR (prodR
-               (agreeR (prodC lftC boolC))
+               (agreeR (prodO lftC boolO))
                fracR)
                positiveR).*)
 Class ghostcellG Σ := GhostcellG {
@@ -24043,9 +24043,9 @@ Qed.
       iMod (own_update with "Hinv") as "[Hinv Hown]".
       { apply auth_update_alloc.
         apply (alloc_singleton_local_update _ α (((λ k : mnatUR, ● k) (0%nat : mnatUR)))); last done.
-        apply (lookup_to_gmap_None (gset_dom A)) in H1.
+        apply (lookup_gset_to_gmap_None (gset_dom A)) in H1.
         rewrite lookup_fmap fmap_None.
-        rewrite to_gmap_dom lookup_fmap in H1.
+        rewrite gset_to_gmap_dom lookup_fmap in H1.
         by apply fmap_None in H1. }
       iMod ("Hcancel" with "[Hinv]") as "_".
       { iExists (<[ α := 0%nat]> A). by rewrite -fmap_insert. } *)
@@ -24148,9 +24148,9 @@ Qed.
       iMod (own_update with "Hinv") as "[Hinv Hown]".
       { apply auth_update_alloc.
         apply (alloc_singleton_local_update _ α (((λ k : mnatUR, ● k) (0%nat : mnatUR)))); last done.
-        apply (lookup_to_gmap_None (gset_dom A)) in H2.
+        apply (lookup_gset_to_gmap_None (gset_dom A)) in H2.
         rewrite lookup_fmap fmap_None.
-        rewrite to_gmap_dom lookup_fmap in H2.
+        rewrite gset_to_gmap_dom lookup_fmap in H2.
         by apply fmap_None in H2. }
       iMod ("Hcancel" with "[Hinv]") as "_".
       { iExists (<[ α := 0%nat]> A). by rewrite -fmap_insert. }
@@ -24167,7 +24167,7 @@ Qed.
       
       
         done.
-        rewrite to_gmap_dom in H1.
+        rewrite gset_to_gmap_dom in H1.
         rewrite /to_ghostcell_stR.
         rewrite lookup_fmap.
         rewrite lookup_fmap in H1.
@@ -24179,7 +24179,7 @@ Qed.
         rewrite /=.
         rewrite -H1.
         rewrite H1.
-        rewrite lookup_to_gmap_Some.
+        rewrite lookup_gset_to_gmap_Some.
         rewrite 
         rewrite /const /= in H1.
         
@@ -24187,7 +24187,7 @@ Qed.
         rewrite -(imap_const in H1.
         rewrite (const_fmap _ _ (gset_dom A)) in H1.
         rewrite /const /= in H1.
-        rewrite /to_gmap /=.
+        rewrite /gset_to_gmap /=.
         
         eauto.
         apply _.
@@ -25445,7 +25445,7 @@ O      i
     rewrite 
 
     setoid_rewrite elem_of_disjoint in H3.
-    setoid_rewrite coPset.elem_of_of_gset in H3.
+    setoid_rewrite elem_of_gset_to_coPset in H3.
     setoid_rewrite elem_of_dom in H3.
     simpl in H3.
     setoid_rewrite <- elem_of_disjoint in H3.
@@ -25599,7 +25599,7 @@ Set Default Proof Using "Type".
 
 Definition ghostset_stR :=
   optionUR (prodR
-             (agreeR (prodC lftC (optionC (leibnizC loc))))
+             (agreeR (prodO lftC (optionO (leibnizO loc))))
              fracR).
 Class ghostsetG Σ :=
   GhostSetG :> inG Σ (authR ghostset_stR).

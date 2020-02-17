@@ -17,22 +17,20 @@ Module Export lft_notation.
 End lft_notation.
 
 Definition static : lft := (∅ : (*gset*)gmultiset _).
-Definition lft_intersect (κ κ' : lft) : lft := κ ∪ κ'.
-
-Infix "⊓" := lft_intersect (at level 40) : stdpp_scope.
+Instance lft_intersect : Meet lft := λ κ κ', κ ⊎ κ'.
 
 Inductive bor_state :=
   | Bor_in
   | Bor_open (q : frac)
   | Bor_rebor (κ : lft).
-Canonical bor_stateC := leibnizC bor_state.
+Canonical bor_stateO := leibnizO bor_state.
 
 Record lft_names := LftNames {
   bor_name : gname;
   cnt_name : gname;
   inh_name : gname
 }.
-Canonical lft_namesC := leibnizC lft_names.
+Canonical lft_namesO := leibnizO lft_names.
 
 Definition lft_stateR := csumR fracR unitR.
 Definition alftUR := gmapUR atomic_lft lft_stateR.
@@ -55,8 +53,8 @@ Instance lft_countable : Countable lft := _.
                                                                                     positive_eq_dec _*)
                     |}.*)
 
-Definition ilftUR := gmapUR lft (agreeR lft_namesC).
-Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateC)).
+Definition ilftUR := gmapUR lft (agreeR lft_namesO).
+Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateO)).
 Definition inhUR := gset_disjUR slice_name.
 
 Class lftG Σ := LftG {
@@ -95,13 +93,13 @@ Definition to_lft_stateR (b : bool) : lft_stateR :=
   if b then Cinl 1%Qp else Cinr ().
 Definition to_alftUR : gmap atomic_lft bool → alftUR := fmap to_lft_stateR.
 Definition to_ilftUR : gmap lft lft_names → ilftUR := fmap to_agree.
-Definition to_borUR : gmap slice_name bor_state → borUR := fmap ((1%Qp,) ∘ to_agree).
+Definition to_borUR : gmap slice_name bor_state → borUR := fmap ((1%Qp,.) ∘ to_agree).
 
 Section defs.
-  Context `{invG Σ, lftG Σ}.
+  Context `{!invG Σ, !lftG Σ}.
 
   Definition lft_tok (q : Qp) (κ : lft) : iProp Σ :=
-    ([∗ (*set*)mset] Λ ∈ κ(*((@of_list _ (gmultiset atomic_lft) _ _ _ (mapset_elements κ)) : gmultiset _) lft *), own alft_name (◯ {[ Λ := Cinl q ]}))%I.
+    ([∗ (*set*)mset] Λ ∈ κ(*((@list_to_set _ (gmultiset atomic_lft) _ _ _ (mapset_elements κ)) : gmultiset _) lft *), own alft_name (◯ {[ Λ := Cinl q ]}))%I.
 
   Definition lft_dead (κ : lft) : iProp Σ :=
     (∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr () ]}))%I.
@@ -142,13 +140,13 @@ Section defs.
 
   Definition lft_bor_dead (κ : lft) : iProp Σ :=
      (∃ (B: gset slice_name) (Pb : iProp Σ),
-       own_bor κ (● to_gmap (1%Qp, to_agree Bor_in) B) ∗
-       box borN (to_gmap false B) Pb)%I.
+       own_bor κ (● gset_to_gmap (1%Qp, to_agree Bor_in) B) ∗
+       box borN (gset_to_gmap false B) Pb)%I.
 
    Definition lft_inh (κ : lft) (s : bool) (Pi : iProp Σ) : iProp Σ :=
      (∃ E : gset slice_name,
        own_inh κ (● GSet E) ∗
-       box inhN (to_gmap s E) Pi)%I.
+       box inhN (gset_to_gmap s E) Pi)%I.
 
    Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → iProp Σ)
        (I : gmap lft lft_names) : iProp Σ :=
@@ -173,7 +171,7 @@ Section defs.
       lft_inh κ false Pi)%I.
 
   Definition lft_inv_alive (κ : lft) : iProp Σ :=
-    Fix_F _ lft_inv_alive_go (gmultiset_wf(*collection_wf*) κ).
+    Fix_F _ lft_inv_alive_go (gmultiset_wf(*set_wf*) κ).
   Definition lft_vs_inv (κ : lft) (I : gmap lft lft_names) : iProp Σ :=
     lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') I.
   Definition lft_vs (κ : lft) (Pb Pi : iProp Σ) : iProp Σ :=
@@ -242,7 +240,7 @@ Typeclasses Opaque lft_tok lft_dead bor_cnt lft_bor_alive lft_bor_dead
   idx_bor_own idx_bor raw_bor bor.
 
 Section basic_properties.
-Context `{invG Σ, lftG Σ}.
+Context `{!invG Σ, !lftG Σ}.
 Implicit Types κ : lft.
 
 (* Unfolding lemmas *)
@@ -250,7 +248,7 @@ Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → iProp Σ) I n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   lft_vs_inv_go κ f I ≡{n}≡ lft_vs_inv_go κ f' I.
 Proof.
-  intros Hf. apply sep_ne, sep_ne, big_opS_ne=> // κ'.
+  intros Hf. apply sep_ne, sep_ne, big_opS_ne=> // κ' _.
   by apply forall_ne=> Hκ.
 Qed.
 

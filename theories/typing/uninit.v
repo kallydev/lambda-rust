@@ -4,7 +4,7 @@ From lrust.typing Require Import product.
 Set Default Proof Using "Type".
 
 Section uninit.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Program Definition uninit_1 : type :=
     {| st_own tid vl := ⌜length vl = 1%nat⌝%I |}.
@@ -45,7 +45,7 @@ Section uninit.
     iApply (bor_iff with "[] Hvl"). iIntros "!> !#". setoid_rewrite uninit0_own.
     iSplit; iIntros; done.
   Qed.
-  Next Obligation. intros. by iApply ty_shr_mono. Qed.
+  Next Obligation. intros. by apply ty_shr_mono. Qed.
 
   Global Instance uninit_wf n : TyWf (uninit n) :=
     { ty_lfts := []; ty_wf_E := [] }.

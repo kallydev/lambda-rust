@@ -18,7 +18,7 @@ Definition shrN  := lrustN .@ "shr".
 
 Definition thread_id := na_inv_pool_name.
 
-Definition lft_incl_syntactic' κ κ' := λ n, Nat.iter n (lft_intersect κ) κ ⊑₀ κ'.
+Definition lft_incl_syntactic' κ κ' := λ n, Nat.iter n ((⊓) κ) κ ⊑₀ κ'.
 
 Lemma Nat_iter_assoc (A : Type) (E : Equiv A) n (f : A -> A -> A) x y :
   Equivalence equiv ->
@@ -125,48 +125,6 @@ Proof.
     iSplit.
     + iApply lft_incl_glb; [iApply lft_incl_refl|iDestruct "Hincl" as "[Ha Hb]"; naive_solver].
     + iApply lft_intersect_incl_l.
-  (*revert x' Hxy.
-  revert x x' y z Hincl Hxy.
-  induction n.
-  - simpl.
-    intros.
-    rewrite Hxy.
-    by apply lft_intersect_incl_l.
-  - intros.
-    rewrite Nat_iter_S_r in Hxy.
-    pose proof (IHn (x' ⊓ x) x' y z).
-    iPoseProof Hincl as "Hincl".
-    iApply (lft_incl_trans _ (x' ⊓ x)).
-    iApply 
-    iPoseProof (lft_incl_glb x' x x' with "Hincl") as "Hincl'".
-    pose proof (lft_incl_glb x' x x' Hincl).
-    apply lft_intersect_incl_l in Hincl.
-    rewrite (lft_incl_trans _ _ _ (lft_incl_refl x) Hincl) in H0.
-    pose proof (lft
-    pose proof (lft_intersect_incl_l x' x).
-    pose proof (IHn (x' ⊓ x) x' y z). H0 Hxy).
-    (* rewrite inj (Inj := lft_intersect_inj_1 x) _ _ _) in H0. *)
-    apply 
-    eapply 
-    eapply lft_intersect_incl_r.
-    by apply lft_intersect_incl_r.
-    rewrite Nat_iter_S_r in Hxy.
-    pose proof (IHn (x' ⊓ x) y z).
-    eapply IHn.
-    eauto.
-    eauto.
-    done.
-    
-    simpl in Hxy.
-    rewrite (comm _ x) in Hxy.
-    rewrite -Hxy in IHn.
-  
-  
-  
-  iApply lft_incl_glb.
-  intros ?? [z Hxy%(inj (Inj := lft_intersect_inj_1 x) _ _ _)].
-  rewrite -Hxy.
-  by apply lft_intersect_incl_l.*)
 Qed.
 
 Lemma lft_syntactic'_intersect_mono
@@ -178,17 +136,6 @@ Lemma lft_syntactic'_intersect_mono
 Proof.
   intros (*[κ'0 [n' H0]]
          [κ''0 [n'' H1]]*)H0 H1.
-  (* (k1 + k2)^(S n' * S n'') =
-     (k1^(S n'))^(S n'') * (k2^(S n''))^(S n') =
-     (k1^(S n') * k2^(S n'')) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
-     (k1' * κ'0) * (κ2' * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
-     (k1' * κ2') * (κ'0 * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
-     (k1' * κ2') * (κ'0 * κ''0) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
-     (k1' * κ2') * (κ'0 * κ''0) * (k1^(n''))^(S n') * (k2^(n'))^(S n'')
-*)
-  (*exists (Nat.iter (n'') (lft_intersect (κ1' ⊓ κ'0)) κ'0 ⊓
-          Nat.iter (n') (lft_intersect (κ2' ⊓ κ''0)) κ''0),
-         ((S n'') * n' + n'')%nat.*)
   unfold lft_incl_syntactic' in *.
   rewrite -!Nat_iter_inj.
   rewrite /=.
@@ -205,42 +152,16 @@ Proof.
   apply lft_syntactic_intersect_mono.
 
   rewrite Nat_iter_mul.
-  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n' lft_intersect κ1 _ _ _)).
-  rewrite -(left_id _ _ (Nat.iter n' (lft_intersect κ1) κ1)).
-  rewrite (Nat_iter_assoc_2 _ _ n'' (lft_intersect) static (Nat.iter n' (lft_intersect κ1) κ1)).
+  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n' (⊓) κ1 _ _ _)).
+  rewrite -(left_id _ _ (Nat.iter n' ((⊓) κ1) κ1)).
+  rewrite (Nat_iter_assoc_2 _ _ n'' (⊓) static (Nat.iter n' ((⊓) κ1) κ1)).
   by eapply lft_incl_syntactic_trans; first by apply lft_intersect_incl_syntactic_r.
 
   rewrite Nat_iter_mul.
-  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n'' lft_intersect κ2 _ _ _)).
-  rewrite -(left_id _ _ (Nat.iter n'' (lft_intersect κ2) κ2)).
-  rewrite (Nat_iter_assoc_2 _ _ n' (lft_intersect) static (Nat.iter n'' (lft_intersect κ2) κ2)).
+  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n'' (⊓) κ2 _ _ _)).
+  rewrite -(left_id _ _ (Nat.iter n'' ((⊓) κ2) κ2)).
+  rewrite (Nat_iter_assoc_2 _ _ n' (⊓) static (Nat.iter n'' ((⊓) κ2) κ2)).
   by eapply lft_incl_syntactic_trans; first by apply lft_intersect_incl_syntactic_r.
-
-  (* intros [κ'0 [n' H0]]
-         [κ''0 [n'' H1]].
-  (* (k1 + k2)^(S n' * S n'') =
-     (k1^(S n'))^(S n'') * (k2^(S n''))^(S n') =
-     (k1^(S n') * k2^(S n'')) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
-     (k1' * κ'0) * (κ2' * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
-     (k1' * κ2') * (κ'0 * κ''0) * (k1' * κ'0)^n'' * (κ2' * κ''0)^n' =
-     (k1' * κ2') * (κ'0 * κ''0) * (k1^(S n'))^n'' * (k2^(S n''))^n' =
-     (k1' * κ2') * (κ'0 * κ''0) * (k1^(n''))^(S n') * (k2^(n'))^(S n'')
-*)
-  exists (Nat.iter (n'') (lft_intersect (κ1' ⊓ κ'0)) κ'0 ⊓
-           Nat.iter (n') (lft_intersect (κ2' ⊓ κ''0)) κ''0),
-          ((S n'') * n' + n'')%nat.
-  rewrite Nat_iter_add -!Nat_iter_inj.
-
-  rewrite assoc -(assoc _ κ1' κ2') (comm _ κ2' _) -!assoc assoc.
-  rewrite  (comm _ κ1' _) (Nat_iter_comm _ _ n'') -Nat_iter_assoc_2.
-  rewrite (comm _ κ2' _) (Nat_iter_comm _ _ n') -Nat_iter_assoc_2.
-
-  rewrite -H0 -H1.
-  rewrite -(Nat_iter_proper _ _ _ _ (Nat_iter_swap n' lft_intersect κ1 _ _ _)).
-  rewrite -(Nat_iter_proper _ _ _ _ (Nat_iter_swap n'' lft_intersect κ2 _ _ _)).
-  rewrite -!Nat_iter_mul -!Nat_iter_add.
-  do 2 f_equal; rewrite (Nat.mul_comm _ (S _)) /=;
-                            try omega; rewrite {1}Nat.mul_comm; try omega. *)
 Qed.
 
 
@@ -287,9 +208,9 @@ Definition ty_outlives_E `{typeG Σ} ty `{!TyWf ty} (κ : lft) : elctx :=
   (λ α, κ ⊑ₑ α) <$> ty.(ty_lfts).
 
 Lemma ty_outlives_E_elctx_sat `{typeG Σ} E L ty `{!TyWf ty} α β :
-  ty.(ty_outlives_E) β ⊆+ E →
+  ty_outlives_E ty β ⊆+ E →
   lctx_lft_incl E L α β →
-  elctx_sat E L (ty.(ty_outlives_E) α).
+  elctx_sat E L (ty_outlives_E ty α).
 Proof.
   unfold ty_outlives_E. induction ty.(ty_lfts) as [|κ l IH]=>/= Hsub Hαβ.
   - solve_typing.
@@ -323,14 +244,14 @@ Fixpoint tyl_wf_E `{typeG Σ} tyl {WF : TyWfLst tyl} : elctx :=
 Fixpoint tyl_outlives_E `{typeG Σ} tyl {WF : TyWfLst tyl} (κ : lft) : elctx :=
   match WF with
   | tyl_wf_nil => []
-  | tyl_wf_cons ty [] => ty.(ty_outlives_E) κ
-  | tyl_wf_cons ty tyl => ty.(ty_outlives_E) κ ++ tyl.(tyl_outlives_E) κ
+  | tyl_wf_cons ty [] => ty_outlives_E ty κ
+  | tyl_wf_cons ty tyl => ty_outlives_E ty κ ++ tyl.(tyl_outlives_E) κ
   end.
 
 Lemma tyl_outlives_E_elctx_sat `{typeG Σ} E L tyl {WF : TyWfLst tyl} α β :
-  tyl.(tyl_outlives_E) β ⊆+ E →
+  tyl_outlives_E tyl β ⊆+ E →
   lctx_lft_incl E L α β →
-  elctx_sat E L (tyl.(tyl_outlives_E) α).
+  elctx_sat E L (tyl_outlives_E tyl α).
 Proof.
   induction WF as [|? [] ?? IH]=>/=.
   - solve_typing.
@@ -462,9 +383,9 @@ Section ofe.
       type_dist' n ty1 ty2.
   Instance type_dist : Dist type := type_dist'.
 
-  Let T := prodC
-    (prodC natC (thread_id -c> list val -c> iProp Σ))
-    (lft -c> thread_id -c> loc -c> iProp Σ).
+  Let T := prodO
+    (prodO natO (thread_id -d> list val -d> iPropO Σ))
+    (lft -d> thread_id -d> loc -d> iPropO Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid l, Persistent (x.2 κ tid l)) ∧
     (∀ tid vl, x.1.2 tid vl -∗ ⌜length vl = x.1.1⌝) ∧
@@ -485,7 +406,7 @@ Section ofe.
     - split; [by destruct 1|by intros [[??] ?]; constructor].
     - split; [by destruct 1|by intros [[??] ?]; constructor].
   Qed.
-  Canonical Structure typeC : ofeT := OfeT type type_ofe_mixin.
+  Canonical Structure typeO : ofeT := OfeT type type_ofe_mixin.
 
   Global Instance ty_size_ne n : Proper (dist n ==> eq) ty_size.
   Proof. intros ?? EQ. apply EQ. Qed.
@@ -503,7 +424,7 @@ Section ofe.
     Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ty_shr.
   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
 
-  Global Instance type_cofe : Cofe typeC.
+  Global Instance type_cofe : Cofe typeO.
   Proof.
     apply (iso_cofe_subtype' P type_pack type_unpack).
     - by intros [].
@@ -582,7 +503,7 @@ Section ofe.
       st_dist' n ty1 ty2.
   Instance st_dist : Dist simple_type := st_dist'.
 
-  Definition st_unpack (ty : simple_type) : thread_id -c> list val -c> iProp Σ :=
+  Definition st_unpack (ty : simple_type) : thread_id -d> list val -d> iPropO Σ :=
     λ tid vl, ty.(ty_own) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
@@ -591,7 +512,7 @@ Section ofe.
     - split; [by destruct 1|by constructor].
     - split; [by destruct 1|by constructor].
   Qed.
-  Canonical Structure stC : ofeT := OfeT simple_type st_ofe_mixin.
+  Canonical Structure stO : ofeT := OfeT simple_type st_ofe_mixin.
 
   Global Instance st_own_ne n :
     Proper (dist n ==> eq ==> eq ==> dist n) st_own.
@@ -686,7 +607,7 @@ Notation TypeNonExpansive T := (∀ n, Proper (type_dist2 n ==> type_dist2 n) T)
 Notation TypeContractive T := (∀ n, Proper (type_dist2_later n ==> type_dist2 n) T).
 
 Section type_contractive.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Lemma type_ne_dist_later T :
     TypeNonExpansive T → ∀ n, Proper (type_dist2_later n ==> type_dist2_later n) T.
@@ -796,7 +717,7 @@ Global Instance lst_sync_cons `{typeG Σ} ty tys :
   Sync ty → LstSync tys → LstSync (ty :: tys) := List.Forall_cons _ _ _.
 
 Section type.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   (** Copy types *)
   Lemma shr_locsE_shift l n m :

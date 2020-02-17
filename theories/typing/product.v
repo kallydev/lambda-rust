@@ -5,7 +5,7 @@ From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
 Section product.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   (* TODO: Find a better spot for this. *)
   Lemma Z_nat_add (n1 n2 : nat) : Z.to_nat (n1 + n2) = (n1 + n2)%nat.
@@ -71,8 +71,8 @@ Section product.
     iModIntro. iFrame "Htok". iFrame.
   Qed.
   Next Obligation.
-    intros ty1 ty2 κ κ' tid l(* n*). iIntros "#Hord /= [H1 H2]".
-    iSplitL "H1"; by iApply ty_shr_mono.
+    intros ty1 ty2 κ κ' tid l. iIntros "/= #H⊑ [H1 H2]".
+    iSplitL "H1"; by iApply (ty_shr_mono with "H⊑").
   Qed.
 
   Global Instance product2_type_ne n:
@@ -157,7 +157,7 @@ Section product.
   Definition unit := product [].
 
   Global Instance product_wf tyl `{!TyWfLst tyl} : TyWf (product tyl) :=
-    { ty_lfts := tyl.(tyl_lfts); ty_wf_E := tyl.(tyl_wf_E) }.
+    { ty_lfts := tyl_lfts tyl; ty_wf_E := tyl_wf_E tyl }.
 
   Lemma outlives_product ty1 ty2 ϝ `{!TyWf ty1, !TyWf ty2} :
     ty_outlives_E (product [ty1; ty2]) ϝ = ty_outlives_E ty1 ϝ ++ ty_outlives_E ty2 ϝ.
@@ -195,7 +195,7 @@ End product.
 Notation Π := product.
 
 Section typing.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Global Instance prod2_assoc E L : Assoc (eqtype E L) product2.
   Proof.
@@ -220,8 +220,8 @@ Section typing.
     - iDestruct "H" as (? ?) "(% & % & ?)". by subst.
     - iExists [], _. eauto.
     - iDestruct "H" as "(? & ?)". rewrite shift_loc_0.
-      iApply (ty_shr_mono (*_ _ _ _ _ 0*)); last done.
-      iApply lft_incl_refl(*syntactic_refl*).
+      iApply ty_shr_mono; last done.
+      iApply lft_incl_refl.
     - simpl. rewrite shift_loc_0. by iFrame.
   Qed.
 

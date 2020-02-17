@@ -5,7 +5,7 @@ From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
 Section sum.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   (* We define the actual empty type as being the empty sum, so that it is
      convertible to it---and in particular, we can pattern-match on it
@@ -22,7 +22,7 @@ Section sum.
   Qed.
   Next Obligation. iIntros (κ κ' tid l) "#Hord []". Qed.
 
-  Definition is_pad i (tyl : list type) (vl : list val) : iProp Σ :=
+  Definition is_pad i tyl (vl : list val) : iProp Σ :=
     ⌜((nth i tyl emp0).(ty_size) + length vl)%nat = (max_list_with ty_size tyl)⌝%I.
 
   Lemma split_sum_mt l tid q tyl :
@@ -76,16 +76,15 @@ Section sum.
     by iFrame.
   Qed.
   Next Obligation.
-    iIntros (tyl κ κ' tid l (*n*)) "#Hord H".
+    iIntros (tyl κ κ' tid l) "#Hord H".
     iDestruct "H" as (i) "[Hown0 Hown]". iExists i.
     iSplitL "Hown0".
-    - by iApply (frac_bor_shorten)(*; last done.
-      by iApply lft_incl_syntactic'_semantic*).
-    - iApply ((nth i tyl emp0).(ty_shr_mono)); done.
+    - by iApply (frac_bor_shorten with "Hord").
+    - iApply ((nth i tyl emp0).(ty_shr_mono) with "Hord"); done.
   Qed.
 
   Global Instance sum_wf tyl `{!TyWfLst tyl} : TyWf (sum tyl) :=
-    { ty_lfts := tyl.(tyl_lfts); ty_wf_E := tyl.(tyl_wf_E) }.
+    { ty_lfts := tyl_lfts tyl; ty_wf_E := tyl_wf_E tyl }.
 
   Global Instance sum_type_ne n : Proper (Forall2 (type_dist2 n) ==> type_dist2 n) sum.
   Proof.

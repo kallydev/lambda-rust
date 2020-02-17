@@ -16,14 +16,14 @@ Module Export lifetime : lifetime_sig.
   Include creation.
 End lifetime.
 
-Notation lft_intersect_list l := (foldr lft_intersect static (*(remove_dups l)*)l).
+Notation lft_intersect_list l := (foldr (⊓) static (*(remove_dups l)*)l).
 
 Instance lft_inhabited : Inhabited lft := populate static.
 
-Canonical lftC := leibnizC lft.
+Canonical lftO := leibnizO lft.
 
 Section derived.
-Context `{invG Σ, lftG Σ}.
+Context `{!invG Σ, !lftG Σ}.
 Implicit Types κ : lft.
 
 Lemma bor_acc_atomic_cons E κ P :

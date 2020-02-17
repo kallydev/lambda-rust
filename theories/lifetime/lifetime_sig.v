@@ -21,19 +21,19 @@ Module Type lifetime_sig.
   (** Definitions *)
   Parameter lft : Type.
   Parameter static : lft.
-  Parameter lft_intersect : lft → lft → lft.
+  Declare Instance lft_intersect : Meet lft.
 
-  Parameter lft_ctx : ∀ `{invG, lftG Σ}, iProp Σ.
+  Parameter lft_ctx : ∀ `{!invG Σ, !lftG Σ}, iProp Σ.
 
-  Parameter lft_tok : ∀ `{lftG Σ} (q : Qp) (κ : lft), iProp Σ.
-  Parameter lft_dead : ∀ `{lftG Σ} (κ : lft), iProp Σ.
+  Parameter lft_tok : ∀ `{!lftG Σ} (q : Qp) (κ : lft), iProp Σ.
+  Parameter lft_dead : ∀ `{!lftG Σ} (κ : lft), iProp Σ.
 
-  Parameter lft_incl : ∀ `{invG, lftG Σ} (κ κ' : lft), iProp Σ.
-  Parameter bor : ∀ `{invG, lftG Σ} (κ : lft) (P : iProp Σ), iProp Σ.
+  Parameter lft_incl : ∀ `{!invG Σ, !lftG Σ} (κ κ' : lft), iProp Σ.
+  Parameter bor : ∀ `{!invG Σ, !lftG Σ} (κ : lft) (P : iProp Σ), iProp Σ.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ `{lftG Σ} (q : frac) (i : bor_idx), iProp Σ.
-  Parameter idx_bor : ∀ `{invG, lftG Σ} (κ : lft) (i : bor_idx) (P : iProp Σ), iProp Σ.
+  Parameter idx_bor_own : ∀ `{!lftG Σ} (q : frac) (i : bor_idx), iProp Σ.
+  Parameter idx_bor : ∀ `{!invG Σ, !lftG Σ} (κ : lft) (i : bor_idx) (P : iProp Σ), iProp Σ.
 
   (** Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ)
@@ -44,10 +44,9 @@ Module Type lifetime_sig.
   Notation "&{ κ , i }" := (idx_bor κ i) (format "&{ κ , i }") : bi_scope.
 
   Infix "⊑" := lft_incl (at level 70) : bi_scope.
-  Infix "⊓" := lft_intersect (at level 40) : stdpp_scope.
 
   Section properties.
-  Context `{invG, lftG Σ}.
+  Context `{!invG Σ, !lftG Σ}.
 
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -57,12 +56,12 @@ Module Type lifetime_sig.
   (* Global Declare Instance lft_disjoint : Disjoint lft. *)
 
   (* https://pdfs.semanticscholar.org/7bd4/2416f6548d1782cffef50031d8edf55b59b3.pdf *)
-  Global Declare Instance lft_intersect_comm : Comm eq lft_intersect.
-  Global Declare Instance lft_intersect_assoc : Assoc eq lft_intersect.
-  Global Declare Instance lft_intersect_inj_1 κ : Inj eq eq (lft_intersect κ).
-  Global Declare Instance lft_intersect_inj_2 κ : Inj eq eq (λ κ', lft_intersect κ' κ).
-  Global Declare Instance lft_intersect_left_id : LeftId eq static lft_intersect.
-  Global Declare Instance lft_intersect_right_id : RightId eq static lft_intersect.
+    Global Declare Instance lft_intersect_comm : Comm (A:=lft) eq (⊓).
+  Global Declare Instance lft_intersect_assoc : Assoc (A:=lft) eq (⊓).
+  Global Declare Instance lft_intersect_inj_1 (κ : lft) : Inj eq eq (κ ⊓.).
+  Global Declare Instance lft_intersect_inj_2 (κ : lft) : Inj eq eq (.⊓ κ).
+  Global Declare Instance lft_intersect_left_id : LeftId eq static meet.
+  Global Declare Instance lft_intersect_right_id : RightId eq static meet.
   (* Global Declare Instance lft_intersect_idemp : IdemP eq lft_intersect. *)
   (* Global Declare Instance lft_intersect_antisymm : AntiSymm eq (λ κ κ', lft_intersect κ κ' = κ). *)
 
@@ -164,6 +163,6 @@ Module Type lifetime_sig.
   Parameter lftΣ : gFunctors.
   Global Declare Instance subG_lftPreG Σ : subG lftΣ Σ → lftPreG Σ.
 
-  Parameter lft_init : ∀ `{invG Σ, !lftPreG Σ} E, ↑lftN ⊆ E →
+  Parameter lft_init : ∀ `{!invG Σ, !lftPreG Σ} E, ↑lftN ⊆ E →
     (|={E}=> ∃ _ : lftG Σ, lft_ctx)%I.
 End lifetime_sig.
