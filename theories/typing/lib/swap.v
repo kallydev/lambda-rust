@@ -1,10 +1,10 @@
 From iris.proofmode Require Import tactics.
-From lrust.typing Require Import typing.
 From lrust.lang.lib Require Import swap.
+From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
 Section swap.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   Definition swap ty : val :=
     funrec: <> ["p1"; "p2"] :=

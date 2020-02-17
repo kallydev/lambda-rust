@@ -1,5 +1,3 @@
-(* Require Import Psatz.
-Require Import Ring. *)
 Require Import Field.
 Require Import Field_theory.
 From iris.proofmode Require Import tactics.
@@ -9,7 +7,7 @@ From iris.base_logic.lib Require Import auth cancelable_invariants na_invariants
 From lrust.lifetime Require Import (*lifetime *) na_borrow.
 From lrust.typing Require Import typing lib.panic.
 From lrust.lang Require Import proofmode notation.
-From stdpp Require Import gmap (*list option*) (*relations*) (*pretty*) pmap sets.
+From stdpp Require Import gmap pmap sets.
 Set Default Proof Using "Type".
 
 Add Field Qp_field : Qcanon.Qcft.
@@ -35,45 +33,6 @@ Proof.
     iApply type_jump; solve_typing.
   Qed.
 End unbox.
-
-(* Desired proof rule: ∀ f, V(f) → ∃ T . (_,, T) # f
-
-  cmra structure:
-  
-    (map, reserved)
-
-     "lft"                  (tokens for reservation, representation = disj union)
-    (pos ->fin Ag(gname)) × coPset
-
-    Coq "invariant": dom(map) ## reserved (~reserved is infinite)
-
-    The set of lifetimes/tokens already taken can be found from map domain.
-
-    Invariant is part of the validity predicate...
-
-      V(a ⋅ b) → V(a) ∧ V(b).
-      (a₁ ∪ b₁) # (a₂ ∪ b₂) ⇒ a₁ # a₂ ∧ b₁ # b₂
-
-      If we used a sigma, we'd have to go the other way, which would not work.
-
-    Approach:
-      (1) Update reserved to allocate inf. many tokens that you own
-           ~~> ∃ T. [(-, T)]
-   
-      (1.5) Get fresh k ∈ T
-
-      (2) Trade *one* (not infinitely many) token *of our choice* to allocate.
-
-      To do this, update Iris dependency to get a stronger "strong allocation"
-      that lets us not only choose a finite set *not* to be in, but also an infinite set
-      *to* be in (this has already been done for the own predicate).
-
-      Now, True ≡ own ε always works, in fact
-           True ≡> own γ ε
-      is guaranteed by the logic. *)
-
-(*Notation "x ∉@{ B } X" := (¬x ∈@{B} X) (at level 80, only parsing) : stdpp_scope.
-Notation "(∉@{ B } )" := (λ x X, x ∉@{B} X) (only parsing) : stdpp_scope.*)
 
 Class Infinite A := {
   infinite_fresh :> Fresh A (list A);

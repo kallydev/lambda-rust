@@ -214,23 +214,6 @@ Section typing.
     - eapply subtype_weaken, Hty; last done. by apply submseteq_inserts_r.
   Qed.
 
-
-(* Global Instance big_opL_from_pure (PROP : bi) (b : bool) (op : PROP -> PROP -> PROP) A (l : list A) (op' : Prop -> Prop -> Prop) (P : A → PROP) (φ : A → Prop) `(Monoid _ op) (φ' : Prop) `(Assoc Prop iff op') : FromPure b monoid_unit φ' → (∀ a, FromPure b (P a) (φ a)) → (∀ (φ1 φ2 : Prop) (P1 P2 : PROP), FromPure b P1 φ1 → FromPure b P2 φ2 → FromPure b (op P1 P2) (op' φ1 φ2)) -> FromPure b (big_opL op (λ _ x, P x) l) (foldr (λ x, op' (φ x)) φ' l).
-Proof.
-  intros.
-  (* assert (P = op P monoid_unit). *)
-  induction l; first done.
-  by rewrite /=; apply _.
-Qed.
-
-Global Instance big_opL_into_pure (PROP : bi) (op : PROP -> PROP -> PROP) A (l : list A) (op' : Prop -> Prop -> Prop) (P : A → PROP) (φ : A → Prop) `(Monoid _ op) (φ' : Prop) `(Assoc Prop iff op') : IntoPure monoid_unit φ' → (∀ a, IntoPure (P a) (φ a)) → (∀ (φ1 φ2 : Prop) (P1 P2 : PROP), IntoPure P1 φ1 → IntoPure P2 φ2 → IntoPure (op P1 P2) (op' φ1 φ2)) -> IntoPure (big_opL op (λ _ x, P x) l) (foldr (λ x, op' (φ x)) φ' l).
-Proof.
-  intros.
-  (* assert (P = op P monoid_unit). *)
-  induction l; first done.
-  by rewrite /=; apply _.
-Qed.  *)
-
   Global Instance fn_eqtype' {A n} E0 L0 :
     Proper (pointwise_relation A (fn_params_rel (n:=n) (eqtype E0 L0)) ==>
             eqtype E0 L0) fn.
@@ -395,7 +378,7 @@ Qed.  *)
     typed_body E L C T (letcall: b := p ps in e).
   Proof.
     iIntros (?? Hpsc ????) "He".
-    iApply (type_cont_norec [_] _ (λ r, (r!!!0 ◁ box (fp x).(fp_ty)) :: T')).
+    iApply (type_cont_norec [_] _ (λ r, ((r!!!0%fin:val) ◁ box (fp x).(fp_ty)) :: T')).
     - (* TODO : make [solve_closed] work here. *)
       eapply is_closed_weaken; first done. set_solver+.
     - (* TODO : make [solve_closed] work here. *)
