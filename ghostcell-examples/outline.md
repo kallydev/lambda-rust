@@ -1,5 +1,5 @@
 - Bash Rc<RefCell<T>> for read only traversal.
-- Introduce GhostCell::get.  Solves t his problem.
+- Introduce GhostCell::get.  Solves this problem.
 - Mutably traverse list?  Introduce get_mut.
 - Much better, but still a probblem--Rc getting on the way.
 - Enter: arenas (which are just regions).

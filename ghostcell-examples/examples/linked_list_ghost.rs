@@ -48,7 +48,7 @@ pub fn main() {
 fn print_list<'a, 'id, T: fmt::Debug>(mut list: Option<&'a GhostCell<'id, Node<'id, T>>>, set: &'a GhostSet<'id>) {
     print!("[");
     while let Some(node) = list {
-        let node = set.get(&node);
+        let node = set.get(node);
         print!("{:?}, ", node.data);
         list = node.next.as_deref();
     }
