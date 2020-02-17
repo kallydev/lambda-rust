@@ -9,7 +9,7 @@ From lrust.typing.lib.rwlock Require Import rwlock rwlockreadguard rwlockwritegu
 Set Default Proof Using "Type".
 
 Section rwlock_functions.
-  Context `{typeG Σ, rwlockG Σ}.
+  Context `{!typeG Σ, !rwlockG Σ}.
 
   (* Constructing a rwlock. *)
   Definition rwlock_new ty : val :=
@@ -261,7 +261,7 @@ Section rwlock_functions.
       iIntros (α ϝ ϝl qϝl ret arg). inv_vec arg=>x. simpl_subst.
       iApply (type_cont [_] [(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ []]
                         (λ r, [x ◁ box (&shr{α}(rwlock ty));
-                                        r!!!0 ◁ box (option (rwlockwriteguard α ty))]));
+                                        (r!!!0%fin:val) ◁ box (option (rwlockwriteguard α ty))]));
       [iIntros (k)|iIntros "/= !#"; iIntros (k arg); inv_vec arg=>r];
       simpl_subst; last first.
     { iApply type_delete; [solve_typing..|]. iApply type_jump; solve_typing. }
