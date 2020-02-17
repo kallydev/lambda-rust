@@ -2026,7 +2026,7 @@ Section non_lexical.
           iApply type_let; [iApply insert_type|solve_typing|].
           iIntros (insert'). simpl_subst.
           iApply (type_newlft' [ϝ ⊓ lft_intersect_list ϝl]). (*iIntros ([β [? ?]]).*)
-          iIntros (β)
+          iIntros (β).
           clear map0 key0.
           iApply (type_letalloc_1 (&uniq{β}_)); [solve_typing..|].
             iIntros (map0). simpl_subst.
