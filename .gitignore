@@ -17,4 +17,5 @@ build-dep/
 Makefile.coq
 Makefile.coq.conf
 _opam
+.DS_Store
 /ghostcell-examples/target
