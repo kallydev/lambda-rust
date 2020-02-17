@@ -1,0 +1,8 @@
+- Bash Rc<RefCell<T>> for read only traversal.
+- Introduce GhostCell::get.  Solves t his problem.
+- Mutably traverse list?  Introduce get_mut.
+- Much better, but still a probblem--Rc getting on the way.
+- Enter: arenas (which are just regions).
+- GhostCell works with arenas, but you can also use Cell.
+- But, two limtitations to Cell: Copy and single-threaded (refer to appendix for Copy issue).
+- For multithreaded: continue linked list.
