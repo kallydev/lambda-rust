@@ -1,14 +1,11 @@
 From stdpp Require Import gmap pmap sets.
 From iris.proofmode Require Import tactics.
-From iris.algebra Require Import auth csum frac functions agree gmap cmra coPset.
+From iris.algebra Require Import auth frac agree gmap coPset.
 From iris.bi Require Import fractional.
-From iris.base_logic.lib Require Import auth cancelable_invariants own.
+From iris.base_logic.lib Require Import cancelable_invariants.
 From lrust.lang Require Import proofmode notation lib.new_delete.
 From lrust.typing Require Import typing.
-
-
 Set Default Proof Using "Type".
-
 
 Lemma coPset_top_infinite : set_infinite (⊤ : coPset).
 Proof.
