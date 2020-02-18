@@ -1,6 +1,5 @@
 From iris.proofmode Require Import tactics.
 From lrust.typing Require Import typing lib.option.
-From lrust.typing Require Import shr_bor.
 
 (* Typing "problem case #3" from:
      http://smallcultfollowing.com/babysteps/blog/2016/04/27/non-lexical-lifetimes-introduction/
@@ -28,18 +27,9 @@ Section non_lexical.
   Hypothesis insert_type :
     typed_val insert (fn(∀ α, ∅; &uniq{α} hashmap, K, V) → option V).
 
-  (* Lemma lctx_equalize_lft qL κ1 κ2 `{!frac_borG Σ} :
-    lft_ctx -∗ llctx_elt_interp (κ1 ⊑ₗ [κ2]%list) qL ={⊤}=∗
-      elctx_elt_interp (κ1 ⊑ₑ κ2) ∗ elctx_elt_interp (κ2 ⊑ₑ κ1).
-  *)
-
-  (* Lemma lctx_equalize_lft qL κ1 κ2 κs qκs `{!frac_borG Σ} :
-    lft_ctx -∗ llctx_elt_interp ((κ1,(qκs,κs)) ⊑ₗ [κ2]%list) qL ={⊤}=∗
-      elctx_elt_interp (κ1 ⊑ₑ κ2) ∗ elctx_elt_interp (κ2 ⊑ₑ κ1). *)
-
   Lemma lctx_equalize_lft qL κ1 κ2 `{!frac_borG Σ} :
     lft_ctx -∗ llctx_elt_interp (κ1 ⊑ₗ [κ2]%list) qL ={⊤}=∗
-      elctx_elt_interp (κ1.1 ⊑ₑ κ2) ∗ (*elctx_elt_interp (κ2 ⊑ₑ κ1.1)*)κ2 ⊑ κ1.1.
+      elctx_elt_interp (κ1.1 ⊑ₑ κ2) ∗ κ2 ⊑ κ1.1.
   Proof.
     iIntros "#LFT". iDestruct 1 as (κ) "(H & Hκ & Hκ' & _)"; simplify_eq/=.
     iDestruct "H" as %H. rewrite right_id -assoc in H.
@@ -52,17 +42,9 @@ Section non_lexical.
       iApply lft_incl_glb; by (iApply lft_incl_trans; first iApply lft_incl_static).
   Qed.
 
-  (*Lemma type_equivalize_lft (*p*) E L C (T : (*type*)tctx) (*(κ : lft)*) κ1 κ2 κs qκs e :
-    typed_body ((κ1 ⊑ₑ κ2) :: (κ2 ⊑ₑ κ1) :: E) L C (*(&shr{κ} T)%T*)(*[p ◁ &uniq{κ2} T]*)T e →
-    typed_body E (((κ1,(κs,qκs)) ⊑ₗ [κ2]) :: L) C (*(&shr{κ} T)%T*)(*[p ◁ &uniq{κ2} T]*)T e.
-  Proof.
-    iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
-    iApply (He with "LFT [Hκ HE] Htl HL HC HT").
-  Qed.*)
-
-  Lemma type_equivalize_lft' (*p*) E L C (T : (*type*)tctx) (*(κ : lft)*) κ1 κ2 κs qκs e :
-    (κ2 ⊑ κ1 -∗ typed_body ((κ1 ⊑ₑ κ2) :: E) L C (*(&shr{κ} T)%T*)(*[p ◁ &uniq{κ2} T]*)T e) →
-    typed_body E (((κ1,(κs,qκs)) ⊑ₗ [κ2]) :: L) C (*(&shr{κ} T)%T*)(*[p ◁ &uniq{κ2} T]*)T e.
+  Lemma type_equivalize_lft' E L C (T : tctx) κ1 κ2 κs qκs e :
+    (κ2 ⊑ κ1 -∗ typed_body ((κ1 ⊑ₑ κ2) :: E) L C T e) →
+    typed_body E (((κ1,(κs,qκs)) ⊑ₗ [κ2]) :: L) C T e.
   Proof.
     iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iMod (lctx_equalize_lft with "LFT Hκ") as "[#Hκ1 #Hκ2]".
@@ -116,19 +98,16 @@ Section non_lexical.
       delete [ #1; "map"];; delete [ #K.(ty_size); "key"];; (* We should drop key here *)
       return: ["r"].
 
-Definition tctx_incl' := 
-λ (*(Σ : gFunctors) (H : typeG Σ) *)(E : elctx) (L : llctx) (T1 T2 : tctx),
-  (∀ (tid : thread_id) (q2 : Qp),
-    lft_ctx
-    -∗ elctx_interp E
-       -∗ llctx_interp L q2 -∗ tctx_interp tid T1 ={⊤}=∗ llctx_interp L q2 ∗ tctx_interp tid T2)%I.
+  Definition tctx_incl' :=
+    λ (E : elctx) (L : llctx) (T1 T2 : tctx),
+      (∀ (tid : thread_id) (q2 : Qp),
+        lft_ctx -∗ elctx_interp E -∗ llctx_interp L q2 -∗
+        tctx_interp tid T1 ={⊤}=∗ llctx_interp L q2 ∗ tctx_interp tid T2)%I.
 
   Global Instance tctx_incl_subrelation E L :
     subrelation (tctx_incl' E L) (tctx_incl E L).
   Proof.
-    intros ??.
-    rewrite /tctx_incl' /tctx_incl.
-    iIntros (Hincl tid q) "#LFT #E L Ht".
+    iIntros (?? Hincl tid q) "#LFT #E L Ht".
     by iApply (Hincl with "[] [] [L]").
   Qed.
 
@@ -167,9 +146,7 @@ Definition tctx_incl' :=
   Global Instance tctx_incl'_app E L :
     Proper (tctx_incl' E L ==> tctx_incl' E L ==> tctx_incl' E L) app.
   Proof.
-    intros ?? Hincl1 ?? Hincl2.
-    (*iIntros "?".*) rewrite /tctx_incl'.
-    iIntros (??).
+    intros ?? Hincl1 ?? Hincl2. iIntros (??).
     rewrite /tctx_interp !big_sepL_app.
     iIntros "#LFT #HE HL [H1 H2]".
     iMod (Hincl1 with "LFT HE HL H1") as "(HL & $)".
@@ -179,7 +156,6 @@ Definition tctx_incl' :=
   Lemma tctx_incl'_app' E L x y x' y' :
     tctx_incl' E L x y -∗ tctx_incl' E L x' y' -∗ tctx_incl' E L (x ++ x') (y ++ y').
   Proof.
-    rewrite /tctx_incl'.
     iIntros "Hincl1 Hincl2" (??).
     rewrite /tctx_interp !big_sepL_app.
     iIntros "#LFT #HE HL [H1 H2]".
@@ -303,7 +279,6 @@ Definition tctx_incl' :=
     tctx_extract_hasty' E L p ty (x::T) (x::T').
   Proof. unfold tctx_extract_hasty'.
          iIntros "Htctx".
-         (*   tctx_incl E L (x :: (p ◁ ty) :: T') ((p ◁ ty) :: x :: T') *)
          iApply (tctx_incl'_trans with "[Htctx]").
          iApply (tctx_incl'_cons' with "Htctx").
          iApply contains_tctx_incl'.
@@ -311,7 +286,7 @@ Definition tctx_incl' :=
   Qed.
 
   Lemma tctx_extract_hasty'_here_copy E L p1 p2 ty ty' T :
-    p1 = p2 → Copy ty → (*subtype E L ty ty'*)(*type_incl ty ty'*)
+    p1 = p2 → Copy ty →
     (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ type_incl ty ty')) -∗
     tctx_extract_hasty' E L p1 ty' ((p2 ◁ ty)::T) ((p2 ◁ ty)::T).
   Proof.
@@ -380,8 +355,7 @@ Definition tctx_incl' :=
   Proof. intros. iApply tctx_extract_blocked_subrelation'. apply tctx_extract_blocked_here. Qed.
 
   Definition tctx_extract_ctx' :=
-    λ (*(Σ : gFunctors) (H : typeG Σ)*) (E : elctx) (L : llctx) (T T1 T2 : tctx),
-    tctx_incl' E L T1 (T ++ T2).
+    λ (E : elctx) (L : llctx) (T T1 T2 : tctx), tctx_incl' E L T1 (T ++ T2).
 
   Global Instance tctx_extract_ctx_subrelation T :
     subrelation (tctx_extract_ctx' E L T) (tctx_extract_ctx E L T).
@@ -428,7 +402,6 @@ Definition tctx_incl' :=
     iApply type_let'; last done.
     iApply TI.
   Qed.
-
 
   Lemma type_seq' E L T T' T1 T2 C e e' :
     Closed [] e' →

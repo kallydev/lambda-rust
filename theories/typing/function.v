@@ -23,9 +23,8 @@ Section fn.
     {| st_own tid vl := tc_opaque (∃ fb kb xb e H,
          ⌜vl = [@RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
          ▷ ∀ (x : A) (ϝ : lft) (ϝl : list lft) (qϝl : Qp) (k : val) (xl : vec val (length xb)),
-            (*∃ (*(ϝl : list lft)*) (qκs : Qp),*)
-            □ typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl)(*ϝ*)) [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl(* ⊓ lft_intersect_list ϝl*))) ⊑ₗ (*ϝl*)[]]
-                         [k◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl(*static*)) (*⊓ lft_intersect_list ϝl*)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
+            □ typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl)) [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []]
+                         [k◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                          (zip_with (TCtx_hasty ∘ of_val) xl
                                    (box <$> (vec_to_list (fp x).(fp_tys))))
                          (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e))%I |}.
@@ -171,8 +170,7 @@ Section typing.
     iDestruct "Hf" as (fb kb xb e ?) "[% [% Hf]]". subst.
     iExists fb, kb, xb, e, _. iSplit. done. iSplit. done. iNext.
     rewrite /typed_body. iIntros (x ϝ ϝl qϝl k xl).
-    iDestruct ("Hf" $! x ϝ ϝl qϝl k xl) as (*(qκs)*) "#Hf".
-    (*iExists (*ϝl, *)qκs.*)
+    iDestruct ("Hf" $! x ϝ ϝl qϝl k xl) as "#Hf".
     iIntros "!# * #LFT #HE' Htl HL HC HT".
     iDestruct ("Hcons" with "[$]") as "#(HE & Htys & Hty)".
     iApply ("Hf" with "LFT HE Htl HL [HC] [HT]").
@@ -274,7 +272,7 @@ Section typing.
       revert vl fp HE. rewrite /= -EQl=>vl fp HE. wp_rec.
       iMod (lft_create with "LFT") as (ϝ) "[Htk #Hinh]"; first done.
       iDestruct (HE (ϝ ⊓ lft_intersect_list κs) with "HL") as "#HE'".
-      iDestruct ("Hf" $! x ϝ κs (qκs(* / 2*))%Qp _ vl) as (*((*ϝl *)qκs')*) "#Hf".
+      iDestruct ("Hf" $! x ϝ κs qκs _ vl) as "#Hf".
       iApply ("Hf" with "LFT [] Htl [Hκs Htk] [Hk HL]").
       + iApply "HE'". iFrame "HE".
         iIntros "{$# Hf Hinh HE' LFT HE %}".
@@ -290,7 +288,7 @@ Section typing.
         iApply "IH".
       + iSplitL; last done. iExists ϝ. rewrite /= left_id Qp_mult_1_l.
         by iFrame "#∗".
-      + iIntros (y) "IN". iDestruct "IN" as %->%elem_of_list_singleton. 
+      + iIntros (y) "IN". iDestruct "IN" as %->%elem_of_list_singleton.
         iIntros (args) "Htl [Hϝ _] [Hret _]". inv_vec args=>r.
         iDestruct "Hϝ" as  (κ') "(EQ & Htk & Hκs & _)". iDestruct "EQ" as %EQ.
         rewrite /= left_id in EQ.
@@ -407,8 +405,8 @@ Section typing.
     n = length argsb →
     □ (∀ x ϝ ϝl qϝl (f : val) k (args : vec val (length argsb)),
           typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl))
-                     [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]]
-                     [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
+                     [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []]
+                     [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                      ((f ◁ fn fp) ::
                         zip_with (TCtx_hasty ∘ of_val) args
                                  (box <$> vec_to_list (fp x).(fp_tys)) ++ T)
@@ -431,8 +429,8 @@ Section typing.
     n = length argsb →
     □ (∀ x ϝ ϝl qϝl k (args : vec val (length argsb)),
         typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl))
-                   [(ϝ ⊓ lft_intersect_list ϝl,(qϝl, lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]]
-                   [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ (*ϝl*)[]], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
+                   [(ϝ ⊓ lft_intersect_list ϝl,(qϝl, lft_intersect_list ϝl)) ⊑ₗ []]
+                   [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                    (zip_with (TCtx_hasty ∘ of_val) args
                              (box <$> vec_to_list (fp x).(fp_tys)) ++ T)
                    (subst_v (BNamed "return" :: argsb) (k ::: args) e)) -∗

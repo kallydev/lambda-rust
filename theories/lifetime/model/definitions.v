@@ -13,10 +13,10 @@ Definition atomic_lft := positive.
    so that it does not conflict with the *definition* of [lft] that we
    use in lifetime.v. *)
 Module Export lft_notation.
-  Notation lft := ((*gset*)gmultiset atomic_lft).
+  Notation lft := (gmultiset atomic_lft).
 End lft_notation.
 
-Definition static : lft := (∅ : (*gset*)gmultiset _).
+Definition static : lft := (∅ : gmultiset _).
 Instance lft_intersect : Meet lft := λ κ κ', κ ⊎ κ'.
 
 Inductive bor_state :=
@@ -37,21 +37,6 @@ Definition alftUR := gmapUR atomic_lft lft_stateR.
 
 Instance lft_eq_dec : EqDecision lft := _.
 Instance lft_countable : Countable lft := _.
-(*Instance lft_countable : (Countable lft) :=
-   {|
-  encode := λ X : lft, encode (mapset_car X);
-  decode := λ p : positive, Mapset <$> decode p;
-  decode_encode := (λ (*(A0 : Type) (EqDecision1 : EqDecision A0) (H0 : Countable A0) *)
-                      (x : gset (*A0*)atomic_lft),
-                    (match x as g return (Mapset <$> decode (encode (mapset_car g)) = Some g) with
-  | Mapset X =>
-      eq_ind_r (λ o : option (gmap _ ()), Mapset <$> o = Some {| mapset_car := X |})
-        eq_refl (decode_encode X)
-  end
-     (*: ∀ (A : Type) (EqDecision0 : EqDecision A) (H : Countable A) (x : gset A),
-         Mapset <$> decode (encode (mapset_car x)) = Some x) A0 EqDecision1 H0 x*))) (*atomic_lft
-                                                                                    positive_eq_dec _*)
-                    |}.*)
 
 Definition ilftUR := gmapUR lft (agreeR lft_namesO).
 Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateO)).
@@ -99,7 +84,7 @@ Section defs.
   Context `{!invG Σ, !lftG Σ}.
 
   Definition lft_tok (q : Qp) (κ : lft) : iProp Σ :=
-    ([∗ (*set*)mset] Λ ∈ κ(*((@list_to_set _ (gmultiset atomic_lft) _ _ _ (mapset_elements κ)) : gmultiset _) lft *), own alft_name (◯ {[ Λ := Cinl q ]}))%I.
+    ([∗ mset] Λ ∈ κ, own alft_name (◯ {[ Λ := Cinl q ]}))%I.
 
   Definition lft_dead (κ : lft) : iProp Σ :=
     (∃ Λ, ⌜Λ ∈ κ⌝ ∗ own alft_name (◯ {[ Λ := Cinr () ]}))%I.
@@ -171,7 +156,7 @@ Section defs.
       lft_inh κ false Pi)%I.
 
   Definition lft_inv_alive (κ : lft) : iProp Σ :=
-    Fix_F _ lft_inv_alive_go (gmultiset_wf(*set_wf*) κ).
+    Fix_F _ lft_inv_alive_go (gmultiset_wf κ).
   Definition lft_vs_inv (κ : lft) (I : gmap lft lft_names) : iProp Σ :=
     lft_vs_inv_go κ (λ κ' _, lft_inv_alive κ') I.
   Definition lft_vs (κ : lft) (Pb Pi : iProp Σ) : iProp Σ :=
@@ -187,6 +172,7 @@ Section defs.
     ∀ Λ : atomic_lft, Λ ∈ κ → A !! Λ = Some true.
   Definition lft_dead_in (A : gmap atomic_lft bool) (κ : lft) : Prop :=
     ∃ Λ : atomic_lft, Λ ∈ κ ∧ A !! Λ = Some false.
+
   Definition lft_inv (A : gmap atomic_lft bool) (κ : lft) : iProp Σ :=
     (lft_inv_alive κ ∗ ⌜lft_alive_in A κ⌝ ∨
      lft_inv_dead κ ∗ ⌜lft_dead_in A κ⌝)%I.

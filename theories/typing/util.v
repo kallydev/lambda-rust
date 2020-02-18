@@ -1,7 +1,6 @@
 From Coq Require Import Qcanon.
 From iris.proofmode Require Import tactics.
 From lrust.typing Require Export type.
-From lrust.lifetime Require Import lifetime.
 Set Default Proof Using "Type".
 
 Section util.
@@ -28,20 +27,17 @@ Section util.
 
   Lemma delay_sharing_later N κ l ty tid :
     lftE ⊆ N →
-    lft_ctx -∗ &{κ}(▷ l ↦∗: ty_own ty tid) -∗
-       |={N}=>
-       (*∀ κ',*)
+    lft_ctx -∗ &{κ}(▷ l ↦∗: ty_own ty tid) ={N}=∗
        □ ∀ (F : coPset) (q : Qp),
-       (*κ' ⊑ κ → *)⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ(*'*)] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ(*'*) tid l ∗ (q).[κ(*'*)].
+       ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ (q).[κ] ={F,F ∖ ↑shrN}▷=∗ ty.(ty_shr) κ tid l ∗ (q).[κ].
   Proof.
     iIntros (?) "#LFT Hbor". rewrite bor_unfold_idx.
     iDestruct "Hbor" as (i) "(#Hpb&Hpbown)".
-    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ (*∃ κ', *)ty_shr ty κ tid l)%I
-            with "[Hpbown]") as "#Hinv"; first by eauto.
-    iIntros "!>" (*(κ')*).
-    iIntros "!> * % Htok".
+    iMod (inv_alloc shrN _ (idx_bor_own 1 i ∨ ty_shr ty κ tid l)%I
+          with "[Hpbown]") as "#Hinv"; first by eauto.
+    iIntros "!> !# * % Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
-    iDestruct ("INV") as "[>Hbtok|#Hshr]".
+    iDestruct "INV" as "[>Hbtok|#Hshr]".
     - iMod (bor_later_tok with "LFT [Hbtok] Htok") as "Hdelay"; first solve_ndisj.
       { rewrite bor_unfold_idx. eauto. }
       iModIntro. iNext. iMod "Hdelay" as "[Hb Htok]".

@@ -5,7 +5,7 @@ From lrust.typing Require Import type_context lft_contexts product own uniq_bor 
 Set Default Proof Using "Type".
 
 Section product_split.
-  Context `{typeG Σ}.
+  Context `{!typeG Σ}.
 
   (** General splitting / merging for pointer types *)
   Fixpoint hasty_ptr_offsets (p : path) (ptr: type → type) tyl (off : nat) : tctx :=
@@ -41,7 +41,7 @@ Section product_split.
     { rewrite tctx_interp_nil. auto. }
     rewrite product_cons. iMod (Hsplit with "LFT HE HL H") as "(HL & H)".
     cbn -[tctx_elt_interp].
-    iDestruct "H" as "[Hty Htyl]". iDestruct "Hty" as (v) "[Hp Hty]". iDestruct "Hp" as %Hp. 
+    iDestruct "H" as "[Hty Htyl]". iDestruct "Hty" as (v) "[Hp Hty]". iDestruct "Hp" as %Hp.
     iDestruct (Hloc with "Hty") as %[l [=->]].
     iAssert (tctx_elt_interp tid (p +ₗ #0 ◁ ptr ty)) with "[Hty]" as "$".
     { iExists #l. iSplit; last done. simpl; by rewrite Hp shift_loc_0. }
@@ -192,20 +192,9 @@ Section product_split.
   Proof.
     iIntros (tid q) "#LFT _ $ H".
     rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton.
-    iDestruct "H" as ([[]|]) "[Hp #H]"; try iDestruct "H" as "[]".
-    rewrite /=.
-    iDestruct "Hp" as %Hp.
-    iSplitL.
-    - iExists _.
-      iSplitR; first by rewrite /= Hp.
-      rewrite /=.
-      (*iIntros "!>" (κ') "!> #Hκ".*)
-      by iDestruct ("H" (*$! κ' with "Hκ"*)) as "[H1 _]".
-    - iExists _.
-      iSplitR; first by rewrite /= Hp.
-      rewrite /=.
-      (*iIntros "!>" (κ') "!> #Hκ".*)
-      by iDestruct ("H" (*$! κ' with "Hκ"*)) as "[_ H2]".
+    iDestruct "H" as ([[]|]) "[Hp H]"; try iDestruct "H" as "[]".
+    iDestruct "H" as "[H1 H2]". iDestruct "Hp" as %Hp.
+    by iSplitL "H1"; iExists _; (iSplitR; first by rewrite /= Hp).
   Qed.
 
   Lemma tctx_merge_shr_prod2 E L p κ ty1 ty2 :
@@ -214,13 +203,9 @@ Section product_split.
   Proof.
     iIntros (tid q) "#LFT _ $ H".
     rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton.
-    iDestruct "H" as "[H1 H2]". iDestruct "H1" as ([[]|]) "[Hp1 #Hown1]"; try done.
-    iDestruct "Hp1" as %Hp1. iDestruct "H2" as ([[]|]) "[Hp2 #Hown2]"; try done.
-    rewrite /= Hp1. iDestruct "Hp2" as %[=<-]. iExists #l.
-    iIntros "!>".
-    iSplit; first done.
-    (*iIntros "!>" (κ') "#Hκ".*)
-    iSplit; [by iApply "Hown1"|by iApply "Hown2"].
+    iDestruct "H" as "[H1 H2]". iDestruct "H1" as ([[]|]) "[Hp1 Hown1]"; try done.
+    iDestruct "Hp1" as %Hp1. iDestruct "H2" as ([[]|]) "[Hp2 Hown2]"; try done.
+    rewrite /= Hp1. iDestruct "Hp2" as %[=<-]. iExists #l. by iFrame.
   Qed.
 
   Lemma shr_is_ptr κ ty tid (vl : list val) :

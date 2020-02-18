@@ -157,28 +157,12 @@ Proof.
 Qed.
 
 (** Alive and dead *)
-(* (* WORKS: *) Global Instance lft_alive_in_dec A κ : Decision (lft_alive_in A κ) := _.*)
 Global Instance lft_alive_in_dec A κ : Decision (lft_alive_in A κ).
 Proof.
-  (*apply _.
-  solve_decision.*)
-  refine (cast_if (decide (set_Forall (λ (Λ : atomic_lft), A !! Λ = Some true)
+  refine (cast_if (decide (set_Forall (λ Λ, A !! Λ = Some true)
                   (dom (gset atomic_lft) κ))));
-  rewrite /lft_alive_in; by setoid_rewrite <- gmultiset_elem_of_dom.
-  (*rewrite elem_of_dom.
-    rewrite /lft_alive_in; first by setoid_rewrite <- elem_of_dom.
-  apply _.
-  simpl in s.
-  intros.
-  rewrite elem_of.
-  apply elem_of.
-  Print Instances FinMapDom.
-  apply _. intros. change (_ = Some true) with (is_Some (A !! Λ)).
-  rewrite <- (elem_of_dom A Λ). apply (elem_of_dom mapset_d.
-  rewrite <- elem_of_dom. setoid_rewrite <- (elem_of_dom mapset_dom_spec). by setoid_rewrite <- (elem_of_dom mapset_dom_spec).*)
+    rewrite /lft_alive_in; by setoid_rewrite <-gmultiset_elem_of_dom.
 Qed.
-
-(* (* WORKS: *) Global Instance lft_dead_in_dec A κ : Decision (lft_dead_in A κ) := _. *)
 Global Instance lft_dead_in_dec A κ : Decision (lft_dead_in A κ).
 Proof.
   refine (cast_if (decide (set_Exists (λ Λ, A !! Λ = Some false)
@@ -195,12 +179,6 @@ Proof.
   destruct (decide (set_Exists (λ Λ, A !! Λ = Some false) (dom (gset _) κ)))
     as [(Λ & HΛ%gmultiset_elem_of_dom & ?)|HA'%(not_set_Exists_Forall _)]; first eauto.
   right; left. intros Λ HΛ%gmultiset_elem_of_dom.
-  (*(*WORKS:*)
-  destruct (decide (set_Exists (λ Λ, A !! Λ = None) κ))
-    as [(Λ & ? & HAΛ)|HA%(not_set_Exists_Forall _)]; first eauto.
-  destruct (decide (set_Exists (λ Λ, A !! Λ = Some false) κ))
-    as [(Λ & HΛ & ?)|HA'%(not_set_Exists_Forall _)]; first eauto.
-  right; left. intros Λ HΛ.*)
   move: (HA _ HΛ) (HA' _ HΛ)=> /=. case: (A !! Λ)=>[[]|]; naive_solver.
 Qed.
 Lemma lft_alive_and_dead_in A κ : lft_alive_in A κ → lft_dead_in A κ → False.
@@ -208,7 +186,7 @@ Proof. intros Halive (Λ&HΛ&?). generalize (Halive _ HΛ). naive_solver. Qed.
 
 Lemma lft_alive_in_subseteq A κ κ' :
   lft_alive_in A κ → κ' ⊆ κ → lft_alive_in A κ'.
-Proof. intros Halive ? Λ ?. by eapply Halive, gmultiset_elem_of_subseteq(*elem_of_subseteq*). Qed.
+Proof. intros Halive ? Λ ?. by eapply Halive, gmultiset_elem_of_subseteq. Qed.
 
 Lemma lft_alive_in_insert A κ Λ b :
   A !! Λ = None → lft_alive_in A κ → lft_alive_in (<[Λ:=b]> A) κ.
@@ -280,7 +258,6 @@ Instance lft_inhabited : Inhabited lft := _.
 Instance bor_idx_inhabited : Inhabited bor_idx := _.
 Instance lft_intersect_comm : Comm (A:=lft) eq (⊓) := _.
 Instance lft_intersect_assoc : Assoc (A:=lft) eq (⊓) := _.
-
 Instance lft_intersect_inj_1 κ : Inj eq eq (κ ⊓.) := _.
 Instance lft_intersect_inj_2 κ : Inj eq eq (.⊓ κ) := _.
 Instance lft_intersect_left_id : LeftId eq static (⊓) := _.
@@ -297,25 +274,25 @@ Proof.
   naive_solver.
 Qed.
 
-Lemma lft_tok_sep q κ1 κ2 : (*κ1 ⊓ κ2 ≠ κ1 → κ1 ⊓ κ2 ≠ κ2 → *)(q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2])%I.
+Lemma lft_tok_sep q κ1 κ2 : q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
 Proof. by rewrite /lft_tok -big_sepMS_disj_union. Qed.
 
 Lemma lft_dead_or κ1 κ2 : [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
 Proof.
   rewrite /lft_dead -or_exist. apply exist_proper=> Λ.
-  rewrite -sep_or_r -pure_or. do 2 f_equiv. unfold lft_intersect. set_solver.
+  rewrite -sep_or_r -pure_or. do 2 f_equiv. set_solver.
 Qed.
 
 Lemma lft_tok_dead q κ : q.[κ] -∗ [† κ] -∗ False.
 Proof.
   rewrite /lft_tok /lft_dead. iIntros "H"; iDestruct 1 as (Λ') "[% H']".
-  iDestruct (@(*big_sepS_elem_of*)big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
+  iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
   iDestruct (own_valid_2 with "H H'") as %Hvalid.
   move: Hvalid=> /auth_frag_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
 Lemma lft_tok_static q : q.[static]%I.
-Proof. by rewrite /lft_tok (*big_sepS_empty*)big_sepMS_empty. Qed.
+Proof. by rewrite /lft_tok big_sepMS_empty. Qed.
 
 Lemma lft_dead_static : [† static] -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ) "[% H']". set_solver. Qed.

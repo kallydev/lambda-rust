@@ -15,13 +15,12 @@ Delimit Scope lrust_elctx_scope with EL.
 Bind Scope lrust_elctx_scope with elctx_elt.
 
 Notation "κ1 ⊑ₑ κ2" := (@pair lft lft κ1 κ2) (at level 70).
-
 Notation "κ1 ⊑₀ κ2" := (@lft_incl_syntactic κ1 κ2) (at level 70).
 
 Definition llctx_elt : Type := lft * (Qp * lft) * list lft.
 Notation llctx := (list llctx_elt).
 
-Notation " κ ⊑ₗ κl " := (@pair (lft * (Qp * lft)) (list lft) (*(κ, (q0,κ0))*)κ κl) (at level 70).
+Notation "κ ⊑ₗ κl" := (@pair (lft * (Qp * lft)) (list lft) (*(κ, (q0,κ0))*)κ κl) (at level 70).
 
 Section lft_contexts.
   Context `{!invG Σ, !lftG Σ}.
@@ -50,8 +49,7 @@ Section lft_contexts.
   Proof.
     destruct x as [κ κs]. iIntros (q q'). iSplit; iIntros "H".
     - iDestruct "H" as (κ0) "(% & [Hq Hq'] & Hq0 & #?)".
-      rewrite /=. 
-      rewrite Qp_mult_plus_distr_l.
+      rewrite /= Qp_mult_plus_distr_l.
       iDestruct "Hq0" as "[Hq0 Hq0']".
       iSplitL "Hq Hq0"; iExists _; by iFrame "∗%".
     - iDestruct "H" as "[Hq Hq']".
@@ -77,60 +75,9 @@ Section lft_contexts.
     Proper ((≡ₚ) ==> eq ==> (⊣⊢)) llctx_interp.
   Proof. intros ????? ->. by apply big_opL_permutation. Qed.
 
-  (* Lemma lctx_equalize_lft qL κ1 κ2 `{!frac_borG Σ} :
-    lft_ctx -∗ llctx_elt_interp (κ1 ⊑ₗ [κ2]%list) qL ={⊤}=∗
-      elctx_elt_interp (κ1 ⊑ₑ κ2) ∗ elctx_elt_interp (κ2 ⊑ₑ κ1).
-  Proof.
-    iIntros "#LFT". iDestruct 1 as (κ) "(% & Hκ & _)"; simplify_eq/=.
-    iMod (lft_eternalize with "Hκ") as "#Hincl".
-    rewrite /elctx_elt_interp.
-    simpl.
-    (*rewrite lft_incl_syntactic_static.*)
-    iModIntro. iSplit.
-    - iPureIntro.
-      eapply lft_incl_syntactic_trans; apply lft_intersect_incl_syntactic_l.
-      (*eapply lft_incl_syntactic_trans; eapply lft_intersect_incl_l.*)
-    - rewrite /lft_incl_syntactic /=.
-      rewrite {1}lft_intersect_assoc.
-      rewrite lft_incl_syntactic_static.
-      rewrite idemp.
-      rewrite -(lft_intersect_right_id κ2).
-      
-      f_equal.
-      
-      rewrite lft_incl_syntactic_assoc.
-    iModIntro.
-    
-    iRewrite -"Hincl".
-    iAssert ().
-    iRewrite "Hincl".
-    setoid_rewrite -> (lft_incl_syntactic_semantic _ κ2).
-    iModIntro. iSplit.
-    
-    - iPureIntro.
-      eapply lft_incl_syntactic_trans; apply lft_intersect_incl_syntactic_l.
-      (*eapply lft_incl_syntactic_trans; eapply lft_intersect_incl_l.*)
-    - rewrite /elctx_elt_interp /=.
-      rewrite lft_intersect_right_id.
-      apply 
-      rewrite /lft
-      /lft_incl_syntactic.
-      iPureIntro.
-      apply (lft_incl_syntactic_glb); first apply (lft_incl_syntactic_glb).
-      + apply lft_incl_syntactic_refl.
-      + apply lft_incl_syntactic_static.
-      + rewrite !/lft_incl_syntactic.
-        simpl.
-        eapply (lft_incl_syntactic_trans). rewrite  eauto.
-        last apply lft_incl_syntactic_refl. apply lft_incl_syntactic_static.
-  Qed. *)
-
   Context (E : elctx) (L : llctx).
 
   (* Lifetime inclusion *)
-
-  (* Definition lctx_lft_incl κ κ' : Prop :=
-    ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ κ ⊑ κ'). *)
 
   Definition lctx_lft_incl κ κ' : Prop :=
     ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ ⌜κ ⊑₀ κ'⌝)%I.
@@ -201,7 +148,6 @@ Section lft_contexts.
 
   Lemma lctx_lft_incl_intersect κ κ' κ'' :
     lctx_lft_incl κ κ' → lctx_lft_incl κ κ'' →
-    (*lctx_lft_incl κ (κ' ⊓ κ'')*)
     lctx_lft_incl (κ ⊓ κ) (κ' ⊓ κ'').
   Proof.
     iIntros (Hκ' Hκ'' ?) "HL".
@@ -211,11 +157,7 @@ Section lft_contexts.
     iDestruct ("Hκ'" with "HE") as "%".
     iDestruct ("Hκ''" with "HE") as "%".
     iPureIntro.
-      (*apply lft_incl_syntactic_glb.*)
     by apply lft_syntactic_intersect_mono.
-    (* rewrite <-  (lft_incl_syntactic_glb κ κ' κ'').
-    iPureIntro. 
-    iPureIntro. apply lft_incl_syntactic_glb. by apply "Hκ'". by iApply "Hκ''". *)
   Qed.
 
   Lemma lctx_lft_incl_intersect_l κ κ' κ'' :
@@ -227,8 +169,6 @@ Section lft_contexts.
     iIntros "!# #HE". iDestruct ("Hκ'" with "HE") as "%". iPureIntro.
     eapply lft_incl_syntactic_trans.
       by apply lft_intersect_incl_syntactic_l. assumption.
-    (*iApply lft_incl_syntactic_trans.
-      by iApply lft_intersect_incl_l. by iApply "Hκ'".*)
   Qed.
 
   Lemma lctx_lft_incl_intersect_r κ κ' κ'' :
@@ -240,8 +180,6 @@ Section lft_contexts.
     iIntros "!# #HE". iDestruct ("Hκ'" with "HE") as "%". iPureIntro.
     eapply lft_incl_syntactic_trans.
       by apply lft_intersect_incl_syntactic_r. assumption.
-     (*iApply lft_incl_trans.
-      by iApply lft_intersect_incl_r. by iApply "Hκ'". *)
   Qed.
 
   (* Lifetime aliveness *)
@@ -344,25 +282,17 @@ Section lft_contexts.
     iDestruct "H" as (q') "[Htok' Hclose']".
     replace (llctx_interp L qL) with (llctx_interp L (qL / 2 + qL/2)); last first.
     { f_equal. by apply Qp_div_2. }
-    (* assert (qL = qL/2 + qL/2). *)
-    (* qL / 2 * q0).[κ0] *)
     destruct (Qp_lower_bound q' (qL/2)) as (q1 & q'2 & q''2 & -> & ->) eqn:Hql'.
-    (* ((q1 + q''2) * q0).[κ0] *)
-    (*   |={F}=> ((q1 + q''2) * q0 / 2).[κ0] *)
     iExists q1.
     rewrite -(assoc _ _ κ1 κ0) (comm _ κ1 κ0) (assoc _ _ κ0 κ1).
     rewrite -(lft_tok_sep q1). (*-(lft_tok_sep q1).*)
     iDestruct "Htok" as "[$ Htok]".
     iDestruct "Htok'" as "[$ Htok']".
-    (*rewrite Qp_mult_plus_distr_l.*)
     rewrite -!lft_tok_sep.
-    (* iDestruct "Htok'" as "[$ Htok']". *)
     iIntros "!>[Hfold Hκ0]".
     iMod ("Hclose'" with "[Hfold Htok']") as "[H1 Hclose']".
     { iDestruct "Hfold" as "[$ $]".
       iDestruct "Htok'" as "[$ $]". }
-    (* rewrite /= in Hql'.
-    iDestruct  *)
     iFrame.
     rewrite /llctx_interp /llctx_elt_interp. iApply "Hclose". iExists κ1.
     rewrite -(assoc _ _ κ0 κ1).
@@ -379,8 +309,6 @@ Section lft_contexts.
     iAssert (κ ⊑ κ')%I with "[#]" as "#Hincl". rewrite Hinc.
     iDestruct ("HL" with "HE") as "%".
     by iApply lft_incl_syntactic_semantic.
-    (*iDestruct "#HL" as "HL".*)
-    (* iApply (Hinc with "HL HE"). *)
     iMod (Hal with "HE HL") as (q') "[Htok Hclose]". done.
     iMod (lft_incl_acc with "Hincl Htok") as (q'') "[Htok Hclose']". done.
     iExists q''. iIntros "{$Htok}!>Htok". iApply ("Hclose" with "[> -]").
@@ -434,7 +362,7 @@ Arguments elctx_sat {_ _ _} _ _ _.
 Arguments lctx_lft_incl_incl {_ _ _ _ _} _ _.
 Arguments lctx_lft_alive_tok {_ _ _ _ _} _ _ _.
 
-Lemma elctx_sat_submseteq `{invG Σ, lftG Σ} E E' L :
+Lemma elctx_sat_submseteq `{!invG Σ, !lftG Σ} E E' L :
   E' ⊆+ E → elctx_sat E L E'.
 Proof. iIntros (HE' ?) "_ !# H". by iApply big_sepL_submseteq. Qed.
 

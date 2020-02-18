@@ -53,17 +53,13 @@ Module Type lifetime_sig.
   Global Declare Instance lft_eq_dec: EqDecision lft.
   Global Declare Instance lft_countable : Countable lft.
   Global Declare Instance bor_idx_inhabited : Inhabited bor_idx.
-  (* Global Declare Instance lft_disjoint : Disjoint lft. *)
 
-  (* https://pdfs.semanticscholar.org/7bd4/2416f6548d1782cffef50031d8edf55b59b3.pdf *)
-    Global Declare Instance lft_intersect_comm : Comm (A:=lft) eq (⊓).
+  Global Declare Instance lft_intersect_comm : Comm (A:=lft) eq (⊓).
   Global Declare Instance lft_intersect_assoc : Assoc (A:=lft) eq (⊓).
   Global Declare Instance lft_intersect_inj_1 (κ : lft) : Inj eq eq (κ ⊓.).
   Global Declare Instance lft_intersect_inj_2 (κ : lft) : Inj eq eq (.⊓ κ).
   Global Declare Instance lft_intersect_left_id : LeftId eq static meet.
   Global Declare Instance lft_intersect_right_id : RightId eq static meet.
-  (* Global Declare Instance lft_intersect_idemp : IdemP eq lft_intersect. *)
-  (* Global Declare Instance lft_intersect_antisymm : AntiSymm eq (λ κ κ', lft_intersect κ κ' = κ). *)
 
   Global Declare Instance lft_ctx_persistent : Persistent lft_ctx.
   Global Declare Instance lft_dead_persistent κ : Persistent ([†κ]).
@@ -94,7 +90,7 @@ Module Type lifetime_sig.
   (** Laws *)
   Parameter lft_intersect_static_L : ∀ κ κ', κ ⊓ κ' = static → κ = static.
 
-  Parameter lft_tok_sep : ∀ q κ1 κ2, (*κ1 ⊓ κ2 ≠ κ1 → κ1 ⊓ κ2 ≠ κ2 → *)(*κ1 ## κ2 → *)q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
+  Parameter lft_tok_sep : ∀ q κ1 κ2, q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
   Parameter lft_dead_or : ∀ κ1 κ2, [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
   Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q, q.[static]%I.
@@ -153,7 +149,6 @@ Module Type lifetime_sig.
   Parameter lft_incl_acc : ∀ E κ κ' q,
     ↑lftN ⊆ E → κ ⊑ κ' -∗ q.[κ] ={E}=∗ ∃ q', q'.[κ'] ∗ (q'.[κ'] ={E}=∗ q.[κ]).
   Parameter lft_incl_dead : ∀ E κ κ', ↑lftN ⊆ E → κ ⊑ κ' -∗ [†κ'] ={E}=∗ [†κ].
-  (* Parameter lft_incl_antisymm : AntiSymm eq (λ κ κ', lft_intersect κ κ' = κ). *)
   Parameter lft_incl_intro : ∀ κ κ',
     □ ((∀ q, q.[κ] ={↑lftN}=∗ ∃ q', q'.[κ'] ∗ (q'.[κ'] ={↑lftN}=∗ q.[κ])) ∗
         ([†κ'] ={↑lftN}=∗ [†κ])) -∗ κ ⊑ κ'.
