@@ -1,12 +1,11 @@
-Require Import Field.
-Require Import Field_theory.
 From stdpp Require Import gmap pmap sets.
 From iris.proofmode Require Import tactics.
-From iris.algebra Require Import auth csum frac functions agree gmap cmra coPset.
+From iris.algebra Require Import auth csum frac excl agree gmap cmra coPset.
 From iris.bi Require Import fractional.
-From iris.base_logic.lib Require Import auth cancelable_invariants own.
+From iris.base_logic.lib Require Import cancelable_invariants.
 From lrust.lang Require Import proofmode notation.
 From lrust.typing Require Import typing.
+From lrust.typing.lib Require Import gsingleton.
 Set Default Proof Using "Type".
 
 (* Desired proof rule: ∀ f, v(f) → ∃ t . (_,, t) # f
@@ -32,7 +31,7 @@ Set Default Proof Using "Type".
     approach:
       (1) update reserved to allocate inf. many tokens that you own
            ~~> ∃ t. [(-, t)]
-   
+
       (1.5) get fresh k ∈ t
 
       (2) trade *one* (not infinitely many) token *of our choice* to allocate.
@@ -44,215 +43,6 @@ Set Default Proof Using "Type".
       Now, True ≡ own ε always works, in fact
            True ≡> own γ ε
       is guaranteed by the logic. *)
-
-(* Idea: Singletons reserve some infinite set of names for themselves, while leaving a still
-         infinite set for everyone else.
-   The set of names reserved for each singleton is identifiable.
-   Additionally, everyone agrees on these things:
-   - The names reserved for each singleton are disjoint and can be identified using some
-     specific token.
-   - Exactly which name in the set of singleton names is chosen is irrelevant; however, when
-     one is allocated, everyone should agree on which it was (or the map should quotient over
-     sets rather than specific names, so everyone can choose a different name).
-   - The predicate should be monotone (no step-indexing I guess).
-    *)
-Axiom lft_create_strong :
-  ∀ {Σ : gFunctors} {H : invG Σ} {lftG : lftG Σ} (P : gname → Prop) (E : coPset),
-  pred_infinite P →
-  ↑lftN ⊆ E →
-  lft_ctx ={E}=∗ ∃ κ : lft, ⌜P (encode κ)⌝ ∧ (1).[κ] ∗ □ ((1).[κ] ={↑lftN,∅}▷=∗ [†κ]).
-
-Lemma decode_pred_infinite `{Countable A}
-  {P : A → Prop} :
-  pred_infinite (P ) →
-  pred_infinite ((λ x, default False (P <$> decode x))).
-Proof.
-  intros Hpred a.
-  pose proof (Hpred (omap decode a)) as [x [??]].
-  exists (encode x).
-  setoid_rewrite elem_of_list_omap in H1.
-  split.
-  + by rewrite decode_encode.
-  + intros ?.
-    pose proof (decode_encode x).
-    apply H1.
-    by exists (encode x).
-Qed.
-
-Print Instances FMap.
-
-Lemma encode_pred_infinite `{Countable A}
-  {P : positive → Prop} :
-  pred_infinite (P) →
-  pred_infinite ((λ x, ∃ y, P y ∧ x = encode y)).
-Proof.
-  intros Hpred a.
-  pose proof (Hpred (omap decode a)) as [x [??]].
-  exists (encode x).
-  setoid_rewrite elem_of_list_omap in H1.
-  split.
-  + by eauto.
-  + intros ?.
-    pose proof (decode_encode x).
-    apply H1.
-    by exists (encode x).
-Qed.
-
-Lemma lft_alloc_name :
-  ∀ {Σ : gFunctors} {H : invG Σ} {lftG : lftG Σ} {singletonG : singletonG Σ} (γ : gname) (E : coPset),
-  ↑lftN ⊆ E →
-  lft_ctx ={E}=∗
-  ∃ κ : lft, singleton_own κ γ ∗
-             (1).[κ] ∗ □ ((1).[κ] ={↑lftN,∅}▷=∗ [†κ]).
-Proof.
-  iIntros (?????? HE) "#LFT".
-  iMod (own_gsingleton_unit) as (T) "[% Hown]".
-  iMod (lft_create_strong with "LFT")as (κ) "[% H]"=>//.
-  iMod (own_updateP _ singleton_name with "Hown") as ([m T']) "[% Hown]".
-  by eapply (gsingleton_insert_update (encode κ) γ).
-  simpl in H2.
-  destruct H2 as [T'' Heq].
-  inversion Heq.
-  inversion H2; subst.
-  iExists κ.
-  rewrite -{1}(right_id (A := gsingletonUR) _ _ (_, CoPset T'')) pair_op cmra_comm_L
-          -pair_op own_op.
-  by iDestruct "Hown" as "[$ _]".
-Qed.
-
-  Lemma cinv_alloc_strong' `{cinvG Σ,invG Σ, singletonG Σ} (G : gset gname) E N (α : lft) :
-    (|={E}=> ∀ P, ▷ P ={E}=∗ (∃ P', □ ▷ (P ↔ P') ∗ inv N (P' ∨ ∃ γ, singleton_own α γ ∗ cinv_own γ 1)))%I.
-  Proof.
-    rewrite /cinv_own. iIntros "!>" (P) "HP".
-    iMod (inv_alloc N _ (P ∨ ∃ γ, singleton_own α γ ∗ own γ 1%Qp)%I with "[HP]"); first by eauto.
-    iIntros "!>". rewrite /cinv. iExists P. rewrite /cinv_own.
-    iSplit; last done. iIntros "!# !>"; iSplit; auto.
-  Qed.
-
-Section lft_incl'.
-  Context `{lftG Σ, invG Σ}.
-
-  Definition lft_incl' E L κ κ' := ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ κ ⊑ κ').
-
-  Definition lft_eq' E L κ κ' : Prop :=
-    lft_incl' E L κ κ' ∧ lft_incl' E L κ' κ.
-
-  Lemma lft_incl'_incl E L κ κ' : lft_incl' E L κ κ' → lft_incl' E L κ κ'.
-  Proof. done. Qed.
-
-  Lemma lft_incl'_relf E L κ : lft_incl' E L κ κ.
-  Proof. iIntros (qL) "_ !# _".
-         iApply lft_incl_refl. Qed.
-
-  Global Instance lft_incl'_preorder : PreOrder (lft_incl' E L).
-  Proof.
-    clear.
-    split; first by intros ?; apply lft_incl'_relf.
-    iIntros (??? H1 H2 ?) "HL".
-    iDestruct (H1 with "HL") as "#H1".
-    iDestruct (H2 with "HL") as "#H2".
-    iClear "∗". iIntros "!# #HE".
-    iDestruct ("H1" with "HE") as "#?". iDestruct ("H2" with "HE") as "#?".
-    by iApply lft_incl_trans.
-  Qed.
-
-  Global Instance lft_incl'_proper E L :
-    Proper (lft_eq' E L ==> lft_eq' E L ==> iff) (lft_incl' E L).
-  Proof. intros ??[] ??[]. split; intros; by etrans; [|etrans]. Qed.
-
-  Global Instance lft_eq'_equivalence : Equivalence (lft_eq' E L).
-  Proof.
-    clear.
-    split.
-    - by split.
-    - intros ?? Heq; split; apply Heq.
-    - intros ??? H1 H2. split; etrans; (apply H1 || apply H2).
-  Qed.
-
-  Lemma lft_incl'_static E L κ : lft_incl' E L κ static.
-  Proof. iIntros (qL) "_ !# _". iApply lft_incl_static. Qed.
-
-  Lemma lft_incl'_local E L κ q0 κ0 κ' κs :
-    (κ,(q0,κ0)) ⊑ₗ κs  ∈ L → κ' ∈ κs → lft_incl' E L κ κ'.
-  Proof.
-    iIntros (? Hκ'κs qL) "H".
-    iDestruct (big_sepL_elem_of with "H") as "H"; first done.
-    iDestruct "H" as (κ'') "[EQ _]". iDestruct "EQ" as %EQ.
-    simpl in EQ; subst. iIntros "!# #HE".
-    do 2 (iApply lft_incl_trans; first iApply lft_intersect_incl_l).
-    by iApply lft_intersect_list_elem_of_incl.
-  Qed.
-
-  Lemma lft_incl'_local' E L κ q0 κ0 κ' κ'' κs :
-    (κ,(q0,κ0)) ⊑ₗ κs ∈ L → κ' ∈ κs → lft_incl' E L κ' κ'' → lft_incl' E L κ κ''.
-  Proof. intros. etrans; last done. by eapply lft_incl'_local. Qed.
-
-  Lemma lft_incl'_external κ κ' E L : κ ⊑ₑ κ' ∈ E → lft_incl' E L κ κ'.
-  Proof.
-    iIntros (??) "_ !# #HE".
-    rewrite /elctx_interp /elctx_elt_interp big_sepL_elem_of //. simpl.
-    iDestruct "HE" as "%".
-    by iApply lft_incl_syntactic_semantic.
-  Qed.
-
-  Lemma lft_incl'_external' E L κ κ' κ'' :
-    κ ⊑ₑ κ' ∈ E → lft_incl' E L κ' κ'' → lft_incl' E L κ κ''.
-  Proof. intros. etrans; last done. by eapply lft_incl'_external. Qed.
-
-  Lemma lft_incl'_intersect E L κ κ' κ'' :
-    lft_incl' E L κ κ' → lft_incl' E L κ κ'' →
-    lft_incl' E L (κ ⊓ κ) (κ' ⊓ κ'').
-  Proof.
-    iIntros (Hκ' Hκ'' ?) "HL".
-    iDestruct (Hκ' with "HL") as "#Hκ'".
-    iDestruct (Hκ'' with "HL") as "#Hκ''".
-    iIntros "!# #HE".
-    iDestruct ("Hκ'" with "HE") as "#?".
-    iDestruct ("Hκ''" with "HE") as "#?".
-      by iApply lft_intersect_mono.
-  Qed.
-
-  Lemma lft_incl'_intersect_l E L κ κ' κ'' :
-    lft_incl' E L κ κ' →
-    lft_incl' E L (κ ⊓ κ'') κ'.
-  Proof.
-    iIntros (Hκ' ?) "HL".
-    iDestruct (Hκ' with "HL") as "#Hκ'".
-    iIntros "!# #HE". iDestruct ("Hκ'" with "HE") as "#?".
-    iApply lft_incl_trans.
-      by iApply lft_intersect_incl_l. done.
-  Qed.
-
-  Lemma lft_incl'_intersect_r E L κ κ' κ'' :
-    lft_incl' E L κ κ' →
-    lft_incl' E L (κ'' ⊓ κ) κ'.
-  Proof.
-    iIntros (Hκ' ?) "HL".
-    iDestruct (Hκ' with "HL") as "#Hκ'".
-    iIntros "!# #HE". iDestruct ("Hκ'" with "HE") as "#?".
-    iApply lft_incl_trans.
-      by iApply lft_intersect_incl_r. done.
-  Qed.
-
-  Lemma lft_alive'_incl E L κ κ':
-    lctx_lft_alive E L κ → lft_incl' E L κ κ' → lctx_lft_alive E L κ'.
-  Proof.
-    iIntros (Hal Hinc F qL ?) "#HE HL".
-    iAssert (κ ⊑ κ')%I with "[#]" as "#Hincl". rewrite Hinc.
-    iDestruct ("HL" with "HE") as "#?".
-    done.
-    iMod (Hal with "HE HL") as (q') "[Htok Hclose]". done.
-    iMod (lft_incl_acc with "Hincl Htok") as (q'') "[Htok Hclose']". done.
-    iExists q''. iIntros "{$Htok}!>Htok". iApply ("Hclose" with "[> -]").
-    by iApply "Hclose'".
-  Qed.
-
-Hint Resolve
-     lft_incl'_relf lft_incl'_static lft_incl'_local'
-     lft_incl'_external' lft_incl'_intersect
-     lft_incl'_intersect_l lft_incl'_intersect_r
-  : lrust_typing.
-End lft_incl'.
 
 Definition ghostcellN := lrustN .@ "ghostcell".
 Definition ghostsetN := lrustN .@ "ghostset".
@@ -268,7 +58,7 @@ Definition ghostsetN := lrustN .@ "ghostset".
 *)
 
 Definition ghostcell'_stR :=
-  (optionUR (csumR (exclR unitC) ((prodR (agreeR lftC) fracR)))).
+  (optionUR (csumR (exclR unitO) ((prodR (agreeR lftO) fracR)))).
 Class ghostcell'G Σ := Ghostcell'G {
   ghostcell'_inG :> inG Σ (authR (ghostcell'_stR));
   (* ghostbor'_inG :> inG Σ (authR ((*optionUR unitR)*)optionUR (csumR (exclR unitC)
@@ -290,7 +80,7 @@ Definition ghostcell'_st_to_R (st : ghostcell'_st) : ghostcell'_stR :=
 Coercion ghostcell'_st_to_R : ghostcell'_st >-> ucmra_car.
 
 Section ghostcell'.
-  Context `{typeG Σ, cinvG Σ, ghostcell'G Σ, singletonG Σ}.
+  Context `{!typeG Σ, !cinvG Σ, !ghostcell'G Σ, !singletonG Σ}.
 
 Definition ghostset'_idx (γ : gname) (α : lft) :=
     (∃ α', (□ (1.[α'] ={↑lftN,∅}▷=∗ [†α'])) ∗ (α ⊑ α' ∗ α' ⊑ α) ∗ inv (ghostcellN .@ γ) ((1).[α']))%I.
@@ -306,8 +96,8 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
     iDestruct "Hγ1" as (α1) "[#Hdead1 [#[Hα1 Hα'1] #Hγ1]]".
     iDestruct "Hγ2" as (α2) "[_ [#[Hα2 Hα'2] #Hγ2]]".
     iAlways.
-    iMod (inv_open with "Hγ1") as "[> Htok1 Hclose1]". solve_ndisj.
-    iMod (inv_open with "Hγ2") as "[> Htok2 Hclose2]". solve_ndisj.
+    iMod (inv_acc with "Hγ1") as "[> Htok1 Hclose1]". solve_ndisj.
+    iMod (inv_acc with "Hγ2") as "[> Htok2 Hclose2]". solve_ndisj.
     iDestruct ("Hdead1" with "Htok1") as "H†1".
     iMod (lft_incl_acc with "[Hα'2] Htok2" ) as (q') "[Hq Hclose]". solve_ndisj.
     { iApply lft_incl_trans. iApply "Hα'2". iApply "Hα1". }
@@ -376,11 +166,10 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
         iModIntro.
         iIntros "!>".
         iMod "H" as "[Hauth H]".
-        iDestruct "H" as (q' q'') "(% & Hown & H†)".
-        rename H4 into Hq.
+        iDestruct "H" as (q' q'' Hq) "(Hown & H†)".
         iMod ("H†" with "Hκ'†") as "Hown'".
         iApply (own_update_3 with "Hauth Hown Hown'").
-        rewrite -assoc -auth_frag_op -Some_op Cinr_op pair_op frac_op' agree_idemp Hq.
+        rewrite -assoc -auth_frag_op -Some_op -Cinr_op -pair_op frac_op' agree_idemp Hq.
         apply auth_update_dealloc, delete_option_local_update.
         apply _. }
       iExists γ.
@@ -390,7 +179,7 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
       by iApply bor_share; first solve_ndisj. }
     iIntros "!>".
     iMod "Hauth" as "[$ Hown]".
-    rewrite -Qp_half_half -{1}frac_op' /= -{1}(agree_idemp (to_agree κ')) -pair_op -Cinr_op.
+    rewrite -Qp_half_half -{1}frac_op' /= -{1}(agree_idemp (to_agree κ')) pair_op Cinr_op.
     iExists (1/2)%Qp, (1/2)%Qp.
     iDestruct "Hown" as "[$ $]".
     by auto.
@@ -405,7 +194,7 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
   Qed.
  
   Global Instance ghostset'_wf α : TyWf (ghostset' α) :=
-    { ty_lfts := (*ty.(ty_lfts)*)[(*α*)]; ty_wf_E := [] }.
+    { ty_lfts := []; ty_wf_E := [] }.
 
   Global Instance ghostset'_ne : NonExpansive ghostset' := _.
 
@@ -560,7 +349,8 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
       iMod (bor_create _ κ with "LFT HQ") as "[HQ HQ']"; first done.
       iApply bor_share; first solve_ndisj.
       iFrame "∗". }
-    iFrame. iMod (own_alloc (● None)) as (γ) "Hst". done. iExists None. by iFrame.
+    iFrame. iMod (own_alloc (● None)) as (γ) "Hst"; first by apply auth_auth_valid.
+    iExists None. by iFrame.
   Qed.
   Next Obligation.
     iIntros (??????) "#Hκ H". iDestruct "H" as (β) "H".
@@ -664,7 +454,7 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
     iIntros (tid) "#LFT #HE Hna HL Hc (Hn & Hf & Henv & _)".
     iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL")
       as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
-    iMod (own_alloc (● (None : ghostcell'_stR))) as (γ) "Hown"; first done.
+    iMod (own_alloc (● (None : ghostcell'_stR))) as (γ) "Hown"; first by apply auth_auth_valid.
     iMod (lft_create with "LFT") as (α) "[Htok Hα]"; first done.
     iMod (inv_alloc (ghostcellN .@ γ) with "Htok") as "Hinv".
     iAssert (ghostset'_idx γ α)%I with "[Hα Hinv]" as "#Hidx".
@@ -752,17 +542,16 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
   Proof.
     iIntros (HE) "#LFT #Hκ #Hβκ' Hβ3 Hsing Hset Hst'".
     iMod (fupd_intro_mask' _ (↑lftN)) as "Hclose"; first solve_ndisj.
-    iDestruct "Hset" as (q' q'') "[% [Hown Hdead]]".
-    rename H3 into Hq.
-    rewrite /= -{1}(agree_idemp (to_agree κ')) -(Qp_div_2 q') -pair_op -Cinr_op.
+    iDestruct "Hset" as (q' q'' Hq) "[Hown Hdead]".
+    rewrite /= -{1}(agree_idemp (to_agree κ')) -(Qp_div_2 q') pair_op Cinr_op.
     iDestruct "Hown" as "[Hown Hown']".
     iMod (bor_create _ κ' with "LFT Hown") as "[Hown Hdead']"; first done.
     iAssert ([†κ'] ={↑lftN}=∗
              own γ (◯ (ghostcell'_st_to_R (Some (Some (κ', q'' + (q' / 2)))%Qp))))%I
       with "[Hdead Hdead']" as "Hdead".
     { iIntros "#Hκ'".
-      rewrite /= -frac_op' -{3}(agree_idemp (to_agree κ')) -pair_op
-              -Cinr_op Some_op auth_frag_op own_op.
+      rewrite /= -frac_op' -{3}(agree_idemp (to_agree κ')) pair_op
+              Cinr_op Some_op auth_frag_op own_op.
       iMod ("Hdead" with "Hκ'") as "$".
       by iMod ("Hdead'" with "Hκ'") as "> $". }
     iDestruct "Hβ3" as "[Hβ3_1 Hβ3_2]".
@@ -810,12 +599,12 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
       subst.
       inv_vec vl'=>ls'.
       iAssert _ with "Hats" as "#Hats'".
-      iDestruct (shr_is_ptr with "Hats'") as (ls) "> %".
-      inversion H3; subst; iClear (H3) "Hats'".
+      iDestruct (shr_is_ptr with "Hats'") as (ls) "> H". iDestruct "H" as %H.
+      inversion H; subst; iClear (H) "Hats'".
       inv_vec vl=>lc'.
       iAssert _ with "Hatc" as "#Hatc'".
-      iDestruct (shr_is_ptr with "Hatc'") as (lc) "> %".
-      inversion H3; simpl_subst; iClear (H3) "Hatc'".
+      iDestruct (shr_is_ptr with "Hatc'") as (lc)  "> H". iDestruct "H" as %H.
+      inversion H; simpl_subst; iClear (H) "Hatc'".
       iDestruct "Hats" as (γ) "[Hsing Hats]".
       iDestruct "Hats" as (κ') "[#Hβκ' Hats]".
       iDestruct (at_bor_shorten with "Hβκ' Hats") as "Hats'".
@@ -854,11 +643,7 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
         destruct rw as[|].
         { iDestruct "Hst'" as (κ'0) "(Hbor & Hdead)".
           iMod (bor_acc_atomic with "LFT Hbor") as "[[> Hst' Hcloseb]|[H† Hcloseb]]"; first done.
-          - iDestruct (own_valid_2 with "Hauth Hst'") as "%".
-            rename H3 into Hvalid.
-            exfalso.
-            apply auth_valid_discrete_2 in Hvalid.
-            destruct Hvalid as [Hvalid _].
+          - iDestruct (own_valid_2 with "Hauth Hst'") as %[Hvalid _]%auth_both_valid.
             apply Some_included_exclusive in Hvalid; [inversion Hvalid|apply _|done].
           - iMod "Hcloseb" as "_".
             iMod ("Hdead" with "H†") as "Hst'".
@@ -886,12 +671,9 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
           iModIntro.
           iExists l, (Vector.cons #lc Vector.nil).
           by iFrame "Hshr Hl Hfree". }
-        iDestruct (own_valid_2 with "Hauth Hownκ'0") as "%".
-        rename H3 into Hvalidκ'0.
+        iDestruct (own_valid_2 with "Hauth Hownκ'0") as %[Hvalidκ'0 _]%auth_both_valid.
         assert (Hκ'κ'0 : κ' = κ'0).
-        { apply auth_valid_discrete_2 in Hvalidκ'0.
-          destruct Hvalidκ'0 as [Hvalidκ'0 _].
-          apply Some_included in Hvalidκ'0.
+        { apply Some_included in Hvalidκ'0.
           destruct Hvalidκ'0 as [Hvalidκ'0|Hvalidκ'0].
           { apply Cinr_inj, pair_equiv_inj in Hvalidκ'0.
             destruct Hvalidκ'0 as [Hvalidκ'0 _].
@@ -977,8 +759,8 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
       destruct ls' as [[|ls|]|]; try by iDestruct "Hats" as "> []".
       inv_vec vl=>lc'.
       iAssert _ with "Hatc" as "#Hatc'".
-      iDestruct (shr_is_ptr with "Hatc'") as (lc) "> %".
-      inversion H3; simpl_subst; iClear (H3) "Hatc'".
+      iDestruct (shr_is_ptr with "Hatc'") as (lc) "> H". iDestruct "H" as %H.
+      inversion H; simpl_subst; iClear (H) "Hatc'".
       iDestruct "Hatc" as (κ) "[#Hκ Hatc]".
       iDestruct (at_bor_shorten with "Hκ Hatc") as "Hatc'".
       iIntros "!>".
@@ -1020,11 +802,7 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
           { iDestruct "Hst'" as (κ'0) "(Hbor & Hdead)".
             iMod (bor_acc_atomic with "LFT Hbor") as "[[> Hst' Hcloseb]|[H† Hcloseb]]";
               first done.
-            { iDestruct (own_valid_2 with "Hauth Hst'") as "%".
-              rename H3 into Hvalid.
-              exfalso.
-              apply auth_valid_discrete_2 in Hvalid.
-              destruct Hvalid as [Hvalid _].
+            { iDestruct (own_valid_2 with "Hauth Hst'") as %[Hvalid _]%auth_both_valid.
               destruct Hvalid as [[|] Hvalid]; inversion Hvalid. }
             iMod "Hcloseb" as "_".
             iMod ("Hdead" with "H†") as "Hst'".
@@ -1035,11 +813,8 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
           iDestruct "Hst'" as "Hκ'0bor".
           iClear "Hshrκ".
           iMod (bor_acc_atomic with "LFT Hκ'0bor") as "[[> H Hcloseb]|[H Hcloseb]]"; first done.
-          { iDestruct (own_valid_2 with "Hauth H") as "%".
-            rename H3 into Hvalid.
-            apply auth_valid_discrete_2 in Hvalid.
-            destruct Hvalid as [Hvalid _].
-            destruct Hvalid as [[|] Hvalid]; inversion Hvalid. }
+          { iDestruct (own_valid_2 with "Hauth H") as %[Hvalid _]%auth_both_valid.
+              destruct Hvalid as [[|] Hvalid]; inversion Hvalid. }
           iMod "Hcloseb" as "_".
           rewrite -lft_dead_or.
           iMod ("Hνκ" with "[$H]") as "$".
@@ -1136,241 +911,4 @@ Definition ghostset'_idx (γ : gname) (α : lft) :=
     iApply type_jump; solve_typing.
   Qed.
 
-(*End ghostcell'.*)
-
-Lemma type_equivalize_lft_test' `{typeG Σ} (E : elctx) L C T1 T2 T T' κ1 κ2 e qκs:
-  (κ1 ⊑₀ κ2 → (∀ tid, lft_incl κ2 κ1 -∗ tctx_interp tid T1 -∗ tctx_interp tid T2)%I) →
-   tctx_extract_ctx ((κ1 ⊑ₑ κ2) :: E) L T1 T T' →
-   typed_body ((κ1 ⊑ₑ κ2)::E) L C (T2 ++ T') e -∗
-   typed_body E (((κ1, (qκs, static)) ⊑ₗ [κ2]) :: L) C T e.
-Proof.
-  iIntros (HP He) "Hbody".
-  iIntros (tid) "#LFT HE1 Htl [Hκ HL] HC HT".
-  rewrite {1}/llctx_elt_interp /=.
-  rewrite right_id Qp_mult_1_l.
-  iDestruct "Hκ" as (κ) "(% & Hκ & _)".
-  rewrite -assoc right_id in H4; subst κ1.
-  iAssert (elctx_interp ((κ2 ⊓ κ ⊑ₑ κ2) :: E))%I with "[HE1]" as "#HE".
-  { 
-    rewrite /elctx_interp /elctx_elt_interp big_sepL_cons.
-    iSplit; last done.
-    iPureIntro.
-    by apply lft_intersect_incl_syntactic_l. }
-  iClear "HE1".
-  iMod (He with "LFT HE HL HT") as "[HL HT]".
-  rewrite tctx_interp_app.
-  iDestruct "HT" as "[HT1 HT2]".
-  iMod (lft_eternalize with "Hκ") as "#Hκ".
-  iPoseProof (HP (lft_intersect_incl_syntactic_l _ _) with "[Hκ] HT1") as "HT1".
-  { iApply lft_incl_glb; first by iApply lft_incl_refl.
-    iApply lft_incl_trans; last done.
-    by iApply lft_incl_static. }
-  iApply ("Hbody" with "LFT HE Htl HL HC [HT1 HT2]").
-  iFrame.
-Qed.
-
-Lemma own_tctx_incl `{typeG Σ} κ1 κ2 ty1 ty2 :
-  (lft_incl κ2 κ1 -∗ type_incl ty1 ty2) →
-  lft_incl κ2 κ1 -∗ type_incl (&shr{κ1} ty1) (&shr{κ2} ty2).
-Proof.
-  clear.
-  iIntros (Ht) "#Hincl".
-  iApply shr_type_incl; first done.
-  by iApply Ht.
-Qed.
-
-Lemma shr_tctx_incl `{typeG Σ} κ1 κ2 ty1 ty2 :
-  (lft_incl κ2 κ1 -∗ type_incl ty1 ty2) →
-  (lft_incl κ2 κ1 -∗ type_incl (&shr{κ1} ty1) (&shr{κ2} ty2)).
-Proof.
-  clear.
-  iIntros (Ht) "#Hincl".
-  iApply shr_type_incl; first done.
-  by iApply Ht.
-Qed.
-
-Lemma uniq_tctx_incl `{typeG Σ} κ1 κ2 ty1 ty2 :
-  (type_equiv ty1 ty2) →
-  (lft_incl κ2 κ1 -∗ type_incl (&uniq{κ1} ty1) (&uniq{κ2} ty2)).
-Proof.
-  clear.
-  iIntros ([Heq Ho Hs]) "#Hincl".
-  iSplit; first done; clear Heq.
-  iSplit; iAlways.
-  - iIntros (? [|[[]|][]]) "H"; try done.
-    iApply (bor_shorten with "Hincl"). iApply bor_iff; last done.
-    iNext. iAlways. iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
-    iExists vl; iFrame; by iApply Ho.
-  - iIntros (κ ??) "H".
-    iAssert (κ2 ⊓ κ ⊑ κ1 ⊓ κ)%I as "#Hincl'".
-      { iApply lft_intersect_mono; first done. iApply lft_incl_refl. }
-      iDestruct "H" as (l') "[Hbor #Hupd]". iExists l'. iIntros "{$Hbor}!# %%% Htok".
-      iMod (lft_incl_acc with "Hincl' Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
-      iMod ("Hupd" with "[%] Htok") as "Hupd'"; try done. iModIntro. iNext.
-      iMod "Hupd'" as "[H Htok]". iMod ("Hclose" with "Htok") as "$".
-      iApply ty_shr_mono; last by iApply Hs.
-      iApply lft_intersect_mono; by [iApply lft_incl_refl|].
-  Qed.
-
-Lemma type_equivalize_lft_incl' `{typeG Σ} p ty1 ty2 κ1 κ2 :
-    (lft_incl κ2 κ1 -∗ type_incl ty1 ty2) →
-    (∀ tid, lft_incl κ2 κ1 -∗ tctx_interp tid [p ◁ ty1] -∗ tctx_interp tid [p ◁ ty2])%I : Prop.
-Proof.
-  clear.
-  iIntros (Ht tid) "#Hincl".
-  iIntros "Hty1".
-  rewrite !tctx_interp_singleton.
-  rewrite /tctx_elt_interp /=.
-  iDestruct "Hty1" as (v) "[? Hty1]".
-  iExists v; iFrame.
-  iPoseProof (Ht with "Hincl") as "(_ & #Ht & _)".
-  by iApply "Ht".
-Qed.
-
-  Lemma type_newlft' `{typeG Σ} {E L C T} κs e :
-    Closed [] e →
-    (∀ κ, typed_body E (((κ, (1%Qp, static)) ⊑ₗ κs) :: L) C T e) -∗
-    typed_body E L C T (Newlft ;; e).
-  Proof.
-    clear.
-    iIntros (Hc) "He". iIntros (tid) "#LFT #HE Htl HL HC HT".
-    iMod (lft_create with "LFT") as (Λ) "[Htk #Hinh]"; first done.
-    set (κ' := lft_intersect_list κs). wp_seq.
-    iApply ("He" $! ((κ' ⊓ Λ)(*,(1%Qp,static)*)) with "LFT HE Htl [HL Htk] HC HT").
-    rewrite /llctx_interp /=. iFrame "HL".
-    iExists Λ. iSplit; first by rewrite /= right_id. iFrame.
-    rewrite /= -lft_tok_static.
-    by iSplitL.
-  Qed.
-
-Hint Resolve uniq_tctx_incl shr_tctx_incl type_equivalize_lft_incl'  : lrust_typing.
-
-From lrust.typing Require Import typing lib.option.
-From lrust.typing Require Import shr_bor.
-
-Section non_lexical.
-  Context `{typeG Σ} (HashMap K V : type)
-          `{!TyWf hashmap, !TyWf K, !TyWf V, !Copy K}
-          (defaultv get_mut insert: val).
-
-  Hypothesis defaultv_type :
-    typed_val defaultv (fn(∅) → V).
-
-  Hypothesis get_mut_type :
-    typed_val get_mut (fn(∀ '(α, β), ∅; &uniq{α} hashmap, &shr{β} K) →
-                       option (&uniq{α} V)).
-
-  Hypothesis insert_type :
-    typed_val insert (fn(∀ α, ∅; &uniq{α} hashmap, K, V) → option V).
-  Definition get_default : val :=
-    funrec: <> ["map"; "key"] :=
-      let: "get_mut" := get_mut in
-      let: "map'" := !"map" in
-
-      Newlft;;
-
-      Newlft;;
-      letalloc: "map0" <- "map'" in
-      letalloc: "key0" <- "key" in
-      letcall: "o" := "get_mut" ["map0"; "key0"]%E in
-      Endlft;;
-    withcont: "k":
-      case: !"o" of
-      [ (* None *)
-        Endlft;;
-
-        let: "insert" := insert in
-        Newlft;;
-        letalloc: "map0" <- "map'" in
-        letalloc: "key0" <-{K.(ty_size)} !"key" in
-        let: "defaultv" := defaultv in
-        letcall: "default0" := "defaultv" [] in
-        letcall: "old" := "insert" ["map0"; "key0"; "default0"]%E in
-        Endlft;;
-        delete [ #(option V).(ty_size); "old"];; (* We should drop here. *)
-
-        Newlft;;
-        letalloc: "map0" <- "map'" in
-        letalloc: "key0" <- "key" in
-        letcall: "r'" := "get_mut" ["map0"; "key0"]%E in
-        Endlft;;
-        let: "unwrap" := option_unwrap (&uniq{static}V) in
-        letcall: "r" := "unwrap" ["r'"]%E in
-        "k" ["r"];
-
-        (* Some *)
-        letalloc: "r" <-{1} !("o" +ₗ #1) in
-        "k" ["r"]
-      ]
-    cont: "k" ["r"] :=
-      delete [ #(option (&uniq{static}V)).(ty_size); "o"];;
-      delete [ #1; "map"];; delete [ #K.(ty_size); "key"];; (* We should drop key here *)
-      return: ["r"].
-
-    Lemma get_default_type :
-      typed_val get_default (fn(∀ m, ∅; &uniq{m} hashmap, K) → &uniq{m} V).
-    Proof using Copy0 H3 K TyWf0 TyWf1 TyWf2 V defaultv defaultv_type get_mut get_mut_type hashmap insert_type.
-      clear H H0 H1 H2.
-      intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-        iIntros (m ϝ ϝl qϝl ret p). inv_vec p=>map key. simpl_subst.
-      iApply type_let; [iApply get_mut_type|solve_typing|].
-        iIntros (get_mut'). simpl_subst.
-      iApply type_deref; [solve_typing..|]. iIntros (map'). simpl_subst.
-      iApply (type_newlft' [m]). (*iIntros ([κ [? ?]]).*) iIntros (κ). (*iIntros (κ_); set (κ := (lft_intersect_list [m]) ⊓ κ_).*)
-      iApply (type_newlft' [ϝ ⊓ lft_intersect_list ϝl]). iIntros (α). (*iIntros (*([α [? ?]])*)(α_); set (α := (lft_intersect_list [ϝ ⊓ lft_intersect_list ϝl] ⊓ α_)).*)
-      iApply (type_letalloc_1 (&uniq{κ}_)); [solve_typing..|]. iIntros (map0). simpl_subst.
-      iApply (type_letalloc_1 (&shr{α}K)); [solve_typing..|]. iIntros (key0). simpl_subst.
-      iApply (type_letcall (κ, α)); [solve_typing..|]. iIntros (o). simpl_subst.
-      iApply type_endlft.
-      iApply (type_cont [_] [(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ []]
-            (λ r, [o ◁ box (Π[uninit 1;uninit 1]); map ◁ box (uninit 1);
-                   key ◁ box K; r!!!0 ◁ box (&uniq{m} V)])).
-      { iIntros (k). simpl_subst.
-        iApply type_case_own;
-          [solve_typing| constructor; [|constructor; [|constructor]]; left].
-        - iApply type_endlft.
-          iApply type_let; [iApply insert_type|solve_typing|].
-          iIntros (insert'). simpl_subst.
-          iApply (type_newlft' [ϝ ⊓ lft_intersect_list ϝl]). (*iIntros ([β [? ?]]).*)
-          iIntros (β).
-          clear map0 key0.
-          iApply (type_letalloc_1 (&uniq{β}_)); [solve_typing..|].
-            iIntros (map0). simpl_subst.
-          iApply (type_letalloc_n _(box K)); [solve_typing..|]. iIntros (key0). simpl_subst.
-          iApply type_let; [iApply defaultv_type|solve_typing|].
-            iIntros (defaultv'). simpl_subst.
-          iApply (type_letcall ()); [solve_typing..|]. iIntros (default0). simpl_subst.
-          iApply (type_letcall β); [solve_typing..|]. iIntros (old). simpl_subst.
-          iApply type_endlft.
-          iApply type_delete; [solve_typing..|].
-          iApply (type_newlft' [ϝ ⊓ lft_intersect_list ϝl]).
-          iIntros (γ).
-          clear map0 key0.
-          iApply (type_letalloc_1 (&uniq{m}_)); [solve_typing..|].
-            iIntros (map0). simpl_subst.
-          iApply (type_letalloc_1 (&shr{γ}K)); [solve_typing..|].
-            iIntros (key0). simpl_subst.
-          iApply (type_letcall (m, γ)); [solve_typing..|]. iIntros (r'). simpl_subst.
-          iApply type_endlft.
-          iApply type_let; [iApply (option_unwrap_type (&uniq{m}V))|solve_typing|].
-            iIntros (unwrap'). simpl_subst.
-          iApply (type_letcall ()); [solve_typing..|]. iIntros (r). simpl_subst.
-          iApply type_jump; solve_typing.
-        - iApply (type_equivalize_lft_test' _ _ _
-                  [_ ◁ own_ptr _ (&uniq{κ}V)]%T [_ ◁ own_ptr _ (&uniq{m}V)]%T); [|solve_typing|].
-          { setoid_rewrite <- type_equivalize_lft_incl'; first done.
-            rewrite uniq_tctx_incl; last done.
-            iIntros "Hty"; by iApply own_type_incl. }
-          iApply (type_letalloc_n (&uniq{m}V) (own_ptr _ (&uniq{m}V))); [solve_typing..|].
-          iIntros (r). simpl_subst.
-          iApply type_jump; solve_typing. }
-      iIntros "!# *". inv_vec args=>r. simpl_subst.
-      iApply type_delete; [solve_typing..|].
-      iApply type_delete; [solve_typing..|].
-      iApply type_delete; [solve_typing..|].
-      iApply type_jump; solve_typing.
-    Qed.
-
-End non_lexical.
-
-End  ghostcell'.
+End ghostcell'.
