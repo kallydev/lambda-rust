@@ -1,241 +1,81 @@
-Require Import Field.
-Require Import Field_theory.
+From stdpp Require Import gmap pmap sets.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac functions agree gmap cmra coPset.
 From iris.bi Require Import fractional.
-From iris.base_logic.lib Require Import auth cancelable_invariants na_invariants own.
-From lrust.lifetime Require Import (*lifetime *)na_borrow.
-From lrust.typing Require Import typing lib.panic.
-From lrust.lang Require Import proofmode notation.
-From stdpp Require Import gmap (*list option*) (*relations*) (*pretty*) pmap set.
+From iris.base_logic.lib Require Import auth cancelable_invariants own.
+From lrust.lang Require Import proofmode notation lib.new_delete.
+From lrust.typing Require Import typing.
+
+
 Set Default Proof Using "Type".
 
 
-Class Infinite A := {
-  infinite_fresh :> Fresh A (list A);
-  infinite_is_fresh (xs : list A) : fresh xs ∉ xs;
-  infinite_fresh_Permutation :> Proper (@Permutation A ==> (=)) fresh;
-}.
+Lemma coPset_top_infinite : set_infinite (⊤ : coPset).
+Proof.
+  intros xs.
+  pose proof (infinite_is_fresh xs).
+  pose proof (coPset_top_subseteq {[fresh xs]}).
+  naive_solver.
+Qed.
 
-Arguments infinite_fresh : simpl never.
+Lemma coPset_infinite_spec X : set_infinite X ↔ ¬ coPset_finite (`X).
+Proof.
+  destruct X as [t Ht]. split.
+  - intros.
+    rewrite -coPset_finite_spec.
+    intros ?.
+    by apply set_not_infinite_finite in H.
+  - induction t as [b|b l IHl r IHr]; simpl.
+    + intros.
+      apply negb_prop_classical in H.
+      simpl; destruct b; last done.
+      intros l.
+      pose proof (is_fresh (list_to_set l : Pset)).
+      exists (fresh (list_to_set l : Pset)).
+      by setoid_rewrite elem_of_list_to_set in H0.
+    + intros ?. apply negb_prop_intro in H. rewrite negb_andb in H.
+      apply orb_True in H.
+      destruct (H) as [Hll%negb_prop_elim|Hll%negb_prop_elim].
+      * simpl in *.
+        simpl in Ht.
+        specialize (IHl (coPNode_wf_l _ _ _ Ht) Hll).
+        simpl in IHl.
+        intros ll.
+        specialize (IHl (omap (maybe (~0)%positive) ll)).
+        destruct IHl as [i IHl].
+        exists (i~0)%positive; split.
+        rewrite /elem_of /coPset_elem_of/ coPset_elem_of_raw.
+        cbn.
+        fold coPset_elem_of_raw.
+        destruct IHl as [??].
+        by rewrite /elem_of /coPset_elem_of /= in H0.
+        setoid_rewrite elem_of_list_omap in IHl.
+        destruct IHl; eauto.
+      * simpl in *.
+        simpl in Ht.
+        specialize (IHr (coPNode_wf_r _ _ _ Ht) Hll).
+        simpl in IHl.
+        intros ll.
+        specialize (IHr (omap (maybe (~1)%positive) ll)).
+        destruct IHr as [i IHr].
+        exists (i~1)%positive; split.
+        rewrite /elem_of /coPset_elem_of/ coPset_elem_of_raw.
+        cbn.
+        fold coPset_elem_of_raw.
+        destruct IHr as [??].
+        by rewrite /elem_of /coPset_elem_of /= in H0.
+        setoid_rewrite elem_of_list_omap in IHr.
+        destruct IHr; eauto.
+Qed.
 
-
-Class DisjUnion A := disj_union: A → A → A.
-Hint Mode DisjUnion ! : typeclass_instances.
-Instance: Params (@disj_union) 2 := {}.
-Infix "⊎" := disj_union (at level 50, left associativity) : stdpp_scope.
-Notation "(⊎)" := disj_union (only parsing) : stdpp_scope.
-Notation "( x ⊎)" := (disj_union x) (only parsing) : stdpp_scope.
-Notation "(⊎ x )" := (λ y, disj_union y x) (only parsing) : stdpp_scope.
-
-Fixpoint list_to_set `{Singleton A C, Empty C, Union C} (l : list A) : C :=
-  match l with [] => ∅ | x :: l => {[ x ]} ∪ list_to_set l end.
-Fixpoint list_to_set_disj `{Singleton A C, Empty C, DisjUnion C} (l : list A) : C :=
-  match l with [] => ∅ | x :: l => {[ x ]} ⊎ list_to_set_disj l end.
-
-
-Definition pred_finite {A} (P : A → Prop) := ∃ xs : list A, ∀ x, P x → x ∈ xs.
-
-
-Definition pred_infinite {A} (P : A → Prop) := ∀ xs : list A, ∃ x, P x ∧ x ∉ xs.
-Definition set_infinite `{ElemOf A C} (X : C) := pred_infinite (∈ X).
-
-Section pred_finite_infinite.
-  Lemma pred_finite_impl {A} (P Q : A → Prop) :
-    pred_finite P → (∀ x, Q x → P x) → pred_finite Q.
-  Proof. unfold pred_finite. set_solver. Qed.
-
-  Lemma pred_infinite_impl {A} (P Q : A → Prop) :
-    pred_infinite P → (∀ x, P x → Q x) → pred_infinite Q.
-  Proof. unfold pred_infinite. set_solver. Qed.
-
-  Lemma pred_not_infinite_finite {A} (P : A → Prop) :
-    pred_infinite P → pred_finite P → False.
-  Proof. intros Hinf [xs ?]. destruct (Hinf xs). set_solver. Qed.
-
-  Lemma pred_infinite_True `{Infinite A} : pred_infinite (λ _: A, True).
-  Proof.
-    intros xs. exists (fresh xs). split; [done|]. apply infinite_is_fresh.
-  Qed.
-End pred_finite_infinite.
-
-
-Section set_finite_infinite.
-  Context (*`{SemiSet}*) `{SimpleCollection A C}.
-  Implicit Types X Y : C.
-
-  Lemma set_not_infinite_finite X : set_infinite X → set_finite X → False.
-  Proof. apply pred_not_infinite_finite. Qed.
-
-
-  Global Instance set_infinite_subseteq :
-    Proper ((⊆) ==> impl) (@set_infinite A C _).
-  Proof. intros X Y HX ?. eapply pred_infinite_impl; set_solver. Qed.
-  Global Instance set_infinite_proper : Proper ((≡) ==> iff) (@set_infinite A C _).
-  Proof. intros X Y HX; apply forall_proper. by setoid_rewrite HX. Qed.
-
-  Lemma union_infinite_l X Y : set_infinite X → set_infinite (X ∪ Y).
-  Proof using A C H H0 H1 H2 H3. intros Hinf xs. destruct (Hinf xs). set_solver. Qed.
-  Lemma union_infinite_r X Y : set_infinite Y → set_infinite (X ∪ Y).
-  Proof using A C H H0 H1 H2 H3. intros Hinf xs. destruct (Hinf xs). set_solver. Qed.
-End set_finite_infinite.
-
-Section more_finite.
-  Context `{Collection A C}.
-  Implicit Types X Y : C.
-
-  Lemma difference_infinite X Y :
-    set_infinite X → set_finite Y → set_infinite (X ∖ Y).
-  Proof using A C H H0 H1 H2 H3 H4 H5. intros Hinf [xs ?] xs'. destruct (Hinf (xs ++ xs')). set_solver. Qed.
-End more_finite.
-
-
-Section search_infinite.
-  Context {B} (f : nat → B) `{!Inj (=) (=) f, !EqDecision B}.
-
-  Let R (xs : list B) (n1 n2 : nat) :=
-    n2 < n1 ∧ (f (n1 - 1)) ∈ xs.
-  Lemma search_infinite_step xs n : f n ∈ xs → R xs (1 + n) n.
-  Proof. split; [lia|]. replace (1 + n - 1)%nat with n by lia; eauto. Qed.
-
-  Definition search_infinite_go (xs : list B) (n : nat)
-      (go : ∀ n', R xs n' n → B) : B :=
-    let x := f n in
-    match decide (x ∈ xs) with
-    | left Hx => go (S n) (search_infinite_step xs n Hx)
-    | right _ => x
-    end.
-
-End search_infinite.
-
-Section max_infinite.
-  Context {A} (f : A → A → A) (a : A) (lt : relation A).
-  Context (HR : ∀ x, ¬lt x x).
-  Context (HR1 : ∀ x y, lt x (f x y)).
-  Context (HR2 : ∀ x x' y, lt x x' → lt x (f y x')).
-  Context (Hf : ∀ x x' y, f x (f x' y) = f x' (f x y)).
-
-  Program Definition max_infinite: Infinite A := {|
-    infinite_fresh := foldr f a
-  |}.
-  Next Obligation.
-    cut (∀ xs x, x ∈ xs → lt x (foldr f a xs)).
-    { intros help xs []%help%HR. }
-    induction 1; simpl; auto.
-  Qed.
-  Next Obligation. by apply (foldr_permutation_proper _ _ _). Qed.
-End max_infinite.
-
-Program Instance N_infinite : Infinite N :=
-  max_infinite (N.max ∘ N.succ) 0%N N.lt _ _ _ _.
-Solve Obligations with (intros; simpl; lia).
-
-
-Program Instance positive_infinite : Infinite positive :=
-  max_infinite (Pos.max ∘ Pos.succ) 1%positive Pos.lt _ _ _ _.
-Solve Obligations with (intros; simpl; lia).
-
-Program Instance Z_infinite: Infinite Z :=
-  max_infinite (Z.max ∘ Z.succ) 0%Z Z.lt _ _ _ _.
-Solve Obligations with (intros; simpl; lia).
-
-Section option_and_list_to_set.
-  Context `{SimpleCollection A C}.
-  Implicit Types l : list A.
-
-  Lemma elem_of_list_to_set (x : A) l : x ∈ list_to_set (C:=C) l ↔ x ∈ l.
-  Proof using A C H H0 H1 H2 H3.
-    split.
-    - induction l; simpl; [by rewrite elem_of_empty|].
-      rewrite elem_of_union elem_of_singleton; intros [->|?]; constructor; auto.
-    - induction 1; simpl; rewrite elem_of_union elem_of_singleton; auto.
-  Qed.
-  Lemma not_elem_of_list_to_set (x : A) l : x ∉ list_to_set (C:=C) l ↔ x ∉ l.
-  Proof using A C H H0 H1 H2 H3. by rewrite elem_of_list_to_set. Qed.
-
-  Lemma list_to_set_nil : list_to_set [] =@{C} ∅.
-  Proof. done. Qed.
-  Lemma list_to_set_cons x l : list_to_set (x :: l) =@{C} {[ x ]} ∪ list_to_set l.
-  Proof. done. Qed.
-  Lemma list_to_set_app l1 l2 : list_to_set (l1 ++ l2) ≡@{C} list_to_set l1 ∪ list_to_set l2.
-  Proof using A C H H0 H1 H2 H3. set_solver. Qed.
-  Global Instance list_to_set_perm : Proper ((≡ₚ) ==> (≡)) (list_to_set (C:=C)).
-  Proof using A C H H0 H1 H2 H3. induction 1; set_solver. Qed.
-
-  Context `{!LeibnizEquiv C}.
-  Lemma list_to_set_app_L l1 l2 : list_to_set (l1 ++ l2) =@{C} list_to_set l1 ∪ list_to_set l2.
-  Proof using A C H H0 H1 H2 H3 LeibnizEquiv0. set_solver. Qed.
-  Global Instance list_to_set_perm_L : Proper ((≡ₚ) ==> (=)) (list_to_set (C:=C)).
-  Proof using A C H H0 H1 H2 H3 LeibnizEquiv0. induction 1; set_solver. Qed.
-End option_and_list_to_set.
-
-  Lemma coPset_top_infinite : set_infinite (⊤ : coPset).
-  Proof.
-    intros xs.
-    pose proof (infinite_is_fresh xs).
-    pose proof (coPset_top_subseteq {[fresh xs]}).
-    naive_solver.
-  Qed.
-
-  Lemma coPset_infinite_spec X : set_infinite X ↔ ~coPset_finite (`X).
-  Proof.
-  destruct X as [t Ht].
-    split.
-    - intros.
-      rewrite -coPset_finite_spec.
-      intros ?.
-      by apply set_not_infinite_finite in H.
-    - induction t as [b|b l IHl r IHr]; simpl.
-      + intros.
-        apply negb_prop_classical in H.
-        simpl; destruct b; last done.
-        intros l.
-        pose proof (is_fresh (list_to_set l : Pset)).
-        exists (fresh (list_to_set l : Pset)).
-        by setoid_rewrite elem_of_list_to_set in H0.
-      + intros ?. apply negb_prop_intro in H. rewrite negb_andb in H.
-        apply orb_True in H.
-        destruct (H) as [Hll%negb_prop_elim|Hll%negb_prop_elim].
-        * simpl in *.
-          simpl in Ht.
-          specialize (IHl (coPNode_wf_l _ _ _ Ht) Hll).
-          simpl in IHl.
-          intros ll.
-          specialize (IHl (omap (maybe (~0)%positive) ll)).
-          destruct IHl as [i IHl].
-          exists (i~0)%positive; split.
-          rewrite /elem_of /coPset_elem_of/ coPset_elem_of_raw.
-          cbn.
-          fold coPset_elem_of_raw.
-          destruct IHl as [??].
-          by rewrite /elem_of /coPset_elem_of /= in H0.
-          setoid_rewrite elem_of_list_omap in IHl.
-          destruct IHl; eauto.
-        * simpl in *.
-          simpl in Ht.
-          specialize (IHr (coPNode_wf_r _ _ _ Ht) Hll).
-          simpl in IHl.
-          intros ll.
-          specialize (IHr (omap (maybe (~1)%positive) ll)).
-          destruct IHr as [i IHr].
-          exists (i~1)%positive; split.
-          rewrite /elem_of /coPset_elem_of/ coPset_elem_of_raw.
-          cbn.
-          fold coPset_elem_of_raw.
-          destruct IHr as [??].
-          by rewrite /elem_of /coPset_elem_of /= in H0.
-          setoid_rewrite elem_of_list_omap in IHr.
-          destruct IHr; eauto.
-    Qed.
-
-  Lemma coPset_split_infinite (X : coPset) :
-    set_infinite X →
-    ∃ X1 X2, X = X1 ∪ X2 ∧ X1 ∩ X2 = ∅ ∧ set_infinite X1 ∧ set_infinite X2.
-  Proof.
-    setoid_rewrite coPset_infinite_spec.
-    setoid_rewrite <- coPset_finite_spec.
-    eapply coPset_split.
-  Qed.
+Lemma coPset_split_infinite (X : coPset) :
+  set_infinite X →
+  ∃ X1 X2, X = X1 ∪ X2 ∧ X1 ∩ X2 = ∅ ∧ set_infinite X1 ∧ set_infinite X2.
+Proof.
+  setoid_rewrite coPset_infinite_spec.
+  setoid_rewrite <- coPset_finite_spec.
+  eapply coPset_split.
+Qed.
 
 Definition singletonN := nroot.@"singleton".
 
@@ -245,7 +85,7 @@ Section gsingleton.
   Instance gsingleton_unit : Unit gsingleton := (ε, ε) : (Unit gsingleton).
   Instance gsingleton_valid : Valid gsingleton :=
     λ p, ✓(p.1) ∧ match p.2 with
-         | CoPset c =>  (coPset.of_gset (dom _ p.1)) ## c ∧ set_infinite (⊤ ∖ c)
+         | CoPset c =>  (gset_to_coPset (dom _ p.1)) ## c ∧ set_infinite (⊤ ∖ c)
          | CoPsetBot => False
          end.
 
@@ -257,7 +97,8 @@ Section gsingleton.
     repeat (simpl || case_decide);
     first [apply (f_equal CoPset)|done|exfalso]; set_solver by eauto.
 
-  Lemma singleton_lookup_included (x y : gmap positive (agree gname)) : (∃ z, map_equiv y (x ⋅ z)) ↔ ∀ i, x !! i ≼ y !! i.
+  Lemma singleton_lookup_included (x y : gmap positive (agree gname)) :
+    (∃ z, map_equiv y (x ⋅ z)) ↔ ∀ i, x !! i ≼ y !! i.
   Proof.
     revert x y.
     intros m1 m2.
@@ -282,23 +123,24 @@ Section gsingleton.
 
   Canonical Structure gsingletonC : ofeT := OfeT gsingleton gsingleton_ofe_mixin.
 
-  Lemma gsingleton_ra_mixin : @RAMixin  gsingleton (@prod_equiv _ (map_equiv) _ (eq)) _ _ _ .
+  Lemma gsingleton_ra_mixin :
+    @RAMixin gsingleton (@prod_equiv _ (map_equiv) _ (eq)) _ _ _ .
   Proof.
     apply ra_total_mixin; try by eauto; try apply _.
     - solve_proper.
-    - intros [x1 [x2|]] [y1 [y2|]] [Hxy1 Hxy2] [Hxv' Hxv]; try gsingleton_solve.
+    - intros [x1 [x2|]] [y1 [y2|]] [Hxy1 Hxy2] [Hxv' Hxv]; try done.
       simpl in Hxy1.
       split; first by rewrite -Hxy1.
       inversion Hxy2; subst.
       destruct Hxv as [Hxv Hxf].
-      unfold disjoint, collection_disjoint in *.
+      unfold disjoint, set_disjoint in *.
       split; last done.
       clear Hxf.
       intros x.
-      rewrite coPset.elem_of_of_gset.
+      rewrite elem_of_gset_to_coPset.
       specialize (Hxv x).
       rewrite /= in Hxy1.
-      setoid_rewrite coPset.elem_of_of_gset in Hxv.
+      setoid_rewrite elem_of_gset_to_coPset in Hxv.
       rewrite /equiv /map_equiv /= in Hxy1.
       specialize (Hxy1 x).
       simpl in *.
@@ -313,10 +155,10 @@ Section gsingleton.
         by specialize (Hxv H1 H0).
       + symmetry in Hxy1.
         apply equiv_None in Hxy1.
-        assert (to_gmap x (dom (gset _) y1) = const x <$> y1) by apply to_gmap_dom.
-        pose proof (lookup_to_gmap_None y1 (gset_dom y1) x).
+        assert (gset_to_gmap x (dom (gset _) y1) = const x <$> y1) by apply gset_to_gmap_dom.
+        pose proof (lookup_gset_to_gmap_None y1 (gset_dom y1) x).
         apply H2 in H; first done.
-        by rewrite to_gmap_dom lookup_fmap fmap_None.
+        by rewrite gset_to_gmap_dom lookup_fmap fmap_None.
     - intros [??].
       split.
       by apply (cmra_pcore_l).
@@ -370,59 +212,61 @@ Section gsingleton.
       intros [H Hf].
       split.
       + clear Hf.
-        apply (disjoint_union_l (coPset.of_gset (dom (gset positive) x2))).
+        apply (disjoint_union_l (gset_to_coPset (dom (gset positive) x2))).
         apply (disjoint_union_r _ y2).
-        rewrite (comm _ (coPset.of_gset _)).
+        rewrite (comm _ (gset_to_coPset _)).
         rewrite (comm _ y2).
         intros i.
         rewrite elem_of_union.
-        rewrite !coPset.elem_of_of_gset.
+        rewrite !elem_of_gset_to_coPset.
         rewrite -elem_of_union.
         rewrite -dom_op.
-        rewrite -coPset.elem_of_of_gset.
+        rewrite -elem_of_gset_to_coPset.
         by revert i.
       + setoid_rewrite difference_union_distr_r in Hf.
         eapply set_infinite_subseteq; last done.
         set_solver.
   Qed.
 
-  Canonical Structure gsingletonR : cmraT := (CmraT' gsingleton gsingleton_ofe_mixin (discrete_cmra_mixin _ gsingleton_ra_mixin) gsingleton).
+  Canonical Structure gsingletonR : cmraT
+    := (CmraT' gsingleton gsingleton_ofe_mixin
+               (discrete_cmra_mixin _ gsingleton_ra_mixin) gsingleton).
 
   Global Instance gsingleton_cmra_discrete : CmraDiscrete gsingletonR.
-  Proof.
-    by split; first by apply _.
-  Qed.
+  Proof. by split; first by apply _. Qed.
 
   Lemma gsingleton_ucmra_mixin : UcmraMixin gsingleton.
-  Proof. split; try apply _.
-         - rewrite /valid /gsingleton_valid.
-           change (ε.2) with (CoPset ∅).
-           change (ε.1 : gmap positive (agree gname)) with (ε : gmap positive (agree gname)).
-           cbn iota.
-           split; first done.
-           split.
-           + intros i.
-             rewrite coPset.elem_of_of_gset.
-             by rewrite dom_empty.
-           + setoid_rewrite difference_empty.
-             apply coPset_top_infinite.
-         - rewrite /pcore /cmra_pcore /= /gsingleton_pcore /cmra_pcore /= /prod_pcore /=.
-           rewrite /pcore /cmra_pcore /= /agree_pcore.
-           apply Some_proper.
-           split; last done.
-           intros i.
-           by rewrite !lookup_omap !bind_with_Some.
+  Proof.
+    split; try apply _.
+    - rewrite /valid /gsingleton_valid.
+      change (ε.2) with (CoPset ∅).
+      change (ε.1 : gmap positive (agree gname)) with (ε : gmap positive (agree gname)).
+      cbn iota.
+      split; first done.
+      split.
+      + intros i.
+       rewrite elem_of_gset_to_coPset.
+       by rewrite dom_empty.
+      + setoid_rewrite difference_empty.
+       apply coPset_top_infinite.
+    - rewrite /pcore /cmra_pcore /= /gsingleton_pcore /cmra_pcore /= /prod_pcore /=.
+      rewrite /pcore /cmra_pcore /= /agree_pcore.
+      apply Some_proper.
+      split; last done.
+      intros i.
+      by rewrite !lookup_omap !bind_with_Some.
   Qed.
 
   Canonical Structure gsingletonUR : ucmraT := UcmraT gsingleton gsingleton_ucmra_mixin.
 
   Global Instance gsingleton_core_id x : CoreId ((x, ε) : gsingleton).
-  Proof. constructor.
-         rewrite /pcore /cmra_pcore /= /agree_pcore /=.
-         split; last done.
-         intros i.
-         rewrite /=.
-         by rewrite !lookup_omap bind_with_Some.
+  Proof.
+    constructor.
+    rewrite /pcore /cmra_pcore /= /agree_pcore /=.
+    split; last done.
+    intros i.
+    rewrite /=.
+    by rewrite !lookup_omap bind_with_Some.
   Qed.
 
   Definition singleton_name : gname := 42%positive.
@@ -440,10 +284,12 @@ Section gsingleton.
   (*
       (1) Update reserved to allocate inf. many tokens that you own
            ~~> ∃ T. [(-, T)]
-*)
-  Definition singleton_own `{singletonG Σ, Countable A} a γ := own singleton_name (({[ encode a := to_agree γ ]}, ε) : gsingleton).
+  *)
+  Definition singleton_own `{singletonG Σ, Countable A} (a: A) γ
+    := own singleton_name (({[ encode a := to_agree γ ]}, ε) : gsingleton).
 
-  Global Instance singleton_own_persistent `{singletonG Σ, Countable A} a γ : Persistent (singleton_own a γ) := _.
+  Global Instance singleton_own_persistent `{singletonG Σ, Countable A} (a: A) γ :
+    Persistent (singleton_own a γ) := _.
 
   Lemma gsingleton_init' `{singletonG Σ} (x : gsingletonR):
     x ~~>: λ y, ∃ T : coPset, y = (x.1, CoPset T) ∧ (set_infinite (⊤ ∖ T)).
@@ -513,7 +359,7 @@ Section gsingleton.
         rewrite (comm _ X Z).
         rewrite -difference_difference.
         by apply difference_infinite. }
-      pose proof (coPset_split_infinite (⊤ ∖ (coPset.of_gset (dom (gset positive) (g0 ⋅ g)) ∪ c)) (H3 _ _ _ (of_gset_finite _) H2)) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
+      pose proof (coPset_split_infinite (⊤ ∖ (gset_to_coPset (dom (gset positive) (g0 ⋅ g)) ∪ c)) (H3 _ _ _ (gset_to_coPset_finite _) H2)) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
       exists ((g0, CoPset ((*c0 ⋅ *)c0'1)) : gsingleton).
       rewrite /validN /cmra_validN /= /discrete_validN /=.
       split; first by exists ((*c0 ⋅ *)c0'1).
@@ -537,7 +383,7 @@ Section gsingleton.
         rewrite (comm _ X Z).
         rewrite -difference_difference.
         by apply difference_infinite. }
-      pose proof (coPset_split_infinite (⊤ ∖ (coPset.of_gset (dom (gset positive) g0))) (difference_infinite _ _ coPset_top_infinite (of_gset_finite _))) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
+      pose proof (coPset_split_infinite (⊤ ∖ (gset_to_coPset (dom (gset positive) g0))) (difference_infinite _ _ coPset_top_infinite (gset_to_coPset_finite _))) as [c0'1 [c0'2 (Hinf1 & Hinf2 & Hinf3 & Hinf4)]].
       exists ((g0, CoPset c0'1) : gsingleton).
       rewrite /validN /cmra_validN /= /discrete_validN /=.
       rewrite /validN /cmra_validN /= /discrete_validN /= in Hv.
@@ -610,7 +456,7 @@ Section gsingleton.
       rewrite insert_singleton_op; first (rewrite -assoc -insert_singleton_op; first by apply insert_valid=>//).
       eapply (not_elem_of_dom (D := gset positive)).
       intros ?.
-      apply coPset.elem_of_of_gset in H4.
+      apply elem_of_gset_to_coPset in H4.
       destruct Hv as [Hv Hv''].
       specialize (Hv i).
       apply Hv.
@@ -618,7 +464,7 @@ Section gsingleton.
       set_solver.
       eapply (not_elem_of_dom (D := gset positive)).
       intros ?.
-      apply coPset.elem_of_of_gset in H4.
+      apply elem_of_gset_to_coPset in H4.
       destruct Hv as [Hv Hv''].
       specialize (Hv i).
       apply Hv.
@@ -631,18 +477,18 @@ Section gsingleton.
       assert (c0 ∖ {[i]} ⊆ (c0 : coPset)) by (clear; set_solver).
       assert ((c0 ∪ c) ∖ {[i]} ≡ (c0 ∖ {[i]} ∪ c)) by set_solver.
       rewrite -H7.
-      assert (coPset.of_gset (dom (gset positive) (<[i:=to_agree j]> g0 ⋅ g)) ≡ coPset.of_gset (dom (gset positive) (g0 ⋅ g)) ∪ {[i]}).
+      assert (gset_to_coPset (dom (gset positive) (<[i:=to_agree j]> g0 ⋅ g)) ≡ gset_to_coPset (dom (gset positive) (g0 ⋅ g)) ∪ {[i]}).
       { intros x.
-        rewrite elem_of_union !coPset.elem_of_of_gset.
-        rewrite -elem_of_to_gset; last by apply singleton_finite.
+        rewrite elem_of_union !elem_of_gset_to_coPset.
+        rewrite -elem_of_coPset_to_gset; last by apply singleton_finite.
         rewrite -elem_of_union.
         revert x.
         setoid_rewrite <- elem_of_equiv.
-        assert (to_gset {[i]} ≡ {[i]}).
+        assert (coPset_to_gset {[i]} ≡ {[i]}).
         {
           intros x.
           rewrite elem_of_singleton.
-          rewrite elem_of_to_gset; last by apply singleton_finite.
+          rewrite elem_of_coPset_to_gset; last by apply singleton_finite.
           by rewrite elem_of_singleton.
         }
         rewrite H8.
@@ -677,18 +523,18 @@ Section gsingleton.
       pose proof (intersection_mono_r (C := coPset)).
       pose proof (subseteq_disjoint_union_L (C := coPset)).
       assert (c0 ∖ {[i]} ⊆ (c0 : coPset)) by (clear; set_solver).
-      assert (coPset.of_gset (dom (gset positive) (<[i:=to_agree j]> g0)) ≡ coPset.of_gset (dom (gset positive) (g0)) ∪ {[i]}).
+      assert (gset_to_coPset (dom (gset positive) (<[i:=to_agree j]> g0)) ≡ gset_to_coPset (dom (gset positive) (g0)) ∪ {[i]}).
       { intros x.
-        rewrite elem_of_union !coPset.elem_of_of_gset.
-        rewrite -elem_of_to_gset; last by apply singleton_finite.
+        rewrite elem_of_union !elem_of_gset_to_coPset.
+        rewrite -elem_of_coPset_to_gset; last by apply singleton_finite.
         rewrite -elem_of_union.
         revert x.
         setoid_rewrite <- elem_of_equiv.
-        assert (to_gset {[i]} ≡ {[i]}).
+        assert (coPset_to_gset {[i]} ≡ {[i]}).
         {
           intros x.
           rewrite elem_of_singleton.
-          rewrite elem_of_to_gset; last by apply singleton_finite.
+          rewrite elem_of_coPset_to_gset; last by apply singleton_finite.
           by rewrite elem_of_singleton.
         }
         rewrite H5.
@@ -737,7 +583,6 @@ Proof.
     by exists (encode x).
 Qed.
 
-Print Instances FMap.
 
 Lemma encode_pred_infinite `{Countable A}
   {P : positive → Prop} :
@@ -773,8 +618,8 @@ Proof.
   inversion Heq.
   inversion H2; subst.
   iExists κ.
-  rewrite -{1}(right_id (A := gsingletonUR) _ _ (_, CoPset T'')) pair_op cmra_comm_L
-          -pair_op own_op.
+  rewrite -{1}(right_id (A := gsingletonUR) _ _ (_, CoPset T'')) -pair_op cmra_comm_L
+          pair_op own_op.
   by iDestruct "Hown" as "[$ _]".
 Qed.
 
@@ -925,7 +770,7 @@ Proof.
     iDestruct "Hp" as (γ) "[#Hs1 Hp]".
     iDestruct "Hq" as (γ') "[#Hs2 Hq]".
     iCombine "Hs1 Hs2" as "Hs".
-    rewrite pair_op left_id_L op_singleton.
+    rewrite -pair_op left_id_L op_singleton.
     iPoseProof (own_valid _ (_ : gsingleton) with "Hs") as "%".
     destruct H1 as [? _].
     apply singleton_valid, agree_op_invL' in H1.
@@ -1106,7 +951,7 @@ Section typing.
     wp_write.
     iAssert (∀ E : coPset, (*⌜↑ghostcellN ⊆ E⌝ → *)⌜↑lftN ⊆ E⌝ → |={E}=> ∃ α, tctx_elt_interp tid ((LitV n : expr) ◁ box (ghostset α)) ∗ 1.[α])%I with "[Hn Hdead]" as "Hn'".
     { iIntros (E' (*Hghost*) Hlft).
-      iMod (own_alloc (● (0%nat : mnat))) as (γ) "Hown"; first done.
+      iMod (own_alloc (● (0%nat : mnat))) as (γ) "Hown"; first by apply auth_auth_valid.
       iMod (cinv_alloc _ ghostcellN ((*∃ n' : mnat, *)own γ (● (0%nat : mnat)))%I with "[Hown]") as (*(γ') *)"Hinv"; first by eauto.
       iMod (lft_alloc_name γ with "LFT") as (α) "[#Hsing [Htok #Hα]]"; first done.
       iExists (α).
@@ -1176,7 +1021,7 @@ Section typing.
     rewrite !heap_mapsto_vec_singleton.
     wp_read.
     iApply fupd_wp.
-    iMod (cinv_open with "Hβcinv Hβcown") as "[> Hown [Hβcown Hclosec]]"; first done.
+    iMod (cinv_acc with "Hβcinv Hβcown") as "[> Hown [Hβcown Hclosec]]"; first done.
     iAssert (|==> own γ (● m) ∗ own γ (◯ m))%I with "[Hown]" as "> [Hown #Hr]".
     { rewrite -own_op. iApply (own_update with "Hown"). apply auth_update_alloc.
       by apply mnat_local_update. }
@@ -1259,13 +1104,13 @@ Section typing.
     wp_op.
     wp_case.
     iCombine ("Hs1 Hs2") as "Hs".
-    rewrite pair_op left_id_L op_singleton.
+    rewrite -pair_op left_id_L op_singleton.
     iPoseProof (own_valid _ (_ : gsingleton) with "Hs") as "%".
     destruct H3 as [? _].
     apply singleton_valid, agree_op_invL' in H3.
     subst.
     iApply fupd_wp.
-    iMod (cinv_open with "Hβcinv Hβcown") as "[> Hown' [Hβcown Hclosec]]"; first done.
+    iMod (cinv_acc with "Hβcinv Hβcown") as "[> Hown' [Hβcown Hclosec]]"; first done.
     iCombine "Hown Hown'" as "Hown".
     iPoseProof (own_valid _ (_ : auth mnat) with "Hown") as "%".
     iDestruct "Hown" as "[Hown Hown']".
@@ -1276,8 +1121,8 @@ Section typing.
     iCombine "Hq1 Hq2" as "Htok".
     iMod ("Hclose" with "Htok HL") as "HL".
     iModIntro.
-    setoid_rewrite cmra_comm_L in H3.
-    setoid_rewrite auth_valid_discrete_2 in H3.
+    rewrite -> comm in H3; [|apply _].
+    apply auth_both_valid in H3.
     destruct H3 as [? ?].
     rewrite /included in H3.
     setoid_rewrite leibniz_equiv_iff in H3.
