@@ -313,7 +313,7 @@ Section ghostcell.
   (* Idea:
      Ghostcell is basically a refcell/rwlock.  Main difference being that current r/w state is
      not directly tied to any physical state (for ty_shr); in other words, you can't really do
-     anything with just a Cell.  The ghostset is responsible for tracking the r/w state of any
+     anything with just a ghostcell.  The ghostset is responsible for tracking the r/w state of any
      ghostcells that are currently open.  A share of a ghostset always tracks the exact fraction
      that it is sharing.  It may not actually be necessary for the ghostset to track these things
      explicitly, since a read borrow is the same as a regular borrow.
@@ -328,7 +328,7 @@ Section ghostcell.
      with the empty mask and no access to the token you povided.  bor_acc_atomic and friends do
      other stuff.
      You just have to show you can do it when the lifetime
-     is dead and when  
+     is dead and when.
 
     (when the lifetime is dead it can
      be removed from the track set).
