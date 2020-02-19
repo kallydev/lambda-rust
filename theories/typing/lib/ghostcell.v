@@ -441,7 +441,7 @@ Section ghostcell.
   Qed.
 
   Definition ghostset_new (call_once : val) (R_F : type) : val :=
-    funrec: <> [(*"n";*)"f"] :=
+    funrec: <> ["f"] :=
       let: "call_once" := call_once in
       let: "n" := new (#0::nil) in
       letcall: "r" := "call_once" ["f";"n"]%E in
