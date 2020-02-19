@@ -90,7 +90,7 @@ Section ghostcell.
     (∃ α', (□ (1.[α'] ={↑lftN,∅}▷=∗ [†α'])) ∗
             (α ⊑ α' ∗ α' ⊑ α) ∗ inv (ghostcellN .@ γ) ((1).[α']))%I.
 
-  Lemma ghostset_idx_neq E α (γ1 γ2 : gname) :
+  Lemma ghostset_idx_neq E α γ1 γ2 :
     ↑ghostcellN ∪ ↑lftN ⊆ E →
     γ1 ≠ γ2 →
     ghostset_idx γ1 α -∗
@@ -101,10 +101,10 @@ Section ghostcell.
     iDestruct "Hγ1" as (α1) "[#Hdead1 [#[Hα1 Hα'1] #Hγ1]]".
     iDestruct "Hγ2" as (α2) "[_ [#[Hα2 Hα'2] #Hγ2]]".
     iAlways.
-    iMod (inv_acc with "Hγ1") as "[> Htok1 Hclose1]". solve_ndisj.
-    iMod (inv_acc with "Hγ2") as "[> Htok2 Hclose2]". solve_ndisj.
+    iMod (inv_acc with "Hγ1") as "[> Htok1 Hclose1]"; [solve_ndisj|].
+    iMod (inv_acc with "Hγ2") as "[> Htok2 Hclose2]"; [solve_ndisj|].
     iDestruct ("Hdead1" with "Htok1") as "H†1".
-    iMod (lft_incl_acc with "[Hα'2] Htok2" ) as (q') "[Hq Hclose]". solve_ndisj.
+    iMod (lft_incl_acc with "[Hα'2] Htok2" ) as (q') "[Hq Hclose]"; [solve_ndisj|..].
     { iApply lft_incl_trans. iApply "Hα'2". iApply "Hα1". }
     iAssert (|={↑lftN,∅}▷=> False)%I with "[Hq H†1]" as "Hcontra".
     { iMod "H†1".
@@ -121,7 +121,7 @@ Section ghostcell.
     by iDestruct "Hcontra" as "> ?".
   Qed.
 
-  Program Definition ghostset (α : lft) :=
+  Program Definition ghostset α :=
     tc_opaque
     {| ty_size        := 0;
        ty_own tid vl  :=
@@ -148,8 +148,8 @@ Section ghostcell.
     iDestruct "Htok" as "[Htok Hq]".
     iMod (bor_acc_strong with "LFT Hset Htok") as (κ') "(#Hκ & Hset & Hclose)"; first done.
     iAssert (▷ |={↑lftN}=>
-             own γ (● (ghostcell_st_to_R (Some (Some ((*κ, *)κ', 1%Qp)))) ⋅
-                      ◯ (ghostcell_st_to_R (Some (Some ((*κ, *)κ', 1%Qp))))))%I
+             own γ (● (ghostcell_st_to_R (Some (Some (κ', 1%Qp)))) ⋅
+                      ◯ (ghostcell_st_to_R (Some (Some (κ', 1%Qp))))))%I
       with "[Hset]" as "Hauth".
     { iApply (fupd_mask_mono (↑lftN)); first done.
       iModIntro.
@@ -201,7 +201,7 @@ Section ghostcell.
 
   Global Instance ghostset_ne : NonExpansive ghostset := _.
 
-  Global Instance ghostset_send α:
+  Global Instance ghostset_send α :
     Send (ghostset α).
   Proof. done. Qed.
 
@@ -521,8 +521,8 @@ Section ghostcell.
 
   Definition ghostcell_get : val :=
     funrec: <> ["s";"c"] :=
-      Endlft ;;
-      Skip ;;
+      (* as many Skip's needed for laters *)
+      Skip ;; Skip ;;
       return: ["c"].
 
   Lemma ghostcell_share E qβ β κ' tid lc γ κ α ty :
@@ -581,7 +581,8 @@ Section ghostcell.
 
   Lemma ghostcell_get_type `{!TyWf ty} :
     typed_val ghostcell_get
-              (fn(∀ '(α, β), ∅; &shr{β} (ghostset α), &shr{β} (ghostcell α ty)) → &shr{β} ty)%T.
+              (fn(∀ '(α, β), ∅; &shr{β} (ghostset α), &shr{β} (ghostcell α ty)) →
+                  &shr{β} ty)%T.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=>s c. simpl_subst.
@@ -733,15 +734,14 @@ Section ghostcell.
   (* Don't reevaluate *)
    Definition ghostcell_get_mut : val :=
     funrec: <> ["s";"c"] :=
-      Skip ;;
-      Skip ;;
-      Skip ;;
+      (* as many Skip's needed for laters *)
+      Skip ;; Skip ;;
       return: ["c"].
 
   Lemma ghostcell_get_mut_type `{!TyWf ty} :
     typed_val ghostcell_get
               (fn(∀ '(α, β), ∅; &uniq{β} (ghostset α), &shr{β} (ghostcell α ty)) →
-               &uniq{β} ty)%T.
+                  &uniq{β} ty)%T.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=>s c. simpl_subst.
@@ -899,7 +899,8 @@ Section ghostcell.
       return: ["c"].
 
   Lemma ghostcell_as_mut_type `{!TyWf ty} :
-    typed_val ghostcell_as_mut (fn(∀ '(α, β), ∅; &uniq{β} (ghostcell α ty)) → &uniq{β} ty).
+    typed_val ghostcell_as_mut (fn(∀ '(α, β), ∅; &uniq{β} (ghostcell α ty)) →
+                                  &uniq{β} ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=>c. simpl_subst.
