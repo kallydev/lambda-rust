@@ -26,29 +26,35 @@ Instance T_invariant_equiv `{!typeG Σ} E L T :
   Proper (lctx_lft_eq E L ==> eqtype E L) T.
 Proof. split; by apply T_invariant_mono. Qed.
 
-Definition ghostcell_stR := mnatUR.
-Class ghostcellG Σ := GhostcellG {
-  ghostcell_inG :> inG Σ (authR ghostcell_stR);
+Definition brandidx_stR := mnatUR.
+Class brandidxG Σ := BrandedIdxG {
+  brandidx_inG :> inG Σ (authR brandidx_stR);
+  brandidx_gsingletonG :> gsingletonG Σ;
+  brandidx_cinvG :> cinvG Σ;
 }.
 
-Definition ghostcellΣ : gFunctors :=
-  #[GFunctor (authR ghostcell_stR)].
-Instance subG_ghostcellΣ {Σ} : subG ghostcellΣ Σ → ghostcellG Σ.
+Definition brandidxΣ : gFunctors
+  := #[GFunctor (authR brandidx_stR); GFunctor gsingletonR; GFunctor fracR].
+Instance subG_brandidxΣ {Σ} : subG brandidxΣ Σ → brandidxG Σ.
 Proof. solve_inG. Qed.
 
-Definition ghostcellN := lrustN .@ "ghostcell".
-Definition ghostsetN := lrustN .@ "ghostset".
+Definition brandidxN := lrustN .@ "brandix".
+Definition brandvecN := lrustN .@ "brandvec".
 
-Section ghostcell.
-  Context `{!typeG Σ, !cinvG Σ, !ghostcellG Σ, !singletonG Σ}.
+Section brandedvec.
+  Context `{!typeG Σ, !brandidxG Σ}.
+  Implicit Types (q : Qp) (α : lft) (γ : gname) (n m : mnat).
+  Local Notation iProp := (iProp Σ).
 
-  Definition ghostset_inv (q : Qp) (α : lft) (γ : gname) (γc : gname) (n : mnat) : iProp Σ :=
-    (singleton_own α γ ∗ (cinv ghostcellN γc (own γ (● n)) ∗ cinv_own γc q ))%I.
+  Definition brandvec_inv q α γ γc n : iProp :=
+    (gsingleton_own α γ ∗ (cinv brandidxN γc (own γ (● n)) ∗ cinv_own γc q))%I.
 
-  Program Definition ghostset (α : lft) : type :=
-    {| ty_size := int.(ty_size);
-       ty_own tid vl := (∃ (n : mnat), (∃ γ γc, (ghostset_inv 1 α γ γc n)) ∗ ⌜vl = #n::nil⌝)%I;
-       ty_shr κ tid l := (∃ (n : mnat) γ γc, (&frac{κ}(λ q : Qp, l ↦∗{q} (#n::nil) ∗ ghostset_inv q α γ γc n)%I))%I;
+  Program Definition brandvec (α : lft) : type :=
+    {| ty_size        := int.(ty_size);
+       ty_own tid vl  :=
+        (∃ n, (∃ γ γc, brandvec_inv 1 α γ γc n) ∗ ⌜vl = [ #n]⌝)%I;
+       ty_shr κ tid l :=
+        (∃ n γ γc, &frac{κ}(λ q, l ↦∗{q} [ #n] ∗ brandvec_inv q α γ γc n))%I;
     |}.
   Next Obligation. iIntros "* H". iDestruct "H" as (?) "[_ %]". by subst vl. Qed.
   Next Obligation.
@@ -72,36 +78,35 @@ Section ghostcell.
     by iApply (frac_bor_shorten with "H⊑").
   Qed.
 
-  Global Instance ghostset_wf α : TyWf (ghostset α) :=
+  Global Instance brandvec_wf α : TyWf (brandvec α) :=
     { ty_lfts := [α]; ty_wf_E := [] }.
-
-  Global Instance ghostset_ne : NonExpansive ghostset.
+  Global Instance brandvec_ne : NonExpansive brandvec.
   Proof. solve_proper. Qed.
+  Global Instance brandvec_mono :
+    Proper (lctx_lft_eq E L ==> subtype E L) brandvec := _.
+  Global Instance brandvec_equiv :
+    Proper (lctx_lft_eq E L ==> eqtype E L) brandvec := _.
 
-  Global Instance ghostset_mono : Proper (lctx_lft_eq E L ==> subtype E L) ghostset := _.
+  Global Instance brandvec_send α :
+    Send (brandvec α).
+  Proof. by unfold brandvec, Send. Qed.
 
-  Global Instance ghostset_equiv : Proper (lctx_lft_eq E L ==> eqtype E L) ghostset := _.
+  Global Instance brandvec_sync α :
+    Sync (brandvec α).
+  Proof. by unfold brandvec, Sync. Qed.
 
-  Global Instance ghostset_send α :
-    Send (ghostset α).
-  Proof. by unfold ghostset, Send. Qed.
+  Definition brandidx_inv α γ m : iProp :=
+    (gsingleton_own α γ ∗ own γ (◯ m))%I.
 
-  Global Instance ghostset_sync α :
-    Sync (ghostset α).
-  Proof. by unfold ghostset, Sync. Qed.
-
-  Definition ghostcell_inv (α : lft) (γ : gname) (m : mnat) : iProp Σ :=
-    (singleton_own α γ ∗ own γ (◯ m))%I.
-
-  Program Definition ghostcell (α : lft) :=
-    {| ty_size := int.(ty_size);
-       ty_own tid vl := (∃ γ m, (ghostcell_inv α γ m) ∗ ⌜vl = #m::nil⌝)%I;
-       ty_shr κ tid l := (∃ γ, &frac{κ}(λ q, ∃ m : mnat, l ↦∗{q} (#m::nil) ∗ ghostcell_inv α γ m))%I;
+  Program Definition brandidx α :=
+    {| ty_size        := int.(ty_size);
+       ty_own tid vl  := (∃ γ m, brandidx_inv α γ m ∗ ⌜vl = [ #m]⌝)%I;
+       ty_shr κ tid l := (∃ γ, &frac{κ}(λ q, ∃ m, l ↦∗{q} [ #m] ∗ brandidx_inv α γ m))%I;
     |}.
   Next Obligation. iIntros "* H". iDestruct "H" as (??) "[_ %]". by subst vl. Qed.
   Next Obligation.
     iIntros (ty E κ l tid q ?) "#LFT Hown $".
-    iPoseProof (bor_iff κ _ (∃ γ (m : mnat), l ↦∗ (#m::nil) ∗ ghostcell_inv ty γ m)%I with "[] Hown") as "Hown".
+    iPoseProof (bor_iff κ _ (∃ γ m, l ↦∗ [ #m] ∗ brandidx_inv ty γ m)%I with "[] Hown") as "Hown".
     { iIntros "!> !>".
       iSplit.
       - iIntros "H".
@@ -127,29 +132,49 @@ Section ghostcell.
     by iApply (frac_bor_shorten with "H⊑").
   Qed.
 
-  Global Instance ghostcell_wf α : TyWf (ghostcell α) :=
+  Global Instance brandidx_wf α : TyWf (brandidx α) :=
     { ty_lfts := [α]; ty_wf_E := [] }.
-
-  Global Instance ghostcell_ne : NonExpansive ghostcell.
+  Global Instance brandidx_ne : NonExpansive brandidx.
   Proof. solve_proper. Qed.
+  Global Instance brandidx_mono :
+    Proper (lctx_lft_eq E L ==> subtype E L) brandidx := _.
+  Global Instance brandidx_equiv :
+    Proper (lctx_lft_eq E L ==> eqtype E L) brandidx := _.
 
-  Global Instance ghostcell_mono : Proper (lctx_lft_eq E L ==> subtype E L) ghostcell := _.
+  Global Instance brandidx_send α :
+    Send (brandidx α).
+  Proof. by unfold brandidx, Send. Qed.
 
-  Global Instance ghostcell_equiv : Proper (lctx_lft_eq E L ==> eqtype E L) ghostcell := _.
+  Global Instance brandidx_sync α :
+    Sync (brandidx α).
+  Proof. by unfold brandidx, Sync. Qed.
 
-  Global Instance ghostcell_send α :
-    Send (ghostcell α).
-  Proof. by unfold ghostcell, Send. Qed.
+  Global Instance brandidx_inv_fractional lm α γm :
+    Fractional (λ q, (∃ m, lm ↦∗{q} [ #m] ∗ brandidx_inv α γm m)%I).
+  Proof.
+    intros ??.
+    iSplit.
+    - iIntros "H".
+      iDestruct "H" as (m) "[H #Hghost]".
+      iDestruct "H" as "[H1 H2]".
+      iSplitL "H1"; iExists m; eauto.
+    - iIntros "[H1 H2]".
+      iDestruct "H1" as (m1) "[Hm1 #H1]".
+      iDestruct "H2" as (m2) "[Hm2 #H2]".
+      iCombine "Hm1 Hm2" as "Hm".
+      rewrite heap_mapsto_vec_op; last done.
+      iDestruct "Hm" as (H) "Hm". simplify_eq.
+      iExists m2; eauto.
+  Qed.
 
-  Global Instance ghostcell_sync α :
-    Sync (ghostcell α).
-  Proof. by unfold ghostcell, Sync. Qed.
-
-End ghostcell.
+End brandedvec.
 
 Section typing.
-  Context `{!cinvG Σ, !typeG Σ, !ghostcellG Σ, !singletonG Σ}.
-  Definition ghostset_new (call_once : val) (R_F : type) : val :=
+  Context `{!typeG Σ, !brandidxG Σ}.
+  Implicit Types (q : Qp) (α : lft) (γ : gname) (n m : mnat).
+  Local Notation iProp := (iProp Σ).
+
+  Definition brandvec_new (call_once : val) (R_F : type) : val :=
     funrec: <> ["f"] :=
       let: "call_once" := call_once in
       letalloc: "n" <- #0 in
@@ -158,9 +183,9 @@ Section typing.
       delete [ #R_F.(ty_size); "r"];;
       return: ["r'"].
 
-  Lemma ghostset_new_type F R_F call_once `{!TyWf F, !TyWf R_F} :
-    typed_val call_once (fn(∀ α, ∅; F, ghostset α) → R_F) →
-    typed_val (ghostset_new call_once R_F) (fn(∅; F) → R_F).
+  Lemma brandvec_new_type F R_F call_once `{!TyWf F, !TyWf R_F} :
+    typed_val call_once (fn(∀ α, ∅; F, brandvec α) → R_F) →
+    typed_val (brandvec_new call_once R_F) (fn(∅; F) → R_F).
   Proof.
     iIntros (Hf E L). iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros (_ ϝ ϝl qϝl ret args). inv_vec args=> env. simpl_subst.
@@ -173,10 +198,12 @@ Section typing.
     wp_let.
     rewrite !heap_mapsto_vec_singleton.
     wp_write.
-    iAssert (∀ E : coPset, ⌜↑lftN ⊆ E⌝ → |={E}=> ∃ α, tctx_elt_interp tid ((LitV n : expr) ◁ box (ghostset α)) ∗ 1.[α])%I with "[Hn Hdead]" as "Hn'".
+    iAssert (∀ E : coPset, ⌜↑lftN ⊆ E⌝ →
+      |={E}=> ∃ α, tctx_elt_interp tid ((LitV n : expr) ◁ box (brandvec α)) ∗ 1.[α])%I
+      with "[Hn Hdead]" as "Hn'".
     { iIntros (E' Hlft).
       iMod (own_alloc (● (0%nat : mnat))) as (γ) "Hown"; first by apply auth_auth_valid.
-      iMod (cinv_alloc _ ghostcellN (own γ (● (0%nat : mnat)))%I with "[Hown]") as "Hinv"; first by eauto.
+      iMod (cinv_alloc _ brandidxN (own γ (● (0%nat : mnat)))%I with "[Hown]") as "Hinv"; first by eauto.
       iMod (lft_alloc_name γ with "LFT") as (α) "[#Hsing [Htok #Hα]]"; first done.
       iExists (α).
       rewrite !tctx_hasty_val.
@@ -191,20 +218,18 @@ Section typing.
       iExists 0%nat.
       iSplitL; last done.
       iExists γ.
-      iFrame "#".
-      iFrame "∗".
-      done.
-      }
-      iMod ("Hn'" with "[%]") as (α) "[Hn Htok]"; [solve_typing..|].
-      wp_let.
-    iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL") as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
+      by iFrame "#∗". }
+
+    iMod ("Hn'" with "[%]") as (α) "[Hn Htok]"; [solve_typing..|].
+    wp_let.
+    iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL")
+      as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
 
     iDestruct (lft_intersect_acc with "Htok Hϝf") as (?) "[Hαϝ Hcloseα]".
     rewrite !tctx_hasty_val.
     iApply (type_call_iris _ [α; ϝ ⊓ lft_intersect_list ϝl] α [_;_]  _ _ _ _
               with "LFT HE Hna [Hαϝ] Hf [Hn Henv]"); try solve_typing.
-    + rewrite /=.
-      by rewrite right_id.
+    + by rewrite /= right_id.
     + rewrite /= right_id.
       rewrite !tctx_hasty_val.
       by iFrame.
@@ -213,8 +238,8 @@ Section typing.
       iDestruct ("Hcloseα" with "[Hf]") as "[Htok Hf]"; first by rewrite right_id.
       iMod ("Hclosef" with "Hf HL") as "HL".
       wp_let.
-      iApply (type_type _ _ _ [ r ◁ box R_F ]
-            with "[] LFT HE Hna HL Hc"); try solve_typing; last by rewrite !tctx_interp_singleton tctx_hasty_val.
+      iApply (type_type _ _ _ [ r ◁ box R_F ] with "[] LFT HE Hna HL Hc");
+        try solve_typing; last by rewrite !tctx_interp_singleton tctx_hasty_val.
       iApply type_letalloc_n; [solve_typing..|].
       iIntros (r').
       simpl_subst.
@@ -222,17 +247,17 @@ Section typing.
       iApply type_jump; solve_typing.
   Qed.
 
-  Definition ghostcell_new : val :=
+  Definition brandidx_new : val :=
     funrec: <> ["n"] :=
       let: "n'" := !"n" in
       letalloc: "r" <- !"n'" in
       return: ["r"].
 
-  Lemma ghostcell_new_type :
-    typed_val ghostcell_new (fn(∀ '(α, β), ∅; &shr{β} (ghostset α)) → (ghostcell α))%T.
+  Lemma brandidx_new_type :
+    typed_val brandidx_new (fn(∀ '(α, β), ∅; &shr{β} (brandvec α)) → (brandidx α))%T.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-    iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=>(*n *)n. simpl_subst.
+    iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=>n. simpl_subst.
     iApply type_deref; [solve_typing..|]. iIntros (n'); simpl_subst.
     iApply type_new; [solve_typing..|].
     iIntros (r); simpl_subst.
@@ -260,48 +285,28 @@ Section typing.
     rewrite heap_mapsto_vec_singleton.
     iIntros "!>".
     wp_write.
-    iApply (type_type _ _ _ [(LitV l') ◁ box (ghostcell α)] with "[] LFT HE Hna HL Hk").
+    iApply (type_type _ _ _ [(LitV l') ◁ box (brandidx α)] with "[] LFT HE Hna HL Hk").
     { iApply type_jump; solve_typing. }
     rewrite tctx_interp_singleton tctx_hasty_val ownptr_own.
-    iExists l', (Vector.cons #m Vector.nil).
+    iExists l', (vcons #m vnil).
     iSplit; first done.
     rewrite heap_mapsto_vec_singleton.
     iFrame "∗".
     simpl_subst.
     iExists γ, m.
     iSplit; last done.
-    rewrite /ghostcell_inv.
     by iFrame "#".
   Qed.
 
-  Global Instance ghostcell_inv_fractional lm α γm :
-    Fractional (λ q : Qp, (∃ m : mnat, lm ↦∗{q} (#m::nil) ∗ ghostcell_inv α γm m)%I).
-  Proof.
-    intros ??.
-    iSplit.
-    - iIntros "H".
-      iDestruct "H" as (m) "[H #Hghost]".
-      iDestruct "H" as "[H1 H2]".
-      iSplitL "H1"; iExists m; eauto.
-    - iIntros "[H1 H2]".
-      iDestruct "H1" as (m1) "[Hm1 #H1]".
-      iDestruct "H2" as (m2) "[Hm2 #H2]".
-      iCombine "Hm1 Hm2" as "Hm".
-      rewrite heap_mapsto_vec_op; last done.
-      iDestruct "Hm" as (H) "Hm". simplify_eq.
-      iExists m2; eauto.
-  Qed.
-
-  Definition ghostcell_get : val :=
-    funrec: <> [(*"n";*)"s";"c"] :=
+  Definition brandidx_get : val :=
+    funrec: <> ["s";"c"] :=
       let: "n" := !"s" in
       let: "m" := !"c" in
-      if: !"n" + #1 ≤ !"m" then !#☠ else
+      if: !"n" + #1 ≤ !"m" then (* stuck *) !#☠ else
       let: "r" := new [ #0] in return: ["r"].
 
-
-  Lemma ghostcell_get_type :
-    typed_val ghostcell_get (fn(∀ '(α, β), ∅; &shr{β} (ghostset α), &shr{β} (ghostcell α)) → unit)%T.
+  Lemma brandidx_get_type :
+    typed_val brandidx_get (fn(∀ '(α, β), ∅; &shr{β} (brandvec α), &shr{β} (brandidx α)) → unit)%T.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=> s c. simpl_subst.
@@ -356,14 +361,14 @@ Section typing.
     iApply type_jump; solve_typing.
   Qed.
 
-  Definition ghostset_push : val :=
+  Definition brandvec_push : val :=
     funrec: <> ["s"] :=
       let: "n" := !"s" in
       "n" <- !"n" + #1;;
       let: "r" := new [ #0] in return: ["r"].
 
-  Lemma ghostset_push_type :
-    typed_val ghostset_push (fn(∀ '(α, β), ∅; &uniq{β} (ghostset α)) → unit).
+  Lemma brandvec_push_type :
+    typed_val brandvec_push (fn(∀ '(α, β), ∅; &uniq{β} (brandvec α)) → unit).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros ([α β] ϝ ϝl qϝl ret args). inv_vec args=>(*n *)s. simpl_subst.
@@ -387,7 +392,7 @@ Section typing.
       lia.
     }
     clear γc.
-    iMod (cinv_alloc _ ghostcellN with "Hown") as (γc) "Hcinv".
+    iMod (cinv_alloc _ brandidxN with "Hown") as (γc) "Hcinv".
     iMod ("Hclose'" with "[H↦ Hs Hcinv]") as "[Hn Hβ]".
     { iExists (#(n+1)::nil).
       rewrite heap_mapsto_vec_singleton.
@@ -404,5 +409,4 @@ Section typing.
     iApply (type_new _); [solve_typing..|]; iIntros (r); simpl_subst.
     iApply type_jump; solve_typing.
   Qed.
-
 End typing.

@@ -252,17 +252,17 @@ Proof.
   by rewrite !lookup_omap bind_with_Some.
 Qed.
 
-Definition singleton_name : gname := 42%positive.
+Definition gsingleton_name : gname := 42%positive.
 
-Class singletonG Σ := SingletonG {
-  singleton_inG :> inG Σ gsingletonR;
+Class gsingletonG Σ := SingletonG {
+  gsingleton_inG :> inG Σ gsingletonR;
 }.
 
-Definition singletonΣ : gFunctors :=
+Definition gsingletonΣ : gFunctors :=
   #[GFunctor gsingletonR].
 
-Instance subG_singleton Σ K `{Countable K} :
-  subG (singletonΣ) Σ → singletonG Σ.
+Instance subG_gsingleton Σ K `{Countable K} :
+  subG (gsingletonΣ) Σ → gsingletonG Σ.
 Proof. solve_inG. Qed.
 
 (*
@@ -513,18 +513,18 @@ Proof.
 Qed.
 
 Section own.
-  Context `{!singletonG Σ, Countable A}.
+  Context `{!gsingletonG Σ, Countable A}.
   Implicit Types (a: A) (γ: gname).
 
-  Definition singleton_own a γ
-    := own singleton_name (({[ encode a := to_agree γ ]}, ε) : gsingleton).
+  Definition gsingleton_own a γ
+    := own gsingleton_name (({[ encode a := to_agree γ ]}, ε) : gsingleton).
 
-  Global Instance singleton_own_persistent : Persistent (singleton_own a γ) := _.
+  Global Instance gsingleton_own_persistent : Persistent (gsingleton_own a γ) := _.
 
   Lemma own_gsingleton_unit :
-    (|==> ∃ T, ⌜(set_infinite (T))⌝ ∧ own singleton_name ((ε, CoPset T) : gsingleton))%I.
+    (|==> ∃ T, ⌜(set_infinite (T))⌝ ∧ own gsingleton_name ((ε, CoPset T) : gsingleton))%I.
   Proof.
-    iMod (own_unit gsingletonUR singleton_name) as "Hown".
+    iMod (own_unit gsingletonUR gsingleton_name) as "Hown".
     iMod (own_updateP _ _ _ gsingleton_init with "Hown")
       as (y [T [? Hown]]) "Hown"; subst. by auto.
   Qed.
@@ -581,16 +581,16 @@ Proof.
     by exists (encode x).
 Qed.
 
-Lemma lft_alloc_name `{!invG Σ, !lftG Σ, !singletonG Σ} (γ : gname) (E : coPset) :
+Lemma lft_alloc_name `{!invG Σ, !lftG Σ, !gsingletonG Σ} (γ : gname) (E : coPset) :
   ↑lftN ⊆ E →
   lft_ctx ={E}=∗
-  ∃ κ : lft, singleton_own κ γ ∗
+  ∃ κ : lft, gsingleton_own κ γ ∗
              (1).[κ] ∗ □ ((1).[κ] ={↑lftN,∅}▷=∗ [†κ]).
 Proof.
   iIntros (HE) "#LFT".
   iMod (own_gsingleton_unit) as (T) "[% Hown]".
   iMod (lft_create_strong with "LFT") as (κ H1) "H"=>//.
-  iMod (own_updateP _ singleton_name with "Hown") as ([m T'] H2) "Hown".
+  iMod (own_updateP _ gsingleton_name with "Hown") as ([m T'] H2) "Hown".
   { by eapply (gsingleton_insert_update (encode κ) γ). }
   simpl in H2.
   destruct H2 as [T'' Heq].
@@ -602,12 +602,13 @@ Proof.
   by iDestruct "Hown" as "[$ _]".
 Qed.
 
-Lemma cinv_alloc_strong' `{!cinvG Σ, !invG Σ, !singletonG Σ}
+Lemma cinv_alloc_strong' `{!cinvG Σ, !invG Σ, !gsingletonG Σ}
   (G : gset gname) E N (α : lft) :
-  (|={E}=> ∀ P, ▷ P ={E}=∗ (∃ P', □ ▷ (P ↔ P') ∗ inv N (P' ∨ ∃ γ, singleton_own α γ ∗ cinv_own γ 1)))%I.
+  (|={E}=> ∀ P, ▷ P ={E}=∗
+    (∃ P', □ ▷ (P ↔ P') ∗ inv N (P' ∨ ∃ γ, gsingleton_own α γ ∗ cinv_own γ 1)))%I.
 Proof.
   iIntros "!>" (P) "HP".
-  iMod (inv_alloc N _ (P ∨ ∃ γ, singleton_own α γ ∗ own γ 1%Qp)%I with "[HP]");
+  iMod (inv_alloc N _ (P ∨ ∃ γ, gsingleton_own α γ ∗ own γ 1%Qp)%I with "[HP]");
     first by eauto.
   iIntros "!>". iExists P.
   iSplit; last done. iIntros "!# !>"; iSplit; auto.
@@ -739,8 +740,8 @@ Hint Resolve
   : lrust_typing.
 End lft_incl'.
 
-Global Instance cinv_own_fractional' `{cinvG Σ, singletonG Σ} (α : lft) :
-  Fractional (λ q, ∃ γ, (singleton_own α γ ∗ cinv_own γ q))%I.
+Instance cinv_own_fractional' `{cinvG Σ, gsingletonG Σ} (α : lft) :
+  Fractional (λ q, ∃ γ, (gsingleton_own α γ ∗ cinv_own γ q))%I.
 Proof.
   intros ??.
   iSplit.
