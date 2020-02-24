@@ -98,6 +98,7 @@ impl<'id> GhostSet<'id> {
     /// guarantees that 'id is chosen by the scope function, not the user.  Because 'id is
     /// invariant with respect to GhostSet, and can't be chosen by the user to replicate an existing
     /// GhostSet, we know that 'id is unique per function call.
+    #[inline]
     pub fn new<F, R>(f: F) -> R
     where
         F: for<'new_id> FnOnce(GhostSet<'new_id>) -> R,
@@ -113,6 +114,7 @@ impl<'id> GhostSet<'id> {
 
     /// Get an immutable reference to the item that lives for as long as the owning set is
     /// immutably borrowed.
+    #[inline]
     pub fn get<'a, T>(&'a self, item: &'a GhostCell<'id, T>) -> &'a T {
         unsafe {
             // We know the set and lifetime are both borrowed at 'a, and the set is borrowed
@@ -127,6 +129,7 @@ impl<'id> GhostSet<'id> {
 
     /// Get a mutable reference to the item that lives for as long as the owning set is mutably
     /// borrowed.
+    #[inline]
     pub fn get_mut<'a, T>(&'a mut self, item: &'a GhostCell<'id, T>) -> &'a mut T {
         unsafe {
             // We know the set and lifetime are both borrowed at 'a, and the set is borrowed
@@ -140,6 +143,7 @@ impl<'id> GhostSet<'id> {
 }
 
 impl<'id, T> From<T> for GhostCell<'id, T> {
+    #[inline]
     fn from(t: T) -> Self {
         GhostCell::new(t)
     }
@@ -213,6 +217,7 @@ impl<'id, T> GhostCell<'id, T> {
     ///
     /// So any conceivable way to peek at a self-reference within a Drop implementation is probably
     /// covered.
+    #[inline]
     pub const fn new(value: T) -> Self {
         GhostCell {
             _marker: InvariantLifetime::new(),
@@ -221,6 +226,7 @@ impl<'id, T> GhostCell<'id, T> {
     }
 
     /// Unwraps the value.
+    #[inline]
     pub fn into_inner(self) -> T {
         self.value.into_inner()
     }
@@ -235,11 +241,13 @@ impl<'id, T: ?Sized> GhostCell<'id, T> {
     /// Returns a mutable reference to the underlying data.
     ///
     /// This call borrows `GhostCell` mutably (at compile-time) which guarantees that we possess the only reference.
+    #[inline]
     pub fn get_mut(&mut self) -> &mut T {
         unsafe { &mut *self.value.get() }
     }
 
     /// Returns a `&mut GhostCell<'id, T>` from a `&mut T`
+    #[inline]
     pub fn from_mut(t: &mut T) -> &mut Self {
         unsafe { &mut *(t as *mut T as *mut Self) }
     }
@@ -247,6 +255,7 @@ impl<'id, T: ?Sized> GhostCell<'id, T> {
 
 impl<'id, T> GhostCell<'id, [T]> {
     /// Returns a `&[GhostCell<'id, T>]` from a `&GhostCell<'id, [T]>`
+    #[inline]
     pub fn as_slice_of_cells(&self) -> &[GhostCell<'id, T>] {
         unsafe { &*(self as *const GhostCell<'id, [T]> as *const [GhostCell<'id, T>]) }
     }
@@ -254,12 +263,14 @@ impl<'id, T> GhostCell<'id, [T]> {
 
 impl<'id, T: Clone> GhostCell<'id, T> {
     /// Convenience method to clone the GhostCell when T is Clone, as long as the set is available.
+    #[inline]
     pub fn clone(&self, set: &GhostSet<'id>) -> Self {
         GhostCell::new(set.get(self).clone())
     }
 }
 
 impl<'id, T: ?Sized> AsMut<T> for GhostCell<'id, T> {
+    #[inline]
     fn as_mut(&mut self) -> &mut T {
         self.get_mut()
     }

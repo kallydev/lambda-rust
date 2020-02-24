@@ -14,3 +14,4 @@ harness = false
 
 [dev-dependencies]
 criterion = "0.3"
+typed-arena = "2.0.1"

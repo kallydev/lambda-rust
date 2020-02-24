@@ -4,5 +4,10 @@
 - Much better, but still a probblem--Rc getting on the way.
 - Enter: arenas (which are just regions).
 - GhostCell works with arenas, but you can also use Cell.
-- But, two limtitations to Cell: Copy and single-threaded (refer to appendix for Copy issue).
+- But, two limitations to Cell: Copy and single-threaded (refer to appendix for Copy issue).
 - For multithreaded: continue linked list.
+
+- as_deref() needs to be fixed
+- next'x next
+- Generally: make it clearer what this means about next's next's mutate.
+- Get rid of discussion of Deref and DerefMut.
