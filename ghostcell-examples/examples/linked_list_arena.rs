@@ -1,3 +1,4 @@
+// use copy_arena::Arena;
 use ghostcell_examples::{GhostCell, GhostSet};
 use std::{
     fmt,
@@ -5,6 +6,7 @@ use std::{
 };
 use typed_arena::Arena as TypedArena;
 
+#[derive(Clone, Copy)]
 struct Node<'arena, 'id, T> {
     data: T,
     next: Option<&'arena GhostCell<'id, Node<'arena, 'id, T>>>,
@@ -12,6 +14,8 @@ struct Node<'arena, 'id, T> {
 
 pub fn main() {
     GhostSet::new(|mut set| {
+        // let mut arena = Arena::with_capacity(10 * mem::size_of::<Node<u32>>());
+        // let mut arena = arena.allocator();
         let arena = TypedArena::with_capacity(10);
         let mut numbers = Node { data: 0, next: None };
 
@@ -19,7 +23,7 @@ pub fn main() {
         for i in 1..10 {
             numbers = Node {
                 data: i,
-                next: Some(arena.alloc(GhostCell::new(numbers))),
+                next: Some(GhostCell::from_mut(arena.alloc(numbers))),
             };
         }
         let mut list = &GhostCell::new(numbers);

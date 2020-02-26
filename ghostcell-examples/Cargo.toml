@@ -13,5 +13,8 @@ harness = false
 [dependencies]
 
 [dev-dependencies]
+copy_arena = "0.1.1"
 criterion = "0.3"
+crossbeam = "0.7.3"
 typed-arena = "2.0.1"
+rayon = "1.3.0"
