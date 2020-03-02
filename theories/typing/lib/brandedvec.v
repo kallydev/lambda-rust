@@ -47,7 +47,8 @@ Section brandedvec.
   Local Notation iProp := (iProp Σ).
 
   Definition brandvec_inv q α γ γc n : iProp :=
-    (gsingleton_own α γ ∗ (cinv brandidxN γc (own γ (● n)) ∗ cinv_own γc q))%I.
+    (∃ α' : atomic_lft, ⌜α = encode_atomic α'⌝ ∧ gsingleton_own α' γ) ∗
+    (cinv brandidxN γc (own γ (● n)) ∗ cinv_own γc q)%I.
 
   Program Definition brandvec (α : lft) : type :=
     {| ty_size        := int.(ty_size);
@@ -96,7 +97,7 @@ Section brandedvec.
   Proof. by unfold brandvec, Sync. Qed.
 
   Definition brandidx_inv α γ m : iProp :=
-    (gsingleton_own α γ ∗ own γ (◯ m))%I.
+    (∃ α' : atomic_lft, ⌜α = encode_atomic α'⌝ ∧ gsingleton_own α' γ) ∗ own γ (◯ m)%I.
 
   Program Definition brandidx α :=
     {| ty_size        := int.(ty_size);
@@ -203,9 +204,9 @@ Section typing.
       with "[Hn Hdead]" as "Hn'".
     { iIntros (E' Hlft).
       iMod (own_alloc (● (0%nat : mnat))) as (γ) "Hown"; first by apply auth_auth_valid.
-      iMod (cinv_alloc _ brandidxN (own γ (● (0%nat : mnat)))%I with "[Hown]") as "Hinv"; first by eauto.
+      iMod (cinv_alloc _ brandidxN (own γ (● (0%nat : mnat)))%I with "[Hown]") as (γc) "Hinv"; first by eauto.
       iMod (lft_alloc_name γ with "LFT") as (α) "[#Hsing [Htok #Hα]]"; first done.
-      iExists (α).
+      iExists (encode_atomic α).
       rewrite !tctx_hasty_val.
       rewrite ownptr_own.
       rewrite -heap_mapsto_vec_singleton.
@@ -217,9 +218,7 @@ Section typing.
       iFrame.
       iExists 0%nat.
       iSplitL; last done.
-      iExists γ.
-      by iFrame "#∗". }
-
+      iExists γ, γc; iSplitR; by eauto. }
     iMod ("Hn'" with "[%]") as (α) "[Hn Htok]"; [solve_typing..|].
     wp_let.
     iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL")
@@ -326,11 +325,15 @@ Section typing.
     iDestruct "Hβ2" as (m) "[> Hm↦ [#Hs2 Hown]]".
     rewrite !heap_mapsto_vec_singleton.
     wp_read.
+    iPoseProof "Hs2" as (α'0) "[% Hs2']".
+    subst.
+    iPoseProof "Hs1" as (α') "[% Hs1']".
+    apply encode_atomic_inj in H; subst.
     wp_op.
     wp_read.
     wp_op.
     wp_case.
-    iCombine ("Hs1 Hs2") as "Hs".
+    iCombine ("Hs1' Hs2'") as "Hs".
     rewrite -pair_op left_id_L op_singleton.
     iDestruct (own_valid _ (_ : gsingleton) with "Hs")
       as %[?%singleton_valid%agree_op_invL' _]. subst.
@@ -340,8 +343,8 @@ Section typing.
     iDestruct (own_valid _ (_ : auth mnat) with "Hown") as %HVal.
     iDestruct "Hown" as "[Hown Hown']".
     iMod ("Hclosec" with "Hown'") as "_".
-    iMod ("Hcloseβ2" with "[Hm↦ Hown $Hs2]") as "Hq1";
-      first by (iExists m; rewrite heap_mapsto_vec_singleton; iFrame "∗").
+    iMod ("Hcloseβ2" with "[Hm↦ Hown Hs2]") as "Hq1";
+      first by iExists m; rewrite heap_mapsto_vec_singleton; iFrame "∗".
     iMod ("Hcloseβ1" with "[Hn↦ $Hs1 Hβcinv Hβcown]") as "Hq2"; first by iFrame "∗#".
     iCombine "Hq1 Hq2" as "Htok".
     iMod ("Hclose" with "Htok HL") as "HL".

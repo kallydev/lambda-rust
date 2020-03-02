@@ -530,23 +530,6 @@ Section own.
   Qed.
 End own.
 
-(* Idea: Singletons reserve some infinite set of names for themselves, while leaving a still
-         infinite set for everyone else.
-   The set of names reserved for each singleton is identifiable.
-   Additionally, everyone agrees on these things:
-   - The names reserved for each singleton are disjoint and can be identified using some
-     specific token.
-   - Exactly which name in the set of singleton names is chosen is irrelevant; however, when
-     one is allocated, everyone should agree on which it was (or the map should quotient over
-     sets rather than specific names, so everyone can choose a different name).
-   - The predicate should be monotone (no step-indexing I guess).
-    *)
-Axiom lft_create_strong :
-  ∀ {Σ : gFunctors} `{!invG Σ, !lftG Σ} (P : gname → Prop) (E : coPset),
-  pred_infinite P →
-  ↑lftN ⊆ E →
-  lft_ctx ={E}=∗ ∃ κ : lft, ⌜P (encode κ)⌝ ∧ (1).[κ] ∗ □ ((1).[κ] ={↑lftN,∅}▷=∗ [†κ]).
-
 Lemma decode_pred_infinite `{Countable A}
   {P : A → Prop} :
   pred_infinite (P ) →
@@ -584,8 +567,8 @@ Qed.
 Lemma lft_alloc_name `{!invG Σ, !lftG Σ, !gsingletonG Σ} (γ : gname) (E : coPset) :
   ↑lftN ⊆ E →
   lft_ctx ={E}=∗
-  ∃ κ : lft, gsingleton_own κ γ ∗
-             (1).[κ] ∗ □ ((1).[κ] ={↑lftN,∅}▷=∗ [†κ]).
+  ∃ κ : atomic_lft, gsingleton_own (encode κ) γ ∗
+             (1).[encode_atomic κ] ∗ □ ((1).[encode_atomic κ] ={↑lftN,∅}▷=∗ [†encode_atomic κ]).
 Proof.
   iIntros (HE) "#LFT".
   iMod (own_gsingleton_unit) as (T) "[% Hown]".
@@ -597,6 +580,7 @@ Proof.
   inversion Heq as [H2 H3].
   inversion H2; subst.
   iExists κ.
+  iFrame "H".
   rewrite -{1}(right_id (A := gsingletonUR) _ _ (_, CoPset T'')) -pair_op cmra_comm_L
           pair_op own_op.
   by iDestruct "Hown" as "[$ _]".

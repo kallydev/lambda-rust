@@ -86,7 +86,8 @@ Section ghostcell.
   Context `{!typeG Σ, !ghostcellG Σ}.
   Implicit Types (α β: lft) (γ: gname) (q: Qp) (ty: type) (l: loc).
 
-  Definition ghostset_idx γ α := gsingleton_own α γ.
+  Definition ghostset_idx γ α :=
+    (∃ α' : atomic_lft, ⌜α = encode_atomic α'⌝ ∧ gsingleton_own (encode α') γ)%I.
 
   Lemma ghostset_idx_neq E α γ1 γ2 :
     ↑ghostcellN ∪ ↑lftN ⊆ E →
@@ -96,6 +97,9 @@ Section ghostcell.
     □ |={E,E ∖ ↑ghostcellN}▷=> False.
   Proof.
     iIntros (HE Hγ) "Hγ1 Hγ2".
+    iDestruct "Hγ2" as (α'2) "[-> Hγ2]".
+    iDestruct "Hγ1" as (α') "[% Hγ1]".
+    apply encode_atomic_inj in H as ->.
     iCombine "Hγ1 Hγ2" as "Hγ".
     rewrite -pair_op op_singleton own_valid.
     iDestruct "Hγ" as %[Hvalid _].
@@ -439,11 +443,13 @@ Section ghostcell.
       as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
     iMod (own_alloc (● (None : ghostcell_stR))) as (γ) "Hown"; first by apply auth_auth_valid.
     iMod (lft_alloc_name γ with "LFT") as (α) "[Hsing [Htok #Hα]]"; first done.
-    iAssert (ghostset_idx γ α)%I with "Hsing" as "#Hidx".
+    iAssert (ghostset_idx γ (encode_atomic α))%I with "[Hsing]" as "#Hidx".
+    { iExists α; iSplit; by iFrame. }
     wp_let.
     rewrite !tctx_hasty_val.
     iDestruct (lft_intersect_acc with "Htok Hϝf") as (?) "[Hαϝ Hcloseα]".
-    iApply (type_call_iris _ [α; ϝ ⊓ lft_intersect_list ϝl] α [_;_] _ _ _ _
+    iApply (type_call_iris _ [encode_atomic α; ϝ ⊓ lft_intersect_list ϝl]
+                           (encode_atomic α) [_;_] _ _ _ _
               with "LFT HE Hna [Hαϝ] Hf [Hn Henv Hown]"); try solve_typing.
     + by rewrite /= (right_id static).
     + rewrite /= (right_id emp%I) !tctx_hasty_val ownptr_uninit_own.
