@@ -86,9 +86,7 @@ Section ghostcell.
   Context `{!typeG Σ, !ghostcellG Σ}.
   Implicit Types (α β: lft) (γ: gname) (q: Qp) (ty: type) (l: loc).
 
-  Definition ghostset_idx γ α :=
-    (∃ α', (□ (1.[α'] ={↑lftN,∅}▷=∗ [†α'])) ∗
-            (α ⊑ α' ∗ α' ⊑ α) ∗ inv (ghostcellN .@ γ) ((1).[α']))%I.
+  Definition ghostset_idx γ α := gsingleton_own α γ.
 
   Lemma ghostset_idx_neq E α γ1 γ2 :
     ↑ghostcellN ∪ ↑lftN ⊆ E →
@@ -98,27 +96,10 @@ Section ghostcell.
     □ |={E,E ∖ ↑ghostcellN}▷=> False.
   Proof.
     iIntros (HE Hγ) "Hγ1 Hγ2".
-    iDestruct "Hγ1" as (α1) "[#Hdead1 [#[Hα1 Hα'1] #Hγ1]]".
-    iDestruct "Hγ2" as (α2) "[_ [#[Hα2 Hα'2] #Hγ2]]".
-    iAlways.
-    iMod (inv_acc with "Hγ1") as "[> Htok1 Hclose1]"; [solve_ndisj|].
-    iMod (inv_acc with "Hγ2") as "[> Htok2 Hclose2]"; [solve_ndisj|].
-    iDestruct ("Hdead1" with "Htok1") as "H†1".
-    iMod (lft_incl_acc with "[Hα'2] Htok2" ) as (q') "[Hq Hclose]"; [solve_ndisj|..].
-    { iApply lft_incl_trans. iApply "Hα'2". iApply "Hα1". }
-    iAssert (|={↑lftN,∅}▷=> False)%I with "[Hq H†1]" as "Hcontra".
-    { iMod "H†1".
-      iIntros "!> !>".
-      iMod "H†1".
-      by iDestruct (lft_tok_dead with "Hq H†1") as "$". }
-    rewrite step_fupd_plain.
-    iMod (fupd_intro_mask' _ (↑lftN)) as "Hclose'". solve_ndisj.
-    iMod ("Hcontra") as "#Hcontra".
-    iMod "Hclose'" as "_".
-    iMod (fupd_intro_mask' _ (E ∖ ↑ghostcellN)) as "Hclose'". solve_ndisj.
-    iIntros "!> !>".
-    iMod "Hclose'".
-    by iDestruct "Hcontra" as "> ?".
+    iCombine "Hγ1 Hγ2" as "Hγ".
+    rewrite -pair_op op_singleton own_valid.
+    iDestruct "Hγ" as %[Hvalid _].
+    by apply singleton_valid, agree_op_inv' in Hvalid.
   Qed.
 
   Program Definition ghostset α :=
@@ -197,7 +178,7 @@ Section ghostcell.
   Qed.
  
   Global Instance ghostset_wf α : TyWf (ghostset α) :=
-    { ty_lfts := []; ty_wf_E := [] }.
+    { ty_lfts := [α]; ty_wf_E := [] }.
 
   Global Instance ghostset_ne : NonExpansive ghostset := _.
 
@@ -210,7 +191,7 @@ Section ghostcell.
   Proof. done. Qed.
 
   Global Instance ghostset_mono E L :
-    Proper (lft_eq' E L ==> subtype E L) ghostset.
+    Proper (lctx_lft_eq E L ==> subtype E L) ghostset.
   Proof.
     (* TODO : this proof is essentially [solve_proper], but within the logic.
               It would easily gain from some automation. *)
@@ -218,26 +199,22 @@ Section ghostcell.
     iDestruct (EQ1 with "HL") as "#EQ1'".
     iDestruct (EQ2 with "HL") as "#EQ2'".
     iIntros "!# #HE".
-    iSpecialize ("EQ1'" with "HE").
-    iSpecialize ("EQ2'" with "HE").
+    iDestruct ("EQ1'" with "HE") as %EQ1'.
+    iDestruct ("EQ2'" with "HE") as %EQ2'.
     iSplit; [|iSplit; iIntros "!# * H"]; simpl.
     - iPureIntro; congruence.
     - solve_proper_prepare.
       iDestruct "H" as "[$ H]".
       iDestruct "H" as (γ) "H".
       iExists γ; iDestruct "H" as "[H $]".
-      iDestruct "H" as (α) "H".
-      iExists α; iDestruct "H" as "[$[#[??]$]]".
-      iSplit; by iApply lft_incl_trans.
+      by rewrite (lft_incl_syntactic_anti_symm _ _ EQ1' EQ2').
     - iDestruct "H" as (γ) "H".
       iExists γ; iDestruct "H" as "[H  $]".
-      iDestruct "H" as (α') "H".
-      iExists α'; iDestruct "H" as "[$[#[??]$]]".
-      iIntros "!>"; iSplit; by iApply lft_incl_trans.
+      by rewrite (lft_incl_syntactic_anti_symm _ _ EQ1' EQ2').
   Qed.
 
   Global Instance ghostset_mono'
-    E L : Proper (lft_eq' E L ==> eqtype E L) ghostset.
+    E L : Proper (lctx_lft_eq E L ==> eqtype E L) ghostset.
   Proof.
     intros.
     split; by apply ghostset_mono.
@@ -272,7 +249,7 @@ Section ghostcell.
   Qed.
 
   Lemma ghostcell_inv_proper E L κ1 κ2 ty1 ty2 qL :
-    lft_eq' E L κ1 κ2 →
+    lctx_lft_eq E L κ1 κ2 →
     eqtype E L ty1 ty2 →
     llctx_interp L qL -∗ ∀ tid l β, □ (elctx_interp E -∗
     ghostcell_inv tid l β κ1 ty1 -∗ ghostcell_inv tid l β κ2 ty2).
@@ -285,8 +262,8 @@ Section ghostcell.
     iDestruct (Hlft2 with "HL") as "#Hlft2".
     iIntros "* !# #HE H".
     iDestruct ("Hty" with "HE") as "(% & #Hown & #Hshr)".
-    iDestruct ("Hlft1" with "HE") as "?".
-    iDestruct ("Hlft2" with "HE") as "?".
+    iDestruct ("Hlft1" with "HE") as %Hκ1.
+    iDestruct ("Hlft2" with "HE") as %Hκ2.
     iAssert (□ (&{β}(l ↦∗: ty_own ty1 tid) -∗
                 &{β}(l ↦∗: ty_own ty2 tid)))%I as "#Hb".
     { iIntros "!# H". iApply bor_iff; last done.
@@ -297,9 +274,7 @@ Section ghostcell.
     iDestruct "H" as (γc) "(#Hsing&H)".
     iExists γc.
     iSplitR.
-    { iDestruct "Hsing" as (α') "Hsing".
-      iExists α'; iDestruct "Hsing" as "[$[[??]$]]".
-      iSplit; by iApply lft_incl_trans. }
+    { by rewrite (lft_incl_syntactic_anti_symm _ _ Hκ1 Hκ2). }
     destruct rw.
     { iDestruct "H" as (κ') "H'".
       iExists κ'; iDestruct "H'" as "($ & H')".
@@ -362,7 +337,7 @@ Section ghostcell.
   Qed.
 
   Global Instance ghostcell_wf α `{!TyWf ty} : TyWf (ghostcell α ty) :=
-    { ty_lfts := ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
+    { ty_lfts := α::ty.(ty_lfts); ty_wf_E := ty.(ty_wf_E) }.
 
   Global Instance ghostcell_type_ne α : TypeNonExpansive (ghostcell α).
   Proof.
@@ -379,7 +354,7 @@ Section ghostcell.
                    fun _ => (eapply ty_size_ne; try reflexivity) || f_equiv).
   Qed.
 
-  Global Instance ghostcell_mono E L : Proper (lft_eq' E L ==> eqtype E L ==> subtype E L)
+  Global Instance ghostcell_mono E L : Proper (lctx_lft_eq E L ==> eqtype E L ==> subtype E L)
                                                (ghostcell).
   Proof.
     (* TODO : this proof is essentially [solve_proper], but within the logic.
@@ -401,17 +376,17 @@ Section ghostcell.
   Qed.
 
   Lemma ghostcell_mono' E L κ1 κ2 ty1 ty2 :
-    lft_eq' E L κ1 κ2 →
+    lctx_lft_eq E L κ1 κ2 →
     eqtype E L ty1 ty2 →
     subtype E L (ghostcell κ1 ty1) (ghostcell κ2 ty2).
   Proof. intros. by eapply ghostcell_mono. Qed.
 
   Global Instance ghostcell_proper E L :
-    Proper (lft_eq' E L ==> eqtype E L ==> eqtype E L) ghostcell.
+    Proper (lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) ghostcell.
   Proof. by split; apply ghostcell_mono. Qed.
 
   Lemma ghostcell_proper' E L κ1 κ2 ty1 ty2 :
-    lft_eq' E L κ1 κ2 →
+    lctx_lft_eq E L κ1 κ2 →
     eqtype E L ty1 ty2 →
     eqtype E L (ghostcell κ1 ty1) (ghostcell κ2 ty2).
   Proof. intros. by apply ghostcell_proper. Qed.
@@ -463,16 +438,13 @@ Section ghostcell.
     iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL")
       as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
     iMod (own_alloc (● (None : ghostcell_stR))) as (γ) "Hown"; first by apply auth_auth_valid.
-    iMod (lft_create with "LFT") as (α) "[Htok Hα]"; first done.
-    iMod (inv_alloc (ghostcellN .@ γ) with "Htok") as "Hinv".
-    iAssert (ghostset_idx γ α)%I with "[Hα Hinv]" as "#Hidx".
-    { iExists α.
-      iFrame "Hα Hinv".
-      by iSplit; iApply lft_incl_refl. }
+    iMod (lft_alloc_name γ with "LFT") as (α) "[Hsing [Htok #Hα]]"; first done.
+    iAssert (ghostset_idx γ α)%I with "Hsing" as "#Hidx".
     wp_let.
     rewrite !tctx_hasty_val.
-    iApply (type_call_iris _ [ϝ ⊓ lft_intersect_list ϝl] α [_;_]  _ _ _ _
-              with "LFT HE Hna [Hϝf] Hf [Hn Henv Hown]"); try solve_typing.
+    iDestruct (lft_intersect_acc with "Htok Hϝf") as (?) "[Hαϝ Hcloseα]".
+    iApply (type_call_iris _ [α; ϝ ⊓ lft_intersect_list ϝl] α [_;_] _ _ _ _
+              with "LFT HE Hna [Hαϝ] Hf [Hn Henv Hown]"); try solve_typing.
     + by rewrite /= (right_id static).
     + rewrite /= (right_id emp%I) !tctx_hasty_val ownptr_uninit_own.
       iFrame "Henv".
@@ -487,7 +459,7 @@ Section ghostcell.
       by iFrame "Hidx Hown".
     + iIntros (r) "Hna Hf Hown".
       simpl_subst.
-      rewrite (right_id static).
+      iDestruct ("Hcloseα" with "[Hf]") as "[Htok Hf]"; first by rewrite right_id.
       iMod ("Hclosef" with "Hf HL") as "HL".
       wp_let.
       iApply (type_type _ _ _ [ r ◁ box R_F ] with "[] LFT HE Hna HL Hc"); try solve_typing;
