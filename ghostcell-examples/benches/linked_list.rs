@@ -782,12 +782,12 @@ fn bench_linked_list(c: &mut Criterion) {
     });
     c.bench_function("linked list arena rwlock par_print (×2)", |b| {
         let mut arena = TypedArena::with_capacity(par_list_size as usize);
-        let list = rwlock::init(&mut arena, list_size);
+        let list = rwlock::init(&mut arena, par_list_size);
         b.iter(|| black_box(rwlock::par_print_list(2, list, |n| { black_box(n); })));
     });
     c.bench_function("linked list arena rwlock par_print (×4)", |b| {
         let mut arena = TypedArena::with_capacity(par_list_size as usize);
-        let list = rwlock::init(&mut arena, list_size);
+        let list = rwlock::init(&mut arena, par_list_size);
         b.iter(|| black_box(rwlock::par_print_list(4, list, |n| { black_box(n); })));
     });
 }
