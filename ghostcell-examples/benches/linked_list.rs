@@ -64,6 +64,7 @@ mod ghost {
 
 mod arena {
     use ghostcell_examples::{GhostCell, GhostSet};
+    use rayon::prelude::*;
     use std::{
         mem,
     };
@@ -128,6 +129,13 @@ mod arena {
         });
     }
 
+    pub fn par_inner(print: impl Fn(&u32) + Sync) {
+        rayon::join(
+            || print(&0),
+            || print(&0),
+        );
+    }
+
     pub fn print_list<'arena, 'id, T>(mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>, set: &GhostSet<'id>, print: impl Fn(&T)) {
         while let Some(node) = list {
             let node = set.get(&node);
@@ -135,9 +143,90 @@ mod arena {
             list = node.next;
         }
     }
+
+    pub fn par_print_list<'arena, 'id, T: Send + Sync>(num_threads: usize, list: &GhostCell<'id, Node<'arena, 'id, T>>, set: &GhostSet<'id>, print: impl Fn(&T) + Sync) {
+        (0..num_threads).into_par_iter()
+            .for_each(|_| print_list(Some(list), &set, |n| print(n)));
+    }
+}
+
+mod vector {
+    use rayon::prelude::*;
+    use std::{
+        mem,
+        usize,
+    };
+
+    pub struct Node<T> {
+        data: T,
+        next: usize,
+    }
+
+    /// Create a linked list segment.
+    pub fn init(list_size: u32) -> (Vec<Node<u32>>, usize) {
+        let mut numbers = Vec::with_capacity(list_size as usize);
+        numbers.push(Node { data: 0, next: usize::MAX });
+
+        for i in 1..list_size {
+            numbers.push(Node {
+                data: i,
+                next: i as usize - 1,
+            });
+        }
+        (numbers, list_size as usize - 1)
+    }
+
+    /// Reverse the list.
+    pub fn reverse(mut index: usize, list: &mut [Node<u32>]) -> usize {
+        let mut reversed = usize::MAX;
+        loop {
+            let next = {
+                let node = &mut list[index];
+                mem::replace(&mut node.next, reversed)
+            };
+            reversed = index;
+            if usize::MAX != next {
+                index = next;
+            } else {
+                break;
+            }
+        }
+        reversed
+    }
+
+    pub fn main(list_size: u32, print: impl Fn(&u32) + Sync) {
+        let (mut list, index) = init(list_size);
+        print_list(index, &list, |n| print(n));
+        let reversed = reverse(index, &mut list);
+        print_list(reversed, &list, |n| print(n));
+    }
+
+    pub fn par_main(list_size: u32, print: impl Fn(&u32) + Sync) {
+        let (mut list, index) = init(list_size);
+        rayon::join(
+            || print_list(index, &list, |n| print(n)),
+            || print_list(index, &list, |n| print(n)),
+        );
+        let reversed = reverse(index, &mut list);
+        print_list(reversed, &list, |n| print(n));
+    }
+
+    pub fn print_list<T>(mut index: usize, list: &[Node<T>], print: impl Fn(&T)) {
+        while index != usize::MAX {
+            let node = &list[index];
+            print(&node.data);
+            index = node.next;
+        }
+    }
+
+    pub fn par_print_list<T: Send + Sync>(num_threads: usize, index: usize, list: &[Node<T>], print: impl Fn(&T) + Sync) {
+        (0..num_threads).into_par_iter()
+            .for_each(|_| print_list(index, list, |n| print(n)));
+    }
 }
 
 mod mutex {
+    use rayon::prelude::*;
     use std::{
         mem,
         sync::Mutex,
@@ -206,9 +295,15 @@ mod mutex {
             list = node.next;
         }
     }
+
+    pub fn par_print_list<'arena, T: Send + Sync>(num_threads: usize, list: &Mutex<Node<'arena, T>>, print: impl Fn(&T) + Sync) {
+        (0..num_threads).into_par_iter()
+            .for_each(|_| print_list(Some(list), |n| print(n)));
+    }
 }
 
 mod rwlock {
+    use rayon::prelude::*;
     use std::{
         mem,
         sync::RwLock,
@@ -277,10 +372,16 @@ mod rwlock {
             list = node.next;
         }
     }
+
+    pub fn par_print_list<'arena, T : Send + Sync>(num_threads: usize, list: &RwLock<Node<'arena, T>>, print: impl Fn(&T) + Sync) {
+        (0..num_threads).into_par_iter()
+            .for_each(|_| print_list(Some(list), |n| print(n)));
+    }
 }
 
 mod atomic_cell {
     use crossbeam::atomic::AtomicCell;
+    use rayon::prelude::*;
     use typed_arena::Arena as TypedArena;
 
     pub struct Node<'arena, T> {
@@ -345,6 +446,11 @@ mod atomic_cell {
             print(&node.data);
             list = node.next.load();
         }
+    }
+
+    pub fn par_print_list<'arena, T : Send + Sync>(num_threads: usize, list: &Node<'arena, T>, print: impl Fn(&T) + Sync) {
+        (0..num_threads).into_par_iter()
+            .for_each(|_| print_list(Some(list), |n| print(n)));
     }
 }
 
@@ -508,6 +614,28 @@ mod immut {
 
 fn bench_linked_list(c: &mut Criterion) {
     let list_size = 1000;
+    let par_list_size = 1_000_000;
+    c.bench_function("rayon overhead", |b| b.iter(|| arena::par_inner(|n| { black_box(n); } )));
+
+    c.bench_function("linked list vec", |b| b.iter(|| vector::main(black_box(list_size), |n| { black_box(n); } )));
+    c.bench_function("linked list vec (par)", |b| b.iter(|| vector::par_main(black_box(list_size), |n| { black_box(n); } )));
+    c.bench_function("linked list vec init", |b| b.iter(|| black_box(vector::init(black_box(list_size)))));
+    c.bench_function("linked list vec reverse", |b| {
+        let (mut list, mut index) = vector::init(list_size);
+        b.iter(|| index = black_box(vector::reverse(index, &mut list)));
+    });
+    c.bench_function("linked list vec print", |b| {
+        let (list, index) = vector::init(list_size);
+        b.iter(|| black_box(vector::print_list(index, &list, |n| { black_box(n); })));
+    });
+    c.bench_function("linked list vec par_print (×2)", |b| {
+        let (list, index) = vector::init(par_list_size);
+        b.iter(|| black_box(vector::par_print_list(2, index, &list, |n| { black_box(n); })));
+    });
+    c.bench_function("linked list vec par_print (×4)", |b| {
+        let (list, index) = vector::init(par_list_size);
+        b.iter(|| black_box(vector::par_print_list(4, index, &list, |n| { black_box(n); })));
+    });
     c.bench_function("linked list boxlist", |b| b.iter(|| boxlist::main(black_box(list_size), |n| { black_box(n); } )));
     c.bench_function("linked list boxlist init", |b| b.iter(|| boxlist::init(black_box(list_size))));
     c.bench_function("linked list boxlist print", |b| {
@@ -530,6 +658,16 @@ fn bench_linked_list(c: &mut Criterion) {
         let mut arena = TypedArena::with_capacity(list_size as usize);
         let list = atomic_cell::init(&mut arena, list_size);
         b.iter(|| black_box(atomic_cell::print_list(Some(&*list), |n| { black_box(n); })));
+    });
+    c.bench_function("linked list arena atomic_cell par_print (×2)", |b| {
+        let mut arena = TypedArena::with_capacity(par_list_size as usize);
+        let list = atomic_cell::init(&mut arena, par_list_size);
+        b.iter(|| black_box(atomic_cell::par_print_list(2, list, |n| { black_box(n); })));
+    });
+    c.bench_function("linked list arena atomic_cell par_print (×4)", |b| {
+        let mut arena = TypedArena::with_capacity(par_list_size as usize);
+        let list = atomic_cell::init(&mut arena, par_list_size);
+        b.iter(|| black_box(atomic_cell::par_print_list(4, list, |n| { black_box(n); })));
     });
 
     c.bench_function("linked list immut init", |b| b.iter(|| immut::init(black_box(list_size))));
@@ -581,7 +719,21 @@ fn bench_linked_list(c: &mut Criterion) {
         ghostcell_examples::GhostSet::new(|set| {
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = arena::init(&mut arena, list_size);
-            b.iter(|| black_box(arena::print_list(Some(&*list), &set, |n| { black_box(n); })));
+            b.iter(|| black_box(arena::print_list(Some(&list), &set, |n| { black_box(n); })));
+        });
+    });
+    c.bench_function("linked list arena ghostcell par_print (×2)", |b| {
+        ghostcell_examples::GhostSet::new(|set| {
+            let mut arena = TypedArena::with_capacity(par_list_size as usize);
+            let list = arena::init(&mut arena, par_list_size);
+            b.iter(|| black_box(arena::par_print_list(2, &list, &set, |n| { black_box(n); })));
+        });
+    });
+    c.bench_function("linked list arena ghostcell par_print (×4)", |b| {
+        ghostcell_examples::GhostSet::new(|set| {
+            let mut arena = TypedArena::with_capacity(par_list_size as usize);
+            let list = arena::init(&mut arena, par_list_size);
+            b.iter(|| black_box(arena::par_print_list(4, &list, &set, |n| { black_box(n); })));
         });
     });
 
@@ -601,6 +753,16 @@ fn bench_linked_list(c: &mut Criterion) {
         let list = mutex::init(&mut arena, list_size);
         b.iter(|| black_box(mutex::print_list(Some(&*list), |n| { black_box(n); })));
     });
+    c.bench_function("linked list arena mutex par_print (×2)", |b| {
+        let mut arena = TypedArena::with_capacity(par_list_size as usize);
+        let list = mutex::init(&mut arena, par_list_size);
+        b.iter(|| black_box(mutex::par_print_list(2, list, |n| { black_box(n); })));
+    });
+    c.bench_function("linked list arena mutex par_print (×4)", |b| {
+        let mut arena = TypedArena::with_capacity(par_list_size as usize);
+        let list = mutex::init(&mut arena, par_list_size);
+        b.iter(|| black_box(mutex::par_print_list(4, list, |n| { black_box(n); })));
+    });
 
     c.bench_function("linked list arena rwlock", |b| b.iter(|| rwlock::main(black_box(list_size), |n| { black_box(n); } )));
     c.bench_function("linked list arena rwlock (par)", |b| b.iter(|| rwlock::par_main(black_box(list_size), |n| { black_box(n); } )));
@@ -617,6 +779,16 @@ fn bench_linked_list(c: &mut Criterion) {
         let mut arena = TypedArena::with_capacity(list_size as usize);
         let list = rwlock::init(&mut arena, list_size);
         b.iter(|| black_box(rwlock::print_list(Some(&*list), |n| { black_box(n); })));
+    });
+    c.bench_function("linked list arena rwlock par_print (×2)", |b| {
+        let mut arena = TypedArena::with_capacity(par_list_size as usize);
+        let list = rwlock::init(&mut arena, list_size);
+        b.iter(|| black_box(rwlock::par_print_list(2, list, |n| { black_box(n); })));
+    });
+    c.bench_function("linked list arena rwlock par_print (×4)", |b| {
+        let mut arena = TypedArena::with_capacity(par_list_size as usize);
+        let list = rwlock::init(&mut arena, list_size);
+        b.iter(|| black_box(rwlock::par_print_list(4, list, |n| { black_box(n); })));
     });
 }
 
