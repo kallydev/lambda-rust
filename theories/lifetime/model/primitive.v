@@ -6,7 +6,7 @@ Set Default Proof Using "Type".
 Import uPred.
 
 Lemma lft_init `{!invG Σ, !lftPreG Lat Σ} E E0 :
-  ↑lftN ⊆ E → ↑lftN ## E0 → (|={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx)%I.
+  ↑lftN ⊆ E → ↑lftN ## E0 → ⊢ |={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx.
 Proof.
   iIntros (? HE0). rewrite /lft_ctx.
   iMod (own_alloc (● ∅ : authR (alftUR Lat))) as (γa) "Ha"; first by apply auth_auth_valid.
@@ -292,8 +292,8 @@ Proof.
   move: Hvalid=> /auth_frag_valid /=; by rewrite op_singleton singleton_valid.
 Qed.
 
-Lemma lft_tok_static q : (q.[static])%I.
-Proof. by rewrite /lft_tok /= big_sepMS_empty. Qed.
+Lemma lft_tok_static q : ⊢ q.[static].
+Proof. by rewrite /lft_tok big_sepMS_empty. Qed.
 
 Lemma lft_dead_static : [† static] -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ V') "[% H']". set_solver. Qed.
@@ -343,16 +343,16 @@ Lemma lft_incl_intro κ κ' :
     -∗ κ ⊑ κ'.
 Proof. reflexivity. Qed.
 
-Lemma lft_intersect_incl_l κ κ' : (κ ⊓ κ' ⊑ κ)%I.
+Lemma lft_intersect_incl_l κ κ' : ⊢ κ ⊓ κ' ⊑ κ.
 Proof.
   unfold lft_incl. iIntros "!#" (q). rewrite <-lft_tok_sep. iIntros "[H Hf]".
   iExists q. iIntros "{$H} !> Hf'". rewrite <-lft_tok_sep. by iFrame.
 Qed.
 
-Lemma lft_intersect_incl_r κ κ' : (κ ⊓ κ' ⊑ κ')%I.
+Lemma lft_intersect_incl_r κ κ' : ⊢ κ ⊓ κ' ⊑ κ'.
 Proof. rewrite comm. apply lft_intersect_incl_l. Qed.
 
-Lemma lft_incl_refl κ : (κ ⊑ κ)%I.
+Lemma lft_incl_refl κ : ⊢ κ ⊑ κ.
 Proof. unfold lft_incl. iIntros "!#"; auto 10 with iFrame. Qed.
 
 Lemma lft_incl_trans κ κ' κ'' : (κ ⊑ κ') -∗ (κ' ⊑ κ'') -∗ (κ ⊑ κ'').

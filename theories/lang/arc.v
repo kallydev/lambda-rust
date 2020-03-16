@@ -340,7 +340,7 @@ Section arc.
   Qed.
 
   Lemma SeenActs_join γ l Mt Mt' :
-    ((SeenActs γ l Mt ∗ SeenActs γ l Mt') ∗-∗ SeenActs γ l (Mt ∪ Mt'))%I.
+    ⊢ (SeenActs γ l Mt ∗ SeenActs γ l Mt') ∗-∗ SeenActs γ l (Mt ∪ Mt').
   Proof.
     iSplit.
     - iIntros "[S1 S2]". iDestruct "S1" as (t1 v1) "[R1 MAX1]".

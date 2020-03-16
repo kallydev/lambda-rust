@@ -114,7 +114,7 @@ Proof.
   iApply iProp_unfold_equivI. rewrite discrete_fun_equivI. iNext. iApply "HQ".
 Qed.
 
-Lemma box_alloc : box N ∅ True%I.
+Lemma box_alloc : ⊢ box N ∅ True.
 Proof.
   iIntros. iExists (λ _, True%I); iSplit; [|done]. by rewrite big_sepM_empty True_emp.
 Qed.

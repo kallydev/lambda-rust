@@ -105,7 +105,7 @@ Module Type lifetime_sig.
     ∀ `{LatBottom Lat} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ <obj> q2.[κ].
   Parameter lft_dead_or : ∀ κ1 κ2, [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
   Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ [† κ] -∗ False.
-  Parameter lft_tok_static : ∀ q, (q.[static])%I.
+  Parameter lft_tok_static : ∀ q, ⊢ q.[static].
   Parameter lft_dead_static : [† static] -∗ False.
 
   Parameter lft_create : ∀ `{LatBottom Lat} E, ↑lftN ⊆ E →
@@ -174,9 +174,9 @@ Module Type lifetime_sig.
      (both here and in model.primitive) *)
   Parameter lft_intersect_acc : ∀ κ κ' q q', q.[κ] -∗ q'.[κ'] -∗
     ∃ q'', q''.[κ ⊓ κ'] ∗ (q''.[κ ⊓ κ'] -∗ q.[κ] ∗ q'.[κ']).
-  Parameter lft_intersect_incl_l : ∀ κ κ', (κ ⊓ κ' ⊑ κ)%I.
-  Parameter lft_intersect_incl_r : ∀ κ κ', (κ ⊓ κ' ⊑ κ')%I.
-  Parameter lft_incl_refl : ∀ κ, (κ ⊑ κ)%I.
+  Parameter lft_intersect_incl_l : ∀ κ κ', ⊢ κ ⊓ κ' ⊑ κ.
+  Parameter lft_intersect_incl_r : ∀ κ κ', ⊢ κ ⊓ κ' ⊑ κ'.
+  Parameter lft_incl_refl : ∀ κ, ⊢ κ ⊑ κ.
   Parameter lft_incl_trans : ∀ κ κ' κ'', κ ⊑ κ' -∗ κ' ⊑ κ'' -∗ κ ⊑ κ''.
   Parameter lft_incl_glb : ∀ κ κ' κ'', κ ⊑ κ' -∗ κ ⊑ κ'' -∗ κ ⊑ κ' ⊓ κ''.
   Parameter lft_intersect_mono : ∀ κ1 κ1' κ2 κ2',
@@ -193,5 +193,5 @@ Module Type lifetime_sig.
 
   Parameter lft_init : ∀ `{!invG Σ, !lftPreG Lat Σ} E E0,
       ↑lftN ⊆ E → ↑lftN ## E0 →
-      (|={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx)%I.
+      ⊢ |={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx.
 End lifetime_sig.
