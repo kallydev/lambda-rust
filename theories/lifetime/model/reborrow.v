@@ -25,7 +25,7 @@ Proof.
   iIntros "(#Hag & Hσ & Hclose)". iSplitL "Hσ"; [by auto|]. iIntros "H".
   iApply "Hclose". iDestruct "H" as (γ') "[#Hag' H]".
   iDestruct (own_valid_2 with "Hag Hag'") as %Hγs. move : Hγs.
-  rewrite auth_frag_valid op_singleton singleton_valid=> /agree_op_invL' <- //.
+  rewrite auth_frag_valid singleton_op singleton_valid=> /agree_op_invL' <- //.
 Qed.
 
 Section reborrow.

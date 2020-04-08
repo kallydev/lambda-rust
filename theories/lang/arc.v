@@ -2692,7 +2692,7 @@ Section arc.
       iExists _. by iFrame "SD' SeenD'". }
 
     (* finally done with the CAS *)
-    iIntros "!>" (b t' [] v') "(IS &_& [([%[%_]]&R'&Q) | ([%_] &R'&Rs&_)])";
+    iIntros "!>" (b t' [] v') "(IS &_& [([% [% _]]&R'&Q) | ([% _] &R'&Rs&_)])";
       last first.
     { (* CAS failure case first *)
       subst b. rewrite 2!acq_sep_elim 3!acq_embed_elim.

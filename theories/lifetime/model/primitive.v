@@ -70,7 +70,7 @@ Proof.
   iIntros "[Hx Hy]".
   iDestruct "Hx" as (γs) "[Hγs Hx]"; iDestruct "Hy" as (γs') "[Hγs' Hy]".
   iDestruct (own_valid_2 with "Hγs Hγs'") as %Hγs. move : Hγs.
-  rewrite auth_frag_valid op_singleton singleton_valid=> /agree_op_invL' <-.
+  rewrite auth_frag_valid singleton_op singleton_valid=> /agree_op_invL' <-.
   iExists γs. iSplit. done. rewrite own_op; iFrame.
 Qed.
 Global Instance own_bor_into_sep κ x x1 x2 :
@@ -102,7 +102,7 @@ Proof.
   iIntros "[Hx Hy]".
   iDestruct "Hx" as (γs) "[Hγs Hx]"; iDestruct "Hy" as (γs') "[Hγs' Hy]".
   iDestruct (own_valid_2 with "Hγs Hγs'") as %Hγs. move : Hγs.
-  rewrite auth_frag_valid op_singleton singleton_valid=> /agree_op_invL' <-.
+  rewrite auth_frag_valid singleton_op singleton_valid=> /agree_op_invL' <-.
   iExists γs. iSplit; first done. rewrite own_op; iFrame.
 Qed.
 Global Instance own_cnt_into_sep κ x x1 x2 :
@@ -136,7 +136,7 @@ Proof.
   iIntros "[Hx Hy]".
   iDestruct "Hx" as (γs) "[Hγs Hx]"; iDestruct "Hy" as (γs') "[Hγs' Hy]".
   iDestruct (own_valid_2 with "Hγs Hγs'") as %Hγs. move : Hγs.
-  rewrite -auth_frag_op auth_frag_valid op_singleton singleton_valid=> /agree_op_invL' <-.
+  rewrite -auth_frag_op auth_frag_valid singleton_op singleton_valid=> /agree_op_invL' <-.
   iExists γs. iSplit. done. rewrite own_op; iFrame.
 Qed.
 Global Instance own_inh_into_sep κ x x1 x2 :
@@ -289,7 +289,7 @@ Proof.
   iDestruct 1 as (Λ' V')  "(% & #? & H')".
   iDestruct (@big_sepMS_elem_of _ _ _ _ _ _ Λ' with "H") as "H"=> //.
   iDestruct "H" as (V'') "[#? H]". iDestruct (own_valid_2 with "H H'") as %Hvalid.
-  move: Hvalid=> /auth_frag_valid /=; by rewrite op_singleton singleton_valid.
+  move: Hvalid=> /auth_frag_valid /=; by rewrite singleton_op singleton_valid.
 Qed.
 
 Lemma lft_tok_static q : ⊢ q.[static].
@@ -306,11 +306,11 @@ Proof.
   - iIntros "H". iDestruct "H" as (V') "[#? H] ".
     (* FIXME : the Proper instance for singleton cannot be found automatically here. *)
     rewrite (fin_maps.singletonM_proper Λ _ (Cinl (_, to_latT V' ⋅ to_latT V'))); last first.
-    { rewrite lat_op_join /= lat_join_idem //. } rewrite pair_op Cinl_op -op_singleton.
+    { rewrite lat_op_join /= lat_join_idem //. } rewrite pair_op Cinl_op -singleton_op.
     iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; auto.
   - iIntros "[Hp Hq]". iDestruct "Hp" as (Vp') "[#HVp' p]".
     iDestruct "Hq" as (Vq') "[#HVq' Hq]". iExists (_ ⊔ _).
-    rewrite -lat_op_join' pair_op Cinl_op -op_singleton auth_frag_op own_op.
+    rewrite -lat_op_join' pair_op Cinl_op -singleton_op auth_frag_op own_op.
     iFrame. iCombine "HVp' HVq'" as "HVpq'".
     iDestruct (monPred_in_intro with "HVpq'") as (V) "[HV [%%]]".
     rewrite (_:Vp' ⊔ Vq' ⊑ V) //. solve_lat.
@@ -324,7 +324,7 @@ Proof.
   rewrite /lft_tok. rewrite -monPred_objectively_big_sepMS_entails -big_sepMS_sep.
   apply big_sepMS_mono=>// Λ ?. iStartProof (iProp _). iDestruct 1 as (V) "[#? H]".
   rewrite (fin_maps.singletonM_proper Λ _ (Cinl (_, to_latT V ⋅ to_latT bot))); last first.
-  { rewrite lat_op_join' right_id //. } rewrite pair_op Cinl_op -op_singleton.
+  { rewrite lat_op_join' right_id //. } rewrite pair_op Cinl_op -singleton_op.
   iDestruct "H" as "[Hp Hq]". iSplitL "Hp"; [by auto|]. iIntros (?). iExists bot. auto.
 Qed.
 

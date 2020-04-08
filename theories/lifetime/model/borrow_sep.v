@@ -155,7 +155,7 @@ Proof.
   iAssert ⌜j1 ≠ j2⌝%I with "[#]" as %Hj1j2.
   { iIntros (->).
     iDestruct (own_bor_valid_2 with "Hbor1 Hbor2") as %Hj1j2%auth_valid_discrete.
-    exfalso. revert Hj1j2. by rewrite /= op_singleton singleton_valid. }
+    exfalso. revert Hj1j2. by rewrite /= singleton_op singleton_valid. }
   iMod (slice_combine _ _ true with "Hslice1 Hslice2 Hbox")
     as (γ) "(% & Hslice & Hbox)"; first solve_ndisj.
   { done. }
