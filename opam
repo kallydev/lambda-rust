@@ -9,14 +9,14 @@ dev-repo: "git+https://gitlab.mpi-sws.org/iris/lambda-rust.git"
 
 synopsis: "LambdaRust Coq formalization (weak memory branch)"
 description: """
-A formal model of a Rust core langauge and type system, a logical relation for
+A formal model of a Rust core language and type system, a logical relation for
 the type system, and safety proof for some Rust libraries.
 
 This branch uses a proper weak memory model.
 """
 
 depends: [
-  "coq-gpfsl" { (= "dev.2020-05-08.0.29d1f725") | (= "dev") }
+  "coq-gpfsl" { (= "dev.2020-05-24.0.d58f8824") | (= "dev") }
 ]
 
 build: [make "-j%{jobs}%"]

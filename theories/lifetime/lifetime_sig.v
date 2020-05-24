@@ -28,7 +28,7 @@ Module Type lifetime_sig.
 
   Section defs.
   Context {Σ : gFunctors} {Lat}.
-  Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
+  Notation monPred := (monPredI (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
   Parameter lft_ctx : ∀ `{!invG Σ, !lftG Lat E0 Σ}, iProp Σ.
 

@@ -24,7 +24,7 @@ Proof. solve_inG. Qed.
 Section box_defs.
   Context `{invG Σ, boxG Lat Σ} (N : namespace).
   Notation iProp := (iProp Σ).
-  Notation monPred := (monPred (lat_bi_index Lat) (uPredSI (iResUR Σ))).
+  Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
   Definition slice_name := gname.
 
@@ -56,7 +56,7 @@ Instance: Params (@box) 6 := {}.
 Section box.
 Context `{invG Σ, boxG Lat Σ} (N : namespace).
 
-Notation monPred := (monPred (lat_bi_index Lat) (uPredSI (iResUR Σ))).
+Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
 Implicit Types P Q : monPred.
 
 Global Instance box_own_prop_ne γ : NonExpansive (box_own_prop γ).

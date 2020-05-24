@@ -87,7 +87,7 @@ Section defs.
   Context {Σ Lat} `{!invG Σ, !lftG Lat E0 Σ}.
 
   Notation iProp := (iProp Σ).
-  Notation monPred := (monPredSI (lat_bi_index Lat) (uPredSI (iResUR Σ))).
+  Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
   Definition lft_tok (q : Qp) (κ : lft) : monPred :=
     ([∗ mset] Λ ∈ κ, ∃ V, monPred_in V ∗
@@ -241,7 +241,7 @@ Context `{!invG Σ, !lftG Lat E0 Σ}.
 Implicit Types κ : lft.
 
 Notation iProp := (iProp Σ).
-Notation monPred := (monPred (lat_bi_index Lat) (uPredSI (iResUR Σ))).
+Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
 (* Unfolding lemmas *)
 Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Vs I n :
