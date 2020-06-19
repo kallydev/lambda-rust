@@ -1,7 +1,7 @@
 From Coq.QArith Require Import Qcanon.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
-From iris.algebra Require Import auth excl csum frac agree.
+From iris.algebra Require Import auth excl csum frac agree numbers.
 From gpfsl.gps Require Import middleware protocols.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.

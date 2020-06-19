@@ -1,4 +1,4 @@
-From iris.algebra Require Import csum auth excl frac gmap agree gset.
+From iris.algebra Require Import csum auth excl frac gmap agree gset numbers.
 From lrust.lifetime.model Require Import boxes.
 From lrust.lifetime Require Export lifetime_sig.
 From gpfsl.base_logic Require Export lattice_cmra.

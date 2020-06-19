@@ -1,3 +1,4 @@
+From iris.algebra Require Import numbers.
 From gpfsl.lang Require Export notation.
 From gpfsl.base_logic Require Export na.
 From gpfsl.logic Require Export na_invariants.

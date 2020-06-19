@@ -2,7 +2,7 @@ From Coq.QArith Require Import Qcanon.
 From iris.base_logic.lib Require Import invariants.
 From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
-From iris.algebra Require Import excl csum frac auth agree.
+From iris.algebra Require Import excl csum frac auth agree numbers.
 From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
 From gpfsl.logic Require Import view_invariants.
