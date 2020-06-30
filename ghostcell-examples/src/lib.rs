@@ -39,31 +39,31 @@ impl<'id> InvariantLifetime<'id> {
 
 /// A ghost set.
 ///
-/// Once created, a GhostSet can neither be cloned nor copied.
+/// Once created, a GhostToken can neither be cloned nor copied.
 ///
-/// Note that GhostSet does not need to know which types it is protecting.  The reason for this is that
+/// Note that GhostToken does not need to know which types it is protecting.  The reason for this is that
 /// in order to do anything with a GhostCell<T>, both the owner *and* a reference to the GhostCell are
 /// required.  Since a GhostCell inherits its trait markers (and other information) from the type of
-/// data it is protecting, GhostSet does not need to know about it; it only needs to carry around
+/// data it is protecting, GhostToken does not need to know about it; it only needs to carry around
 /// ownership information about the entire set.  For example, one could create a GhostCell<'id, Rc<T>>
-/// and then send the owning GhostSet<'id> to another thread, but since one cannot actually send the
+/// and then send the owning GhostToken<'id> to another thread, but since one cannot actually send the
 /// GhostCell to another thread, it is not possible to observe a race condition in this way.  Similarly,
 /// one could not send a reference to a GhostCell<'id, GhostCell<T>> to another thread, so it wouldn't be
-/// possible to observe races through its owning GhostSet<'id> even if the GhostSet<'id> were borrowed
+/// possible to observe races through its owning GhostToken<'id> even if the GhostToken<'id> were borrowed
 /// immutably.
 ///
 /// Observe that 'id is totally disjoint from T itself--it is only used as a unique compile-time
 /// identifier for a set of Ts, and otherwise has no relationship to T.  This means that one can
 /// create sets of Ts where T does not outlive the 'id--since you need a reference to a T *and* the
 /// owning set in order to gain access to its interior, this should not cause unsoundness.
-pub struct GhostSet<'id> {
+pub struct GhostToken<'id> {
     _marker: InvariantLifetime<'id>,
 }
 
 /// A ghost cell.
 ///
 /// A ghost cell acts exactly like a T, except that its contents are inaccessible except through
-/// its owning GhostSet.
+/// its owning GhostToken.
 #[derive(Default)]
 #[repr(transparent)]
 pub struct GhostCell<'id, T: ?Sized> {
@@ -71,15 +71,15 @@ pub struct GhostCell<'id, T: ?Sized> {
     value: UnsafeCell<T>,
 }
 
-/// As noted above, GhostSet<'id> does not need to worry about what types it is protecting, since
+/// As noted above, GhostToken<'id> does not need to worry about what types it is protecting, since
 /// information about Send and Sync are already carried by the GhostCell<'id, T>.  Therefore, it's
-/// always safe to send a GhostSet between threads.
-unsafe impl<'id> Send for GhostSet<'id> {}
+/// always safe to send a GhostToken between threads.
+unsafe impl<'id> Send for GhostToken<'id> {}
 
-/// As noted above, GhostSet<'id> does not need to worry about what types it is protecting, since
+/// As noted above, GhostToken<'id> does not need to worry about what types it is protecting, since
 /// information about Send and Sync are already carried by the GhostCell<'id, T>.  Therefore, it's
-/// always safe to share a GhostSet between threads.
-unsafe impl<'id> Sync for GhostSet<'id> {}
+/// always safe to share a GhostToken between threads.
+unsafe impl<'id> Sync for GhostToken<'id> {}
 
 /// GhostCell<'id, T> implements Send iff T does.  This is safe because in order to access the T
 /// mutably within a GhostCell<T>, you need both a mutable reference to its owning set and an immutable
@@ -91,24 +91,24 @@ unsafe impl<'id, T> Sync for GhostCell<'id, T> where T: Send + Sync {}
 /// immutable reference to T, and both references must have the same lifetime.
 unsafe impl<'id, T> Send for GhostCell<'id, T> where T: Send {}
 
-impl<'id> GhostSet<'id> {
-    /// Create a new `GhostSet` with a particular lifetime identifier, `'id`.
+impl<'id> GhostToken<'id> {
+    /// Create a new `GhostToken` with a particular lifetime identifier, `'id`.
     ///
     /// The passed function must be parametric with respect to its lifetime parameter; this
     /// guarantees that 'id is chosen by the scope function, not the user.  Because 'id is
-    /// invariant with respect to GhostSet, and can't be chosen by the user to replicate an existing
-    /// GhostSet, we know that 'id is unique per function call.
+    /// invariant with respect to GhostToken, and can't be chosen by the user to replicate an existing
+    /// GhostToken, we know that 'id is unique per function call.
     #[inline]
     pub fn new<F, R>(f: F) -> R
     where
-        F: for<'new_id> FnOnce(GhostSet<'new_id>) -> R,
+        F: for<'new_id> FnOnce(GhostToken<'new_id>) -> R,
     {
-        // We choose the lifetime; it is definitely unique for each new instance of GhostSet.
-        let set = GhostSet {
+        // We choose the lifetime; it is definitely unique for each new instance of GhostToken.
+        let set = GhostToken {
             _marker: InvariantLifetime::new(),
         };
-        // Return the result of running f.  Note that the GhostSet itself can't be returned, because R
-        // can't mention the lifetime 'id, so the GhostSet really does only exist within its scope.
+        // Return the result of running f.  Note that the GhostToken itself can't be returned, because R
+        // can't mention the lifetime 'id, so the GhostToken really does only exist within its scope.
         f(set)
     }
 
@@ -151,25 +151,25 @@ impl<'id, T> From<T> for GhostCell<'id, T> {
 
 impl<'id, T> GhostCell<'id, T> {
     /// Creates a new cell that belongs to the set at lifetime 'id.  This consumes its value.  From
-    /// this point on, the only way to access the inner value is by using a GhostSet with scope 'id.
+    /// this point on, the only way to access the inner value is by using a GhostToken with scope 'id.
     /// Since 'id is always chosen parametrically for Sets, and 'id is invariant for both the GhostCell
-    /// and the GhostSet, if one chooses 'id to actually correspond to an existing GhostSet<'id>, that is the
-    /// only GhostSet<'id> to which the GhostCell belongs.  Therefore, there is no way to access the value
+    /// and the GhostToken, if one chooses 'id to actually correspond to an existing GhostToken<'id>, that is the
+    /// only GhostToken<'id> to which the GhostCell belongs.  Therefore, there is no way to access the value
     /// through more than one set at a time.
     ///
-    /// As with GhostSet itself, note that 'id has no relationship to T--it is only used as a unique
+    /// As with GhostToken itself, note that 'id has no relationship to T--it is only used as a unique
     /// marker.
     ///
     /// A subtle point to make is around Drop.  If T's Drop implementation is run, and T has a
-    /// reference to a GhostSet<'id>, it seems that since the invariant that GhostSet<'id> must be accessed
+    /// reference to a GhostToken<'id>, it seems that since the invariant that GhostToken<'id> must be accessed
     /// mutably to get a mutable reference to the T inside a GhostCell<'id, T> is being bypassed, there
     /// could be a soundness bug here.  Fortunately, thanks to dropck, such pathological cases
     /// appear to be ruled out.  For example, this code will not compile:
     ///
     /// ```compile_fail
-    /// use util::ghost_cell::{GhostSet, GhostCell};
+    /// use util::ghost_cell::{GhostToken, GhostCell};
     ///
-    /// struct Foo<'a, 'id>(&'a GhostSet<'id>,
+    /// struct Foo<'a, 'id>(&'a GhostToken<'id>,
     ///                         GhostCell<'id,
     ///                              ::std::cell::GhostCell<Option<&'a Foo<'a, 'id>>>>)
     ///                              where 'id: 'a;
@@ -187,7 +187,7 @@ impl<'id, T> GhostCell<'id, T> {
     ///     }
     /// }
     ///
-    /// GhostSet::new(|set| {
+    /// GhostToken::new(|set| {
     ///     let foo = Foo(&set, GhostCell::new(::std::cell::GhostCell::new(None)));
     ///     set.get(&foo.1).set(Some(&foo));
     /// });
@@ -264,7 +264,7 @@ impl<'id, T> GhostCell<'id, [T]> {
 impl<'id, T: Clone> GhostCell<'id, T> {
     /// Convenience method to clone the GhostCell when T is Clone, as long as the set is available.
     #[inline]
-    pub fn clone(&self, set: &GhostSet<'id>) -> Self {
+    pub fn clone(&self, set: &GhostToken<'id>) -> Self {
         GhostCell::new(set.get(self).clone())
     }
 }

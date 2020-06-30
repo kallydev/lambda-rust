@@ -1,5 +1,5 @@
 // use copy_arena::Arena;
-use ghostcell_examples::{GhostCell, GhostSet};
+use ghostcell_examples::{GhostCell, GhostToken};
 use std::{
     fmt,
     mem,
@@ -13,7 +13,7 @@ struct Node<'arena, 'id, T> {
 }
 
 pub fn main() {
-    GhostSet::new(|mut set| {
+    GhostToken::new(|mut set| {
         // let mut arena = Arena::with_capacity(10 * mem::size_of::<Node<u32>>());
         // let mut arena = arena.allocator();
         let arena = TypedArena::with_capacity(10);
@@ -50,7 +50,7 @@ pub fn main() {
     });
 }
 
-fn print_list<'arena, 'id, T: fmt::Debug>(mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>, set: &GhostSet<'id>) {
+fn print_list<'arena, 'id, T: fmt::Debug>(mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>, set: &GhostToken<'id>) {
     print!("[");
     while let Some(node) = list {
         let node = set.get(node);
