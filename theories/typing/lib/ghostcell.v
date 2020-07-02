@@ -45,7 +45,7 @@ Set Default Proof Using "Type".
       is guaranteed by the logic. *)
 
 Definition ghostcellN := lrustN .@ "ghostcell".
-Definition ghostsetN := lrustN .@ "ghostset".
+Definition ghosttokenN := lrustN .@ "ghosttoken".
 
 (* States:
    Not borrowed, borrowed.
@@ -57,50 +57,49 @@ Definition ghostsetN := lrustN .@ "ghostset".
    "Is borrowed" should agree.
 *)
 
-Definition ghostcell_stR := (* really, should be [ghostset_stR] *)
+Definition ghosttoken_stR :=
   (optionUR (csumR (exclR unitO) ((prodR (agreeR lftO) fracR)))).
 
 Class ghostcellG Σ := GhostcellG {
-  ghostcell_inG :> inG Σ (authR (ghostcell_stR));
+  ghostcell_inG :> inG Σ (authR (ghosttoken_stR));
   ghostcell_gsingletonG :> gsingletonG Σ;
   ghostcell_cinvG :> cinvG Σ;
 }.
 
 Definition ghostcellΣ : gFunctors
-  := #[GFunctor (authR (ghostcell_stR)) ; GFunctor gsingletonR; GFunctor fracR].
+  := #[GFunctor (authR (ghosttoken_stR)) ; GFunctor gsingletonR; GFunctor fracR].
 
 Instance subG_ghostcellΣ {Σ} : subG ghostcellΣ Σ → ghostcellG Σ.
 Proof. solve_inG. Qed.
 
-(* Really, should be [ghostset_st].
-   Three possible states:
+(* There are three possible states:
    - Some None: The GhostToken (GhsotSet) is currently used in some
      GhostCell::get_mut, to get mutable access.
    - Some Some: The GhostToken is currently used in many GhostCell::get, to get
      shared access.
    - None: The GhostToken is not currently used to open any GhostCell. *)
-Definition ghostcell_st := (option (option ((lft * frac))))%type.
+Definition ghosttoken_st := (option (option ((lft * frac))))%type.
 
-Definition ghostcell_st_to_R (st : ghostcell_st) : ghostcell_stR :=
+Definition ghosttoken_st_to_R (st : ghosttoken_st) : ghosttoken_stR :=
   (option_bind _ _ (λ s, Some (match s with
                                | None => Cinl (Excl ())
                                | Some p => Cinr ((to_agree p.1, p.2))
                                end))) st.
 
-Coercion ghostcell_st_to_R : ghostcell_st >-> ucmra_car.
+Coercion ghosttoken_st_to_R : ghosttoken_st >-> ucmra_car.
 
 Section ghostcell.
   Context `{!typeG Σ, !ghostcellG Σ}.
   Implicit Types (α β: lft) (γ: gname) (q: Qp) (ty: type) (l: loc).
 
-  Definition ghostset_idx γ α :=
+  Definition ghosttoken_idx γ α :=
     (∃ α' : atomic_lft, ⌜α = encode_atomic α'⌝ ∧ gsingleton_own (encode α') γ)%I.
 
-  Lemma ghostset_idx_neq E α γ1 γ2 :
+  Lemma ghosttoken_idx_neq E α γ1 γ2 :
     ↑ghostcellN ∪ ↑lftN ⊆ E →
     γ1 ≠ γ2 →
-    ghostset_idx γ1 α -∗
-    ghostset_idx γ2 α -∗
+    ghosttoken_idx γ1 α -∗
+    ghosttoken_idx γ2 α -∗
     □ |={E,E ∖ ↑ghostcellN}▷=> False.
   Proof.
     iIntros (HE Hγ) "Hγ1 Hγ2".
@@ -113,20 +112,20 @@ Section ghostcell.
     by apply singleton_valid, agree_op_inv' in Hvalid.
   Qed.
 
-  Program Definition ghostset α :=
+  Program Definition ghosttoken α :=
     tc_opaque
     {| ty_size        := 0;
        ty_own tid vl  :=
-         (⌜vl = []⌝ ∗ ∃ γ, ghostset_idx γ α ∗
-          (|={↑lftN}=> own γ (● (ghostcell_st_to_R None))))%I;
+         (⌜vl = []⌝ ∗ ∃ γ, ghosttoken_idx γ α ∗
+          (|={↑lftN}=> own γ (● (ghosttoken_st_to_R None))))%I;
        ty_shr κ tid l :=
-         (∃ γ, ▷ ghostset_idx γ α ∗
+         (∃ γ, ▷ ghosttoken_idx γ α ∗
            ∃ κ', κ ⊑ κ' ∗
-             &at{κ', ghostsetN}(
-               |={↑lftN}=> own γ (● (ghostcell_st_to_R (Some (Some (κ', 1%Qp))))) ∗
+             &at{κ', ghosttokenN}(
+               |={↑lftN}=> own γ (● (ghosttoken_st_to_R (Some (Some (κ', 1%Qp))))) ∗
                   (∃ q' q'', ⌜(q' + q'')%Qp = 1%Qp⌝%Qp ∗
-                      own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'))))) ∗
-                      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'')))))))))%I;
+                      own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'))))) ∗
+                      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'')))))))))%I;
     |}.
   Next Obligation. by iIntros (??[|]) "[% ?]". Qed.
   Next Obligation.
@@ -140,8 +139,8 @@ Section ghostcell.
     iDestruct "Htok" as "[Htok Hq]".
     iMod (bor_acc_strong with "LFT Hset Htok") as (κ') "(#Hκ & Hset & Hclose)"; first done.
     iAssert (▷ |={↑lftN}=>
-             own γ (● (ghostcell_st_to_R (Some (Some (κ', 1%Qp)))) ⋅
-                      ◯ (ghostcell_st_to_R (Some (Some (κ', 1%Qp))))))%I
+             own γ (● (ghosttoken_st_to_R (Some (Some (κ', 1%Qp)))) ⋅
+                      ◯ (ghosttoken_st_to_R (Some (Some (κ', 1%Qp))))))%I
       with "[Hset]" as "Hauth".
     { iApply (fupd_mask_mono (↑lftN)); first done.
       iModIntro.
@@ -151,10 +150,10 @@ Section ghostcell.
     iFrame "Htok'".
     iFrame "Hq".
     iAssert ((▷ |={↑lftN}=>
-              own γ (● (ghostcell_st_to_R (Some (Some (κ', 1%Qp))))) ∗
+              own γ (● (ghosttoken_st_to_R (Some (Some (κ', 1%Qp))))) ∗
               (∃ q' q'' : Qp, ⌜(q' + q'')%Qp = 1%Qp⌝%Qp ∗
-                (own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'%Qp)))))) ∗
-                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'')))))))))%I 
+                (own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'%Qp)))))) ∗
+                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'')))))))))%I 
                  with "[Hauth]" as "H"; last first.
     { iMod ("Hclose" with "[] H") as "[Hbor $]".
       { iIntros "!> H #Hκ'†".
@@ -188,21 +187,21 @@ Section ghostcell.
     by iSplit; first iApply lft_incl_trans.
   Qed.
  
-  Global Instance ghostset_wf α : TyWf (ghostset α) :=
+  Global Instance ghosttoken_wf α : TyWf (ghosttoken α) :=
     { ty_lfts := [α]; ty_wf_E := [] }.
 
-  Global Instance ghostset_ne : NonExpansive ghostset := _.
+  Global Instance ghosttoken_ne : NonExpansive ghosttoken := _.
 
-  Global Instance ghostset_send α :
-    Send (ghostset α).
+  Global Instance ghosttoken_send α :
+    Send (ghosttoken α).
   Proof. done. Qed.
 
-  Global Instance ghostset_sync α :
-    Sync (ghostset α).
+  Global Instance ghosttoken_sync α :
+    Sync (ghosttoken α).
   Proof. done. Qed.
 
-  Global Instance ghostset_mono E L :
-    Proper (lctx_lft_eq E L ==> subtype E L) ghostset.
+  Global Instance ghosttoken_mono E L :
+    Proper (lctx_lft_eq E L ==> subtype E L) ghosttoken.
   Proof.
     (* TODO : this proof is essentially [solve_proper], but within the logic.
               It would easily gain from some automation. *)
@@ -224,11 +223,11 @@ Section ghostcell.
       by rewrite (lft_incl_syntactic_anti_symm _ _ EQ1' EQ2').
   Qed.
 
-  Global Instance ghostset_mono'
-    E L : Proper (lctx_lft_eq E L ==> eqtype E L) ghostset.
+  Global Instance ghosttoken_mono'
+    E L : Proper (lctx_lft_eq E L ==> eqtype E L) ghosttoken.
   Proof.
     intros.
-    split; by apply ghostset_mono.
+    split; by apply ghosttoken_mono.
   Qed.
 
   (** β is the total sharing lifetime of the GhostCell.
@@ -237,16 +236,16 @@ Section ghostcell.
     (∃ st',
       match st' with
       | None => &{β}(l ↦∗: ty.(ty_own) tid) (* ghostcell is not currently being accessed *)
-      | Some rw => ∃ γ, ghostset_idx γ α ∗
+      | Some rw => ∃ γ, ghosttoken_idx γ α ∗
           match rw with
           | true => (* ghostcell is currently being write-accessed *)
               (* The κ' will be set to the lifetime β in get_mut, the lifetime
               for which we exclusively have the borrow token. *)
-              ∃ κ', &{κ'} (own γ (◯ (ghostcell_st_to_R (Some None)))) ∗
+              ∃ κ', &{κ'} (own γ (◯ (ghosttoken_st_to_R (Some None)))) ∗
                     ([†κ'] ={↑lftN}=∗ &{β} (l ↦∗: ty_own ty tid))
           | false => (* ghostcell is currently being read-accessed *)
               (* The κ' will be set to the total lifetime for which the token is shared. *)
-              ∃ κ' q', &{κ'} (own γ (◯ (ghostcell_st_to_R (Some (Some ((κ', q'))))))) ∗
+              ∃ κ' q', &{κ'} (own γ (◯ (ghosttoken_st_to_R (Some (Some ((κ', q'))))))) ∗
                        ([†κ'] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own) tid)) ∗
                        ty.(ty_shr) (β ⊓ κ') tid l
           end
@@ -304,9 +303,9 @@ Section ghostcell.
   (* Idea:
      Ghostcell is basically a refcell/rwlock.  Main difference being that current r/w state is
      not directly tied to any physical state (for ty_shr); in other words, you can't really do
-     anything with just a ghostcell.  The ghostset is responsible for tracking the r/w state of any
-     ghostcells that are currently open.  A share of a ghostset always tracks the exact fraction
-     that it is sharing.  It may not actually be necessary for the ghostset to track these things
+     anything with just a ghostcell.  The ghosttoken is responsible for tracking the r/w state of any
+     ghostcells that are currently open.  A share of a ghosttoken always tracks the exact fraction
+     that it is sharing.  It may not actually be necessary for the ghosttoken to track these things
      explicitly, since a read borrow is the same as a regular borrow.
 
      Key point: you don't really need to prove you can go from a borrow back to the original
@@ -431,7 +430,7 @@ Section ghostcell.
     iSplit; iIntros; by iApply Hsend.
   Qed.
 
-  Definition ghostset_new (call_once : val) (R_F : type) : val :=
+  Definition ghosttoken_new (call_once : val) (R_F : type) : val :=
     funrec: <> ["f"] :=
       let: "call_once" := call_once in
       let: "n" := new [ #0] in
@@ -440,9 +439,9 @@ Section ghostcell.
       delete [ #R_F.(ty_size); "r"];;
       return: ["r'"].
 
-  Lemma ghostset_new_type F R_F call_once `{!TyWf F, !TyWf R_F} :
-    typed_val call_once (fn(∀ α, ∅; F, ghostset α) → R_F) →
-    typed_val (ghostset_new call_once R_F) (fn(∅; F) → R_F).
+  Lemma ghosttoken_new_type F R_F call_once `{!TyWf F, !TyWf R_F} :
+    typed_val call_once (fn(∀ α, ∅; F, ghosttoken α) → R_F) →
+    typed_val (ghosttoken_new call_once R_F) (fn(∅; F) → R_F).
   Proof.
     iIntros (Hf E L). iApply type_fn; [solve_typing..|]. iIntros "/= !#".
     iIntros (_ ϝ ϝl qϝl ret args). inv_vec args=>env. simpl_subst.
@@ -453,9 +452,9 @@ Section ghostcell.
     iIntros (tid) "#LFT #HE Hna HL Hc (Hn & Hf & Henv & _)".
     iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL")
       as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
-    iMod (own_alloc (● (None : ghostcell_stR))) as (γ) "Hown"; first by apply auth_auth_valid.
+    iMod (own_alloc (● (None : ghosttoken_stR))) as (γ) "Hown"; first by apply auth_auth_valid.
     iMod (lft_alloc_name γ with "LFT") as (α) "[Hsing [Htok #Hα]]"; first done.
-    iAssert (ghostset_idx γ (encode_atomic α))%I with "[Hsing]" as "#Hidx".
+    iAssert (ghosttoken_idx γ (encode_atomic α))%I with "[Hsing]" as "#Hidx".
     { iExists α; iSplit; by iFrame. }
     wp_let.
     rewrite !tctx_hasty_val.
@@ -521,14 +520,14 @@ Section ghostcell.
     β ⊑ κ -∗
     β ⊑ κ' -∗
     (qβ).[β] -∗
-    ghostset_idx γ α -∗
+    ghosttoken_idx γ α -∗
     (∃ q' q'', ⌜(q' + q'')%Qp = 1%Qp⌝ ∗
-      own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'))))) ∗
-      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q''))))))) -∗
+      own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'))))) ∗
+      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q''))))))) -∗
     &{κ} (lc ↦∗: ty_own ty tid) ={E}=∗
     (∃ q' q'', ⌜(q' + q'')%Qp = 1%Qp⌝ ∗
-                own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'))))) ∗
-                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q''))))))) ∗
+                own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'))))) ∗
+                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q''))))))) ∗
     ▷ ghostcell_inv tid lc κ α ty ∗
     ty_shr ty β tid lc ∗ (qβ).[β] )%I.
   Proof.
@@ -539,7 +538,7 @@ Section ghostcell.
     iDestruct "Hown" as "[Hown Hown']".
     iMod (bor_create _ κ' with "LFT Hown") as "[Hown Hdead']"; first done.
     iAssert ([†κ'] ={↑lftN}=∗
-             own γ (◯ (ghostcell_st_to_R (Some (Some (κ', q'' + (q' / 2)))%Qp))))%I
+             own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'' + (q' / 2)))%Qp))))%I
       with "[Hdead Hdead']" as "Hdead".
     { iIntros "#Hκ'".
       rewrite /= -frac_op' -{3}(agree_idemp (to_agree κ')) pair_op
@@ -572,7 +571,7 @@ Section ghostcell.
 
   Lemma ghostcell_get_type `{!TyWf ty} :
     typed_val ghostcell_get
-              (fn(∀ '(α, β), ∅; &shr{β} (ghostset α), &shr{β} (ghostcell α ty)) →
+              (fn(∀ '(α, β), ∅; &shr{β} (ghosttoken α), &shr{β} (ghostcell α ty)) →
                   &shr{β} ty)%T.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
@@ -581,7 +580,7 @@ Section ghostcell.
     rewrite !tctx_hasty_val.
     iMod (lctx_lft_alive_tok β with "HE HL")
       as (qβ) "([Hβ1 [Hβ2 Hβ3]] & HL & Hclose)"; [solve_typing..|].
-    iAssert (▷ |={⊤,⊤∖↑ghostsetN∖↑ghostcellN}▷=>
+    iAssert (▷ |={⊤,⊤∖↑ghosttokenN∖↑ghostcellN}▷=>
              ▷ (ty_own (box (&shr{β} ty)) tid [c] ∗ (qβ).[β]))%I
       with "[Hβ1 Hβ2 Hβ3 Hs Hc]"as "Hc".
     { iClear "HE".
@@ -621,7 +620,7 @@ Section ghostcell.
           iApply (step_fupd_mask_mono ⊤ ⊤ _ ⊤); [done..|]. 
           iExists l, (Vector.cons #lc Vector.nil).
           iIntros "!> !>".
-          iPoseProof (ghostset_idx_neq ⊤ α γ γ' with "Hsing Hsing'") as "#Hγ"; try done.
+          iPoseProof (ghosttoken_idx_neq ⊤ α γ γ' with "Hsing Hsing'") as "#Hγ"; try done.
           rewrite step_fupd_plain.
           iMod "Hγ".
           iApply fupd_except_0.
@@ -730,7 +729,7 @@ Section ghostcell.
 
   Lemma ghostcell_get_mut_type `{!TyWf ty} :
     typed_val ghostcell_get
-              (fn(∀ '(α, β), ∅; &uniq{β} (ghostset α), &shr{β} (ghostcell α ty)) →
+              (fn(∀ '(α, β), ∅; &uniq{β} (ghosttoken α), &shr{β} (ghostcell α ty)) →
                   &uniq{β} ty)%T.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
@@ -764,8 +763,8 @@ Section ghostcell.
       iMod (at_bor_acc_tok with "LFT Hatc' Hβ1") as "[Hcell Hclosec]"; [solve_ndisj..|].
       iDestruct "Hcell" as (st') "Hst'".
       iAssert ((|={⊤ ∖ ↑ghostcellN}▷=>
-                (own γ ((● (ghostcell_st_to_R (Some None))) ⋅
-                        (◯ (ghostcell_st_to_R (Some None)))) ∗
+                (own γ ((● (ghosttoken_st_to_R (Some None))) ⋅
+                        (◯ (ghosttoken_st_to_R (Some None)))) ∗
                  (&{κ} (lc ↦∗: ty_own ty tid)))) ∨
                (_ ∗ ▷ ghostcell_inv tid lc κ α ty ∗ |={⊤}▷=> ▷ ▷ False))%I
         with "[Hst' Hauth]" as "Hown".
@@ -779,7 +778,7 @@ Section ghostcell.
             { iExists (Some rw), γ'.
               by iFrame. }
             iIntros "!> !>".
-            iPoseProof (ghostset_idx_neq ⊤ α γ γ' with "Hsing Hsing'") as "#Hγ"; try done.
+            iPoseProof (ghosttoken_idx_neq ⊤ α γ γ' with "Hsing Hsing'") as "#Hγ"; try done.
             rewrite step_fupd_plain.
             iMod "Hγ".
             iApply fupd_except_0.
