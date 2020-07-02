@@ -76,7 +76,7 @@ Proof. solve_inG. Qed.
    Three possible states:
    - Some None: The GhostToken (GhsotSet) is currently used in some
      GhostCell::get_mut, to get mutable access.
-   - Some Some: The GhostToken is currently used to many GhostCell::get, to get
+   - Some Some: The GhostToken is currently used in many GhostCell::get, to get
      shared access.
    - None: The GhostToken is not currently used to open any GhostCell. *)
 Definition ghostcell_st := (option (option ((lft * frac))))%type.
@@ -231,6 +231,8 @@ Section ghostcell.
     split; by apply ghostset_mono.
   Qed.
 
+  (** β is the total sharing lifetime of the GhostCell.
+      (In the proofs below, β is often something else!) *)
   Definition ghostcell_inv tid l β α ty : iProp Σ :=
     (∃ st',
       match st' with
@@ -238,11 +240,14 @@ Section ghostcell.
       | Some rw => ∃ γ, ghostset_idx γ α ∗
           match rw with
           | true => (* ghostcell is currently being write-accessed *)
+              (* The κ' will be set to the lifetime β in get_mut, the lifetime
+              for which we exclusively have the borrow token. *)
               ∃ κ', &{κ'} (own γ (◯ (ghostcell_st_to_R (Some None)))) ∗
                     ([†κ'] ={↑lftN}=∗ &{β} (l ↦∗: ty_own ty tid))
           | false => (* ghostcell is currently being read-accessed *)
+              (* The κ' will be set to the total lifetime for which the token is shared. *)
               ∃ κ' q', &{κ'} (own γ (◯ (ghostcell_st_to_R (Some (Some ((κ', q'))))))) ∗
-                       ([†(β ⊓ κ')] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own) tid)) ∗
+                       ([†κ'] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own) tid)) ∗
                        ty.(ty_shr) (β ⊓ κ') tid l
           end
       end)%I.
@@ -561,7 +566,8 @@ Section ghostcell.
                          Qp_div_2 Qp_plus_comm Hq.
       by iFrame.
     - iExists (Some false), γ; iFrame "Hsing".
-      iExists κ', (q' / 2)%Qp; by iFrame.
+      iExists κ', (q' / 2)%Qp; iFrame "#∗". iIntros "!> !> Htok".
+      iApply "Hh". iApply lft_dead_or. by iRight.
   Qed.
 
   Lemma ghostcell_get_type `{!TyWf ty} :
@@ -647,8 +653,7 @@ Section ghostcell.
         iDestruct "Hst'" as (κ'0 q'st) "(Hκ'0bor & Hνκ & #Hshrκ)".
         iMod (bor_acc_atomic with "LFT Hκ'0bor")
           as "[[>Hownκ'0 Hcloseκ'0]|[Hκ'0† > _]]"; first done; last first.
-        { rewrite -lft_dead_or.
-          iMod ("Hνκ" with "[$Hκ'0†]") as "Hst'".
+        { iMod ("Hνκ" with "Hκ'0†") as "Hst'".
           iClear "Hshrκ".
           iMod "Hclose" as "_".
           iMod (ghostcell_share with "LFT Hκ Hβκ' Hβ3 Hsing Hset Hst'")
@@ -804,8 +809,7 @@ Section ghostcell.
           { iDestruct (own_valid_2 with "Hauth H") as %[Hvalid _]%auth_both_valid.
               destruct Hvalid as [[|] Hvalid]; inversion Hvalid. }
           iMod "Hcloseb" as "_".
-          rewrite -lft_dead_or.
-          iMod ("Hνκ" with "[$H]") as "$".
+          iMod ("Hνκ" with "H") as "$".
           iMod "Hclose".
           iApply (own_update with "Hauth").
           by apply auth_update_alloc, alloc_option_local_update. }
