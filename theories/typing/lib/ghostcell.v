@@ -57,7 +57,7 @@ Definition ghostsetN := lrustN .@ "ghostset".
    "Is borrowed" should agree.
 *)
 
-Definition ghostcell_stR :=
+Definition ghostcell_stR := (* really, should be [ghostset_stR] *)
   (optionUR (csumR (exclR unitO) ((prodR (agreeR lftO) fracR)))).
 
 Class ghostcellG Σ := GhostcellG {
@@ -72,6 +72,13 @@ Definition ghostcellΣ : gFunctors
 Instance subG_ghostcellΣ {Σ} : subG ghostcellΣ Σ → ghostcellG Σ.
 Proof. solve_inG. Qed.
 
+(* Really, should be [ghostset_st].
+   Three possible states:
+   - Some None: The GhostToken (GhsotSet) is currently used in some
+     GhostCell::get_mut, to get mutable access.
+   - Some Some: The GhostToken is currently used to many GhostCell::get, to get
+     shared access.
+   - None: The GhostToken is not currently used to open any GhostCell. *)
 Definition ghostcell_st := (option (option ((lft * frac))))%type.
 
 Definition ghostcell_st_to_R (st : ghostcell_st) : ghostcell_stR :=
@@ -227,13 +234,13 @@ Section ghostcell.
   Definition ghostcell_inv tid l β α ty : iProp Σ :=
     (∃ st',
       match st' with
-      | None => &{β}(l ↦∗: ty.(ty_own) tid)
+      | None => &{β}(l ↦∗: ty.(ty_own) tid) (* ghostcell is not currently being accessed *)
       | Some rw => ∃ γ, ghostset_idx γ α ∗
           match rw with
-          | true => 
+          | true => (* ghostcell is currently being write-accessed *)
               ∃ κ', &{κ'} (own γ (◯ (ghostcell_st_to_R (Some None)))) ∗
                     ([†κ'] ={↑lftN}=∗ &{β} (l ↦∗: ty_own ty tid))
-          | false =>
+          | false => (* ghostcell is currently being read-accessed *)
               ∃ κ' q', &{κ'} (own γ (◯ (ghostcell_st_to_R (Some (Some ((κ', q'))))))) ∗
                        ([†(β ⊓ κ')] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own) tid)) ∗
                        ty.(ty_shr) (β ⊓ κ') tid l
