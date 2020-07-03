@@ -152,7 +152,7 @@ Proof.
 Qed.
 
 Lemma lft_create E :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ E0,E0}▷=∗ [†κ]).
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ E0}[E0]▷=∗ [†κ]).
 Proof.
   iIntros (?) "#LFT".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
@@ -176,7 +176,7 @@ Proof.
     iDestruct (monPred_in_intro True%I with "[//]") as (V) "[H _]".
     by rewrite -(lat_bottom_sqsubseteq V). }
   clear I A HΛ. iIntros "!# HΛ".
-  iApply (step_fupd_mask_mono (↑lftN ∪ E0) _ _ ((↑lftN ∪ E0)∖↑mgmtN)); [|done|].
+  iApply (step_fupd_mask_mono (↑lftN ∪ E0) _ ((↑lftN ∪ E0)∖↑mgmtN)); [|done|].
   { assert (↑mgmtN ## E0) by (pose proof E0_lftN_disj; solve_ndisj). set_solver. }
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   { rewrite <-union_subseteq_l. solve_ndisj. }

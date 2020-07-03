@@ -149,7 +149,7 @@ Proof.
 Qed.
 
 Lemma bor_later `{LatBottom Lat} E κ P :
-  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(▷ P) ={E,E∖↑lftN}▷=∗ &{κ}P.
+  ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(▷ P) ={E}[E∖↑lftN]▷=∗ &{κ}P.
 Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; first done.

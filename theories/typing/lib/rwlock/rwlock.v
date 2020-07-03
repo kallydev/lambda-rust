@@ -178,7 +178,7 @@ Section rwlock_inv.
                   GPS_SWSharedReader l t () #0 1%Qp γ
             | Some (inr (ν, q, n)) => (* Locked for read. *)
                   GPS_SWSharedWriter l t () #(Z.pos n) γ ∗
-                  ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
+                  ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν]) ∗
                     ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
                     (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
                     q'.[ν] ∗
@@ -277,7 +277,7 @@ Section rwlock_inv.
                 | None => (* Not locked. *)
                       &{α}tyO
                 | Some (inr (ν, q, n)) => (* Locked for read. *)
-                      ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
+                      ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν]) ∗
                         ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
                         (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
                         q'.[ν]

@@ -210,7 +210,7 @@ Section rwlock_functions.
           (∃ qν ν, (qν).[ν] ∗
             (□ tyS (β ⊓ ν)) ∗
             rwown γs (reading_st qν ν) ∗
-            (□ ((1).[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν])) ∗
+            (□ ((1).[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν])) ∗
             GPS_SWSharedReader lx t (() : unitProtocol) #(Z_of_rwlock_st st' + 1) qν γ))%I.
       set Q1: time → () → vProp Σ :=
         (λ t _, rwlock_interp γs β tyO tyS false lx γ t () #(Z_of_rwlock_st st'))%I.

@@ -109,7 +109,7 @@ Module Type lifetime_sig.
   Parameter lft_dead_static : [† static] -∗ False.
 
   Parameter lft_create : ∀ `{LatBottom Lat} E, ↑lftN ⊆ E →
-    ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ E0, E0}▷=∗ [†κ]).
+    ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ E0}[E0]▷=∗ [†κ]).
   Parameter bor_create : ∀ `{LatBottom Lat} E κ P,
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ `{LatBottom Lat} E κ P,

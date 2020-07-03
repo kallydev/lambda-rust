@@ -23,7 +23,7 @@ Section rwlockreadguard.
          | [ #(LitLoc l) ] =>
            ∃ ν q γs β, ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
              α ⊑ β ∗ q.[ν] ∗ rwown γs (reading_st q ν) ∗
-             □ (1.[ν] ={↑lftN ∪ ↑histN,↑histN}▷=∗ [†ν]) ∗
+             □ (1.[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν]) ∗
              (∃ γ tyO tyS, (∃ t n, GPS_SWSharedReader l t () #n q γ) ∗
                   rwlock_proto l γ γs β tyO tyS tid ty)
          | _ => False

@@ -34,7 +34,7 @@ Section arc.
      (*    because [weak_new] cannot prove ty_shr, even for a dead *)
      (*    lifetime. *)
      (ty.(ty_shr) ν tid (l +ₗ 2) ∨ [†ν]) ∗
-     □ (1.[ν] ={↑lftN ∪ ↑histN ∪ ↑arc_endN,↑histN}▷=∗
+     □ (1.[ν] ={↑lftN ∪ ↑histN ∪ ↑arc_endN}[↑histN]▷=∗
           [†ν] ∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ ⎡ † l…(2 + ty.(ty_size)) ⎤))%I.
 
   Global Instance arc_persist_ne tid ν γi γs γw γsw l n :
@@ -152,7 +152,7 @@ Section arc.
        ty_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
-             ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν, κ ⊑ ν ∗
+             ={F}[F∖↑shrN]▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν, κ ⊑ ν ∗
                 arc_persist tid ν γi γs γw γsw l' ty ∗
                 ∃ q' ts tw, shared_arc_local l' γs γw ts tw ∗
                 &at{κ, arc_shrN}(strong_arc ts q' l' γi γs γw γsw)
@@ -291,7 +291,7 @@ Section arc.
        ty_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
-             ={F, F∖↑shrN}▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν,
+             ={F}[F∖↑shrN]▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν,
                 arc_persist tid ν γi γs γw γsw l' ty ∗
                 ∃ q' ts tw, shared_arc_local l' γs γw ts tw ∗
                 &at{κ, arc_shrN}(weak_arc tw q' l' γi γs γw γsw)

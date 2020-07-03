@@ -125,7 +125,7 @@ Section rwlockreadguard_functions.
         { rewrite /Q1 Eqst. by iIntros "!> $". }
         destruct CASE as [[??]|[[q0 ?] Eqn]]; [subst q' n|subst q'].
         - rewrite Hqrq'. iMod (rwown_update_read_dealloc_1 with "H● H◯") as "H●".
-          iApply (step_fupd_mask_mono (↑lftN ∪ ↑histN) _ _ (↑histN));
+          iApply (step_fupd_mask_mono (↑lftN ∪ ↑histN) _ (↑histN));
             [solve_ndisj|apply union_least; solve_ndisj|..].
           iMod ("H†" with "Hν") as "Hν". iIntros "!> !>". iMod "Hν".
           iMod ("Hh" with "Hν") as "Hb". iModIntro.
