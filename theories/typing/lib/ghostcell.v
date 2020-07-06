@@ -72,21 +72,20 @@ Definition ghostcellΣ : gFunctors
 Instance subG_ghostcellΣ {Σ} : subG ghostcellΣ Σ → ghostcellG Σ.
 Proof. solve_inG. Qed.
 
-(* There are three possible states:
-   - Some None: The GhostToken (GhsotSet) is currently used in some
+(* There are two possible states:
+   - None: The GhostToken (GhsotSet) is currently not used or used in some
      GhostCell::get_mut, to get mutable access.
-   - Some Some: The GhostToken is currently used in many GhostCell::get, to get
-     shared access.
-   - None: The GhostToken is not currently used to open any GhostCell. *)
-Definition ghosttoken_st := (option (option ((lft * frac))))%type.
+   - Some: The GhostToken is currently used in many GhostCell::get, to get
+     shared access. *)
+Definition ghosttoken_st := option (lft * frac).
 
 Definition ghosttoken_st_to_R (st : ghosttoken_st) : ghosttoken_stR :=
-  (option_bind _ _ (λ s, Some (match s with
-                               | None => Cinl (Excl ())
-                               | Some p => Cinr ((to_agree p.1, p.2))
-                               end))) st.
+  Some (match st with
+        | None => Cinl (Excl ())
+        | Some p => Cinr ((to_agree p.1, p.2))
+        end).
 
-Coercion ghosttoken_st_to_R : ghosttoken_st >-> ucmra_car.
+(* Coercion ghosttoken_st_to_R : ghosttoken_st >-> ucmra_car. *)
 
 Section ghostcell.
   Context `{!typeG Σ, !ghostcellG Σ}.
@@ -117,15 +116,16 @@ Section ghostcell.
     {| ty_size        := 0;
        ty_own tid vl  :=
          (⌜vl = []⌝ ∗ ∃ γ, ghosttoken_idx γ α ∗
-          (|={↑lftN}=> own γ (● (ghosttoken_st_to_R None))))%I;
+          (|={↑lftN}=> own γ (● (ghosttoken_st_to_R None) ⋅ ◯ (ghosttoken_st_to_R None))))%I;
        ty_shr κ tid l :=
          (∃ γ, ▷ ghosttoken_idx γ α ∗
            ∃ κ', κ ⊑ κ' ∗
              &at{κ', ghosttokenN}(
-               |={↑lftN}=> own γ (● (ghosttoken_st_to_R (Some (Some (κ', 1%Qp))))) ∗
+               |={↑lftN}=> (own γ (● ghosttoken_st_to_R (Some (κ', 1%Qp))) ∗
                   (∃ q' q'', ⌜(q' + q'')%Qp = 1%Qp⌝%Qp ∗
-                      own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'))))) ∗
-                      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'')))))))))%I;
+                      own γ (◯ (ghosttoken_st_to_R (Some (κ', q')))) ∗
+                      ([†κ'] ={↑lftN}=∗ own γ (◯ ghosttoken_st_to_R (Some (κ', q''))))
+                   ))))%I;
     |}.
   Next Obligation. by iIntros (??[|]) "[% ?]". Qed.
   Next Obligation.
@@ -139,21 +139,24 @@ Section ghostcell.
     iDestruct "Htok" as "[Htok Hq]".
     iMod (bor_acc_strong with "LFT Hset Htok") as (κ') "(#Hκ & Hset & Hclose)"; first done.
     iAssert (▷ |={↑lftN}=>
-             own γ (● (ghosttoken_st_to_R (Some (Some (κ', 1%Qp)))) ⋅
-                      ◯ (ghosttoken_st_to_R (Some (Some (κ', 1%Qp))))))%I
+             own γ (● (ghosttoken_st_to_R (Some (κ', 1%Qp))) ⋅
+                      ◯ (ghosttoken_st_to_R (Some (κ', 1%Qp)))))%I
       with "[Hset]" as "Hauth".
     { iApply (fupd_mask_mono (↑lftN)); first done.
       iModIntro.
       iMod "Hset".
       iApply (own_update with "Hset").
-      by apply auth_update_alloc, alloc_option_local_update. }
+      apply auth_update.
+      apply option_local_update.
+      apply exclusive_local_update.
+      done. }
     iFrame "Htok'".
     iFrame "Hq".
     iAssert ((▷ |={↑lftN}=>
-              own γ (● (ghosttoken_st_to_R (Some (Some (κ', 1%Qp))))) ∗
+              own γ (● (ghosttoken_st_to_R (Some (κ', 1%Qp)))) ∗
               (∃ q' q'' : Qp, ⌜(q' + q'')%Qp = 1%Qp⌝%Qp ∗
-                (own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'%Qp)))))) ∗
-                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'')))))))))%I 
+                (own γ (◯ (ghosttoken_st_to_R (Some (κ', q'%Qp))))) ∗
+                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (κ', q''))))))))%I 
                  with "[Hauth]" as "H"; last first.
     { iMod ("Hclose" with "[] H") as "[Hbor $]".
       { iIntros "!> H #Hκ'†".
@@ -163,9 +166,11 @@ Section ghostcell.
         iDestruct "H" as (q' q'' Hq) "(Hown & H†)".
         iMod ("H†" with "Hκ'†") as "Hown'".
         iApply (own_update_3 with "Hauth Hown Hown'").
-        rewrite -assoc -auth_frag_op -Some_op -Cinr_op -pair_op frac_op' agree_idemp Hq.
-        apply auth_update_dealloc, delete_option_local_update.
-        apply _. }
+        rewrite -assoc -auth_frag_op -Some_op -Cinr_op -pair_op frac_op' agree_idemp Hq /=.
+        apply auth_update.
+        apply option_local_update.
+        apply exclusive_local_update.
+        done. }
       iExists γ.
       iFrame "Hdead".
       iExists κ'.
@@ -173,7 +178,7 @@ Section ghostcell.
       by iApply bor_share; first solve_ndisj. }
     iIntros "!>".
     iMod "Hauth" as "[$ Hown]".
-    rewrite -Qp_half_half -{1}frac_op' /= -{1}(agree_idemp (to_agree κ')) pair_op Cinr_op.
+    rewrite -Qp_half_half -{1}frac_op' /ghosttoken_st_to_R /= -{1}(agree_idemp (to_agree κ')) pair_op Cinr_op.
     iExists (1/2)%Qp, (1/2)%Qp.
     iDestruct "Hown" as "[$ $]".
     by auto.
@@ -241,11 +246,11 @@ Section ghostcell.
           | true => (* ghostcell is currently being write-accessed *)
               (* The κ' will be set to the lifetime β in get_mut, the lifetime
               for which we exclusively have the borrow token. *)
-              ∃ κ', &{κ'} (own γ (◯ (ghosttoken_st_to_R (Some None)))) ∗
+              ∃ κ', &{κ'} (own γ (◯ (ghosttoken_st_to_R None))) ∗
                     ([†κ'] ={↑lftN}=∗ &{β} (l ↦∗: ty_own ty tid))
           | false => (* ghostcell is currently being read-accessed *)
               (* The κ' will be set to the total lifetime for which the token is shared. *)
-              ∃ κ' q', &{κ'} (own γ (◯ (ghosttoken_st_to_R (Some (Some ((κ', q'))))))) ∗
+              ∃ κ' q', &{κ'} (own γ (◯ (ghosttoken_st_to_R (Some (κ', q'))))) ∗
                        ([†κ'] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own) tid)) ∗
                        ty.(ty_shr) (β ⊓ κ') tid l
           end
@@ -452,7 +457,7 @@ Section ghostcell.
     iIntros (tid) "#LFT #HE Hna HL Hc (Hn & Hf & Henv & _)".
     iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL")
       as (qϝf) "(Hϝf & HL & Hclosef)"; [solve_typing..|].
-    iMod (own_alloc (● (None : ghosttoken_stR))) as (γ) "Hown"; first by apply auth_auth_valid.
+    iMod (own_alloc (● (ghosttoken_st_to_R None) ⋅ ◯ (ghosttoken_st_to_R None))) as (γ) "Hown"; first by apply auth_both_valid.
     iMod (lft_alloc_name γ with "LFT") as (α) "[Hsing [Htok #Hα]]"; first done.
     iAssert (ghosttoken_idx γ (encode_atomic α))%I with "[Hsing]" as "#Hidx".
     { iExists α; iSplit; by iFrame. }
@@ -522,26 +527,26 @@ Section ghostcell.
     (qβ).[β] -∗
     ghosttoken_idx γ α -∗
     (∃ q' q'', ⌜(q' + q'')%Qp = 1%Qp⌝ ∗
-      own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'))))) ∗
-      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q''))))))) -∗
+      own γ (◯ (ghosttoken_st_to_R (Some (κ', q')))) ∗
+      ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (κ', q'')))))) -∗
     &{κ} (lc ↦∗: ty_own ty tid) ={E}=∗
     (∃ q' q'', ⌜(q' + q'')%Qp = 1%Qp⌝ ∗
-                own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'))))) ∗
-                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q''))))))) ∗
+                own γ (◯ (ghosttoken_st_to_R (Some (κ', q')))) ∗
+                ([†κ'] ={↑lftN}=∗ own γ (◯ (ghosttoken_st_to_R (Some (κ', q'')))))) ∗
     ▷ ghostcell_inv tid lc κ α ty ∗
     ty_shr ty β tid lc ∗ (qβ).[β] )%I.
   Proof.
     iIntros (HE) "#LFT #Hκ #Hβκ' Hβ3 Hsing Hset Hst'".
     iMod (fupd_intro_mask' _ (↑lftN)) as "Hclose"; first solve_ndisj.
     iDestruct "Hset" as (q' q'' Hq) "[Hown Hdead]".
-    rewrite /= -{1}(agree_idemp (to_agree κ')) -(Qp_div_2 q') pair_op Cinr_op.
+    rewrite /ghosttoken_st_to_R /= -{1}(agree_idemp (to_agree κ')) -(Qp_div_2 q') pair_op Cinr_op.
     iDestruct "Hown" as "[Hown Hown']".
     iMod (bor_create _ κ' with "LFT Hown") as "[Hown Hdead']"; first done.
     iAssert ([†κ'] ={↑lftN}=∗
-             own γ (◯ (ghosttoken_st_to_R (Some (Some (κ', q'' + (q' / 2)))%Qp))))%I
+             own γ (◯ (ghosttoken_st_to_R (Some (κ', q'' + (q' / 2)))%Qp)))%I
       with "[Hdead Hdead']" as "Hdead".
     { iIntros "#Hκ'".
-      rewrite /= -frac_op' -{3}(agree_idemp (to_agree κ')) pair_op
+      rewrite /ghosttoken_st_to_R /= -frac_op' -{3}(agree_idemp (to_agree κ')) pair_op
               Cinr_op Some_op auth_frag_op own_op.
       iMod ("Hdead" with "Hκ'") as "$".
       by iMod ("Hdead'" with "Hκ'") as "> $". }
@@ -763,8 +768,8 @@ Section ghostcell.
       iMod (at_bor_acc_tok with "LFT Hatc' Hβ1") as "[Hcell Hclosec]"; [solve_ndisj..|].
       iDestruct "Hcell" as (st') "Hst'".
       iAssert ((|={⊤ ∖ ↑ghostcellN}▷=>
-                (own γ ((● (ghosttoken_st_to_R (Some None))) ⋅
-                        (◯ (ghosttoken_st_to_R (Some None)))) ∗
+                (own γ ((● (ghosttoken_st_to_R None)) ⋅
+                        (◯ (ghosttoken_st_to_R None))) ∗
                  (&{κ} (lc ↦∗: ty_own ty tid)))) ∨
                (_ ∗ ▷ ghostcell_inv tid lc κ α ty ∗ |={⊤}▷=> ▷ ▷ False))%I
         with "[Hst' Hauth]" as "Hown".
@@ -794,32 +799,33 @@ Section ghostcell.
           { iDestruct "Hst'" as (κ'0) "(Hbor & Hdead)".
             iMod (bor_acc_atomic with "LFT Hbor") as "[[> Hst' Hcloseb]|[H† Hcloseb]]";
               first done.
-            { iDestruct (own_valid_2 with "Hauth Hst'") as %[Hvalid _]%auth_both_valid.
-              destruct Hvalid as [[|] Hvalid]; inversion Hvalid. }
+            { iDestruct "Hauth" as "[_ Hst]".
+              iDestruct (own_valid_2 with "Hst Hst'") as %Hvalid.
+              exfalso. move: Hvalid.
+              rewrite -auth_frag_op /ghosttoken_st_to_R /=.
+              done. }
             iMod "Hcloseb" as "_".
             iMod ("Hdead" with "H†") as "Hst'".
-            iMod (own_update with "Hauth") as "$".
-            { by apply auth_update_alloc, alloc_option_local_update. }
-            by iFrame. }
+            iFrame. done. }
           iDestruct "Hst'" as (κ' qst) "(Hst' & Hνκ & #Hshrκ)".
           iDestruct "Hst'" as "Hκ'0bor".
           iClear "Hshrκ".
           iMod (bor_acc_atomic with "LFT Hκ'0bor") as "[[> H Hcloseb]|[H Hcloseb]]"; first done.
-          { iDestruct (own_valid_2 with "Hauth H") as %[Hvalid _]%auth_both_valid.
-              destruct Hvalid as [[|] Hvalid]; inversion Hvalid. }
+          { iDestruct "Hauth" as "[_ Hst]".
+            iDestruct (own_valid_2 with "Hst H") as %Hvalid.
+            exfalso. move: Hvalid.
+            rewrite -auth_frag_op /ghosttoken_st_to_R /=.
+            done. }
           iMod "Hcloseb" as "_".
           iMod ("Hνκ" with "H") as "$".
           iMod "Hclose".
-          iApply (own_update with "Hauth").
-          by apply auth_update_alloc, alloc_option_local_update. }
+          by iFrame. }
         iLeft.
         iIntros "!> !>".
         iMod (fupd_intro_mask' _ (↑lftN)) as "Hclose"; first solve_ndisj.
         iMod "Hauth".
         iMod "Hclose" as "_".
-        iFrame "Hst'".
-        iApply (own_update with "Hauth").
-        by apply auth_update_alloc, alloc_option_local_update. }
+        by iFrame. }
       iDestruct "Hown" as "[Hown|(Hset & Hst' & Hown)]"; last first.
       { iMod ("Hclosec" with "Hst'") as "$".
         iMod ("Hcloses" with "[Hls] Hset") as "[Hats $]".
@@ -859,9 +865,7 @@ Section ghostcell.
         iModIntro.
         iMod (lft_incl_dead with "Hκ'κ'1 Hdead") as "Hβ"; first done.
         iMod ("Hcloseb" with "Hβ") as "> Hown".
-        iApply (own_update_2 with "Hauth Hown").
-        apply auth_update_dealloc, delete_option_local_update.
-        apply _. }
+        iCombine "Hauth Hown" as "$". done. }
       { done. }
       iFrame "Hβ3".
       iExists l, (Vector.cons #lc Vector.nil).
