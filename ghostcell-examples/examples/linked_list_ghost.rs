@@ -1,9 +1,5 @@
 use ghostcell_examples::{GhostCell, GhostToken};
-use std::{
-    fmt,
-    rc::Rc,
-    mem,
-};
+use std::{fmt, mem, rc::Rc};
 
 struct Node<'id, T> {
     data: T,
@@ -12,7 +8,10 @@ struct Node<'id, T> {
 
 pub fn main() {
     GhostToken::new(|mut set| {
-        let mut numbers = Node { data: 0, next: None };
+        let mut numbers = Node {
+            data: 0,
+            next: None,
+        };
 
         // Create a linked list segment.
         for i in 1..10 {
@@ -45,7 +44,10 @@ pub fn main() {
     });
 }
 
-fn print_list<'a, 'id, T: fmt::Debug>(mut list: Option<&'a GhostCell<'id, Node<'id, T>>>, set: &'a GhostToken<'id>) {
+fn print_list<'a, 'id, T: fmt::Debug>(
+    mut list: Option<&'a GhostCell<'id, Node<'id, T>>>,
+    set: &'a GhostToken<'id>,
+) {
     print!("[");
     while let Some(node) = list {
         let node = set.get(node);
@@ -54,4 +56,3 @@ fn print_list<'a, 'id, T: fmt::Debug>(mut list: Option<&'a GhostCell<'id, Node<'
     }
     println!("]");
 }
-

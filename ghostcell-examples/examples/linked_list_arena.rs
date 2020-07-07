@@ -1,9 +1,6 @@
 // use copy_arena::Arena;
 use ghostcell_examples::{GhostCell, GhostToken};
-use std::{
-    fmt,
-    mem,
-};
+use std::{fmt, mem};
 use typed_arena::Arena as TypedArena;
 
 #[derive(Clone, Copy)]
@@ -17,7 +14,10 @@ pub fn main() {
         // let mut arena = Arena::with_capacity(10 * mem::size_of::<Node<u32>>());
         // let mut arena = arena.allocator();
         let arena = TypedArena::with_capacity(10);
-        let mut numbers = Node { data: 0, next: None };
+        let mut numbers = Node {
+            data: 0,
+            next: None,
+        };
 
         // Create a linked list segment.
         for i in 1..10 {
@@ -50,7 +50,10 @@ pub fn main() {
     });
 }
 
-fn print_list<'arena, 'id, T: fmt::Debug>(mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>, set: &GhostToken<'id>) {
+fn print_list<'arena, 'id, T: fmt::Debug>(
+    mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>,
+    set: &GhostToken<'id>,
+) {
     print!("[");
     while let Some(node) = list {
         let node = set.get(node);

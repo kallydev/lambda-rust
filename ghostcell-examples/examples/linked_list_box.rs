@@ -1,8 +1,4 @@
-use std::{
-    fmt,
-    mem,
-    borrow::BorrowMut
-};
+use std::{borrow::BorrowMut, fmt, mem};
 
 struct Node<T> {
     data: T,
@@ -10,7 +6,10 @@ struct Node<T> {
 }
 
 pub fn main() {
-    let mut numbers = Node { data: 0, next: None };
+    let mut numbers = Node {
+        data: 0,
+        next: None,
+    };
 
     // Create a linked list segment.
     for i in 1..10 {
@@ -27,7 +26,7 @@ pub fn main() {
     let mut reversed = None;
     loop {
         let next = {
-            let node : &mut Node<_> = list.borrow_mut();
+            let node: &mut Node<_> = list.borrow_mut();
             mem::replace(&mut node.next, reversed)
         };
         reversed = Some(list);

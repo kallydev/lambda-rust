@@ -1,9 +1,4 @@
-use std::{
-    fmt,
-    cell::RefCell,
-    rc::Rc,
-    mem,
-};
+use std::{cell::RefCell, fmt, mem, rc::Rc};
 
 struct Node<T> {
     data: T,
@@ -11,7 +6,10 @@ struct Node<T> {
 }
 
 pub fn main() {
-    let mut numbers = Node { data: 0, next: None };
+    let mut numbers = Node {
+        data: 0,
+        next: None,
+    };
 
     // Create a linked list segment.
     for i in 1..10 {
@@ -44,14 +42,14 @@ pub fn main() {
 }
 
 fn print_list<T: fmt::Debug>(list: Option<&RefCell<Node<T>>>) {
-    let mut next : Option<Rc<RefCell<Node<T>>>>;
+    let mut next: Option<Rc<RefCell<Node<T>>>>;
     print!("[");
     next = if let Some(node) = list {
         let node = node.borrow();
         print!("{:?}, ", node.data);
         node.next.clone()
     } else {
-        return
+        return;
     };
     while let Some(node) = next {
         let node = node.borrow();
