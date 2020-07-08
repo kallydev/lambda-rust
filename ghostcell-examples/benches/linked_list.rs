@@ -186,10 +186,7 @@ mod arc_rwlock {
         fn drop(&mut self) {
             let mut this: Option<Arc<_>> = self.next.take();
             while let Some(node) = this.as_mut().and_then(Arc::get_mut) {
-                let mut guard = node.write().unwrap();
-                let next = guard.next.take();
-                drop(guard);
-                this = next;
+                this = node.get_mut().ok().and_then(|node| node.next.take());
             }
         }
     }
