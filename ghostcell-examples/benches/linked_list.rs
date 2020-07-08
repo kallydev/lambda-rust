@@ -1223,9 +1223,9 @@ fn bench_linked_list(c: &mut Criterion) {
             });
         });
     });
-    c.bench_function("linked list arc ghostcell par_print (×2)", |b| {
+    c.bench_function("linked list arc ghostcell par_print (×2) [small list]", |b| {
         ghostcell_examples::GhostToken::new(|set| {
-            let list = arc_ghost::init(par_list_size);
+            let list = arc_ghost::init(list_size);
             b.iter(|| {
                 black_box(arc_ghost::par_print_list(2, &list, &set, |n| {
                     black_box(n);
@@ -1233,9 +1233,9 @@ fn bench_linked_list(c: &mut Criterion) {
             });
         });
     });
-    c.bench_function("linked list arc ghostcell par_print (×4)", |b| {
+    c.bench_function("linked list arc ghostcell par_print (×4) [small list]", |b| {
         ghostcell_examples::GhostToken::new(|set| {
-            let list = arc_ghost::init(par_list_size);
+            let list = arc_ghost::init(list_size);
             b.iter(|| {
                 black_box(arc_ghost::par_print_list(4, &list, &set, |n| {
                     black_box(n);
