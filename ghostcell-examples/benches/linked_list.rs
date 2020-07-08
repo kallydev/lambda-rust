@@ -81,9 +81,9 @@ mod arc_ghost {
 
     impl<'id, T> Drop for Node<'id, T> {
         fn drop(&mut self) {
-            let mut this = self;
-            while let Some(node) = this.next.as_mut().and_then(Arc::get_mut).take() {
-                this = node.get_mut();
+            let mut this = self.next.take();
+            while let Some(node) = this.as_mut().and_then(Arc::get_mut) {
+                this = node.get_mut().next.take();
             }
         }
     }
