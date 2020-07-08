@@ -79,6 +79,15 @@ mod arc_ghost {
         next: Option<Arc<GhostCell<'id, Node<'id, T>>>>,
     }
 
+    impl<'id, T> Drop for Node<'id, T> {
+        fn drop(&mut self) {
+            let mut this = self;
+            while let Some(node) = this.next.as_mut().and_then(Arc::get_mut).take() {
+                this = node.get_mut();
+            }
+        }
+    }
+
     /// Create a linked list segment.
     pub fn init<'id>(list_size: u32) -> Arc<GhostCell<'id, Node<'id, u32>>> {
         let mut numbers = Node {
@@ -1223,9 +1232,9 @@ fn bench_linked_list(c: &mut Criterion) {
             });
         });
     });
-    c.bench_function("linked list arc ghostcell par_print (×2) [small list]", |b| {
+    c.bench_function("linked list arc ghostcell par_print (×2)", |b| {
         ghostcell_examples::GhostToken::new(|set| {
-            let list = arc_ghost::init(list_size);
+            let list = arc_ghost::init(par_list_size);
             b.iter(|| {
                 black_box(arc_ghost::par_print_list(2, &list, &set, |n| {
                     black_box(n);
@@ -1233,9 +1242,9 @@ fn bench_linked_list(c: &mut Criterion) {
             });
         });
     });
-    c.bench_function("linked list arc ghostcell par_print (×4) [small list]", |b| {
+    c.bench_function("linked list arc ghostcell par_print (×4)", |b| {
         ghostcell_examples::GhostToken::new(|set| {
-            let list = arc_ghost::init(list_size);
+            let list = arc_ghost::init(par_list_size);
             b.iter(|| {
                 black_box(arc_ghost::par_print_list(4, &list, &set, |n| {
                     black_box(n);
