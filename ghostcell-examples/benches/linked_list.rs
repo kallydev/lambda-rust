@@ -227,22 +227,22 @@ mod arc_rwlock {
 
     pub fn main(list_size: u32, print: impl Fn(&u32)) {
         let list = init(list_size);
-        print_list(Some(list.clone()), |n| print(n));
+        print_list(Some(&*list), |n| print(n));
         let reversed = reverse(list);
-        print_list(reversed, |n| print(n));
+        print_list(reversed.as_deref(), |n| print(n));
     }
 
     pub fn par_main(list_size: u32, print: impl Fn(&u32) + Sync) {
         let list = init(list_size);
         rayon::join(
-            || print_list(Some(list.clone()), |n| print(n)),
-            || print_list(Some(list.clone()), |n| print(n)),
+            || print_list(Some(&*list), |n| print(n)),
+            || print_list(Some(&*list), |n| print(n)),
         );
         let reversed = reverse(list);
-        print_list(reversed, |n| print(n));
+        print_list(reversed.as_deref(), |n| print(n));
     }
 
-    pub fn print_list<T>(list: Option<Arc<RwLock<Node<T>>>>, print: impl Fn(&T)) {
+    pub fn print_list<T>(list: Option<&RwLock<Node<T>>>, print: impl Fn(&T)) {
         let mut next = if let Some(node) = list {
             let node = node.read().unwrap();
             print(&node.data);
@@ -259,12 +259,12 @@ mod arc_rwlock {
 
     pub fn par_print_list<T: Send + Sync>(
         num_threads: usize,
-        list: Arc<RwLock<Node<T>>>,
+        list: &RwLock<Node<T>>,
         print: impl Fn(&T) + Sync,
     ) {
         (0..num_threads)
             .into_par_iter()
-            .for_each(|_| print_list(Some(list.clone()), |n| print(n)));
+            .for_each(|_| print_list(Some(&list), |n| print(n)));
     }
 }
 
@@ -1559,7 +1559,7 @@ fn bench_linked_list(c: &mut Criterion) {
     c.bench_function("linked list arc rwlock print", |b| {
         let list = arc_rwlock::init(list_size);
         b.iter(|| {
-            black_box(arc_rwlock::print_list(Some(list.clone()), |n| {
+            black_box(arc_rwlock::print_list(Some(&*list), |n| {
                 black_box(n);
             }))
         });
@@ -1567,7 +1567,7 @@ fn bench_linked_list(c: &mut Criterion) {
     c.bench_function("linked list arc rwlock par_print (×2)", |b| {
         let list = arc_rwlock::init(par_list_size);
         b.iter(|| {
-            black_box(arc_rwlock::par_print_list(2, list.clone(), |n| {
+            black_box(arc_rwlock::par_print_list(2, &*list, |n| {
                 black_box(n);
             }))
         });
@@ -1575,15 +1575,7 @@ fn bench_linked_list(c: &mut Criterion) {
     c.bench_function("linked list arc rwlock par_print (×4)", |b| {
         let list = arc_rwlock::init(par_list_size);
         b.iter(|| {
-            black_box(arc_rwlock::par_print_list(4, list.clone(), |n| {
-                black_box(n);
-            }))
-        });
-    });
-    c.bench_function("linked list arc rwlock par_print (×8)", |b| {
-        let list = arc_rwlock::init(par_list_size);
-        b.iter(|| {
-            black_box(arc_rwlock::par_print_list(8, list.clone(), |n| {
+            black_box(arc_rwlock::par_print_list(4, &*list, |n| {
                 black_box(n);
             }))
         });
