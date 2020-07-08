@@ -1248,21 +1248,21 @@ fn bench_linked_list(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("linked list refcell", |b| {
+    c.bench_function("linked list rc refcell", |b| {
         b.iter(|| {
             refcell::main(black_box(list_size), |n| {
                 black_box(n);
             })
         })
     });
-    c.bench_function("linked list refcell init", |b| {
+    c.bench_function("linked list rc refcell init", |b| {
         b.iter(|| refcell::init(black_box(list_size)))
     });
-    c.bench_function("linked list refcell reverse", |b| {
+    c.bench_function("linked list rc refcell reverse", |b| {
         let mut list = refcell::init(list_size);
         b.iter(|| list = black_box(refcell::reverse(list.clone())).unwrap());
     });
-    c.bench_function("linked list refcell print", |b| {
+    c.bench_function("linked list rc refcell print", |b| {
         let list = refcell::init(list_size);
         b.iter(|| {
             black_box(refcell::print_list(Some(&*list), |n| {
@@ -1271,23 +1271,23 @@ fn bench_linked_list(c: &mut Criterion) {
         });
     });
 
-    c.bench_function("linked list ghostcell", |b| {
+    c.bench_function("linked list rc ghostcell", |b| {
         b.iter(|| {
             ghost::main(black_box(list_size), |n| {
                 black_box(n);
             })
         })
     });
-    c.bench_function("linked list ghostcell init", |b| {
+    c.bench_function("linked list rc ghostcell init", |b| {
         b.iter(|| ghost::init(black_box(list_size)))
     });
-    c.bench_function("linked list ghostcell reverse", |b| {
+    c.bench_function("linked list rc ghostcell reverse", |b| {
         ghostcell_examples::GhostToken::new(|mut set| {
             let mut list = ghost::init(list_size);
             b.iter(|| list = black_box(ghost::reverse(list.clone(), &mut set)).unwrap());
         });
     });
-    c.bench_function("linked list ghostcell print", |b| {
+    c.bench_function("linked list rc ghostcell print", |b| {
         ghostcell_examples::GhostToken::new(|set| {
             let list = ghost::init(list_size);
             b.iter(|| {
