@@ -170,6 +170,107 @@ mod arc_ghost {
     }
 }
 
+mod arc_rwlock {
+    use rayon::prelude::*;
+    use std::{
+        mem,
+        sync::{Arc, RwLock},
+    };
+
+    pub struct Node<T> {
+        data: T,
+        next: Option<Arc<RwLock<Node<T>>>>,
+    }
+
+    impl<T> Drop for Node<T> {
+        fn drop(&mut self) {
+            let mut this: Option<Arc<_>> = self.next.take();
+            while let Some(node) = this.as_mut().and_then(Arc::get_mut) {
+                let mut guard = node.write().unwrap();
+                let next = guard.next.take();
+                drop(guard);
+                this = next;
+            }
+        }
+    }
+
+    /// Create a linked list segment.
+    pub fn init(list_size: u32) -> Arc<RwLock<Node<u32>>> {
+        let mut numbers = Node {
+            data: 0,
+            next: None,
+        };
+
+        for i in 1..list_size {
+            numbers = Node {
+                data: i,
+                next: Some(Arc::new(RwLock::new(numbers))),
+            };
+        }
+        Arc::new(RwLock::new(numbers))
+    }
+
+    /// Reverse the list.
+    pub fn reverse<T>(mut list: Arc<RwLock<Node<T>>>) -> Option<Arc<RwLock<Node<T>>>> {
+        let mut reversed = None;
+        loop {
+            let next = {
+                let mut node = list.write().unwrap();
+                mem::replace(&mut node.next, reversed)
+            };
+            reversed = Some(list);
+            if let Some(next) = next {
+                list = next;
+            } else {
+                break;
+            }
+        }
+        reversed
+    }
+
+    pub fn main(list_size: u32, print: impl Fn(&u32)) {
+        let list = init(list_size);
+        print_list(Some(list.clone()), |n| print(n));
+        let reversed = reverse(list);
+        print_list(reversed, |n| print(n));
+    }
+
+    pub fn par_main(list_size: u32, print: impl Fn(&u32) + Sync) {
+        let list = init(list_size);
+        rayon::join(
+            || print_list(Some(list.clone()), |n| print(n)),
+            || print_list(Some(list.clone()), |n| print(n)),
+        );
+        let reversed = reverse(list);
+        print_list(reversed, |n| print(n));
+    }
+
+    pub fn print_list<T>(list: Option<Arc<RwLock<Node<T>>>>, print: impl Fn(&T)) {
+        let mut next = if let Some(node) = list {
+            let node = node.read().unwrap();
+            print(&node.data);
+            node.next.clone()
+        } else {
+            return;
+        };
+        while let Some(node) = next {
+            let node = node.read().unwrap();
+            print(&node.data);
+            next = node.next.clone();
+        }
+    }
+
+    pub fn par_print_list<T: Send + Sync>(
+        num_threads: usize,
+        list: Arc<RwLock<Node<T>>>,
+        print: impl Fn(&T) + Sync,
+    ) {
+        (0..num_threads)
+            .into_par_iter()
+            .for_each(|_| print_list(Some(list.clone()), |n| print(n)));
+    }
+}
+
 mod arena {
     use ghostcell_examples::{GhostCell, GhostToken};
     use rayon::prelude::*;
@@ -1432,6 +1533,54 @@ fn bench_linked_list(c: &mut Criterion) {
                     black_box(n);
                 }))
             });
+        });
+    });
+
+    c.bench_function("linked list arc rwlock", |b| {
+        b.iter(|| {
+            arc_rwlock::main(black_box(list_size), |n| {
+                black_box(n);
+            })
+        })
+    });
+    c.bench_function("linked list arc rwlock (par)", |b| {
+        b.iter(|| {
+            arc_rwlock::par_main(black_box(list_size), |n| {
+                black_box(n);
+            })
+        })
+    });
+    c.bench_function("linked list arc rwlock init", |b| {
+        b.iter(|| {
+            black_box(arc_rwlock::init(black_box(list_size)));
+        })
+    });
+    c.bench_function("linked list arc rwlock reverse", |b| {
+        let mut list = arc_rwlock::init(list_size);
+        b.iter(|| list = black_box(arc_rwlock::reverse(list.clone())).unwrap());
+    });
+    c.bench_function("linked list arc rwlock print", |b| {
+        let list = arc_rwlock::init(list_size);
+        b.iter(|| {
+            black_box(arc_rwlock::print_list(Some(list.clone()), |n| {
+                black_box(n);
+            }))
+        });
+    });
+    c.bench_function("linked list arc rwlock par_print (×2)", |b| {
+        let list = arc_rwlock::init(par_list_size);
+        b.iter(|| {
+            black_box(arc_rwlock::par_print_list(2, list.clone(), |n| {
+                black_box(n);
+            }))
+        });
+    });
+    c.bench_function("linked list arc rwlock par_print (×4)", |b| {
+        let list = arc_rwlock::init(par_list_size);
+        b.iter(|| {
+            black_box(arc_rwlock::par_print_list(4, list.clone(), |n| {
+                black_box(n);
+            }))
         });
     });
 
