@@ -1580,6 +1580,14 @@ fn bench_linked_list(c: &mut Criterion) {
             }))
         });
     });
+    c.bench_function("linked list arc rwlock par_print (×8)", |b| {
+        let list = arc_rwlock::init(par_list_size);
+        b.iter(|| {
+            black_box(arc_rwlock::par_print_list(8, &*list, |n| {
+                black_box(n);
+            }))
+        });
+    });
 
     c.bench_function("linked list arena mutex", |b| {
         b.iter(|| {
