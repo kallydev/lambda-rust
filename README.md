@@ -9,7 +9,8 @@ The source code for `GhostCell` and for the benchmarks that we ran can be found 
 The `GhostCell` code is in `ghostcell-examples/src/lib.rs`, the benchmarks are in `ghostcell-examples/benches/linked_list.rs`.
 
 The benchmark results are in `criterion-data`; open `report/index.html` in a browser to view them.
-The command to run the benchmarks is: XXX
+You can run the benchmarks again from the `ghostcell-examples` directory with the command `cargo bench`.
+You will need to install [cargo](https://doc.rust-lang.org/stable/cargo/)
 
 # Coq proof
 
