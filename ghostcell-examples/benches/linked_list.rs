@@ -207,6 +207,12 @@ mod arc_rwlock {
         Arc::new(RwLock::new(numbers))
     }
 
+    /// List cons.
+    #[allow(unused)]
+    pub fn cons<T>(head: T, tail: &Arc<RwLock<Node<T>>>) -> Arc<RwLock<Node<T>>> {
+        Arc::new(RwLock::new(Node { data: head, next: Some(tail.clone()) }))
+    }
+
     /// Reverse the list.
     pub fn reverse<T>(mut list: Arc<RwLock<Node<T>>>) -> Option<Arc<RwLock<Node<T>>>> {
         let mut reversed = None;
