@@ -6,6 +6,42 @@ From iris.base_logic.lib Require Import cancelable_invariants.
 From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
+(* Desired proof rule: ∀ f, v(f) → ∃ t . (_,, t) # f
+
+  cmra structure:
+
+    (map, reserved)
+
+     "lft"                  (tokens for reservation, representation = disj union)
+    (pos ->fin ag(gname)) × copset
+
+    coq "invariant": dom(map) ## reserved (~reserved is infinite)
+
+    the set of lifetimes/tokens already taken can be found from map domain.
+
+    invariant is part of the validity predicate...
+
+      v(a ⋅ b) → v(a) ∧ v(b).
+      (a₁ ∪ b₁) # (a₂ ∪ b₂) ⇒ a₁ # a₂ ∧ b₁ # b₂
+
+      if we used a sigma, we'd have to go the other way, which would not work.
+
+    approach:
+      (1) update reserved to allocate inf. many tokens that you own
+           ~~> ∃ t. [(-, t)]
+
+      (1.5) get fresh k ∈ t
+
+      (2) trade *one* (not infinitely many) token *of our choice* to allocate.
+
+      to do this, update Iris dependency to get a stronger "strong allocation"
+      that lets us not only choose a finite set *not* to be in, but also an infinite set
+      *to* be in (this has already been done for the own predicate).
+
+      Now, True ≡ own ε always works, in fact
+           True ≡> own γ ε
+      is guaranteed by the logic. *)
+
 Lemma coPset_top_infinite : set_infinite (⊤ : coPset).
 Proof.
   intros xs.
