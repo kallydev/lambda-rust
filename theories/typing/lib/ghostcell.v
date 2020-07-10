@@ -692,7 +692,7 @@ Section ghostcell.
       return: ["c"].
 
   Lemma ghostcell_get_mut_type `{!TyWf ty} :
-    typed_val ghostcell_get
+    typed_val ghostcell_get_mut
               (fn(∀ '(α, β), ∅; &uniq{β} (ghosttoken α), &shr{β} (ghostcell α ty)) →
                   &uniq{β} ty)%T.
   Proof.
