@@ -3,6 +3,16 @@
 This is the artifact accompanying our paper.
 It consists of two parts: a Rust implementation with benchmarks, and a Coq proof.
 
+# Examples in the paper
+The Rust examples in the paper can be found in `ghostcell-examples/examples/`.
+More specifically:
+- For Section 2, see `branded_vec.rs`
+- For Section 3, see `linked_list_arc_rwlock.rs`
+- For Section 4, see `linked_list_arc_ghostcell.rs`
+
+To run an example, use `cargo bench --example branded_vec` from the `ghostcell-examples` directory.
+You will need [cargo](https://doc.rust-lang.org/stable/cargo/).
+
 # Benchmarks
 
 The source code for `GhostCell` and for the benchmarks that we ran can be found in `ghostcell-examples`.
@@ -10,7 +20,7 @@ The `GhostCell` code is in `ghostcell-examples/src/lib.rs`, the benchmarks are i
 
 The benchmark results are in `criterion-data`; open `report/index.html` in a browser to view them.
 You can run the benchmarks again from the `ghostcell-examples` directory with the command `cargo bench`.
-You will need to install [cargo](https://doc.rust-lang.org/stable/cargo/).
+You can filter benchmarks to run by keywords, for example `cargo bench "ghostcell"` will run all GhostCell benchmarks.
 
 # Coq proof
 

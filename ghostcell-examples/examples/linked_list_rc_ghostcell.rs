@@ -7,7 +7,7 @@ struct Node<'id, T> {
 }
 
 pub fn main() {
-    GhostToken::new(|mut set| {
+    GhostToken::new(|mut token| {
         let mut numbers = Node {
             data: 0,
             next: None,
@@ -22,13 +22,13 @@ pub fn main() {
         }
         let mut list = Rc::new(GhostCell::new(numbers));
         print!("Numbers: ");
-        print_list(Some(&*list), &set);
+        print_list(Some(&*list), &token);
 
         // Reverse the list.
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -40,17 +40,17 @@ pub fn main() {
         }
 
         print!("Reverse: ");
-        print_list(reversed.as_deref(), &set);
+        print_list(reversed.as_deref(), &token);
     });
 }
 
 fn print_list<'a, 'id, T: fmt::Debug>(
     mut list: Option<&'a GhostCell<'id, Node<'id, T>>>,
-    set: &'a GhostToken<'id>,
+    token: &'a GhostToken<'id>,
 ) {
     print!("[");
     while let Some(node) = list {
-        let node = set.get(node);
+        let node = token.borrow(node);
         print!("{:?}, ", node.data);
         list = node.next.as_deref();
     }

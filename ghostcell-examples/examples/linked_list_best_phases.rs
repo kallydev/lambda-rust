@@ -1,4 +1,3 @@
-// use copy_arena::Arena;
 use ghostcell_examples::{GhostCell, GhostToken};
 use std::{fmt, mem};
 use typed_arena::Arena as TypedArena;
@@ -10,7 +9,7 @@ struct Node<'arena, 'id, T> {
 }
 
 pub fn main() {
-    GhostToken::new(|mut set| {
+    GhostToken::new(|mut token| {
         //let mut arena = Arena::with_capacity(10 * mem::size_of::<Node<u32>>());
         // let mut arena = arena.allocator();
         let arena = TypedArena::with_capacity(10);
@@ -28,11 +27,11 @@ pub fn main() {
         }
         let mut list = &GhostCell::new(numbers);
         print!("Numbers: ");
-        print_list(Some(&*list), &set);
+        print_list(Some(&*list), &token);
 
         let (sum, len) = rayon::join(
-            || fold_list(Some(&*list), &set, 0, |acc, x| acc + x),
-            || fold_list(Some(&*list), &set, 0, |acc, _| acc + 1),
+            || fold_list(Some(&*list), &token, 0, |acc, x| acc + x),
+            || fold_list(Some(&*list), &token, 0, |acc, _| acc + 1),
         );
         println!("Sum: {:?}, Product: {:?}", sum, len);
 
@@ -40,7 +39,7 @@ pub fn main() {
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -52,19 +51,19 @@ pub fn main() {
         }
 
         print!("Reverse: ");
-        print_list(reversed, &set);
+        print_list(reversed, &token);
     });
 }
 
 fn fold_list<'arena, 'id, T, B>(
     mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>,
-    set: &GhostToken<'id>,
+    token: &GhostToken<'id>,
     init: B,
     mut reduce: impl FnMut(B, &T) -> B,
 ) -> B {
     let mut acc = init;
     while let Some(node) = list {
-        let node = set.get(node);
+        let node = token.borrow(node);
         acc = reduce(acc, &node.data);
         list = node.next;
     }
@@ -73,11 +72,11 @@ fn fold_list<'arena, 'id, T, B>(
 
 fn print_list<'arena, 'id, T: fmt::Debug>(
     mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>,
-    set: &GhostToken<'id>,
+    token: &GhostToken<'id>,
 ) {
     print!("[");
     while let Some(node) = list {
-        let node = set.get(node);
+        let node = token.borrow(node);
         print!("{:?}, ", node.data);
         list = node.next;
     }
