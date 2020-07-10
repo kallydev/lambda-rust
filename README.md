@@ -13,7 +13,7 @@ More specifically:
 - For Section 3, see `linked_list_arc_rwlock.rs`
 - For Section 4, see `linked_list_arc_ghostcell.rs`
 
-To run an example, use `cargo bench --example branded_vec` from the `ghostcell-examples` directory.
+To run an example, use `cargo run --example branded_vec` from the `ghostcell-examples` directory.
 You will need [cargo](https://doc.rust-lang.org/stable/cargo/).
 
 ## Benchmarks
