@@ -1,0 +1,660 @@
+<?xml version="1.0" encoding="utf-8"  standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg 
+ viewBox="0 0 1280 720"
+ xmlns="http://www.w3.org/2000/svg"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+>
+
+<title>Gnuplot</title>
+<desc>Produced by GNUPLOT 5.0 patchlevel 5 </desc>
+
+<g id="gnuplot_canvas">
+
+<rect x="0" y="0" width="1280" height="720" fill="none"/>
+<defs>
+
+	<circle id='gpDot' r='0.5' stroke-width='0.5'/>
+	<path id='gpPt0' stroke-width='0.222' stroke='currentColor' d='M-1,0 h2 M0,-1 v2'/>
+	<path id='gpPt1' stroke-width='0.222' stroke='currentColor' d='M-1,-1 L1,1 M1,-1 L-1,1'/>
+	<path id='gpPt2' stroke-width='0.222' stroke='currentColor' d='M-1,0 L1,0 M0,-1 L0,1 M-1,-1 L1,1 M-1,1 L1,-1'/>
+	<rect id='gpPt3' stroke-width='0.222' stroke='currentColor' x='-1' y='-1' width='2' height='2'/>
+	<rect id='gpPt4' stroke-width='0.222' stroke='currentColor' fill='currentColor' x='-1' y='-1' width='2' height='2'/>
+	<circle id='gpPt5' stroke-width='0.222' stroke='currentColor' cx='0' cy='0' r='1'/>
+	<use xlink:href='#gpPt5' id='gpPt6' fill='currentColor' stroke='none'/>
+	<path id='gpPt7' stroke-width='0.222' stroke='currentColor' d='M0,-1.33 L-1.33,0.67 L1.33,0.67 z'/>
+	<use xlink:href='#gpPt7' id='gpPt8' fill='currentColor' stroke='none'/>
+	<use xlink:href='#gpPt7' id='gpPt9' stroke='currentColor' transform='rotate(180)'/>
+	<use xlink:href='#gpPt9' id='gpPt10' fill='currentColor' stroke='none'/>
+	<use xlink:href='#gpPt3' id='gpPt11' stroke='currentColor' transform='rotate(45)'/>
+	<use xlink:href='#gpPt11' id='gpPt12' fill='currentColor' stroke='none'/>
+	<path id='gpPt13' stroke-width='0.222' stroke='currentColor' d='M0,1.330 L1.265,0.411 L0.782,-1.067 L-0.782,-1.076 L-1.265,0.411 z'/>
+	<use xlink:href='#gpPt13' id='gpPt14' fill='currentColor' stroke='none'/>
+	<filter id='textbox' filterUnits='objectBoundingBox' x='0' y='0' height='1' width='1'>
+	  <feFlood flood-color='white' flood-opacity='1' result='bgnd'/>
+	  <feComposite in='SourceGraphic' in2='bgnd' operator='atop'/>
+	</filter>
+	<filter id='greybox' filterUnits='objectBoundingBox' x='0' y='0' height='1' width='1'>
+	  <feFlood flood-color='lightgrey' flood-opacity='1' result='grey'/>
+	  <feComposite in='SourceGraphic' in2='grey' operator='atop'/>
+	</filter>
+</defs>
+<g fill="none" color="white" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,662.4 L72.6,662.4  '/>	<g transform="translate(55.3,666.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 0</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,575.5 L72.6,575.5  '/>	<g transform="translate(55.3,579.4)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 10</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,488.6 L72.6,488.6  '/>	<g transform="translate(55.3,492.5)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 20</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,401.7 L72.6,401.7  '/>	<g transform="translate(55.3,405.6)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 30</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,314.8 L72.6,314.8  '/>	<g transform="translate(55.3,318.7)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 40</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,227.9 L72.6,227.9  '/>	<g transform="translate(55.3,231.8)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 50</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,141.0 L72.6,141.0  '/>	<g transform="translate(55.3,144.9)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 60</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,54.1 L72.6,54.1  '/>	<g transform="translate(55.3,58.0)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="end">
+		<text><tspan font-family="Helvetica" > 70</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M211.7,662.4 L211.7,653.4  '/>	<g transform="translate(211.7,684.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" >-0.5</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M393.8,662.4 L393.8,653.4  '/>	<g transform="translate(393.8,684.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" > 0</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M575.9,662.4 L575.9,653.4  '/>	<g transform="translate(575.9,684.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" > 0.5</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M758.0,662.4 L758.0,653.4  '/>	<g transform="translate(758.0,684.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" > 1</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M940.1,662.4 L940.1,653.4  '/>	<g transform="translate(940.1,684.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" > 1.5</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,54.1 L63.6,662.4 L1013.6,662.4 L1013.6,54.1 L63.6,54.1 Z  '/></g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(17.0,358.3) rotate(270)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" >Density (a.u.)</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(538.6,711.3)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" >Relative change (%)</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(538.6,31.0)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="middle">
+		<text><tspan font-family="Helvetica" >linked list rwlock arena ghostcell par_print (×4): mean</tspan></text>
+	</g>
+</g>
+	<g id="gnuplot_plot_1" ><title>Bootstrap distribution</title>
+<g fill="none" color="white" stroke="black" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(1089.0,67.0)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="start">
+		<text><tspan font-family="Helvetica" >Bootstrap distribution</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='rgb( 31, 120, 180)'  d='M1038.5,63.1 L1080.7,63.1 M63.6,632.1 L65.5,630.7 L67.4,629.3 L69.3,627.9 L71.2,626.4 L73.1,624.8
+		L75.0,623.3 L76.9,621.6 L78.8,619.9 L80.7,618.2 L82.6,616.3 L84.5,614.4 L86.4,612.5 L88.3,610.4
+		L90.3,608.3 L92.2,606.1 L94.1,603.8 L96.0,601.4 L97.9,598.9 L99.8,596.3 L101.7,593.6 L103.6,590.7
+		L105.5,587.8 L107.4,584.7 L109.3,581.5 L111.2,578.2 L113.1,574.7 L115.0,571.2 L116.9,567.5 L118.8,563.7
+		L120.7,559.9 L122.6,555.9 L124.5,551.8 L126.4,547.6 L128.3,543.3 L130.2,538.9 L132.1,534.5 L134.0,529.9
+		L135.9,525.3 L137.8,520.6 L139.8,515.9 L141.7,511.1 L143.6,506.2 L145.5,501.2 L147.4,496.2 L149.3,491.1
+		L151.2,486.0 L153.1,480.8 L155.0,475.5 L156.9,470.1 L158.8,464.7 L160.7,459.2 L162.6,453.6 L164.5,447.9
+		L166.4,442.2 L168.3,436.3 L170.2,430.4 L172.1,424.4 L174.0,418.3 L175.9,412.1 L177.8,405.8 L179.7,399.5
+		L181.6,393.0 L183.5,386.5 L185.4,379.9 L187.3,373.3 L189.3,366.6 L191.2,359.8 L193.1,353.0 L195.0,346.1
+		L196.9,339.2 L198.8,332.2 L200.7,325.2 L202.6,318.2 L204.5,311.2 L206.4,304.2 L208.3,297.2 L210.2,290.1
+		L212.1,283.1 L214.0,276.1 L215.9,269.1 L217.8,262.1 L219.7,255.2 L221.6,248.3 L223.5,241.4 L225.4,234.6
+		L227.3,227.8 L229.2,221.1 L231.1,214.5 L233.0,207.9 L234.9,201.5 L236.8,195.1 L238.8,188.8 L240.7,182.6
+		L242.6,176.5 L244.5,170.6 L246.4,164.7 L248.3,159.0 L250.2,153.5 L252.1,148.0 L254.0,142.7 L255.9,137.6
+		L257.8,132.6 L259.7,127.7 L261.6,123.1 L263.5,118.5 L265.4,114.2 L267.3,110.0 L269.2,106.0 L271.1,102.1
+		L273.0,98.5 L274.9,95.0 L276.8,91.6 L278.7,88.4 L280.6,85.4 L282.5,82.6 L284.4,79.9 L286.3,77.4
+		L288.2,75.1 L290.2,72.9 L292.1,70.8 L294.0,68.9 L295.9,67.1 L297.8,65.5 L299.7,64.0 L301.6,62.6
+		L303.5,61.3 L305.4,60.2 L307.3,59.2 L309.2,58.2 L311.1,57.4 L313.0,56.7 L314.9,56.1 L316.8,55.6
+		L318.7,55.2 L320.6,54.8 L322.5,54.6 L324.4,54.5 L326.3,54.4 L328.2,54.4 L330.1,54.5 L332.0,54.6
+		L333.9,54.9 L335.8,55.2 L337.7,55.5 L339.7,55.9 L341.6,56.4 L343.5,56.9 L345.4,57.5 L347.3,58.1
+		L349.2,58.8 L351.1,59.5 L353.0,60.2 L354.9,61.0 L356.8,61.8 L358.7,62.7 L360.6,63.6 L362.5,64.5
+		L364.4,65.5 L366.3,66.5 L368.2,67.6 L370.1,68.8 L372.0,69.9 L373.9,71.2 L375.8,72.4 L377.7,73.8
+		L379.6,75.1 L381.5,76.5 L383.4,77.9 L385.3,79.4 L387.2,80.8 L389.2,82.3 L391.1,83.8 L393.0,85.2
+		L394.9,86.6 L396.8,88.0 L398.7,89.4 L400.6,90.7 L402.5,91.9 L404.4,93.0 L406.3,94.1 L408.2,95.1
+		L410.1,96.0 L412.0,96.8 L413.9,97.5 L415.8,98.1 L417.7,98.6 L419.6,99.0 L421.5,99.3 L423.4,99.5
+		L425.3,99.6 L427.2,99.7 L429.1,99.6 L431.0,99.6 L432.9,99.4 L434.8,99.3 L436.7,99.1 L438.7,98.9
+		L440.6,98.7 L442.5,98.5 L444.4,98.3 L446.3,98.2 L448.2,98.1 L450.1,98.0 L452.0,98.0 L453.9,98.0
+		L455.8,98.1 L457.7,98.3 L459.6,98.5 L461.5,98.8 L463.4,99.2 L465.3,99.6 L467.2,100.1 L469.1,100.6
+		L471.0,101.1 L472.9,101.8 L474.8,102.4 L476.7,103.1 L478.6,103.8 L480.5,104.6 L482.4,105.4 L484.3,106.2
+		L486.2,107.1 L488.1,108.0 L490.1,108.9 L492.0,109.9 L493.9,110.9 L495.8,111.9 L497.7,113.0 L499.6,114.1
+		L501.5,115.3 L503.4,116.5 L505.3,117.8 L507.2,119.1 L509.1,120.5 L511.0,121.9 L512.9,123.4 L514.8,124.9
+		L516.7,126.5 L518.6,128.1 L520.5,129.8 L522.4,131.5 L524.3,133.2 L526.2,135.0 L528.1,136.9 L530.0,138.8
+		L531.9,140.7 L533.8,142.7 L535.7,144.7 L537.6,146.8 L539.6,148.9 L541.5,151.1 L543.4,153.3 L545.3,155.6
+		L547.2,158.0 L549.1,160.4 L551.0,162.9 L552.9,165.5 L554.8,168.2 L556.7,170.9 L558.6,173.7 L560.5,176.6
+		L562.4,179.6 L564.3,182.6 L566.2,185.8 L568.1,189.0 L570.0,192.2 L571.9,195.6 L573.8,199.0 L575.7,202.5
+		L577.6,206.0 L579.5,209.6 L581.4,213.2 L583.3,216.9 L585.2,220.6 L587.1,224.3 L589.1,228.1 L591.0,231.8
+		L592.9,235.6 L594.8,239.4 L596.7,243.2 L598.6,246.9 L600.5,250.7 L602.4,254.4 L604.3,258.0 L606.2,261.7
+		L608.1,265.2 L610.0,268.7 L611.9,272.1 L613.8,275.5 L615.7,278.8 L617.6,281.9 L619.5,285.0 L621.4,288.0
+		L623.3,290.9 L625.2,293.6 L627.1,296.3 L629.0,298.9 L630.9,301.4 L632.8,303.8 L634.7,306.2 L636.6,308.5
+		L638.5,310.7 L640.5,312.9 L642.4,315.0 L644.3,317.1 L646.2,319.1 L648.1,321.2 L650.0,323.2 L651.9,325.2
+		L653.8,327.2 L655.7,329.2 L657.6,331.2 L659.5,333.2 L661.4,335.2 L663.3,337.2 L665.2,339.2 L667.1,341.1
+		L669.0,343.1 L670.9,345.0 L672.8,346.9 L674.7,348.7 L676.6,350.6 L678.5,352.4 L680.4,354.1 L682.3,355.9
+		L684.2,357.6 L686.1,359.3 L688.0,361.0 L690.0,362.6 L691.9,364.3 L693.8,365.9 L695.7,367.5 L697.6,369.2
+		L699.5,370.8 L701.4,372.5 L703.3,374.2 L705.2,375.9 L707.1,377.7 L709.0,379.5 L710.9,381.3 L712.8,383.2
+		L714.7,385.2 L716.6,387.2 L718.5,389.2 L720.4,391.4 L722.3,393.5 L724.2,395.8 L726.1,398.1 L728.0,400.4
+		L729.9,402.8 L731.8,405.2 L733.7,407.7 L735.6,410.2 L737.5,412.8 L739.5,415.4 L741.4,418.0 L743.3,420.6
+		L745.2,423.3 L747.1,425.9 L749.0,428.5 L750.9,431.2 L752.8,433.8 L754.7,436.4 L756.6,439.0 L758.5,441.6
+		L760.4,444.1 L762.3,446.7 L764.2,449.2 L766.1,451.7 L768.0,454.1 L769.9,456.5 L771.8,458.9 L773.7,461.3
+		L775.6,463.7 L777.5,466.0 L779.4,468.3 L781.3,470.6 L783.2,472.9 L785.1,475.1 L787.0,477.3 L789.0,479.5
+		L790.9,481.7 L792.8,483.9 L794.7,486.0 L796.6,488.2 L798.5,490.3 L800.4,492.4 L802.3,494.4 L804.2,496.5
+		L806.1,498.5 L808.0,500.5 L809.9,502.5 L811.8,504.5 L813.7,506.5 L815.6,508.4 L817.5,510.3 L819.4,512.1
+		L821.3,513.9 L823.2,515.7 L825.1,517.5 L827.0,519.2 L828.9,520.9 L830.8,522.5 L832.7,524.1 L834.6,525.6
+		L836.5,527.1 L838.4,528.6 L840.4,530.0 L842.3,531.4 L844.2,532.7 L846.1,534.0 L848.0,535.3 L849.9,536.5
+		L851.8,537.8 L853.7,538.9 L855.6,540.1 L857.5,541.3 L859.4,542.4 L861.3,543.5 L863.2,544.6 L865.1,545.7
+		L867.0,546.8 L868.9,547.9 L870.8,549.0 L872.7,550.1 L874.6,551.2 L876.5,552.3 L878.4,553.4 L880.3,554.5
+		L882.2,555.6 L884.1,556.7 L886.0,557.8 L887.9,558.9 L889.9,560.0 L891.8,561.1 L893.7,562.2 L895.6,563.3
+		L897.5,564.4 L899.4,565.6 L901.3,566.7 L903.2,567.8 L905.1,568.9 L907.0,570.0 L908.9,571.2 L910.8,572.3
+		L912.7,573.5 L914.6,574.6 L916.5,575.7 L918.4,576.9 L920.3,578.0 L922.2,579.2 L924.1,580.4 L926.0,581.5
+		L927.9,582.7 L929.8,583.8 L931.7,585.0 L933.6,586.2 L935.5,587.3 L937.4,588.5 L939.4,589.7 L941.3,590.8
+		L943.2,592.0 L945.1,593.2 L947.0,594.3 L948.9,595.5 L950.8,596.7 L952.7,597.8 L954.6,599.0 L956.5,600.2
+		L958.4,601.3 L960.3,602.5 L962.2,603.7 L964.1,604.8 L966.0,606.0 L967.9,607.1 L969.8,608.3 L971.7,609.4
+		L973.6,610.5 L975.5,611.7 L977.4,612.8 L979.3,613.9 L981.2,615.0 L983.1,616.1 L985.0,617.1 L986.9,618.2
+		L988.9,619.2 L990.8,620.2 L992.7,621.2 L994.6,622.2 L996.5,623.1 L998.4,624.1 L1000.3,625.0 L1002.2,625.9
+		L1004.1,626.7 L1006.0,627.6 L1007.9,628.4 L1009.8,629.2 L1011.7,630.0 L1013.6,630.8  '/></g>
+	</g>
+	<g id="gnuplot_plot_2" ><title>Confidence interval</title>
+<g fill="none" color="white" stroke="rgb( 31, 120, 180)" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(1089.0,85.0)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="start">
+		<text><tspan font-family="Helvetica" >Confidence interval</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g stroke='none' shape-rendering='crispEdges'>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '1038.5,85.6 1080.7,85.6 1080.7,76.6 1038.5,76.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '151.2,486.0 151.2,662.4 153.1,662.4 153.1,480.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '153.1,480.8 153.1,662.4 155.0,662.4 155.0,475.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '155.0,475.5 155.0,662.4 156.9,662.4 156.9,470.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '156.9,470.1 156.9,662.4 158.8,662.4 158.8,464.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '158.8,464.7 158.8,662.4 160.7,662.4 160.7,459.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '160.7,459.2 160.7,662.4 162.6,662.4 162.6,453.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '162.6,453.6 162.6,662.4 164.5,662.4 164.5,447.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '164.5,447.9 164.5,662.4 166.4,662.4 166.4,442.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '166.4,442.2 166.4,662.4 168.3,662.4 168.3,436.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '168.3,436.3 168.3,662.4 170.2,662.4 170.2,430.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '170.2,430.4 170.2,662.4 172.1,662.4 172.1,424.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '172.1,424.4 172.1,662.4 174.0,662.4 174.0,418.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '174.0,418.3 174.0,662.4 175.9,662.4 175.9,412.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '175.9,412.1 175.9,662.4 177.8,662.4 177.8,405.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '177.8,405.8 177.8,662.4 179.7,662.4 179.7,399.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '179.7,399.5 179.7,662.4 181.6,662.4 181.6,393.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '181.6,393.0 181.6,662.4 183.5,662.4 183.5,386.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '183.5,386.5 183.5,662.4 185.4,662.4 185.4,379.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '185.4,379.9 185.4,662.4 187.3,662.4 187.3,373.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '187.3,373.3 187.3,662.4 189.3,662.4 189.3,366.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '189.3,366.6 189.3,662.4 191.2,662.4 191.2,359.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '191.2,359.8 191.2,662.4 193.1,662.4 193.1,353.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '193.1,353.0 193.1,662.4 195.0,662.4 195.0,346.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '195.0,346.1 195.0,662.4 196.9,662.4 196.9,339.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '196.9,339.2 196.9,662.4 198.8,662.4 198.8,332.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '198.8,332.2 198.8,662.4 200.7,662.4 200.7,325.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '200.7,325.2 200.7,662.4 202.6,662.4 202.6,318.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '202.6,318.2 202.6,662.4 204.5,662.4 204.5,311.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '204.5,311.2 204.5,662.4 206.4,662.4 206.4,304.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '206.4,304.2 206.4,662.4 208.3,662.4 208.3,297.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '208.3,297.2 208.3,662.4 210.2,662.4 210.2,290.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '210.2,290.1 210.2,662.4 212.1,662.4 212.1,283.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '212.1,283.1 212.1,662.4 214.0,662.4 214.0,276.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '214.0,276.1 214.0,662.4 215.9,662.4 215.9,269.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '215.9,269.1 215.9,662.4 217.8,662.4 217.8,262.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '217.8,262.1 217.8,662.4 219.7,662.4 219.7,255.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '219.7,255.2 219.7,662.4 221.6,662.4 221.6,248.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '221.6,248.3 221.6,662.4 223.5,662.4 223.5,241.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '223.5,241.4 223.5,662.4 225.4,662.4 225.4,234.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '225.4,234.6 225.4,662.4 227.3,662.4 227.3,227.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '227.3,227.8 227.3,662.4 229.2,662.4 229.2,221.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '229.2,221.1 229.2,662.4 231.1,662.4 231.1,214.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '231.1,214.5 231.1,662.4 233.0,662.4 233.0,207.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '233.0,207.9 233.0,662.4 234.9,662.4 234.9,201.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '234.9,201.5 234.9,662.4 236.8,662.4 236.8,195.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '236.8,195.1 236.8,662.4 238.8,662.4 238.8,188.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '238.8,188.8 238.8,662.4 240.7,662.4 240.7,182.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '240.7,182.6 240.7,662.4 242.6,662.4 242.6,176.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '242.6,176.5 242.6,662.4 244.5,662.4 244.5,170.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '244.5,170.6 244.5,662.4 246.4,662.4 246.4,164.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '246.4,164.7 246.4,662.4 248.3,662.4 248.3,159.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '248.3,159.0 248.3,662.4 250.2,662.4 250.2,153.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '250.2,153.5 250.2,662.4 252.1,662.4 252.1,148.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '252.1,148.0 252.1,662.4 254.0,662.4 254.0,142.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '254.0,142.7 254.0,662.4 255.9,662.4 255.9,137.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '255.9,137.6 255.9,662.4 257.8,662.4 257.8,132.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '257.8,132.6 257.8,662.4 259.7,662.4 259.7,127.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '259.7,127.7 259.7,662.4 261.6,662.4 261.6,123.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '261.6,123.1 261.6,662.4 263.5,662.4 263.5,118.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '263.5,118.5 263.5,662.4 265.4,662.4 265.4,114.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '265.4,114.2 265.4,662.4 267.3,662.4 267.3,110.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '267.3,110.0 267.3,662.4 269.2,662.4 269.2,106.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '269.2,106.0 269.2,662.4 271.1,662.4 271.1,102.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '271.1,102.1 271.1,662.4 273.0,662.4 273.0,98.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '273.0,98.5 273.0,662.4 274.9,662.4 274.9,95.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '274.9,95.0 274.9,662.4 276.8,662.4 276.8,91.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '276.8,91.6 276.8,662.4 278.7,662.4 278.7,88.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '278.7,88.4 278.7,662.4 280.6,662.4 280.6,85.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '280.6,85.4 280.6,662.4 282.5,662.4 282.5,82.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '282.5,82.6 282.5,662.4 284.4,662.4 284.4,79.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '284.4,79.9 284.4,662.4 286.3,662.4 286.3,77.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '286.3,77.4 286.3,662.4 288.2,662.4 288.2,75.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '288.2,75.1 288.2,662.4 290.2,662.4 290.2,72.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '290.2,72.9 290.2,662.4 292.1,662.4 292.1,70.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '292.1,70.8 292.1,662.4 294.0,662.4 294.0,68.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '294.0,68.9 294.0,662.4 295.9,662.4 295.9,67.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '295.9,67.1 295.9,662.4 297.8,662.4 297.8,65.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '297.8,65.5 297.8,662.4 299.7,662.4 299.7,64.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '299.7,64.0 299.7,662.4 301.6,662.4 301.6,62.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '301.6,62.6 301.6,662.4 303.5,662.4 303.5,61.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '303.5,61.3 303.5,662.4 305.4,662.4 305.4,60.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '305.4,60.2 305.4,662.4 307.3,662.4 307.3,59.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '307.3,59.2 307.3,662.4 309.2,662.4 309.2,58.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '309.2,58.2 309.2,662.4 311.1,662.4 311.1,57.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '311.1,57.4 311.1,662.4 313.0,662.4 313.0,56.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '313.0,56.7 313.0,662.4 314.9,662.4 314.9,56.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '314.9,56.1 314.9,662.4 316.8,662.4 316.8,55.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '316.8,55.6 316.8,662.4 318.7,662.4 318.7,55.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '318.7,55.2 318.7,662.4 320.6,662.4 320.6,54.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '320.6,54.8 320.6,662.4 322.5,662.4 322.5,54.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '322.5,54.6 322.5,662.4 324.4,662.4 324.4,54.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '324.4,54.5 324.4,662.4 326.3,662.4 326.3,54.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '326.3,54.4 326.3,662.4 328.2,662.4 328.2,54.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '328.2,54.4 328.2,662.4 330.1,662.4 330.1,54.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '330.1,54.5 330.1,662.4 332.0,662.4 332.0,54.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '332.0,54.6 332.0,662.4 333.9,662.4 333.9,54.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '333.9,54.9 333.9,662.4 335.8,662.4 335.8,55.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '335.8,55.2 335.8,662.4 337.7,662.4 337.7,55.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '337.7,55.5 337.7,662.4 339.7,662.4 339.7,55.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '339.7,55.9 339.7,662.4 341.6,662.4 341.6,56.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '341.6,56.4 341.6,662.4 343.5,662.4 343.5,56.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '343.5,56.9 343.5,662.4 345.4,662.4 345.4,57.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '345.4,57.5 345.4,662.4 347.3,662.4 347.3,58.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '347.3,58.1 347.3,662.4 349.2,662.4 349.2,58.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '349.2,58.8 349.2,662.4 351.1,662.4 351.1,59.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '351.1,59.5 351.1,662.4 353.0,662.4 353.0,60.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '353.0,60.2 353.0,662.4 354.9,662.4 354.9,61.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '354.9,61.0 354.9,662.4 356.8,662.4 356.8,61.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '356.8,61.8 356.8,662.4 358.7,662.4 358.7,62.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '358.7,62.7 358.7,662.4 360.6,662.4 360.6,63.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '360.6,63.6 360.6,662.4 362.5,662.4 362.5,64.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '362.5,64.5 362.5,662.4 364.4,662.4 364.4,65.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '364.4,65.5 364.4,662.4 366.3,662.4 366.3,66.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '366.3,66.5 366.3,662.4 368.2,662.4 368.2,67.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '368.2,67.6 368.2,662.4 370.1,662.4 370.1,68.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '370.1,68.8 370.1,662.4 372.0,662.4 372.0,69.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '372.0,69.9 372.0,662.4 373.9,662.4 373.9,71.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '373.9,71.2 373.9,662.4 375.8,662.4 375.8,72.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '375.8,72.4 375.8,662.4 377.7,662.4 377.7,73.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '377.7,73.8 377.7,662.4 379.6,662.4 379.6,75.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '379.6,75.1 379.6,662.4 381.5,662.4 381.5,76.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '381.5,76.5 381.5,662.4 383.4,662.4 383.4,77.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '383.4,77.9 383.4,662.4 385.3,662.4 385.3,79.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '385.3,79.4 385.3,662.4 387.2,662.4 387.2,80.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '387.2,80.8 387.2,662.4 389.2,662.4 389.2,82.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '389.2,82.3 389.2,662.4 391.1,662.4 391.1,83.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '391.1,83.8 391.1,662.4 393.0,662.4 393.0,85.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '393.0,85.2 393.0,662.4 394.9,662.4 394.9,86.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '394.9,86.6 394.9,662.4 396.8,662.4 396.8,88.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '396.8,88.0 396.8,662.4 398.7,662.4 398.7,89.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '398.7,89.4 398.7,662.4 400.6,662.4 400.6,90.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '400.6,90.7 400.6,662.4 402.5,662.4 402.5,91.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '402.5,91.9 402.5,662.4 404.4,662.4 404.4,93.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '404.4,93.0 404.4,662.4 406.3,662.4 406.3,94.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '406.3,94.1 406.3,662.4 408.2,662.4 408.2,95.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '408.2,95.1 408.2,662.4 410.1,662.4 410.1,96.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '410.1,96.0 410.1,662.4 412.0,662.4 412.0,96.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '412.0,96.8 412.0,662.4 413.9,662.4 413.9,97.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '413.9,97.5 413.9,662.4 415.8,662.4 415.8,98.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '415.8,98.1 415.8,662.4 417.7,662.4 417.7,98.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '417.7,98.6 417.7,662.4 419.6,662.4 419.6,99.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '419.6,99.0 419.6,662.4 421.5,662.4 421.5,99.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '421.5,99.3 421.5,662.4 423.4,662.4 423.4,99.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '423.4,99.5 423.4,662.4 425.3,662.4 425.3,99.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '425.3,99.6 425.3,662.4 427.2,662.4 427.2,99.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '427.2,99.7 427.2,662.4 429.1,662.4 429.1,99.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '429.1,99.6 429.1,662.4 431.0,662.4 431.0,99.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '431.0,99.6 431.0,662.4 432.9,662.4 432.9,99.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '432.9,99.4 432.9,662.4 434.8,662.4 434.8,99.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '434.8,99.3 434.8,662.4 436.7,662.4 436.7,99.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '436.7,99.1 436.7,662.4 438.7,662.4 438.7,98.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '438.7,98.9 438.7,662.4 440.6,662.4 440.6,98.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '440.6,98.7 440.6,662.4 442.5,662.4 442.5,98.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '442.5,98.5 442.5,662.4 444.4,662.4 444.4,98.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '444.4,98.3 444.4,662.4 446.3,662.4 446.3,98.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '446.3,98.2 446.3,662.4 448.2,662.4 448.2,98.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '448.2,98.1 448.2,662.4 450.1,662.4 450.1,98.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '450.1,98.0 450.1,662.4 452.0,662.4 452.0,98.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '452.0,98.0 452.0,662.4 453.9,662.4 453.9,98.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '453.9,98.0 453.9,662.4 455.8,662.4 455.8,98.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '455.8,98.1 455.8,662.4 457.7,662.4 457.7,98.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '457.7,98.3 457.7,662.4 459.6,662.4 459.6,98.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '459.6,98.5 459.6,662.4 461.5,662.4 461.5,98.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '461.5,98.8 461.5,662.4 463.4,662.4 463.4,99.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '463.4,99.2 463.4,662.4 465.3,662.4 465.3,99.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '465.3,99.6 465.3,662.4 467.2,662.4 467.2,100.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '467.2,100.1 467.2,662.4 469.1,662.4 469.1,100.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '469.1,100.6 469.1,662.4 471.0,662.4 471.0,101.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '471.0,101.1 471.0,662.4 472.9,662.4 472.9,101.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '472.9,101.8 472.9,662.4 474.8,662.4 474.8,102.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '474.8,102.4 474.8,662.4 476.7,662.4 476.7,103.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '476.7,103.1 476.7,662.4 478.6,662.4 478.6,103.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '478.6,103.8 478.6,662.4 480.5,662.4 480.5,104.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '480.5,104.6 480.5,662.4 482.4,662.4 482.4,105.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '482.4,105.4 482.4,662.4 484.3,662.4 484.3,106.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '484.3,106.2 484.3,662.4 486.2,662.4 486.2,107.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '486.2,107.1 486.2,662.4 488.1,662.4 488.1,108.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '488.1,108.0 488.1,662.4 490.1,662.4 490.1,108.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '490.1,108.9 490.1,662.4 492.0,662.4 492.0,109.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '492.0,109.9 492.0,662.4 493.9,662.4 493.9,110.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '493.9,110.9 493.9,662.4 495.8,662.4 495.8,111.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '495.8,111.9 495.8,662.4 497.7,662.4 497.7,113.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '497.7,113.0 497.7,662.4 499.6,662.4 499.6,114.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '499.6,114.1 499.6,662.4 501.5,662.4 501.5,115.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '501.5,115.3 501.5,662.4 503.4,662.4 503.4,116.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '503.4,116.5 503.4,662.4 505.3,662.4 505.3,117.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '505.3,117.8 505.3,662.4 507.2,662.4 507.2,119.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '507.2,119.1 507.2,662.4 509.1,662.4 509.1,120.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '509.1,120.5 509.1,662.4 511.0,662.4 511.0,121.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '511.0,121.9 511.0,662.4 512.9,662.4 512.9,123.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '512.9,123.4 512.9,662.4 514.8,662.4 514.8,124.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '514.8,124.9 514.8,662.4 516.7,662.4 516.7,126.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '516.7,126.5 516.7,662.4 518.6,662.4 518.6,128.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '518.6,128.1 518.6,662.4 520.5,662.4 520.5,129.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '520.5,129.8 520.5,662.4 522.4,662.4 522.4,131.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '522.4,131.5 522.4,662.4 524.3,662.4 524.3,133.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '524.3,133.2 524.3,662.4 526.2,662.4 526.2,135.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '526.2,135.0 526.2,662.4 528.1,662.4 528.1,136.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '528.1,136.9 528.1,662.4 530.0,662.4 530.0,138.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '530.0,138.8 530.0,662.4 531.9,662.4 531.9,140.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '531.9,140.7 531.9,662.4 533.8,662.4 533.8,142.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '533.8,142.7 533.8,662.4 535.7,662.4 535.7,144.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '535.7,144.7 535.7,662.4 537.6,662.4 537.6,146.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '537.6,146.8 537.6,662.4 539.6,662.4 539.6,148.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '539.6,148.9 539.6,662.4 541.5,662.4 541.5,151.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '541.5,151.1 541.5,662.4 543.4,662.4 543.4,153.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '543.4,153.3 543.4,662.4 545.3,662.4 545.3,155.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '545.3,155.6 545.3,662.4 547.2,662.4 547.2,158.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '547.2,158.0 547.2,662.4 549.1,662.4 549.1,160.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '549.1,160.4 549.1,662.4 551.0,662.4 551.0,162.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '551.0,162.9 551.0,662.4 552.9,662.4 552.9,165.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '552.9,165.5 552.9,662.4 554.8,662.4 554.8,168.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '554.8,168.2 554.8,662.4 556.7,662.4 556.7,170.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '556.7,170.9 556.7,662.4 558.6,662.4 558.6,173.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '558.6,173.7 558.6,662.4 560.5,662.4 560.5,176.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '560.5,176.6 560.5,662.4 562.4,662.4 562.4,179.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '562.4,179.6 562.4,662.4 564.3,662.4 564.3,182.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '564.3,182.6 564.3,662.4 566.2,662.4 566.2,185.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '566.2,185.8 566.2,662.4 568.1,662.4 568.1,189.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '568.1,189.0 568.1,662.4 570.0,662.4 570.0,192.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '570.0,192.2 570.0,662.4 571.9,662.4 571.9,195.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '571.9,195.6 571.9,662.4 573.8,662.4 573.8,199.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '573.8,199.0 573.8,662.4 575.7,662.4 575.7,202.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '575.7,202.5 575.7,662.4 577.6,662.4 577.6,206.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '577.6,206.0 577.6,662.4 579.5,662.4 579.5,209.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '579.5,209.6 579.5,662.4 581.4,662.4 581.4,213.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '581.4,213.2 581.4,662.4 583.3,662.4 583.3,216.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '583.3,216.9 583.3,662.4 585.2,662.4 585.2,220.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '585.2,220.6 585.2,662.4 587.1,662.4 587.1,224.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '587.1,224.3 587.1,662.4 589.1,662.4 589.1,228.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '589.1,228.1 589.1,662.4 591.0,662.4 591.0,231.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '591.0,231.8 591.0,662.4 592.9,662.4 592.9,235.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '592.9,235.6 592.9,662.4 594.8,662.4 594.8,239.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '594.8,239.4 594.8,662.4 596.7,662.4 596.7,243.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '596.7,243.2 596.7,662.4 598.6,662.4 598.6,246.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '598.6,246.9 598.6,662.4 600.5,662.4 600.5,250.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '600.5,250.7 600.5,662.4 602.4,662.4 602.4,254.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '602.4,254.4 602.4,662.4 604.3,662.4 604.3,258.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '604.3,258.0 604.3,662.4 606.2,662.4 606.2,261.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '606.2,261.7 606.2,662.4 608.1,662.4 608.1,265.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '608.1,265.2 608.1,662.4 610.0,662.4 610.0,268.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '610.0,268.7 610.0,662.4 611.9,662.4 611.9,272.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '611.9,272.1 611.9,662.4 613.8,662.4 613.8,275.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '613.8,275.5 613.8,662.4 615.7,662.4 615.7,278.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '615.7,278.8 615.7,662.4 617.6,662.4 617.6,281.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '617.6,281.9 617.6,662.4 619.5,662.4 619.5,285.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '619.5,285.0 619.5,662.4 621.4,662.4 621.4,288.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '621.4,288.0 621.4,662.4 623.3,662.4 623.3,290.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '623.3,290.9 623.3,662.4 625.2,662.4 625.2,293.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '625.2,293.6 625.2,662.4 627.1,662.4 627.1,296.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '627.1,296.3 627.1,662.4 629.0,662.4 629.0,298.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '629.0,298.9 629.0,662.4 630.9,662.4 630.9,301.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '630.9,301.4 630.9,662.4 632.8,662.4 632.8,303.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '632.8,303.8 632.8,662.4 634.7,662.4 634.7,306.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '634.7,306.2 634.7,662.4 636.6,662.4 636.6,308.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '636.6,308.5 636.6,662.4 638.5,662.4 638.5,310.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '638.5,310.7 638.5,662.4 640.5,662.4 640.5,312.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '640.5,312.9 640.5,662.4 642.4,662.4 642.4,315.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '642.4,315.0 642.4,662.4 644.3,662.4 644.3,317.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '644.3,317.1 644.3,662.4 646.2,662.4 646.2,319.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '646.2,319.1 646.2,662.4 648.1,662.4 648.1,321.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '648.1,321.2 648.1,662.4 650.0,662.4 650.0,323.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '650.0,323.2 650.0,662.4 651.9,662.4 651.9,325.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '651.9,325.2 651.9,662.4 653.8,662.4 653.8,327.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '653.8,327.2 653.8,662.4 655.7,662.4 655.7,329.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '655.7,329.2 655.7,662.4 657.6,662.4 657.6,331.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '657.6,331.2 657.6,662.4 659.5,662.4 659.5,333.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '659.5,333.2 659.5,662.4 661.4,662.4 661.4,335.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '661.4,335.2 661.4,662.4 663.3,662.4 663.3,337.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '663.3,337.2 663.3,662.4 665.2,662.4 665.2,339.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '665.2,339.2 665.2,662.4 667.1,662.4 667.1,341.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '667.1,341.1 667.1,662.4 669.0,662.4 669.0,343.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '669.0,343.1 669.0,662.4 670.9,662.4 670.9,345.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '670.9,345.0 670.9,662.4 672.8,662.4 672.8,346.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '672.8,346.9 672.8,662.4 674.7,662.4 674.7,348.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '674.7,348.7 674.7,662.4 676.6,662.4 676.6,350.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '676.6,350.6 676.6,662.4 678.5,662.4 678.5,352.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '678.5,352.4 678.5,662.4 680.4,662.4 680.4,354.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '680.4,354.1 680.4,662.4 682.3,662.4 682.3,355.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '682.3,355.9 682.3,662.4 684.2,662.4 684.2,357.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '684.2,357.6 684.2,662.4 686.1,662.4 686.1,359.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '686.1,359.3 686.1,662.4 688.0,662.4 688.0,361.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '688.0,361.0 688.0,662.4 690.0,662.4 690.0,362.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '690.0,362.6 690.0,662.4 691.9,662.4 691.9,364.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '691.9,364.3 691.9,662.4 693.8,662.4 693.8,365.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '693.8,365.9 693.8,662.4 695.7,662.4 695.7,367.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '695.7,367.5 695.7,662.4 697.6,662.4 697.6,369.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '697.6,369.2 697.6,662.4 699.5,662.4 699.5,370.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '699.5,370.8 699.5,662.4 701.4,662.4 701.4,372.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '701.4,372.5 701.4,662.4 703.3,662.4 703.3,374.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '703.3,374.2 703.3,662.4 705.2,662.4 705.2,375.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '705.2,375.9 705.2,662.4 707.1,662.4 707.1,377.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '707.1,377.7 707.1,662.4 709.0,662.4 709.0,379.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '709.0,379.5 709.0,662.4 710.9,662.4 710.9,381.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '710.9,381.3 710.9,662.4 712.8,662.4 712.8,383.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '712.8,383.2 712.8,662.4 714.7,662.4 714.7,385.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '714.7,385.2 714.7,662.4 716.6,662.4 716.6,387.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '716.6,387.2 716.6,662.4 718.5,662.4 718.5,389.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '718.5,389.2 718.5,662.4 720.4,662.4 720.4,391.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '720.4,391.4 720.4,662.4 722.3,662.4 722.3,393.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '722.3,393.5 722.3,662.4 724.2,662.4 724.2,395.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '724.2,395.8 724.2,662.4 726.1,662.4 726.1,398.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '726.1,398.1 726.1,662.4 728.0,662.4 728.0,400.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '728.0,400.4 728.0,662.4 729.9,662.4 729.9,402.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '729.9,402.8 729.9,662.4 731.8,662.4 731.8,405.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '731.8,405.2 731.8,662.4 733.7,662.4 733.7,407.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '733.7,407.7 733.7,662.4 735.6,662.4 735.6,410.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '735.6,410.2 735.6,662.4 737.5,662.4 737.5,412.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '737.5,412.8 737.5,662.4 739.5,662.4 739.5,415.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '739.5,415.4 739.5,662.4 741.4,662.4 741.4,418.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '741.4,418.0 741.4,662.4 743.3,662.4 743.3,420.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '743.3,420.6 743.3,662.4 745.2,662.4 745.2,423.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '745.2,423.3 745.2,662.4 747.1,662.4 747.1,425.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '747.1,425.9 747.1,662.4 749.0,662.4 749.0,428.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '749.0,428.5 749.0,662.4 750.9,662.4 750.9,431.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '750.9,431.2 750.9,662.4 752.8,662.4 752.8,433.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '752.8,433.8 752.8,662.4 754.7,662.4 754.7,436.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '754.7,436.4 754.7,662.4 756.6,662.4 756.6,439.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '756.6,439.0 756.6,662.4 758.5,662.4 758.5,441.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '758.5,441.6 758.5,662.4 760.4,662.4 760.4,444.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '760.4,444.1 760.4,662.4 762.3,662.4 762.3,446.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '762.3,446.7 762.3,662.4 764.2,662.4 764.2,449.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '764.2,449.2 764.2,662.4 766.1,662.4 766.1,451.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '766.1,451.7 766.1,662.4 768.0,662.4 768.0,454.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '768.0,454.1 768.0,662.4 769.9,662.4 769.9,456.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '769.9,456.5 769.9,662.4 771.8,662.4 771.8,458.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '771.8,458.9 771.8,662.4 773.7,662.4 773.7,461.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '773.7,461.3 773.7,662.4 775.6,662.4 775.6,463.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '775.6,463.7 775.6,662.4 777.5,662.4 777.5,466.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '777.5,466.0 777.5,662.4 779.4,662.4 779.4,468.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '779.4,468.3 779.4,662.4 781.3,662.4 781.3,470.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '781.3,470.6 781.3,662.4 783.2,662.4 783.2,472.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '783.2,472.9 783.2,662.4 785.1,662.4 785.1,475.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '785.1,475.1 785.1,662.4 787.0,662.4 787.0,477.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '787.0,477.3 787.0,662.4 789.0,662.4 789.0,479.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '789.0,479.5 789.0,662.4 790.9,662.4 790.9,481.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '790.9,481.7 790.9,662.4 792.8,662.4 792.8,483.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '792.8,483.9 792.8,662.4 794.7,662.4 794.7,486.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '794.7,486.0 794.7,662.4 796.6,662.4 796.6,488.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '796.6,488.2 796.6,662.4 798.5,662.4 798.5,490.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '798.5,490.3 798.5,662.4 800.4,662.4 800.4,492.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '800.4,492.4 800.4,662.4 802.3,662.4 802.3,494.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '802.3,494.4 802.3,662.4 804.2,662.4 804.2,496.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '804.2,496.5 804.2,662.4 806.1,662.4 806.1,498.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '806.1,498.5 806.1,662.4 808.0,662.4 808.0,500.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '808.0,500.5 808.0,662.4 809.9,662.4 809.9,502.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '809.9,502.5 809.9,662.4 811.8,662.4 811.8,504.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '811.8,504.5 811.8,662.4 813.7,662.4 813.7,506.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '813.7,506.5 813.7,662.4 815.6,662.4 815.6,508.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '815.6,508.4 815.6,662.4 817.5,662.4 817.5,510.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '817.5,510.3 817.5,662.4 819.4,662.4 819.4,512.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '819.4,512.1 819.4,662.4 821.3,662.4 821.3,513.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '821.3,513.9 821.3,662.4 823.2,662.4 823.2,515.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '823.2,515.7 823.2,662.4 825.1,662.4 825.1,517.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '825.1,517.5 825.1,662.4 827.0,662.4 827.0,519.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '827.0,519.2 827.0,662.4 828.9,662.4 828.9,520.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '828.9,520.9 828.9,662.4 830.8,662.4 830.8,522.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '830.8,522.5 830.8,662.4 832.7,662.4 832.7,524.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '832.7,524.1 832.7,662.4 834.6,662.4 834.6,525.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '834.6,525.6 834.6,662.4 836.5,662.4 836.5,527.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '836.5,527.1 836.5,662.4 838.4,662.4 838.4,528.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '838.4,528.6 838.4,662.4 840.4,662.4 840.4,530.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '840.4,530.0 840.4,662.4 842.3,662.4 842.3,531.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '842.3,531.4 842.3,662.4 844.2,662.4 844.2,532.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '844.2,532.7 844.2,662.4 846.1,662.4 846.1,534.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '846.1,534.0 846.1,662.4 848.0,662.4 848.0,535.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '848.0,535.3 848.0,662.4 849.9,662.4 849.9,536.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '849.9,536.5 849.9,662.4 851.8,662.4 851.8,537.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '851.8,537.8 851.8,662.4 853.7,662.4 853.7,538.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '853.7,538.9 853.7,662.4 855.6,662.4 855.6,540.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '855.6,540.1 855.6,662.4 857.5,662.4 857.5,541.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '857.5,541.3 857.5,662.4 859.4,662.4 859.4,542.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '859.4,542.4 859.4,662.4 861.3,662.4 861.3,543.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '861.3,543.5 861.3,662.4 863.2,662.4 863.2,544.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '863.2,544.6 863.2,662.4 865.1,662.4 865.1,545.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '865.1,545.7 865.1,662.4 867.0,662.4 867.0,546.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '867.0,546.8 867.0,662.4 868.9,662.4 868.9,547.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '868.9,547.9 868.9,662.4 870.8,662.4 870.8,549.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '870.8,549.0 870.8,662.4 872.7,662.4 872.7,550.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '872.7,550.1 872.7,662.4 874.6,662.4 874.6,551.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '874.6,551.2 874.6,662.4 876.5,662.4 876.5,552.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '876.5,552.3 876.5,662.4 878.4,662.4 878.4,553.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '878.4,553.4 878.4,662.4 880.3,662.4 880.3,554.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '880.3,554.5 880.3,662.4 882.2,662.4 882.2,555.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '882.2,555.6 882.2,662.4 884.1,662.4 884.1,556.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '884.1,556.7 884.1,662.4 886.0,662.4 886.0,557.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '886.0,557.8 886.0,662.4 887.9,662.4 887.9,558.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '887.9,558.9 887.9,662.4 889.9,662.4 889.9,560.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '889.9,560.0 889.9,662.4 891.8,662.4 891.8,561.1 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '891.8,561.1 891.8,662.4 893.7,662.4 893.7,562.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '893.7,562.2 893.7,662.4 895.6,662.4 895.6,563.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '895.6,563.3 895.6,662.4 897.5,662.4 897.5,564.4 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '897.5,564.4 897.5,662.4 899.4,662.4 899.4,565.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '899.4,565.6 899.4,662.4 901.3,662.4 901.3,566.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '901.3,566.7 901.3,662.4 903.2,662.4 903.2,567.8 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '903.2,567.8 903.2,662.4 905.1,662.4 905.1,568.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '905.1,568.9 905.1,662.4 907.0,662.4 907.0,570.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '907.0,570.0 907.0,662.4 908.9,662.4 908.9,571.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '908.9,571.2 908.9,662.4 910.8,662.4 910.8,572.3 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '910.8,572.3 910.8,662.4 912.7,662.4 912.7,573.5 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '912.7,573.5 912.7,662.4 914.6,662.4 914.6,574.6 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '914.6,574.6 914.6,662.4 916.5,662.4 916.5,575.7 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '916.5,575.7 916.5,662.4 918.4,662.4 918.4,576.9 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '918.4,576.9 918.4,662.4 920.3,662.4 920.3,578.0 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '920.3,578.0 920.3,662.4 922.2,662.4 922.2,579.2 '/>
+		<polygon fill = 'rgb( 31, 120, 180)' fill-opacity = '0.250000' points = '922.2,579.2 922.2,662.4 924.1,662.4 924.1,580.4 '/>
+	</g>
+</g>
+	</g>
+	<g id="gnuplot_plot_3" ><title>Point estimate</title>
+<g fill="none" color="white" stroke="rgb( 31, 120, 180)" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(1089.0,103.0)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="start">
+		<text><tspan font-family="Helvetica" >Point estimate</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='rgb( 31, 120, 180)'  d='M1038.5,99.1 L1080.7,99.1 M483.9,662.4 L483.9,106.0  '/></g>
+	</g>
+	<g id="gnuplot_plot_4" ><title>Noise threshold</title>
+<g fill="none" color="white" stroke="rgb( 31, 120, 180)" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g transform="translate(1089.0,121.0)" stroke="none" fill="black" font-family="Helvetica" font-size="12.00"  text-anchor="start">
+		<text><tspan font-family="Helvetica" >Noise threshold</tspan></text>
+	</g>
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<g stroke='none' shape-rendering='crispEdges'>
+		<polygon fill = 'rgb(227,  26,  28)' fill-opacity = '0.100000' points = '1038.5,121.6 1080.7,121.6 1080.7,112.6 1038.5,112.6 '/>
+		<polygon fill = 'rgb(227,  26,  28)' fill-opacity = '0.100000' points = '63.6,54.1 63.6,662.4 758.0,662.4 758.0,54.1 '/>
+	</g>
+</g>
+	</g>
+<g fill="none" color="white" stroke="rgb(227,  26,  28)" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="2.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="black" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+	<path stroke='black'  d='M63.6,54.1 L63.6,662.4 L1013.6,662.4 L1013.6,54.1 L63.6,54.1 Z  '/></g>
+<g fill="none" color="black" stroke="currentColor" stroke-width="1.00" stroke-linecap="butt" stroke-linejoin="miter">
+</g>
+</g>
+</svg>
+
