@@ -29,12 +29,12 @@ mod ghost {
     /// Reverse the list.
     pub fn reverse<'id, T>(
         mut list: Rc<GhostCell<'id, Node<'id, T>>>,
-        set: &mut GhostToken<'id>,
+        token: &mut GhostToken<'id>,
     ) -> Option<Rc<GhostCell<'id, Node<'id, T>>>> {
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -48,21 +48,21 @@ mod ghost {
     }
 
     pub fn main(list_size: u32, print: impl Fn(&u32)) {
-        GhostToken::new(|mut set| {
+        GhostToken::new(|mut token| {
             let list = init(list_size);
-            print_list(Some(&*list), &set, |n| print(n));
-            let reversed = reverse(list, &mut set);
-            print_list(reversed.as_deref(), &set, |n| print(n));
+            print_list(Some(&*list), &token, |n| print(n));
+            let reversed = reverse(list, &mut token);
+            print_list(reversed.as_deref(), &token, |n| print(n));
         });
     }
 
     pub fn print_list<'a, 'id, T>(
         mut list: Option<&'a GhostCell<'id, Node<'id, T>>>,
-        set: &'a GhostToken<'id>,
+        token: &'a GhostToken<'id>,
         print: impl Fn(&T),
     ) {
         while let Some(node) = list {
-            let node = set.get(&node);
+            let node = token.borrow(&node);
             print(&node.data);
             list = node.next.as_deref();
         }
@@ -107,12 +107,12 @@ mod arc_ghost {
     /// Reverse the list.
     pub fn reverse<'id, T>(
         mut list: Arc<GhostCell<'id, Node<'id, T>>>,
-        set: &mut GhostToken<'id>,
+        token: &mut GhostToken<'id>,
     ) -> Option<Arc<GhostCell<'id, Node<'id, T>>>> {
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -126,33 +126,33 @@ mod arc_ghost {
     }
 
     pub fn main(list_size: u32, print: impl Fn(&u32)) {
-        GhostToken::new(|mut set| {
+        GhostToken::new(|mut token| {
             let list = init(list_size);
-            print_list(Some(&*list), &set, |n| print(n));
-            let reversed = reverse(list, &mut set);
-            print_list(reversed.as_deref(), &set, |n| print(n));
+            print_list(Some(&*list), &token, |n| print(n));
+            let reversed = reverse(list, &mut token);
+            print_list(reversed.as_deref(), &token, |n| print(n));
         });
     }
 
     pub fn par_main(list_size: u32, print: impl Fn(&u32) + Sync) {
-        GhostToken::new(|mut set| {
+        GhostToken::new(|mut token| {
             let list = init(list_size);
             rayon::join(
-                || print_list(Some(&*list), &set, |n| print(n)),
-                || print_list(Some(&*list), &set, |n| print(n)),
+                || print_list(Some(&*list), &token, |n| print(n)),
+                || print_list(Some(&*list), &token, |n| print(n)),
             );
-            let reversed = reverse(list, &mut set);
-            print_list(reversed.as_deref(), &set, |n| print(n));
+            let reversed = reverse(list, &mut token);
+            print_list(reversed.as_deref(), &token, |n| print(n));
         });
     }
 
     pub fn print_list<'a, 'id, T>(
         mut list: Option<&'a GhostCell<'id, Node<'id, T>>>,
-        set: &'a GhostToken<'id>,
+        token: &'a GhostToken<'id>,
         print: impl Fn(&T),
     ) {
         while let Some(node) = list {
-            let node = set.get(&node);
+            let node = token.borrow(&node);
             print(&node.data);
             list = node.next.as_deref();
         }
@@ -161,12 +161,12 @@ mod arc_ghost {
     pub fn par_print_list<'a, 'id, T: Send + Sync>(
         num_threads: usize,
         list: &'a GhostCell<'id, Node<'id, T>>,
-        set: &'a GhostToken<'id>,
+        token: &'a GhostToken<'id>,
         print: impl Fn(&T) + Sync,
     ) {
         (0..num_threads)
             .into_par_iter()
-            .for_each(|_| print_list(Some(list), &set, |n| print(n)));
+            .for_each(|_| print_list(Some(list), &token, |n| print(n)));
     }
 }
 
@@ -307,12 +307,12 @@ mod arena {
     /// Reverse the list.
     pub fn reverse<'arena, 'id, T>(
         mut list: &'arena GhostCell<'id, Node<'arena, 'id, T>>,
-        set: &mut GhostToken<'id>,
+        token: &mut GhostToken<'id>,
     ) -> Option<&'arena GhostCell<'id, Node<'arena, 'id, T>>> {
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -326,25 +326,25 @@ mod arena {
     }
 
     pub fn main(list_size: u32, print: impl Fn(&u32) + Sync) {
-        GhostToken::new(|mut set| {
+        GhostToken::new(|mut token| {
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = init(&mut arena, list_size);
-            print_list(Some(&*list), &set, |n| print(n));
-            let reversed = reverse(list, &mut set);
-            print_list(reversed, &set, |n| print(n));
+            print_list(Some(&*list), &token, |n| print(n));
+            let reversed = reverse(list, &mut token);
+            print_list(reversed, &token, |n| print(n));
         });
     }
 
     pub fn par_main(list_size: u32, print: impl Fn(&u32) + Sync) {
-        GhostToken::new(|mut set| {
+        GhostToken::new(|mut token| {
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = init(&mut arena, list_size);
             rayon::join(
-                || print_list(Some(&*list), &set, |n| print(n)),
-                || print_list(Some(&*list), &set, |n| print(n)),
+                || print_list(Some(&*list), &token, |n| print(n)),
+                || print_list(Some(&*list), &token, |n| print(n)),
             );
-            let reversed = reverse(list, &mut set);
-            print_list(reversed, &set, |n| print(n));
+            let reversed = reverse(list, &mut token);
+            print_list(reversed, &token, |n| print(n));
         });
     }
 
@@ -354,11 +354,11 @@ mod arena {
 
     pub fn print_list<'arena, 'id, T>(
         mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>,
-        set: &GhostToken<'id>,
+        token: &GhostToken<'id>,
         print: impl Fn(&T),
     ) {
         while let Some(node) = list {
-            let node = set.get(&node);
+            let node = token.borrow(&node);
             print(&node.data);
             list = node.next;
         }
@@ -367,12 +367,12 @@ mod arena {
     pub fn par_print_list<'arena, 'id, T: Send + Sync>(
         num_threads: usize,
         list: &GhostCell<'id, Node<'arena, 'id, T>>,
-        set: &GhostToken<'id>,
+        token: &GhostToken<'id>,
         print: impl Fn(&T) + Sync,
     ) {
         (0..num_threads)
             .into_par_iter()
-            .for_each(|_| print_list(Some(list), &set, |n| print(n)));
+            .for_each(|_| print_list(Some(list), &token, |n| print(n)));
     }
 }
 
@@ -544,13 +544,13 @@ mod rwlock_arena {
     /// Reverse the list.
     pub fn reverse<'arena, 'id, T>(
         mut list: &'arena GhostCell<'id, Node<'arena, 'id, T>>,
-        set: &RwLock<GhostToken<'id>>,
+        token: &RwLock<GhostToken<'id>>,
     ) -> Option<&'arena GhostCell<'id, Node<'arena, 'id, T>>> {
-        let mut set = set.write().unwrap();
+        let mut token = token.write().unwrap();
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -564,38 +564,38 @@ mod rwlock_arena {
     }
 
     pub fn main(list_size: u32, print: impl Fn(&u32) + Sync) {
-        GhostToken::new(|set| {
-            let set = RwLock::new(set);
+        GhostToken::new(|token| {
+            let token = RwLock::new(token);
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = init(&mut arena, list_size);
-            print_list(Some(&*list), &set, |n| print(n));
-            let reversed = reverse(list, &set);
-            print_list(reversed, &set, |n| print(n));
+            print_list(Some(&*list), &token, |n| print(n));
+            let reversed = reverse(list, &token);
+            print_list(reversed, &token, |n| print(n));
         });
     }
 
     pub fn par_main(list_size: u32, print: impl Fn(&u32) + Sync) {
-        GhostToken::new(|set| {
-            let set = RwLock::new(set);
+        GhostToken::new(|token| {
+            let token = RwLock::new(token);
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = init(&mut arena, list_size);
             rayon::join(
-                || print_list(Some(&*list), &set, |n| print(n)),
-                || print_list(Some(&*list), &set, |n| print(n)),
+                || print_list(Some(&*list), &token, |n| print(n)),
+                || print_list(Some(&*list), &token, |n| print(n)),
             );
-            let reversed = reverse(list, &set);
-            print_list(reversed, &set, |n| print(n));
+            let reversed = reverse(list, &token);
+            print_list(reversed, &token, |n| print(n));
         });
     }
 
     pub fn print_list<'arena, 'id, T>(
         mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>,
-        set: &RwLock<GhostToken<'id>>,
+        token: &RwLock<GhostToken<'id>>,
         print: impl Fn(&T),
     ) {
-        let set = set.read().unwrap();
+        let token = token.read().unwrap();
         while let Some(node) = list {
-            let node = set.get(&node);
+            let node = token.borrow(&node);
             print(&node.data);
             list = node.next;
         }
@@ -604,12 +604,12 @@ mod rwlock_arena {
     pub fn par_print_list<'arena, 'id, T: Send + Sync>(
         num_threads: usize,
         list: &GhostCell<'id, Node<'arena, 'id, T>>,
-        set: &RwLock<GhostToken<'id>>,
+        token: &RwLock<GhostToken<'id>>,
         print: impl Fn(&T) + Sync,
     ) {
         (0..num_threads)
             .into_par_iter()
-            .for_each(|_| print_list(Some(list), &set, |n| print(n)));
+            .for_each(|_| print_list(Some(list), &token, |n| print(n)));
     }
 }
 
@@ -1285,16 +1285,16 @@ fn bench_linked_list(c: &mut Criterion) {
         b.iter(|| ghost::init(black_box(list_size)))
     });
     c.bench_function("linked list rc ghostcell reverse", |b| {
-        ghostcell_examples::GhostToken::new(|mut set| {
+        ghostcell_examples::GhostToken::new(|mut token| {
             let mut list = ghost::init(list_size);
-            b.iter(|| list = black_box(ghost::reverse(list.clone(), &mut set)).unwrap());
+            b.iter(|| list = black_box(ghost::reverse(list.clone(), &mut token)).unwrap());
         });
     });
     c.bench_function("linked list rc ghostcell print", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let list = ghost::init(list_size);
             b.iter(|| {
-                black_box(ghost::print_list(Some(&*list), &set, |n| {
+                black_box(ghost::print_list(Some(&*list), &token, |n| {
                     black_box(n);
                 }))
             });
@@ -1321,36 +1321,36 @@ fn bench_linked_list(c: &mut Criterion) {
         })
     });
     c.bench_function("linked list arc ghostcell reverse", |b| {
-        ghostcell_examples::GhostToken::new(|mut set| {
+        ghostcell_examples::GhostToken::new(|mut token| {
             let mut list = arc_ghost::init(list_size);
-            b.iter(|| list = black_box(arc_ghost::reverse(list.clone(), &mut set)).unwrap());
+            b.iter(|| list = black_box(arc_ghost::reverse(list.clone(), &mut token)).unwrap());
         });
     });
     c.bench_function("linked list arc ghostcell print", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let list = arc_ghost::init(list_size);
             b.iter(|| {
-                black_box(arc_ghost::print_list(Some(&list), &set, |n| {
+                black_box(arc_ghost::print_list(Some(&list), &token, |n| {
                     black_box(n);
                 }))
             });
         });
     });
     c.bench_function("linked list arc ghostcell par_print (×2)", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let list = arc_ghost::init(par_list_size);
             b.iter(|| {
-                black_box(arc_ghost::par_print_list(2, &list, &set, |n| {
+                black_box(arc_ghost::par_print_list(2, &list, &token, |n| {
                     black_box(n);
                 }))
             });
         });
     });
     c.bench_function("linked list arc ghostcell par_print (×4)", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let list = arc_ghost::init(par_list_size);
             b.iter(|| {
-                black_box(arc_ghost::par_print_list(4, &list, &set, |n| {
+                black_box(arc_ghost::par_print_list(4, &list, &token, |n| {
                     black_box(n);
                 }))
             });
@@ -1434,40 +1434,40 @@ fn bench_linked_list(c: &mut Criterion) {
         })
     });
     c.bench_function("linked list arena ghostcell reverse", |b| {
-        ghostcell_examples::GhostToken::new(|mut set| {
+        ghostcell_examples::GhostToken::new(|mut token| {
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let mut list = arena::init(&mut arena, list_size);
-            b.iter(|| list = black_box(arena::reverse(list, &mut set)).unwrap());
+            b.iter(|| list = black_box(arena::reverse(list, &mut token)).unwrap());
         });
     });
     c.bench_function("linked list arena ghostcell print", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = arena::init(&mut arena, list_size);
             b.iter(|| {
-                black_box(arena::print_list(Some(&list), &set, |n| {
+                black_box(arena::print_list(Some(&list), &token, |n| {
                     black_box(n);
                 }))
             });
         });
     });
     c.bench_function("linked list arena ghostcell par_print (×2)", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let mut arena = TypedArena::with_capacity(par_list_size as usize);
             let list = arena::init(&mut arena, par_list_size);
             b.iter(|| {
-                black_box(arena::par_print_list(2, &list, &set, |n| {
+                black_box(arena::par_print_list(2, &list, &token, |n| {
                     black_box(n);
                 }))
             });
         });
     });
     c.bench_function("linked list arena ghostcell par_print (×4)", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
+        ghostcell_examples::GhostToken::new(|token| {
             let mut arena = TypedArena::with_capacity(par_list_size as usize);
             let list = arena::init(&mut arena, par_list_size);
             b.iter(|| {
-                black_box(arena::par_print_list(4, &list, &set, |n| {
+                black_box(arena::par_print_list(4, &list, &token, |n| {
                     black_box(n);
                 }))
             });
@@ -1495,44 +1495,44 @@ fn bench_linked_list(c: &mut Criterion) {
         })
     });
     c.bench_function("linked list rwlock arena ghostcell reverse", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
-            let set = std::sync::RwLock::new(set);
+        ghostcell_examples::GhostToken::new(|token| {
+            let token = std::sync::RwLock::new(token);
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let mut list = rwlock_arena::init(&mut arena, list_size);
-            b.iter(|| list = black_box(rwlock_arena::reverse(list, &set)).unwrap());
+            b.iter(|| list = black_box(rwlock_arena::reverse(list, &token)).unwrap());
         });
     });
     c.bench_function("linked list rwlock arena ghostcell print", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
-            let set = std::sync::RwLock::new(set);
+        ghostcell_examples::GhostToken::new(|token| {
+            let token = std::sync::RwLock::new(token);
             let mut arena = TypedArena::with_capacity(list_size as usize);
             let list = rwlock_arena::init(&mut arena, list_size);
             b.iter(|| {
-                black_box(rwlock_arena::print_list(Some(&list), &set, |n| {
+                black_box(rwlock_arena::print_list(Some(&list), &token, |n| {
                     black_box(n);
                 }))
             });
         });
     });
     c.bench_function("linked list rwlock arena ghostcell par_print (×2)", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
-            let set = std::sync::RwLock::new(set);
+        ghostcell_examples::GhostToken::new(|token| {
+            let token = std::sync::RwLock::new(token);
             let mut arena = TypedArena::with_capacity(par_list_size as usize);
             let list = rwlock_arena::init(&mut arena, par_list_size);
             b.iter(|| {
-                black_box(rwlock_arena::par_print_list(2, &list, &set, |n| {
+                black_box(rwlock_arena::par_print_list(2, &list, &token, |n| {
                     black_box(n);
                 }))
             });
         });
     });
     c.bench_function("linked list rwlock arena ghostcell par_print (×4)", |b| {
-        ghostcell_examples::GhostToken::new(|set| {
-            let set = std::sync::RwLock::new(set);
+        ghostcell_examples::GhostToken::new(|token| {
+            let token = std::sync::RwLock::new(token);
             let mut arena = TypedArena::with_capacity(par_list_size as usize);
             let list = rwlock_arena::init(&mut arena, par_list_size);
             b.iter(|| {
-                black_box(rwlock_arena::par_print_list(4, &list, &set, |n| {
+                black_box(rwlock_arena::par_print_list(4, &list, &token, |n| {
                     black_box(n);
                 }))
             });

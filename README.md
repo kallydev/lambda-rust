@@ -10,8 +10,8 @@ More specifically:
 - For Section 3, see `linked_list_arc_rwlock.rs`
 - For Section 4, see `linked_list_arc_ghostcell.rs`
 
-To run these examples, use `cargo bench --example branded_vec` from the `ghostcell-examples` directory.
-You will need to install [cargo](https://doc.rust-lang.org/stable/cargo/).
+To run an example, use `cargo bench --example branded_vec` from the `ghostcell-examples` directory.
+You will need [cargo](https://doc.rust-lang.org/stable/cargo/).
 
 # Benchmarks
 
@@ -20,6 +20,7 @@ The `GhostCell` code is in `ghostcell-examples/src/lib.rs`, the benchmarks are i
 
 The benchmark results are in `criterion-data`; open `report/index.html` in a browser to view them.
 You can run the benchmarks again from the `ghostcell-examples` directory with the command `cargo bench`.
+You can filter benchmarks to run by keywords, for example `cargo bench "ghostcell"` will run all GhostCell benchmarks.
 
 # Coq proof
 
