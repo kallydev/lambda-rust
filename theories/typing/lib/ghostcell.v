@@ -49,8 +49,6 @@ Definition ghosttoken_st_to_R (st : ghosttoken_st) : ghosttoken_stR :=
         | Some p => Cinr ((to_agree p.1, p.2))
         end).
 
-(* Coercion ghosttoken_st_to_R : ghosttoken_st >-> ucmra_car. *)
-
 Section ghostcell.
   Context `{!typeG Σ, !ghostcellG Σ}.
   Implicit Types (α β: lft) (γ: gname) (q: Qp) (ty: type) (l: loc).
@@ -689,7 +687,6 @@ Section ghostcell.
     iApply type_jump; solve_typing.
   Qed.
 
-  (* Don't reevaluate *)
    Definition ghostcell_get_mut : val :=
     funrec: <> ["s";"c"] :=
       (* as many Skip's needed for laters *)
