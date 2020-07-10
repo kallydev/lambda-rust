@@ -1,9 +1,12 @@
 # GhostCell: A Thread-Safe Zero-Cost Abstraction for Shared Mutable State in Rust
 
 This is the artifact accompanying our paper.
-It consists of two parts: a Rust implementation with benchmarks, and a Coq proof.
+It consists of two parts: a Rust implementation with examples and benchmarks, and a Coq proof.
 
-# Examples in the paper
+# Rust implementation
+
+## Examples
+
 The Rust examples in the paper can be found in `ghostcell-examples/examples/`.
 More specifically:
 - For Section 2, see `branded_vec.rs`
@@ -13,7 +16,7 @@ More specifically:
 To run an example, use `cargo bench --example branded_vec` from the `ghostcell-examples` directory.
 You will need [cargo](https://doc.rust-lang.org/stable/cargo/).
 
-# Benchmarks
+## Benchmarks
 
 The source code for `GhostCell` and for the benchmarks that we ran can be found in `ghostcell-examples`.
 The `GhostCell` code is in `ghostcell-examples/src/lib.rs`, the benchmarks are in `ghostcell-examples/benches/linked_list.rs`.
