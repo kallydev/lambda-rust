@@ -6,7 +6,7 @@ use core::{cell::UnsafeCell, marker::PhantomData};
 ///
 /// Often, interior mutability in Rust is full of unsatisfying tradeoffs: thread safety,
 /// generality of types, runtime overhead (both time and space) or even runtime failure, and so on.
-/// GhostCell::get_mut shows that interior mutability can be made much nicer when you can take advantage
+/// GhostCell::borrow_mut shows that interior mutability can be made much nicer when you can take advantage
 /// Rust's ownership information to avoid these issues, but the trick is unfortunately limited to
 /// Cells where you have direct ownership.  Here, we extend this trick to Cells where you have
 /// *logical* ownership, using the following techniques:
@@ -26,7 +26,7 @@ use core::{cell::UnsafeCell, marker::PhantomData};
 /// The methods provided by this type have been formally verified in Coq.
 
 /// An invariant lifetime--required in order to make sure that a GhostCell can only belong to a single
-/// ghost set.
+/// ghost token.
 #[derive(Clone, Copy, Default)]
 struct InvariantLifetime<'id>(PhantomData<*mut &'id ()>);
 
@@ -37,7 +37,7 @@ impl<'id> InvariantLifetime<'id> {
     }
 }
 
-/// A ghost set.
+/// A ghost token.
 ///
 /// Once created, a GhostToken can neither be cloned nor copied.
 ///
@@ -55,7 +55,7 @@ impl<'id> InvariantLifetime<'id> {
 /// Observe that 'id is totally disjoint from T itself--it is only used as a unique compile-time
 /// identifier for a set of Ts, and otherwise has no relationship to T.  This means that one can
 /// create sets of Ts where T does not outlive the 'id--since you need a reference to a T *and* the
-/// owning set in order to gain access to its interior, this should not cause unsoundness.
+/// owning token in order to gain access to its interior, this should not cause unsoundness.
 pub struct GhostToken<'id> {
     _marker: InvariantLifetime<'id>,
 }
@@ -104,21 +104,21 @@ impl<'id> GhostToken<'id> {
         F: for<'new_id> FnOnce(GhostToken<'new_id>) -> R,
     {
         // We choose the lifetime; it is definitely unique for each new instance of GhostToken.
-        let set = GhostToken {
+        let token = GhostToken {
             _marker: InvariantLifetime::new(),
         };
         // Return the result of running f.  Note that the GhostToken itself can't be returned, because R
         // can't mention the lifetime 'id, so the GhostToken really does only exist within its scope.
-        f(set)
+        f(token)
     }
 
-    /// Get an immutable reference to the item that lives for as long as the owning set is
+    /// Get an immutable reference to the item that lives for as long as the owning token is
     /// immutably borrowed.
     #[inline]
-    pub fn get<'a, T>(&'a self, item: &'a GhostCell<'id, T>) -> &'a T {
+    pub fn borrow<'a, T>(&'a self, item: &'a GhostCell<'id, T>) -> &'a T {
         unsafe {
-            // We know the set and lifetime are both borrowed at 'a, and the set is borrowed
-            // immutably; therefore, nobody has a mutable reference to this set.  Therefore, any
+            // We know the token and lifetime are both borrowed at 'a, and the token is borrowed
+            // immutably; therefore, nobody has a mutable reference to this token.  Therefore, any
             // items in the set that are currently aliased would have been legal to alias at &'a T
             // as well, so we can take out an immutable reference to any of them, as long as we
             // make sure that nobody else can take a mutable reference to any item in the set until
@@ -127,13 +127,13 @@ impl<'id> GhostToken<'id> {
         }
     }
 
-    /// Get a mutable reference to the item that lives for as long as the owning set is mutably
+    /// Get a mutable reference to the item that lives for as long as the owning token is mutably
     /// borrowed.
     #[inline]
-    pub fn get_mut<'a, T>(&'a mut self, item: &'a GhostCell<'id, T>) -> &'a mut T {
+    pub fn borrow_mut<'a, T>(&'a mut self, item: &'a GhostCell<'id, T>) -> &'a mut T {
         unsafe {
-            // We know the set and lifetime are both borrowed at 'a, and the set is borrowed
-            // mutably; therefore, nobody else has a mutable reference to this set.  As a result,
+            // We know the token and lifetime are both borrowed at 'a, and the token is borrowed
+            // mutably; therefore, nobody else has a mutable reference to this token.  As a result,
             // all items in the set are currently unaliased, so we can take out a mutable referecne
             // to any one of them, as lon as we make sure that nobody else can take a mutable
             // reference to any other item in the set until we're done.
@@ -150,12 +150,12 @@ impl<'id, T> From<T> for GhostCell<'id, T> {
 }
 
 impl<'id, T> GhostCell<'id, T> {
-    /// Creates a new cell that belongs to the set at lifetime 'id.  This consumes its value.  From
+    /// Creates a new cell that belongs to the token at lifetime 'id.  This consumes its value.  From
     /// this point on, the only way to access the inner value is by using a GhostToken with scope 'id.
     /// Since 'id is always chosen parametrically for Sets, and 'id is invariant for both the GhostCell
     /// and the GhostToken, if one chooses 'id to actually correspond to an existing GhostToken<'id>, that is the
     /// only GhostToken<'id> to which the GhostCell belongs.  Therefore, there is no way to access the value
-    /// through more than one set at a time.
+    /// through more than one token at a time.
     ///
     /// As with GhostToken itself, note that 'id has no relationship to T--it is only used as a unique
     /// marker.
@@ -187,15 +187,15 @@ impl<'id, T> GhostCell<'id, T> {
     ///     }
     /// }
     ///
-    /// GhostToken::new(|set| {
-    ///     let foo = Foo(&set, GhostCell::new(::std::cell::GhostCell::new(None)));
-    ///     set.get(&foo.1).set(Some(&foo));
+    /// GhostToken::new(|token| {
+    ///     let foo = Foo(&token, GhostCell::new(::std::cell::GhostCell::new(None)));
+    ///     token.borrow(&foo.1).set(Some(&foo));
     /// });
     /// ```
     ///
     /// It will compile if the manual Drop implementation is removed, but only pathological Drop
     /// implementations are an issue here.  I believe there are two factors at work: one, in order
-    /// to have a reference to a value, the set must outlive the reference.  Two, types must
+    /// to have a reference to a value, the token must outlive the reference.  Two, types must
     /// *strictly* outlive the lifetimes of things they reference if they have a nontrivial Drop
     /// implementation.  As a result, if there is any reference to a `GhostCell` containing the type
     /// being dropped from within the type being dropped, and it has a nontrivial Drop
@@ -262,10 +262,10 @@ impl<'id, T> GhostCell<'id, [T]> {
 }
 
 impl<'id, T: Clone> GhostCell<'id, T> {
-    /// Convenience method to clone the GhostCell when T is Clone, as long as the set is available.
+    /// Convenience method to clone the GhostCell when T is Clone, as long as the token is available.
     #[inline]
-    pub fn clone(&self, set: &GhostToken<'id>) -> Self {
-        GhostCell::new(set.get(self).clone())
+    pub fn clone(&self, token: &GhostToken<'id>) -> Self {
+        GhostCell::new(token.borrow(self).clone())
     }
 }
 

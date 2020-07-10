@@ -1,4 +1,3 @@
-// use copy_arena::Arena;
 use ghostcell_examples::{GhostCell, GhostToken};
 use std::{fmt, mem};
 use typed_arena::Arena as TypedArena;
@@ -10,7 +9,7 @@ struct Node<'arena, 'id, T> {
 }
 
 pub fn main() {
-    GhostToken::new(|mut set| {
+    GhostToken::new(|mut token| {
         // let mut arena = Arena::with_capacity(10 * mem::size_of::<Node<u32>>());
         // let mut arena = arena.allocator();
         let arena = TypedArena::with_capacity(10);
@@ -28,13 +27,13 @@ pub fn main() {
         }
         let mut list = &GhostCell::new(numbers);
         print!("Numbers: ");
-        print_list(Some(&*list), &set);
+        print_list(Some(&*list), &token);
 
         // Reverse the list.
         let mut reversed = None;
         loop {
             let next = {
-                let node = set.get_mut(&list);
+                let node = token.borrow_mut(&list);
                 mem::replace(&mut node.next, reversed)
             };
             reversed = Some(list);
@@ -46,17 +45,17 @@ pub fn main() {
         }
 
         print!("Reverse: ");
-        print_list(reversed, &set);
+        print_list(reversed, &token);
     });
 }
 
 fn print_list<'arena, 'id, T: fmt::Debug>(
     mut list: Option<&GhostCell<'id, Node<'arena, 'id, T>>>,
-    set: &GhostToken<'id>,
+    token: &GhostToken<'id>,
 ) {
     print!("[");
     while let Some(node) = list {
-        let node = set.get(node);
+        let node = token.borrow(node);
         print!("{:?}, ", node.data);
         list = node.next;
     }
