@@ -5,6 +5,9 @@ It consists of two parts: a Rust implementation with examples and benchmarks, an
 
 # Rust implementation
 
+To build and run the Rust code, you will need to
+[install cargo](https://doc.rust-lang.org/stable/cargo/getting-started/installation.html).
+
 ## Examples
 
 The Rust examples in the paper can be found in `ghostcell-examples/examples/`.
@@ -14,7 +17,6 @@ More specifically:
 - For Section 4, see `linked_list_arc_ghostcell.rs`
 
 To run an example, use `cargo run --example branded_vec` from the `ghostcell-examples` directory.
-You will need [cargo](https://doc.rust-lang.org/stable/cargo/).
 
 ## Benchmarks
 
