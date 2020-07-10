@@ -284,8 +284,6 @@ Section ghostcell.
      alive initially, and that the resource to which you want to update it can move back to P
      with the empty mask and no access to the token you povided.  bor_acc_atomic and friends do
      other stuff.
-     You just have to show you can do it when the lifetime
-     is dead and when.
 
     (when the lifetime is dead it can
      be removed from the track set).
