@@ -95,7 +95,7 @@ Section mutex.
       iExists γ.
       iApply lock_proto_iff_proper; [|iFrame].
       iApply bor_iff_proper. iApply heap_mapsto_pred_iff_proper.
-      iNext. iAlways; iIntros; iSplit; iIntros; by iApply "Howni".
+      iNext. iModIntro; iIntros; iSplit; iIntros; by iApply "Howni".
   Qed.
 
   Global Instance mutex_proper E L :
@@ -116,7 +116,7 @@ Section mutex.
     iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ) "Hproto".
     iExists γ. iApply lock_proto_iff_proper; [|iFrame].
     iApply bor_iff_proper. iApply heap_mapsto_pred_iff_proper.
-    iNext. iAlways; iIntros; iSplit; iIntros; by iApply send_change_tid.
+    iNext. iModIntro; iIntros; iSplit; iIntros; by iApply send_change_tid.
   Qed.
 End mutex.
 

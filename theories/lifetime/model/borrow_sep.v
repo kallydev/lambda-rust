@@ -91,11 +91,11 @@ Proof.
   rewrite !own_bor_op. iDestruct "Hbor" as "[[H● H◯Q] H◯P]".
   iAssert (&{κ}P)%I with "[H◯P]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γP.
-    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
+    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iModIntro.
     iSplit; [|by auto]. iIntros "[_ H]". by iApply "H". }
   iAssert (&{κ}Q)%I with "[H◯Q]" as "$".
   { rewrite /bor /raw_bor /idx_bor_own /=. iExists κ'. iFrame "Hκκ'". iExists γQ.
-    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iAlways.
+    iSplitL; [by auto with iFrame|]. iExists _. iFrame "#". iNext. iModIntro.
     iSplit; [|by auto]. iIntros "[_ H]". by iApply "H". }
   iMod ("Hclose" with "[-]"); [|done]. iModIntro ⎡_⎤%I. iExists A, I. iFrame.
   rewrite big_sepS_later. iApply "Hclose'". iExists Vκ. iSplit; [done|].
@@ -179,7 +179,7 @@ Proof.
     - iExists _. simpl. iFrame. iCombine "HV1 HV2" as "HV12".
       iDestruct (monPred_in_intro with "HV12") as (V12) "(HV12' & % & %)".
       iApply (monPred_in_elim _ V12). done. rewrite monPred_at_in. solve_lat.
-    - iExists _. iFrame. iNext. iAlways.
+    - iExists _. iFrame. iNext. iModIntro.
       by iSplit; iIntros "[HP HQ]"; iSplitL "HP"; (iApply "HPP'" || iApply "HQQ'"). }
   iMod ("Hclose" with "[-]"); [|done]. iExists A, I. iFrame. rewrite big_sepS_later.
   iApply "Hclose'". iExists _. iSplit; [done|]. iLeft. iSplit; [|done].

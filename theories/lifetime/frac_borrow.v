@@ -55,7 +55,7 @@ Section frac_bor.
     ▷ □ (∀ q, φ q ↔ φ' q) -∗ &frac{κ}φ -∗ &frac{κ}φ'.
   Proof.
     iIntros "#Hφφ' H". iDestruct "H" as (γ κ' V0 φ0) "(? & ? & #Hφ0φ & ?)".
-    iExists γ, κ', V0, φ0. iFrame. iNext. iAlways. iIntros (q).
+    iExists γ, κ', V0, φ0. iFrame. iNext. iModIntro. iIntros (q).
     iSplit; iIntros "H".
     - iApply "Hφφ'". by iApply "Hφ0φ".
     - iApply "Hφ0φ". by iApply "Hφφ'".
@@ -74,7 +74,7 @@ Section frac_bor.
       iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [|iSplitR].
         - iIntros "!>!>!#*". by iApply (bi.iff_refl True%I).
-        - iModIntro. iNext. iAlways. iIntros (??).
+        - iModIntro. iNext. iModIntro. iIntros (??).
           rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
       { iNext. iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, 0, 0.
@@ -96,7 +96,7 @@ Section frac_bor.
       iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
       iSplitR; [|iSplitR].
       + iIntros "!> !> !# *". by iApply (bi.iff_refl True%I).
-      + iModIntro. iNext. iAlways. iIntros (??).
+      + iModIntro. iNext. iModIntro. iIntros (??).
         rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
       + by iApply in_at_bor_fake.
   Qed.
@@ -217,7 +217,7 @@ Section frac_bor.
   Lemma frac_bor_lft_incl `{LatBottom Lat} κ κ' q:
     ⎡lft_ctx⎤ -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
   Proof.
-    iIntros "#LFT#Hbor". iApply lft_incl_intro. iAlways. iIntros (q') "Hκ'".
+    iIntros "#LFT#Hbor". iApply lft_incl_intro. iModIntro. iIntros (q') "Hκ'".
     iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>Htok Hclose]". done.
     iExists _. iIntros "{$Htok} !> Hκ'". by iApply "Hclose".
   Qed.
