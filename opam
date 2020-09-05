@@ -16,7 +16,7 @@ This branch uses a proper weak memory model.
 """
 
 depends: [
-  "coq-gpfsl" { (= "dev.2020-09-05.0.a8e8ebf3") | (= "dev") }
+  "coq-gpfsl" { (= "dev.2020-09-05.2.73f2f8a8") | (= "dev") }
 ]
 
 build: [make "-j%{jobs}%"]
