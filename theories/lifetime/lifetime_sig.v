@@ -20,6 +20,7 @@ Module Type lifetime_sig.
 
   (** Definitions *)
   Parameter lft : Type.
+  Parameter atomic_lft : Type.
   Parameter static : lft.
   Declare Instance lft_intersect : Meet lft.
 
@@ -48,9 +49,18 @@ Module Type lifetime_sig.
   Section properties.
   Context `{!invG Σ, !lftG Σ}.
 
+  (** Conversions **)
+  Parameter encode_atomic : atomic_lft → lft.
+
   (** Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
+  Global Declare Instance lft_eq_dec: EqDecision lft.
+  Global Declare Instance lft_countable : Countable lft.
+  Global Declare Instance atomic_lft_eq_dec: EqDecision atomic_lft.
+  Global Declare Instance atomic_lft_countable : Countable atomic_lft.
   Global Declare Instance bor_idx_inhabited : Inhabited bor_idx.
+
+  Global Declare Instance encode_atomic_inj : Inj eq eq encode_atomic.
 
   Global Declare Instance lft_intersect_comm : Comm (A:=lft) eq (⊓).
   Global Declare Instance lft_intersect_assoc : Assoc (A:=lft) eq (⊓).
@@ -86,14 +96,18 @@ Module Type lifetime_sig.
     AsFractional (idx_bor_own q i) (λ q, idx_bor_own q i)%I q.
 
   (** Laws *)
+  Parameter lft_intersect_static_L : ∀ κ κ', κ ⊓ κ' = static → κ = static.
+
   Parameter lft_tok_sep : ∀ q κ1 κ2, q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
   Parameter lft_dead_or : ∀ κ1 κ2, [†κ1] ∨ [†κ2] ⊣⊢ [† κ1 ⊓ κ2].
   Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q, q.[static]%I.
   Parameter lft_dead_static : [† static] -∗ False.
 
-  Parameter lft_create : ∀ E, ↑lftN ⊆ E →
-    lft_ctx ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
+  Parameter lft_create_strong : ∀ P E, pred_infinite P → ↑lftN ⊆ E →
+    lft_ctx ={E}=∗
+    ∃ κ, ⌜P (encode κ)⌝ ∧
+         (1).[encode_atomic κ] ∗ □ ((1).[encode_atomic κ] ={↑lftN,∅}▷=∗ [†(encode_atomic κ)]).
   Parameter bor_create : ∀ E κ P,
     ↑lftN ⊆ E → lft_ctx -∗ ▷ P ={E}=∗ &{κ} P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ E κ P,

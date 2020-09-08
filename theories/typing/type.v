@@ -5,6 +5,86 @@ From lrust.typing Require Export base.
 From lrust.typing Require Import lft_contexts.
 Set Default Proof Using "Type".
 
+(* Nat_iter. TODO: move *)
+Lemma Nat_iter_assoc (A : Type) (E : Equiv A) n (f : A -> A -> A) x y :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  Nat.iter n (f x) (f x y) ≡ f (Nat.iter n (f x) x) y.
+Proof.
+  intros.
+  rewrite -Nat_iter_S_r.
+  induction n; first done.
+  simpl in IHn.
+  by rewrite /= IHn assoc.
+Qed.
+
+Lemma Nat_iter_mul n1 {A : Type} n2 f (x y : A) :
+             Nat.iter (n1 * n2) (f x) y = Nat.iter n1 (Nat.iter n2 (f x)) y.
+Proof.
+  intros.
+  induction n1; first done.
+  by rewrite /= Nat_iter_add IHn1.
+Qed.
+
+Global Instance Nat_iter_proper {A : Type} n a : Proper (pointwise_relation A eq ==> eq) (λ f, Nat.iter n f a).
+Proof.
+  clear -A.
+  intros ??.
+  intros.
+  induction n; first done.
+  by rewrite /= -IHn -H.
+Qed.
+
+Lemma Nat_iter_inj n {A : Type} (f : A -> A -> A) x1 a1 x2 a2 :
+  Assoc eq f ->
+  Comm eq f ->
+  f (Nat.iter n (f x1) a1) (Nat.iter n (f x2) a2) =
+  Nat.iter n (f (f x1 x2)) (f a1 a2).
+Proof.
+  clear.
+  intros.
+  induction n; first done.
+  by rewrite /= -IHn -!assoc (assoc _ x2 _ _) (comm _ x2 (Nat.iter _ _ a1)) -assoc.
+Qed.
+
+Lemma Nat_iter_comm (A : Type) (E : Equiv A) n (f : A -> A -> A) x y z :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Comm equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  f (Nat.iter n (f x) y) z ≡ f (Nat.iter n (f x) z) y.
+Proof.
+  intros.
+  induction n; first done.
+  rewrite /=.
+  by rewrite /= -assoc IHn.
+Qed.
+
+Lemma Nat_iter_assoc_2 (A : Type) (E : Equiv A) n (f : A -> A -> A) x y z :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  Nat.iter n (f (f x y)) (f x z) ≡ f (Nat.iter n (f (f x y)) x) z.
+
+Proof.
+  intros.
+  induction n; first done.
+  by rewrite /= IHn -!assoc.
+Qed.
+
+Lemma Nat_iter_swap n {A : Type} {E : Equiv A} (f : A -> A -> A) (x : A) :
+  Equivalence equiv ->
+  Assoc equiv f ->
+  Proper ((≡) ==> (≡) ==> (≡)) f ->
+  ∀ a, Nat.iter (S n) (f x) a ≡ f (Nat.iter n (f x) x) a.
+Proof.
+  clear.
+  intros.
+  rewrite -Nat_iter_assoc.
+  by rewrite -Nat_iter_S_r.
+Qed.
+
 Class typeG Σ := TypeG {
   type_heapG :> lrustG Σ;
   type_lftG :> lftG Σ;
@@ -17,6 +97,63 @@ Definition lrustN := nroot .@ "lrust".
 Definition shrN  := lrustN .@ "shr".
 
 Definition thread_id := na_inv_pool_name.
+
+Definition lft_incl_syntactic' κ κ' := λ n, Nat.iter n ((⊓) κ) κ ⊑₀ κ'.
+
+Global Instance lft_incl_syntactic'_semantic `(invG Σ) `(lftG Σ) n
+  : subrelation (λ κ κ', lft_incl_syntactic' κ κ' n)%I (λ κ κ', lft_incl κ κ')%I.
+Proof.
+  rewrite /lft_incl_syntactic'.
+  iIntros (?? Hxy).
+  remember x as x' in Hxy.
+  rewrite {2}Heqx' in Hxy.
+  iAssert (x' ⊑ x ∗ x ⊑ x')%I as "#Hincl"; first by rewrite Heqx' -lft_incl_refl.
+  apply lft_incl_syntactic_semantic in Hxy.
+  clear Heqx'.
+  iInduction n as [] "IH" forall (x Hxy) "Hincl".
+  - simpl in Hxy. iApply Hxy.
+  - rewrite Nat_iter_S_r in Hxy.
+    iApply (lft_incl_trans _ (x' ⊓ x)).
+    iApply lft_incl_glb; [iDestruct "Hincl" as "[Ha Hb]"; naive_solver| iApply lft_incl_refl].
+    iApply "IH"; first done.
+    iIntros "!>". iSplit.
+    + iApply lft_incl_glb; [iApply lft_incl_refl|iDestruct "Hincl" as "[Ha Hb]"; naive_solver].
+    + iApply lft_intersect_incl_l.
+Qed.
+
+Lemma lft_syntactic'_intersect_mono κ1 κ1' κ2 κ2' n' n'':
+  (lft_incl_syntactic' κ1 κ1' n')%I → (lft_incl_syntactic' κ2 κ2' n'')%I →
+  (lft_incl_syntactic' (κ1 ⊓ κ2)  (κ1' ⊓ κ2') ((S n'') * n' + n'')%nat)%I.
+Proof.
+  intros H0 H1.
+  unfold lft_incl_syntactic' in *.
+  rewrite -!Nat_iter_inj.
+  rewrite /=.
+  rewrite -{1}Nat.add_assoc.
+  rewrite (Nat.add_comm (n'' * n') n'').
+  rewrite {1}(Nat.mul_comm n'' n').
+  change (n'' + n' * n'')%nat with ((S n') * n'')%nat.
+  rewrite (Nat.add_comm n' (S n' * n'')%nat).
+  change (n' + n'' * n')%nat with (S n'' * n')%nat.
+  rewrite Nat_iter_add.
+  rewrite Nat_iter_add.
+  rewrite (Nat.mul_comm _ n') (Nat.mul_comm _ n'').
+
+  apply lft_syntactic_intersect_mono.
+
+  rewrite Nat_iter_mul.
+  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n' (⊓) κ1 _ _ _)).
+  rewrite -(left_id _ _ (Nat.iter n' ((⊓) κ1) κ1)).
+  rewrite (Nat_iter_assoc_2 _ _ n'' (⊓) static (Nat.iter n' ((⊓) κ1) κ1)).
+  by eapply lft_incl_syntactic_trans; first by apply lft_intersect_incl_syntactic_r.
+
+  rewrite Nat_iter_mul.
+  rewrite (Nat_iter_proper _ _ _ _ (Nat_iter_swap n'' (⊓) κ2 _ _ _)).
+  rewrite -(left_id _ _ (Nat.iter n'' ((⊓) κ2) κ2)).
+  rewrite (Nat_iter_assoc_2 _ _ n' (⊓) static (Nat.iter n'' ((⊓) κ2) κ2)).
+  by eapply lft_incl_syntactic_trans; first by apply lft_intersect_incl_syntactic_r.
+Qed.
+
 
 Record type `{!typeG Σ} :=
   { ty_size : nat;

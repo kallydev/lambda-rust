@@ -140,7 +140,7 @@ Section code.
     typed_val (mutex_new ty) (fn(∅; ty) → mutex ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
+      iIntros (_ ϝ ϝl qϝl ret arg). inv_vec arg=>x. simpl_subst.
     (* FIXME: It should be possible to infer the `S ty.(ty_size)` here.
        This should be done in the @eq external hints added in lft_contexts.v. *)
     iApply (type_new (S ty.(ty_size))); [solve_typing..|]; iIntros (m); simpl_subst.
@@ -179,7 +179,7 @@ Section code.
     typed_val (mutex_into_inner ty) (fn(∅; mutex ty) → ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (_ ϝ ret arg). inv_vec arg=>m. simpl_subst.
+      iIntros (_ ϝ ϝl qϝl ret arg). inv_vec arg=>m. simpl_subst.
     iApply (type_new ty.(ty_size)); [solve_typing..|]; iIntros (x); simpl_subst.
     (* Switch to Iris. *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hm _]]".
@@ -218,7 +218,7 @@ Section code.
     typed_val mutex_get_mut (fn(∀ α, ∅; &uniq{α}(mutex ty)) → &uniq{α} ty).
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (α ϝ ret arg); inv_vec arg=>m; simpl_subst.
+      iIntros (α ϝ ϝl qϝl ret arg); inv_vec arg=>m; simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (m'); simpl_subst.
     (* Go to Iris *)
     iIntros (tid) "#LFT #HE Hna HL Hk [Hm [Hm' _]]".

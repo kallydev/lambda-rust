@@ -34,6 +34,12 @@ Canonical lft_namesO := leibnizO lft_names.
 
 Definition lft_stateR := csumR fracR unitR.
 Definition alftUR := gmapUR atomic_lft lft_stateR.
+
+Instance lft_eq_dec : EqDecision lft := _.
+Instance lft_countable : Countable lft := _.
+Definition atomic_lft_eq_dec: EqDecision atomic_lft := _.
+Definition atomic_lft_countable : Countable atomic_lft := _.
+
 Definition ilftUR := gmapUR lft (agreeR lft_namesO).
 Definition borUR := gmapUR slice_name (prodR fracR (agreeR bor_stateO)).
 Definition inhUR := gset_disjUR slice_name.

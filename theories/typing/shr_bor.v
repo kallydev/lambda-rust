@@ -32,8 +32,9 @@ Section shr_bor.
     intros κ1 κ2 Hκ ty1 ty2 Hty.
     iIntros (?) "/= HL". iDestruct (Hκ with "HL") as "#Hincl".
     iDestruct (Hty with "HL") as "#Hty". iIntros "!# #HE".
+    iDestruct ("Hincl" with "HE") as "%".
     iApply shr_type_incl.
-    - by iApply "Hincl".
+    - by iApply lft_incl_syntactic_semantic.
     - by iApply "Hty".
   Qed.
   Global Instance shr_mono_flip E L :
@@ -74,10 +75,11 @@ Section typing.
     lctx_lft_incl E L κ' κ →
     tctx_incl E L [p ◁ &shr{κ}ty] [p ◁ &shr{κ'}ty; p ◁{κ} &shr{κ}ty].
   Proof.
-    iIntros (Hκκ' tid ?) "#LFT #HE HL [H _]". iDestruct (Hκκ' with "HL HE") as "#Hκκ'".
+    iIntros (Hκκ' tid ?) "#LFT #HE HL [H _]". iDestruct (Hκκ' with "HL HE") as "%".
     iFrame. rewrite /tctx_interp /=.
     iDestruct "H" as ([[]|]) "[% #Hshr]"; try done. iModIntro. iSplit.
-    - iExists _. iSplit. done. by iApply (ty_shr_mono with "Hκκ' Hshr").
+    - iExists _. iSplit. done. iApply (ty_shr_mono with "[] Hshr").
+      by iApply lft_incl_syntactic_semantic.
     - iSplit=> //. iExists _. auto.
   Qed.
 

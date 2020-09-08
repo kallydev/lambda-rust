@@ -25,12 +25,12 @@ Section diverging_static.
               (fn(∀ α, λ ϝ, ty_outlives_E T static; &shr{α} T, F) → ∅).
   Proof.
     intros Hf E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (α ϝ ret arg). inv_vec arg=>x f. simpl_subst.
+      iIntros (α ϝ ϝl qϝl ret arg). inv_vec arg=>x f. simpl_subst.
     iApply type_let; [apply Hf|solve_typing|]. iIntros (call); simpl_subst.
     (* Drop to Iris *)
     iIntros (tid) "#LFT #HE Hna HL Hk (Hcall & Hx & Hf & _)".
     (* We need a ϝ token to show that we can call F despite it being non-'static. *)
-    iMod (lctx_lft_alive_tok ϝ with "HE HL") as (qϝ) "(Hϝ & HL & _)";
+    iMod (lctx_lft_alive_tok (ϝ ⊓ lft_intersect_list ϝl) with "HE HL") as (qϝ) "(Hϝ & HL & _)";
       [solve_typing..|].
     iMod (lctx_lft_alive_tok α with "HE HL") as (q) "(Hα & _ & _)";
       [solve_typing..|].
@@ -39,7 +39,7 @@ Section diverging_static.
     { iApply box_type_incl. iNext. iApply shr_type_incl; first done.
       iApply type_incl_refl. }
     wp_let. rewrite tctx_hasty_val.
-    iApply (type_call_iris _ [ϝ] () [_; _] with "LFT HE Hna [Hϝ] Hcall [Hx Hf]").
+    iApply (type_call_iris _ [ϝ ⊓ lft_intersect_list ϝl] () [_; _] with "LFT HE Hna [Hϝ] Hcall [Hx Hf]").
     - solve_typing.
     - by rewrite /= (right_id static).
     - simpl. iFrame. iSplit; last done. rewrite !tctx_hasty_val.

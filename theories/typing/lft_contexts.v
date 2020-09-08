@@ -15,11 +15,12 @@ Delimit Scope lrust_elctx_scope with EL.
 Bind Scope lrust_elctx_scope with elctx_elt.
 
 Notation "κ1 ⊑ₑ κ2" := (@pair lft lft κ1 κ2) (at level 70).
+Notation "κ1 ⊑₀ κ2" := (@lft_incl_syntactic κ1 κ2) (at level 70).
 
-Definition llctx_elt : Type := lft * list lft.
+Definition llctx_elt : Type := lft * (Qp * lft) * list lft.
 Notation llctx := (list llctx_elt).
 
-Notation "κ ⊑ₗ κl" := (@pair lft (list lft) κ κl) (at level 70).
+Notation "κ ⊑ₗ κl" := (@pair (lft * (Qp * lft)) (list lft) (*(κ, (q0,κ0))*)κ κl) (at level 70).
 
 Section lft_contexts.
   Context `{!invG Σ, !lftG Σ}.
@@ -27,7 +28,7 @@ Section lft_contexts.
 
   (* External lifetime contexts. *)
   Definition elctx_elt_interp (x : elctx_elt) : iProp Σ :=
-    (x.1 ⊑ x.2)%I.
+    ⌜(x.1 ⊑₀ x.2)⌝%I.
 
   Definition elctx_interp (E : elctx) : iProp Σ :=
     ([∗ list] x ∈ E, elctx_elt_interp x)%I.
@@ -41,18 +42,24 @@ Section lft_contexts.
   (* Local lifetime contexts. *)
   Definition llctx_elt_interp (x : llctx_elt) (q : Qp) : iProp Σ :=
     let κ' := lft_intersect_list (x.2) in
-    (∃ κ0, ⌜x.1 = κ' ⊓ κ0⌝ ∗ q.[κ0] ∗ □ (1.[κ0] ={↑lftN,∅}▷=∗ [†κ0]))%I.
+    (∃ κ0, ⌜(x.1).1 = κ' ⊓ κ0 ⊓ ((x.1).2).2⌝ ∗
+            q.[κ0] ∗ (q * ((x.1).2).1).[((x.1).2).2] ∗ □ (1.[κ0] ={↑lftN,∅}▷=∗ [†κ0]))%I.
   Global Instance llctx_elt_interp_fractional x :
     Fractional (llctx_elt_interp x).
   Proof.
     destruct x as [κ κs]. iIntros (q q'). iSplit; iIntros "H".
-    - iDestruct "H" as (κ0) "(% & [Hq Hq'] & #?)".
-      iSplitL "Hq"; iExists _; by iFrame "∗%".
+    - iDestruct "H" as (κ0) "(% & [Hq Hq'] & Hq0 & #?)".
+      rewrite /= Qp_mult_plus_distr_l.
+      iDestruct "Hq0" as "[Hq0 Hq0']".
+      iSplitL "Hq Hq0"; iExists _; by iFrame "∗%".
     - iDestruct "H" as "[Hq Hq']".
-      iDestruct "Hq" as (κ0) "(% & Hq & #?)".
-      iDestruct "Hq'" as (κ0') "(% & Hq' & #?)". simpl in *.
-      rewrite (inj ((lft_intersect_list κs) ⊓.) κ0' κ0); last congruence.
-      iExists κ0. by iFrame "∗%".
+      iDestruct "Hq" as (κ0) "(Eq1 & Hq & Hq0 & #?)".
+      iDestruct "Hq'" as (κ0') "(Eq2 & Hq' & Hq0' & #?)". simpl.
+      iDestruct "Eq1" as %Eq1. iDestruct "Eq2" as %Eq2.
+      rewrite (inj ((⊓) (κ.2.2 ⊓ foldr (⊓) static κs)) κ0' κ0).
+      + iExists κ0. rewrite /= Qp_mult_plus_distr_l; by iFrame "∗%".
+      + rewrite Eq1 in Eq2.
+        apply lft_intersect_inj_2, lft_intersect_inj_1 in Eq2. congruence.
   Qed.
 
   Definition llctx_interp (L : llctx) (q : Qp) : iProp Σ :=
@@ -68,25 +75,12 @@ Section lft_contexts.
     Proper ((≡ₚ) ==> eq ==> (⊣⊢)) llctx_interp.
   Proof. intros ????? ->. by apply big_opL_permutation. Qed.
 
-  Lemma lctx_equalize_lft qL κ1 κ2 `{!frac_borG Σ} :
-    lft_ctx -∗ llctx_elt_interp (κ1 ⊑ₗ [κ2]%list) qL ={⊤}=∗
-      elctx_elt_interp (κ1 ⊑ₑ κ2) ∗ elctx_elt_interp (κ2 ⊑ₑ κ1).
-  Proof.
-    iIntros "#LFT". iDestruct 1 as (κ) "(% & Hκ & _)"; simplify_eq/=.
-    iMod (lft_eternalize with "Hκ") as "#Hincl".
-    iModIntro. iSplit.
-    - iApply lft_incl_trans; iApply lft_intersect_incl_l.
-    - iApply (lft_incl_glb with "[]"); first iApply (lft_incl_glb with "[]").
-      + iApply lft_incl_refl.
-      + iApply lft_incl_static.
-      + iApply lft_incl_trans; last done. iApply lft_incl_static.
-  Qed.
-
   Context (E : elctx) (L : llctx).
 
   (* Lifetime inclusion *)
+
   Definition lctx_lft_incl κ κ' : Prop :=
-    ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ κ ⊑ κ').
+    ∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗ ⌜κ ⊑₀ κ'⌝)%I.
 
   Definition lctx_lft_eq κ κ' : Prop :=
     lctx_lft_incl κ κ' ∧ lctx_lft_incl κ' κ.
@@ -95,7 +89,8 @@ Section lft_contexts.
   Proof. done. Qed.
 
   Lemma lctx_lft_incl_relf κ : lctx_lft_incl κ κ.
-  Proof. iIntros (qL) "_ !# _". iApply lft_incl_refl. Qed.
+  Proof. iIntros (qL) "_ !# _".
+         iPureIntro. apply lft_incl_syntactic_refl. Qed.
 
   Global Instance lctx_lft_incl_preorder : PreOrder lctx_lft_incl.
   Proof.
@@ -103,8 +98,10 @@ Section lft_contexts.
     iIntros (??? H1 H2 ?) "HL".
     iDestruct (H1 with "HL") as "#H1".
     iDestruct (H2 with "HL") as "#H2".
-    iClear "∗". iIntros "!# #HE". iApply lft_incl_trans.
-    by iApply "H1". by iApply "H2".
+    iClear "∗". iIntros "!# #HE".
+    iDestruct ("H1" with "HE") as "%". iDestruct ("H2" with "HE") as "%".
+    iPureIntro.
+    by eapply lft_incl_syntactic_trans.
   Qed.
 
   Global Instance lctx_lft_incl_proper :
@@ -120,21 +117,23 @@ Section lft_contexts.
   Qed.
 
   Lemma lctx_lft_incl_static κ : lctx_lft_incl κ static.
-  Proof. iIntros (qL) "_ !# _". iApply lft_incl_static. Qed.
+  Proof. iIntros (qL) "_ !# _". iPureIntro. apply lft_incl_syntactic_static. Qed.
 
-  Lemma lctx_lft_incl_local κ κ' κs :
-    κ ⊑ₗ κs ∈ L → κ' ∈ κs → lctx_lft_incl κ κ'.
+
+  Lemma lctx_lft_incl_local κ q0 κ0 κ' κs :
+    (κ,(q0,κ0)) ⊑ₗ κs  ∈ L → κ' ∈ κs → lctx_lft_incl κ κ'.
   Proof.
     iIntros (? Hκ'κs qL) "H".
     iDestruct (big_sepL_elem_of with "H") as "H"; first done.
     iDestruct "H" as (κ'') "[EQ _]". iDestruct "EQ" as %EQ.
     simpl in EQ; subst. iIntros "!# #HE".
-    iApply lft_incl_trans; first iApply lft_intersect_incl_l.
-    by iApply lft_intersect_list_elem_of_incl.
+    iPureIntro.
+    do 2 (eapply lft_incl_syntactic_trans; first apply lft_intersect_incl_syntactic_l).
+    by apply lft_intersect_list_elem_of_incl_syntactic.
   Qed.
 
-  Lemma lctx_lft_incl_local' κ κ' κ'' κs :
-    κ ⊑ₗ κs ∈ L → κ' ∈ κs → lctx_lft_incl κ' κ'' → lctx_lft_incl κ κ''.
+  Lemma lctx_lft_incl_local' κ q0 κ0 κ' κ'' κs :
+    (κ,(q0,κ0)) ⊑ₗ κs ∈ L → κ' ∈ κs → lctx_lft_incl κ' κ'' → lctx_lft_incl κ κ''.
   Proof. intros. etrans; last done. by eapply lctx_lft_incl_local. Qed.
 
   Lemma lctx_lft_incl_external κ κ' : κ ⊑ₑ κ' ∈ E → lctx_lft_incl κ κ'.
@@ -149,12 +148,16 @@ Section lft_contexts.
 
   Lemma lctx_lft_incl_intersect κ κ' κ'' :
     lctx_lft_incl κ κ' → lctx_lft_incl κ κ'' →
-    lctx_lft_incl κ (κ' ⊓ κ'').
+    lctx_lft_incl (κ ⊓ κ) (κ' ⊓ κ'').
   Proof.
     iIntros (Hκ' Hκ'' ?) "HL".
     iDestruct (Hκ' with "HL") as "#Hκ'".
     iDestruct (Hκ'' with "HL") as "#Hκ''".
-    iIntros "!# #HE". iApply lft_incl_glb. by iApply "Hκ'". by iApply "Hκ''".
+    iIntros "!# #HE".
+    iDestruct ("Hκ'" with "HE") as "%".
+    iDestruct ("Hκ''" with "HE") as "%".
+    iPureIntro.
+    by apply lft_syntactic_intersect_mono.
   Qed.
 
   Lemma lctx_lft_incl_intersect_l κ κ' κ'' :
@@ -163,8 +166,9 @@ Section lft_contexts.
   Proof.
     iIntros (Hκ' ?) "HL".
     iDestruct (Hκ' with "HL") as "#Hκ'".
-    iIntros "!# #HE". iApply lft_incl_trans.
-      by iApply lft_intersect_incl_l. by iApply "Hκ'".
+    iIntros "!# #HE". iDestruct ("Hκ'" with "HE") as "%". iPureIntro.
+    eapply lft_incl_syntactic_trans.
+      by apply lft_intersect_incl_syntactic_l. assumption.
   Qed.
 
   Lemma lctx_lft_incl_intersect_r κ κ' κ'' :
@@ -173,8 +177,9 @@ Section lft_contexts.
   Proof.
     iIntros (Hκ' ?) "HL".
     iDestruct (Hκ' with "HL") as "#Hκ'".
-    iIntros "!# #HE". iApply lft_incl_trans.
-      by iApply lft_intersect_incl_r. by iApply "Hκ'".
+    iIntros "!# #HE". iDestruct ("Hκ'" with "HE") as "%". iPureIntro.
+    eapply lft_incl_syntactic_trans.
+      by apply lft_intersect_incl_syntactic_r. assumption.
   Qed.
 
   (* Lifetime aliveness *)
@@ -207,7 +212,7 @@ Section lft_contexts.
     { iIntros "HL !>". iExists _. iFrame "HL". iSplitL; first iApply lft_tok_static.
       iIntros "_ $". done. }
     inversion_clear Hκs.
-    iIntros "HL". iMod (lctx_lft_alive_tok κ with "HE HL") as (q') "(Hκ & HL & Hclose1)"; [solve_typing..|].
+    iIntros "HL". iMod (lctx_lft_alive_tok κ with "HE HL")as (q') "(Hκ & HL & Hclose1)"; [solve_typing..|].
     iMod ("IH" with "[//] HL") as (q'') "(Hκs & HL & Hclose2)".
     destruct (Qp_lower_bound q' q'') as (qq & q0  & q'0 & -> & ->).
     iExists qq. iDestruct "HL" as "[$ HL2]". iDestruct "Hκ" as "[Hκ1 Hκ2]".
@@ -222,39 +227,88 @@ Section lft_contexts.
     iIntros (F qL ?) "_ $". iExists 1%Qp. iSplitL. by iApply lft_tok_static. auto.
   Qed.
 
-  Lemma lctx_lft_alive_local κ κs:
-    κ ⊑ₗ κs ∈ L → Forall lctx_lft_alive κs → lctx_lft_alive κ.
+  Lemma lctx_lft_alive_local κ q0 κ0 κs:
+    (κ,(q0,κ0)) ⊑ₗ κs ∈ L → Forall lctx_lft_alive κs → lctx_lft_alive κ.
   Proof.
     iIntros ([i HL]%elem_of_list_lookup_1 Hκs F qL ?) "#HE HL".
     iDestruct "HL" as "[HL1 HL2]". rewrite {2}/llctx_interp /llctx_elt_interp.
     iDestruct (big_sepL_lookup_acc with "HL2") as "[Hκ Hclose]". done.
-    iDestruct "Hκ" as (κ0) "(EQ & Htok & #Hend)". simpl. iDestruct "EQ" as %->.
-    iAssert (∃ q', q'.[lft_intersect_list κs] ∗
-      (q'.[lft_intersect_list κs] ={F}=∗ llctx_interp L (qL / 2)))%I
-      with "[> HE HL1]" as "H".
+    iDestruct "Hκ" as (κ1) "(EQ & Htok & [Htok'1 Htok'2] & #Hend)". simpl. iDestruct "EQ" as %->.
+    iAssert (∃ q', q'.[(foldr (⊓) static κs) ⊓ κ0] ∗
+      (q'.[(foldr (⊓) static κs) ⊓ κ0] ={F}=∗ (qL / 2 * q0 / 2).[κ0] ∗ llctx_interp L (qL / 2)))%I
+      with "[> HE HL1 Htok'1]" as "H".
     { move:(qL/2)%Qp=>qL'. clear HL. iClear "Hend".
       iInduction Hκs as [|κ κs Hκ ?] "IH" forall (qL').
-      - iExists 1%Qp. iFrame. iSplitR; last by auto. iApply lft_tok_static.
+      - iDestruct "Htok'1" as "[Htok'1 Htok'2]". iModIntro.
+        iExists (*1*)(qL' * q0 / 2 / 2)%Qp.
+        iFrame "Htok'2". iSplitL "Htok'1"; [by rewrite /= left_id|].
+        iIntros. rewrite /= left_id. by iFrame.
+        (* iApply lft_tok_static. *)
       - iDestruct "HL1" as "[HL1 HL2]".
-        iMod (Hκ with "HE HL1") as (q') "[Htok' Hclose]". done.
-        iMod ("IH" with "HL2") as (q'') "[Htok'' Hclose']".
-        destruct (Qp_lower_bound q' q'') as (q0 & q'2 & q''2 & -> & ->).
-        iExists q0. rewrite -lft_tok_sep. iDestruct "Htok'" as "[$ Hr']".
-        iDestruct "Htok''" as "[$ Hr'']". iIntros "!>[Hκ Hfold]".
-        iMod ("Hclose" with "[$Hκ $Hr']") as "$". iApply "Hclose'". iFrame. }
-    iDestruct "H" as (q') "[Htok' Hclose']". rewrite -{5}(Qp_div_2 qL).
-    destruct (Qp_lower_bound q' (qL/2)) as (q0 & q'2 & q''2 & -> & ->).
-    iExists q0. rewrite -(lft_tok_sep q0). iDestruct "Htok" as "[$ Htok]".
-    iDestruct "Htok'" as "[$ Htok']". iIntros "!>[Hfold Hκ0]".
-    iMod ("Hclose'" with "[$Hfold $Htok']") as "$".
-    rewrite /llctx_interp /llctx_elt_interp. iApply "Hclose". iExists κ0. iFrame. auto.
+        rewrite (_: (qL' * q0 / 2 = qL' / 2 * q0)%Qp); last first.
+        { rewrite -{1}(Qp_div_1 (qL')).
+          rewrite -(Qp_div_S qL' 1).
+          rewrite Qp_mult_plus_distr_l.
+          rewrite Pos.mul_1_r.
+          rewrite -Qp_mult_plus_distr_r.
+          rewrite -{1 2}(Qp_mult_1_r q0).
+          rewrite -Qp_mult_plus_distr_r.
+          rewrite (assoc Qp_mult).
+          assert (Eq2: 2%Qc = (Qc_of_Z 2)).
+          { change 2%Z with (1 + 1)%Z. by rewrite Z2Qc_inj_add. }
+          assert (Eq3: (∀ k : Qp, ∀ r, (k * ((*Qp_of_Qc*) (*(Qcanon.Q2Qc Qc_of_positive 2%positive)*)(mk_Qp ((*Qcanon.Q2Qc*) (Qc_of_Z (Zpos (xO xH)))) r))) / 2%positive = k)%Qp).
+          { clear.
+            intros.
+            apply Qp_eq.
+            rewrite /=.
+            change 2%Qp with (Qc_of_Z (Zpos (xO xH))).
+            by eapply Qcanon.Qcdiv_mult_l. }
+          rewrite -Eq2 in Eq3. by rewrite Eq3. }
+
+        iDestruct "Htok'1" as "[Htok'1 Htok'2]".
+        iMod (Hκ with "HE HL1") as (q') "[Htok Hclose]"; [done|].
+        iMod ("IH" with "HL2 Htok'1") as (q'') "[Htok' Hclose']".
+        rewrite -lft_tok_sep.
+        iDestruct "Htok'" as "[Htok' Htok'1]".
+        destruct (Qp_lower_bound q' q'') as (q1 & q'2 & q''2 & -> & ->).
+        iExists q1. rewrite -lft_tok_sep /= -lft_tok_sep.
+        iDestruct "Htok" as "[$ Hr''']".
+        iDestruct "Htok'" as "[$ Hr']".
+        iDestruct "Htok'1" as "[$ Hr'']".
+        iIntros "!>[[Hκ Hκ'] Hfold]".
+        iMod ("Hclose" with "[$Hκ $Hr''']") as "$".
+        iFrame "Htok'2". iApply ("Hclose'"). by iFrame.
+    }
+    iDestruct "H" as (q') "[Htok' Hclose']".
+    replace (llctx_interp L qL) with (llctx_interp L (qL / 2 + qL/2)); last first.
+    { f_equal. by apply Qp_div_2. }
+    destruct (Qp_lower_bound q' (qL/2)) as (q1 & q'2 & q''2 & -> & ->) eqn:Hql'.
+    iExists q1.
+    rewrite -(assoc _ _ κ1 κ0) (comm _ κ1 κ0) (assoc _ _ κ0 κ1).
+    rewrite -(lft_tok_sep q1). (*-(lft_tok_sep q1).*)
+    iDestruct "Htok" as "[$ Htok]".
+    iDestruct "Htok'" as "[$ Htok']".
+    rewrite -!lft_tok_sep.
+    iIntros "!>[Hfold Hκ0]".
+    iMod ("Hclose'" with "[Hfold Htok']") as "[H1 Hclose']".
+    { iDestruct "Hfold" as "[$ $]".
+      iDestruct "Htok'" as "[$ $]". }
+    iFrame.
+    rewrite /llctx_interp /llctx_elt_interp. iApply "Hclose". iExists κ1.
+    rewrite -(assoc _ _ κ0 κ1).
+    rewrite (comm _ κ0 κ1).
+    rewrite -assoc.
+    iSplitR; first done.
+    by iFrame.
   Qed.
 
   Lemma lctx_lft_alive_incl κ κ':
     lctx_lft_alive κ → lctx_lft_incl κ κ' → lctx_lft_alive κ'.
   Proof.
     iIntros (Hal Hinc F qL ?) "#HE HL".
-    iAssert (κ ⊑ κ')%I with "[#]" as "#Hincl". iApply (Hinc with "HL HE").
+    iAssert (κ ⊑ κ')%I with "[#]" as "#Hincl". rewrite Hinc.
+    iDestruct ("HL" with "HE") as "%".
+    by iApply lft_incl_syntactic_semantic.
     iMod (Hal with "HE HL") as (q') "[Htok Hclose]". done.
     iMod (lft_incl_acc with "Hincl Htok") as (q'') "[Htok Hclose']". done.
     iExists q''. iIntros "{$Htok}!>Htok". iApply ("Hclose" with "[> -]").

@@ -1,8 +1,9 @@
 *.vo
 *.vio
 *.v.d
-*.vos
 *.vok
+*.vos
+*.coq.d
 .coqdeps.d
 .Makefile.coq.d
 *.glob
@@ -17,3 +18,5 @@ build-dep/
 Makefile.coq
 Makefile.coq.conf
 _opam
+/ghostcell-examples/target
+.DS_Store

@@ -26,6 +26,16 @@ Section derived.
 Context `{!invG Σ, !lftG Σ}.
 Implicit Types κ : lft.
 
+Lemma lft_create E :
+  ↑lftN ⊆ E →
+  lft_ctx ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
+Proof.
+  iIntros (?) "#LFT".
+  iMod (lft_create_strong (λ _, True) with "LFT") as (κ _) "H"=>//;
+    [by apply pred_infinite_True|].
+  by auto.
+Qed.
+
 Lemma bor_acc_atomic_cons E κ P :
   ↑lftN ⊆ E →
   lft_ctx -∗ &{κ} P ={E,E∖↑lftN}=∗
@@ -195,6 +205,7 @@ Proof.
     iApply lft_intersect_incl_r.
 Qed.
 
+(* Problem *)
 Lemma lft_eternalize E q κ :
   q.[κ] ={E}=∗ static ⊑ κ.
 Proof.
@@ -206,6 +217,72 @@ Proof.
     iModIntro. iExists _. iFrame. iIntros "_". done.
   - iIntros "H†". iInv lftN as ">Hκ" "_". iDestruct "Hκ" as (q'') "Hκ".
     iDestruct (lft_tok_dead with "Hκ H†") as "[]".
+Qed.
+
+Definition lft_incl_syntactic κ κ' := ∃ κ'', κ'' ⊓ κ' = κ.
+Infix "⊑₀" := lft_incl_syntactic (at level 40) : bi_scope.
+
+Global Instance lft_incl_syntactic_semantic : subrelation (λ κ κ', κ ⊑₀ κ')%I (λ κ κ', κ ⊑ κ')%I.
+Proof.
+  intros x y [z Hxy].
+  rewrite -Hxy.
+  by apply lft_intersect_incl_r.
+Qed.
+
+Lemma lft_intersect_incl_syntactic_l κ κ' : (κ ⊓ κ' ⊑₀ κ)%I.
+Proof. by exists κ'; rewrite (comm _ κ κ'). Qed.
+
+Lemma lft_intersect_incl_syntactic_r κ κ' : (κ ⊓ κ' ⊑₀ κ')%I.
+Proof. by exists κ. Qed.
+
+Lemma lft_incl_syntactic_refl κ : (κ ⊑₀ κ)%I.
+Proof. exists static; by rewrite left_id. Qed.
+
+Lemma lft_incl_syntactic_trans κ κ' κ'' : (κ ⊑₀ κ')%I → (κ' ⊑₀ κ'')%I → (κ ⊑₀ κ'')%I.
+Proof.
+  intros [κ'0 H0] [κ''0 H1].
+  rewrite -H0 -H1.
+  rewrite assoc.
+  by apply lft_intersect_incl_syntactic_r.
+Qed.
+
+Lemma lft_syntactic_intersect_mono κ1 κ1' κ2 κ2' :
+  (κ1 ⊑₀ κ1')%I → (κ2 ⊑₀ κ2')%I → ((κ1 ⊓ κ2) ⊑₀ (κ1' ⊓ κ2'))%I.
+Proof.
+  intros [κ1'' H0] [κ2'' H1].
+  exists (κ1'' ⊓ κ2'').
+  rewrite -!assoc.
+  rewrite (comm _ κ2'' _).
+  rewrite -assoc assoc.
+  rewrite (comm _ κ2' _).
+  by f_equal.
+Qed.
+
+Lemma lft_incl_syntactic_static κ : (κ ⊑₀ static)%I.
+Proof.
+  exists κ; by apply lft_intersect_right_id.
+Qed.
+
+Lemma lft_intersect_list_elem_of_incl_syntactic κs κ :
+  κ ∈ κs → (lft_intersect_list κs ⊑₀ κ)%I.
+Proof.
+  induction 1 as [|???? IH].
+  - apply lft_intersect_incl_syntactic_l.
+  - eapply lft_incl_syntactic_trans; last apply IH. (* FIXME: Why does "done" not do this? Looks like "assumption" to me. *)
+    apply lft_intersect_incl_syntactic_r.
+Qed.
+
+Global Instance lft_incl_syntactic_anti_symm : AntiSymm eq (λ x y, x ⊑₀ y)%I.
+Proof.
+  intros x y [y' H1] [x' H2].
+  assert (x' ⊓ y' = static) as Hx'y'.
+  { eapply (inj (Inj := lft_intersect_inj_1 x) _ _ _).
+    rewrite assoc right_id.
+    eapply (inj (Inj := lft_intersect_inj_2 y) _ _ _).
+    rewrite -assoc (comm _ x x') (comm _ x y).
+    congruence. }
+  assert (x' = static) as Hx'; first by eapply lft_intersect_static_L.
+  by rewrite Hx' left_id in H2.
 Qed.
 
 End derived.

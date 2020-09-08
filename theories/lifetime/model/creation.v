@@ -105,13 +105,26 @@ Definition kill_set (I : gmap lft lft_names) (Λ : atomic_lft) : gset lft :=
 Lemma elem_of_kill_set I Λ κ : κ ∈ kill_set I Λ ↔ Λ ∈ κ ∧ is_Some (I !! κ).
 Proof. by rewrite /kill_set elem_of_filter elem_of_dom. Qed.
 
-Lemma lft_create E :
+Definition encode_atomic (Λ : atomic_lft) : lft := {[ Λ ]}.
+
+Lemma encode_atomic_inj : Inj eq eq encode_atomic.
+  unfold encode_atomic.
+  intros x y Hxy.
+  apply (elem_of_singleton_1 (C := lft)).
+  rewrite -Hxy.
+  set_solver.
+Qed.
+
+Lemma lft_create_strong (P : gname → Prop) (E : coPset) :
+  pred_infinite P →
   ↑lftN ⊆ E →
-  lft_ctx ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN,∅}▷=∗ [†κ]).
+  lft_ctx ={E}=∗ ∃ κ : atomic_lft, ⌜P (encode κ)⌝ ∧ (1).[encode_atomic κ] ∗ □ ((1).[encode_atomic κ] ={↑lftN,∅}▷=∗ [†(encode_atomic κ)]).
 Proof.
-  iIntros (?) "#LFT".
+  iIntros (HP ?) "#LFT".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
-  destruct (exist_fresh (dom (gset atomic_lft) A)) as [Λ HΛ%not_elem_of_dom].
+  pose HP as HP'.
+  setoid_rewrite (pred_infinite_set (A := gname) (C := gset gname) P) in HP'.
+  destruct (HP' (dom (gset atomic_lft) A)) as [Λ [HPx HΛ%not_elem_of_dom]].
   iMod (own_update with "HA") as "[HA HΛ]".
   { apply auth_update_alloc, (alloc_singleton_local_update _ Λ (Cinl 1%Qp))=>//.
     by rewrite lookup_fmap HΛ. }
@@ -122,8 +135,8 @@ Proof.
     iAlways. rewrite /lft_inv. iIntros (κ ?) "[[Hκ %]|[Hκ %]]".
     - iLeft. iFrame "Hκ". iPureIntro. by apply lft_alive_in_insert.
     - iRight. iFrame "Hκ". iPureIntro. by apply lft_dead_in_insert. }
-  iModIntro; iExists {[ Λ ]}.
-  rewrite {1}/lft_tok big_sepMS_singleton. iFrame "HΛ".
+  iModIntro; iExists Λ.
+  rewrite {1}/lft_tok big_sepMS_singleton. iFrame "HΛ". iSplit; first done.
   clear I A HΛ. iIntros "!# HΛ".
   iApply (step_fupd_mask_mono (↑lftN) _ _ (↑lftN∖↑mgmtN));  [set_solver..|].
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
@@ -176,4 +189,5 @@ Proof.
       eapply HK'', Hκ. rewrite elem_of_union. auto.
     + iRight. iFrame. iPureIntro. by apply lft_dead_in_insert_false.
 Qed.
+
 End creation.

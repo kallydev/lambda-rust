@@ -22,9 +22,9 @@ Section fn.
   Program Definition fn (fp : A → fn_params) : type :=
     {| st_own tid vl := tc_opaque (∃ fb kb xb e H,
          ⌜vl = [@RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
-         ▷ ∀ (x : A) (ϝ : lft) (k : val) (xl : vec val (length xb)),
-            □ typed_body ((fp x).(fp_E)  ϝ) [ϝ ⊑ₗ []]
-                         [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
+         ▷ ∀ (x : A) (ϝ : lft) (ϝl : list lft) (qϝl : Qp) (k : val) (xl : vec val (length xb)),
+            □ typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl)) [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []]
+                         [k◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                          (zip_with (TCtx_hasty ∘ of_val) xl
                                    (box <$> (vec_to_list (fp x).(fp_tys))))
                          (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e))%I |}.
@@ -81,7 +81,8 @@ Section fn.
     (* TODO: 'f_equiv' is slow here because reflexivity is slow. *)
     (* The clean way to do this would be to have a metric on type contexts. Oh well. *)
     intros tid vl. unfold typed_body.
-    do 12 f_equiv. f_contractive. do 16 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv).
+    do 12 f_equiv. f_contractive.
+    do 20 ((eapply fp_E_proper; try reflexivity) || exact: Hfp || f_equiv).
     - rewrite !cctx_interp_singleton /=. do 5 f_equiv.
       rewrite !tctx_interp_singleton /tctx_elt_interp /=.
       do 5 f_equiv. apply type_dist2_dist. apply Hfp.
@@ -166,9 +167,11 @@ Section typing.
       - by iApply "Htys".
       - by iApply "Hty". }
     iClear "∗". clear Hcons. iIntros "!# #HE0 * Hf".
-    iDestruct "Hf" as (fb kb xb e ?) "[% [% #Hf]]". subst.
+    iDestruct "Hf" as (fb kb xb e ?) "[% [% Hf]]". subst.
     iExists fb, kb, xb, e, _. iSplit. done. iSplit. done. iNext.
-    rewrite /typed_body. iIntros (x ϝ k xl) "!# * #LFT #HE' Htl HL HC HT".
+    rewrite /typed_body. iIntros (x ϝ ϝl qϝl k xl).
+    iDestruct ("Hf" $! x ϝ ϝl qϝl k xl) as "#Hf".
+    iIntros "!# * #LFT #HE' Htl HL HC HT".
     iDestruct ("Hcons" with "[$]") as "#(HE & Htys & Hty)".
     iApply ("Hf" with "LFT HE Htl HL [HC] [HT]").
     - unfold cctx_interp. iIntros (elt) "Helt".
@@ -264,30 +267,37 @@ Section typing.
       + iApply "IH". done.
     - simpl. change (@length expr ps) with (length ps).
       iIntros (vl'). inv_vec vl'=>kv vl; csimpl.
-      iIntros "[-> Hvl]". iDestruct "Hf" as (fb kb xb e ?) "[EQ [EQl #Hf]]".
+      iIntros "[-> Hvl]". iDestruct "Hf" as (fb kb xb e ?) "[EQ [EQl Hf]]".
       iDestruct "EQ" as %[=->]. iDestruct "EQl" as %EQl.
       revert vl fp HE. rewrite /= -EQl=>vl fp HE. wp_rec.
       iMod (lft_create with "LFT") as (ϝ) "[Htk #Hinh]"; first done.
-      iSpecialize ("Hf" $! x ϝ _ vl). iDestruct (HE ϝ with "HL") as "#HE'".
-      iMod (bor_create _ ϝ with "LFT Hκs") as "[Hκs HκsI]"; first done.
-      iDestruct (frac_bor_lft_incl with "LFT [>Hκs]") as "#Hκs".
-      { iApply (bor_fracture with "LFT"); first done. by rewrite Qp_mult_1_r. }
-      iApply ("Hf" with "LFT [] Htl [Htk] [Hk HκsI HL]").
-      + iApply "HE'". iIntros "{$# Hf Hinh HE' LFT HE %}".
-        iInduction κs as [|κ κs] "IH"=> //=. iSplitL.
-        { iApply lft_incl_trans; first done. iApply lft_intersect_incl_l. }
-        iApply "IH". iAlways. iApply lft_incl_trans; first done.
-        iApply lft_intersect_incl_r.
-      + iSplitL; last done. iExists ϝ. iSplit; first by rewrite /= left_id.
-        iFrame "#∗".
+      iDestruct (HE (ϝ ⊓ lft_intersect_list κs) with "HL") as "#HE'".
+      iDestruct ("Hf" $! x ϝ κs qκs _ vl) as "#Hf".
+      iApply ("Hf" with "LFT [] Htl [Hκs Htk] [Hk HL]").
+      + iApply "HE'". iFrame "HE".
+        iIntros "{$# Hf Hinh HE' LFT HE %}".
+        iInduction κs as [|κ κs] "IH" forall (ϝ) => //=. iSplitL.
+        { rewrite /elctx_elt_interp.
+          rewrite /=.
+          iPureIntro.
+          rewrite assoc (comm _ ϝ) -assoc.
+          by apply lft_intersect_incl_syntactic_l. }
+        change (list_fmap lft (lft * lft)%type _ κs) with
+            ((λ κ0 : lft, ϝ ⊓ (κ ⊓ lft_intersect_list κs) ⊑ₑ κ0) <$> κs).
+        rewrite assoc.
+        iApply "IH".
+      + iSplitL; last done. iExists ϝ. rewrite /= left_id Qp_mult_1_l.
+        by iFrame "#∗".
       + iIntros (y) "IN". iDestruct "IN" as %->%elem_of_list_singleton.
         iIntros (args) "Htl [Hϝ _] [Hret _]". inv_vec args=>r.
-        iDestruct "Hϝ" as  (κ') "(EQ & Htk & _)". iDestruct "EQ" as %EQ.
-        rewrite /= left_id in EQ. subst κ'. simpl. wp_rec. wp_bind Endlft.
-        iSpecialize ("Hinh" with "Htk"). iClear "Hκs".
+        iDestruct "Hϝ" as  (κ') "(EQ & Htk & Hκs & _)". iDestruct "EQ" as %EQ.
+        rewrite /= left_id in EQ.
+        apply lft_intersect_inj_2 in EQ. subst κ'.
+        rewrite /= Qp_mult_1_l. wp_rec. wp_bind Endlft.
+        iSpecialize ("Hinh" with "Htk").
         iApply (wp_mask_mono _ (↑lftN)); first done.
         iApply (wp_step_fupd with "Hinh"); [solve_ndisj..|]. wp_seq.
-        iIntros "#Htok !>". wp_seq. iMod ("HκsI" with "Htok") as ">Hκs".
+        iIntros "#Htok !>". wp_seq.
         iApply ("Hk" with "Htl HL Hκs"). rewrite tctx_hasty_val. done.
       + rewrite /tctx_interp vec_to_list_map !zip_with_fmap_r
                 (zip_with_zip (λ v ty, (v, _))) zip_with_zip !big_sepL_fmap.
@@ -338,8 +348,8 @@ Section typing.
   Lemma type_call {A} x E L C T T' T'' p (ps : list path)
                         (fp : A → fn_params (length ps)) k :
     p ◁ fn fp ∈ T →
-    Forall (lctx_lft_alive E L) (L.*1) →
-    (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
+    Forall (lctx_lft_alive E L) (L.*1.*1) →
+    (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
     tctx_extract_ctx E L (zip_with TCtx_hasty ps
                                    (box <$> vec_to_list (fp x).(fp_tys))) T T' →
     k ◁cont(L, T'') ∈ C →
@@ -358,8 +368,8 @@ Section typing.
                         (fp : A → fn_params (length ps)) b e :
     Closed (b :b: []) e → Closed [] p → Forall (Closed []) ps →
     p ◁ fn fp ∈ T →
-    Forall (lctx_lft_alive E L) (L.*1) →
-    (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
+    Forall (lctx_lft_alive E L) (L.*1.*1) →
+    (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
     tctx_extract_ctx E L (zip_with TCtx_hasty ps
                                    (box <$> vec_to_list (fp x).(fp_tys))) T T' →
     (∀ ret : val, typed_body E L C ((ret ◁ box (fp x).(fp_ty))::T') (subst' b ret e)) -∗
@@ -393,9 +403,10 @@ Section typing.
         (fp : A → fn_params n) T `{!CopyC T, !SendC T, !Closed _ e} :
     IntoVal ef (funrec: fb argsb := e) →
     n = length argsb →
-    □ (∀ x ϝ (f : val) k (args : vec val (length argsb)),
-          typed_body ((fp x).(fp_E) ϝ) [ϝ ⊑ₗ []]
-                     [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
+    □ (∀ x ϝ ϝl qϝl (f : val) k (args : vec val (length argsb)),
+          typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl))
+                     [(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []]
+                     [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl,(qϝl%Qp,lft_intersect_list ϝl)) ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                      ((f ◁ fn fp) ::
                         zip_with (TCtx_hasty ∘ of_val) args
                                  (box <$> vec_to_list (fp x).(fp_tys)) ++ T)
@@ -406,7 +417,7 @@ Section typing.
     rewrite tctx_interp_singleton. iLöb as "IH". iExists _. iSplit.
     { simpl. rewrite decide_left. done. }
     iExists fb, _, argsb, e, _. iSplit. done. iSplit. done. iNext.
-    iIntros (x ϝ k args) "!#". iIntros (tid') "_ HE Htl HL HC HT'".
+    iIntros (x ϝ ϝl qϝl k args) "!#". iIntros (tid') "_ HE Htl HL HC HT'".
     iApply ("Hbody" with "LFT HE Htl HL HC").
     rewrite tctx_interp_cons tctx_interp_app. iFrame "HT' IH".
     by iApply sendc_change_tid.
@@ -416,9 +427,10 @@ Section typing.
         (fp : A → fn_params n) T `{!CopyC T, !SendC T, !Closed _ e} :
     IntoVal ef (funrec: <> argsb := e) →
     n = length argsb →
-    □ (∀ x ϝ k (args : vec val (length argsb)),
-        typed_body ((fp x).(fp_E) ϝ) [ϝ ⊑ₗ []]
-                   [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
+    □ (∀ x ϝ ϝl qϝl k (args : vec val (length argsb)),
+        typed_body ((fp x).(fp_E) (ϝ ⊓ lft_intersect_list ϝl))
+                   [(ϝ ⊓ lft_intersect_list ϝl,(qϝl, lft_intersect_list ϝl)) ⊑ₗ []]
+                   [k ◁cont([(ϝ ⊓ lft_intersect_list ϝl, (qϝl, lft_intersect_list ϝl)) ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ box (fp x).(fp_ty)])]
                    (zip_with (TCtx_hasty ∘ of_val) args
                              (box <$> vec_to_list (fp x).(fp_tys)) ++ T)
                    (subst_v (BNamed "return" :: argsb) (k ::: args) e)) -∗

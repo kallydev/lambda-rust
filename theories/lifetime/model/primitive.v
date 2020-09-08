@@ -263,6 +263,17 @@ Instance lft_intersect_inj_2 κ : Inj eq eq (.⊓ κ) := _.
 Instance lft_intersect_left_id : LeftId eq static (⊓) := _.
 Instance lft_intersect_right_id : RightId eq static (⊓) := _.
 
+Lemma lft_intersect_static_L κ κ' : κ ⊓ κ' = static → κ = static.
+Proof.
+  rewrite gmultiset_eq. rewrite /meet /lft_intersect.
+  setoid_rewrite multiplicity_disj_union.
+  setoid_rewrite multiplicity_empty.
+  setoid_rewrite Nat.eq_add_0.
+  rewrite gmultiset_eq.
+  setoid_rewrite multiplicity_empty.
+  naive_solver.
+Qed.
+
 Lemma lft_tok_sep q κ1 κ2 : q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
 Proof. by rewrite /lft_tok -big_sepMS_disj_union. Qed.
 
