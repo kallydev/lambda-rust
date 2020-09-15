@@ -220,7 +220,7 @@ Section ArcGhost.
     iIntros "own". iDestruct (own_valid with "own") as %VAL. iPureIntro.
     move : VAL => [/=_ [/= [[VAL  _]_]_]]. move :VAL.
     rewrite /= -auth_frag_op -Some_op -pair_op auth_valid_discrete /= Some_valid.
-    move => [_ /agree_op_inv' /to_latT_inj /leibniz_equiv_iff // ].
+    move => [_ /to_agree_op_inv /to_latT_inj /leibniz_equiv_iff // ].
   Qed.
 
   Lemma StrongMoveAuth_Cert_include γ Mt Mt':
