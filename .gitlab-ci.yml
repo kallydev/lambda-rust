@@ -16,7 +16,7 @@ variables:
   cache:
     key: "$CI_JOB_NAME-weak_mem"
     paths:
-    - opamroot/
+    - _opam/
   only:
   - /^master/
   - /^ci/
