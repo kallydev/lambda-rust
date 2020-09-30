@@ -107,7 +107,7 @@ Section rwlock_inv.
         ∨ (∃ q0, q' = (q + q0)%Qp) ∧ n = (1 + Pos.pred n)%positive)⌝.
   Proof.
     iIntros "m r". iCombine "m" "r" as "mr".
-    iDestruct (own_valid with "mr") as %[INCL VAL]%auth_both_valid.
+    iDestruct (own_valid with "mr") as %[INCL VAL]%auth_both_valid_discrete.
     iPureIntro. destruct st as [[[]|[[]]]|].
     - move : INCL =>
         /Some_included [Eq|/csum_included [//|[[?[?[??//]]]|[?[?[?[??//]]]]]]].
@@ -155,7 +155,7 @@ Section rwlock_inv.
     ⌜st = (Some (inl tt))⌝.
   Proof.
     iIntros "m w". iCombine "m" "w" as "mw".
-    iDestruct (own_valid with "mw") as %[INCL VAL]%auth_both_valid.
+    iDestruct (own_valid with "mw") as %[INCL VAL]%auth_both_valid_discrete.
     iPureIntro. destruct st as [[[]|[[]]]|]; [done|..].
     - move : INCL =>
         /Some_included [Eq|/csum_included [//|[[?[?[?[Eq _]]]]|[?[?[?[??//]]]]]]];

@@ -606,10 +606,10 @@ Section arc.
       rewrite -5!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
       rewrite /= -2!pair_op /= !left_id /=. split.
-      { by split; apply auth_both_valid. }
+      { by split; apply auth_both_valid_discrete. }
       do 2 setoid_rewrite <-pair_op. rewrite /= !left_id !right_id.
-      split; split; [..|by apply auth_both_valid|by apply auth_auth_valid];
-        (split; [by apply auth_both_valid|rewrite /= right_id]);
+      split; split; [..|by apply auth_both_valid_discrete|by apply auth_auth_valid];
+        (split; [by apply auth_both_valid_discrete|rewrite /= right_id]);
         [|rewrite left_id]; by apply auth_auth_valid. }
     iDestruct "Own" as (γsw)
       "(SA & St & WA & SMA & [SM1 SM2] & SDA & [SD1 SD2] & WUA & WU & [S1 S2])".
@@ -663,10 +663,10 @@ Section arc.
       rewrite -4!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
                           (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
       rewrite /= -2!pair_op /= !left_id /=. split.
-      { by split; apply auth_both_valid. }
+      { by split; apply auth_both_valid_discrete. }
       do 2 setoid_rewrite <-pair_op. rewrite /= !left_id !right_id.
-      split; split; [..|by apply auth_both_valid|by apply auth_auth_valid];
-        (split; [by apply auth_both_valid|rewrite /= right_id]);
+      split; split; [..|by apply auth_both_valid_discrete|by apply auth_auth_valid];
+        (split; [by apply auth_both_valid_discrete|rewrite /= right_id]);
         [|rewrite left_id]; by apply auth_auth_valid. }
     iDestruct "Own" as (γsw) "(SA & WA & Wt & SMA & SM & SDA & SD & WUA & [WU1 WU2])".
     iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
