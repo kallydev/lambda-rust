@@ -219,7 +219,7 @@ Section ArcGhost.
     rewrite -embed_sep -own_op.
     iIntros "own". iDestruct (own_valid with "own") as %VAL. iPureIntro.
     move : VAL => [/=_ [/= [[VAL  _]_]_]]. move :VAL.
-    rewrite /= -auth_frag_op -Some_op -pair_op auth_valid_discrete /= Some_valid.
+    rewrite /= -auth_frag_op -Some_op -pair_op auth_frag_valid.
     move => [_ /to_agree_op_inv /to_latT_inj /leibniz_equiv_iff // ].
   Qed.
 
@@ -366,7 +366,7 @@ Section ArcGhost.
     iDestruct 1 as (Ut) "WU". iIntros "WU'".
     iDestruct (WkUps_join with "[$WU $WU']") as "WU".
     iDestruct (@own_valid _ arcUR with "WU")
-      as %[_ [_ [[VAL _]%auth_valid_discrete _]]].
+      as %[_ [_ [[VAL _]%auth_frag_valid _]]].
     iPureIntro. simpl in VAL.
     have Lt: (1%Qp < (1%Qp + q)%Qp)%Qc. apply Qp_lt_sum. by eexists.
     apply (irreflexive_eq (R:= Qclt) 1%Qp 1%Qp); [done|].
@@ -571,7 +571,7 @@ Section ArcGhost.
     rewrite -embed_sep -own_op. iIntros "own".
     iDestruct (@own_valid _ arcUR with "own") as %[[_ VAL] _]. simpl in VAL.
     iPureIntro. move : VAL. rewrite -auth_frag_op -pair_op -Some_op frac_op'.
-    move => /auth_valid_discrete /= [/= ? _].
+    move => /auth_frag_valid /= [/= ? _].
     have Lt: (1%Qp < (1%Qp + q)%Qp)%Qc. apply Qp_lt_sum. by eexists.
     apply (irreflexive_eq (R:= Qclt) 1%Qp 1%Qp); [done|].
     eapply Qclt_le_trans; [apply Lt|done].

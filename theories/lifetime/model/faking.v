@@ -16,9 +16,9 @@ Proof.
   destruct (decide (is_Some (I !! κ))) as [?|HIκ%eq_None_not_Some].
   { iModIntro. iExists A, I. iFrame. iPureIntro. by apply elem_of_dom. }
   iMod (own_alloc (● 0 ⋅ ◯ 0)) as (γcnt) "[Hcnt Hcnt']"; first by apply auth_both_valid_discrete.
-  iMod (own_alloc ((● ∅ ⋅ ◯ ∅) :auth (gmap slice_name (excl (bor_state Lat)))))
+  iMod (own_alloc (● (∅ : gmap slice_name (excl (bor_state Lat))) ⋅ ◯ ∅))
     as (γbor) "[Hbor Hbor']"; first by apply auth_both_valid_discrete.
-  iMod (own_alloc ((● ε) :auth (gset_disj slice_name)))
+  iMod (own_alloc (● (ε : gset_disj slice_name)))
      as (γinh) "Hinh"; first by apply auth_auth_valid.
   set (γs := LftNames γbor γcnt γinh).
   iMod (own_update with "HI") as "[HI Hγs]".
