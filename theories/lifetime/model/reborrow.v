@@ -15,7 +15,7 @@ Qed.
 
 Lemma and_extract_own `{inG Σ A} γ (x : A) (P : iProp Σ) :
   own γ x ∧ P -∗ own γ x ∗ (own γ x -∗ P).
-Proof. rewrite own_eq. apply and_extract_ownM. Qed.
+Proof. rewrite own.own_eq. apply and_extract_ownM. Qed.
 
 Lemma and_extract_own_bor `{lftG Lat E0 Σ} κ σ (P : iProp Σ) :
   own_bor κ σ ∧ P -∗ own_bor κ σ ∗ (own_bor κ σ -∗ P).
