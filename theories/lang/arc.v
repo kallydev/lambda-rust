@@ -2157,7 +2157,7 @@ Section arc.
       case (decide (n = 1%positive)) => nEq.
       - subst n. simpl in Eq'. subst q'. iSplitR "SA"; last first.
         { iExists None. by iFrame "SA". }
-        iSplitL "SMA";  [by iExists _|]. simpl. rewrite frac_op' Eq''.
+        iSplitL "SMA";  [by iExists _|]. simpl. rewrite Eq''.
         iDestruct "SeenM" as (t5 v5) "[#R5 MAX]". iDestruct "MAX" as %MAX.
         iDestruct (GPS_SWSharedWriter_latest_time_1 with "W' R5") as %Le5.
         iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
@@ -2332,7 +2332,7 @@ Section arc.
       iCombine "SeenD" "SeenD'" as "SeenD'".
       iDestruct (SeenActs_join with "SeenD'") as "SeenD'".
       iSplitR "SA"; last first. { iExists None. by iFrame "SA". }
-      iSplitL "SMA";  [by iExists _|]. rewrite frac_op' Eq''.
+      iSplitL "SMA";  [by iExists _|]. rewrite Eq''.
       iDestruct "SeenM" as (t5 v5) "[#R5 MAX]". iDestruct "MAX" as %MAX.
       iDestruct (GPS_SWSharedWriter_latest_time_1 with "W' R5") as %Le5.
       iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
@@ -2716,7 +2716,7 @@ Section arc.
     iDestruct (StrDowns_join with "[$SD $SD']") as "SD".
     iCombine "SeenD" "SeenD'" as "SeenD'". iClear "SeenD".
     iDestruct (SeenActs_join with "SeenD'") as "SeenD".
-    rewrite HPn frac_op' Eq.
+    rewrite HPn Eq.
     iAssert (SeenActs γs l (Mt ∪ {[t']}))%I with "[SW MAX]" as "#SeenM".
     { iExists _, _. iDestruct (GPS_SWWriter_Reader with "SW") as "$".
       by iFrame "MAX". } iClear "rTrue R MAX". clear Vb MAX t2 v2 t v.
