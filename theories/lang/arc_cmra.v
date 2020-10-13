@@ -436,7 +436,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [|done]. apply auth_update_alloc.
-    rewrite /= -(right_id None op (Some _)). by apply op_local_update_discrete.
+    rewrite /= -(right_id None op (Some _)). by apply: op_local_update_discrete.
   Qed.
 
   Lemma StrongAuth_new_tok γ (q q': frac) n (Hqq' : (q + q')%Qp = 1%Qp):
@@ -496,7 +496,7 @@ Section ArcGhost.
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [|done].
     apply auth_update_dealloc. rewrite /= -(right_id None op (Some _)).
-    apply cancel_local_update_unit, _.
+    apply: cancel_local_update_unit.
   Qed.
 
   Lemma StrongAuth_drop γ q q' n:
@@ -519,7 +519,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; [|by rewrite /= right_id]. apply prod_update; [done|].
     apply auth_update_dealloc. apply prod_local_update; [done|].
-    rewrite /= -(right_id None op (Some _)). apply cancel_local_update_unit, _.
+    rewrite /= -(right_id None op (Some _)). apply: cancel_local_update_unit.
   Qed.
 
   Lemma WeakAuth_drop γ iS (q q': frac) n:
