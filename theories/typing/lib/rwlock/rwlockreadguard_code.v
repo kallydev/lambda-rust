@@ -1,4 +1,3 @@
-From Coq.QArith Require Import Qcanon.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree numbers.
@@ -133,14 +132,14 @@ Section rwlockreadguard_functions.
           iExists None. iSplitL ""; [done|]. iFrame "Share H● Hb W".
           iDestruct (GPS_SWSharedReaders_join with "R Rm") as "R".
           by rewrite Hqrq'.
-        - inversion Eqst as [Eqst1]. rewrite Eqn Qp_plus_comm Eqst1.
+        - inversion Eqst as [Eqst1]. rewrite Eqn Qp_add_comm Eqst1.
           iMod (rwown_update_read_dealloc with "H● H◯") as "H●".
           iApply step_fupd_intro; [solve_ndisj|]. iIntros "!>". iSplitL ""; [done|].
           have Eqn': (Z.pos n - 1) = Z.pos (Pos.pred n).
           { rewrite Pos2Z.inj_pred => // ?. by subst n. } rewrite Eqn'.
           iExists (Some (inr (ν, q0, Pos.pred n))). iSplitL ""; [done|].
           iFrame "Share H● W". iExists (q + qr)%Qp. iFrame "H† Hh Hshr Hν".
-          iSplitR "R Rm"; [by rewrite Qp_plus_assoc (Qp_plus_comm q0)|].
+          iSplitR "R Rm"; [by rewrite Qp_add_assoc (Qp_add_comm q0)|].
           by iApply (GPS_SWSharedReaders_join with "R Rm"). } }
 
     iIntros "!>" (b t [] v') "(Hβ & _ & CASE)".

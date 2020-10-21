@@ -50,7 +50,7 @@ Section rwlockreadguard.
     iMod (bor_persistent with "LFT Hαβ Htok") as "[#Hαβ $]". done.
     iMod (bor_sep with "LFT Hb") as "[Hκν _]". done.
     iDestruct (frac_bor_lft_incl with "LFT [> Hκν]") as "#Hκν".
-    { iApply bor_fracture; try done. constructor; [by rewrite Qp_mult_1_r|apply _]. }
+    { iApply bor_fracture; try done. constructor; [by rewrite Qp_mul_1_r|apply _]. }
     iExists _. iFrame "#". iApply ty_shr_mono; last done.
     iApply lft_intersect_mono; last done. iApply lft_incl_refl.
   Qed.

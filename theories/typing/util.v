@@ -1,4 +1,3 @@
-From Coq Require Import Qcanon.
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
