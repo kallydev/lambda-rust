@@ -93,6 +93,7 @@ Definition Z_of_arcstrong_st (st : strong_stUR) : Z :=
   | Some (_, n) =>  Zpos n
   end.
 
+Local Open Scope Z_scope.
 
 Lemma strong_stUR_value st: 0 ≤ Z_of_arcstrong_st st.
 Proof. destruct st as [[]|]; simpl; lia. Qed.
