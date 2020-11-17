@@ -68,7 +68,7 @@ Definition lftPreG' := lftPreG.
 Definition lftΣ Lat : gFunctors :=
   #[ boxΣ Lat; GFunctor (authR (alftUR Lat)); GFunctor (authR ilftUR);
      GFunctor (authR (borUR Lat)); GFunctor (authR natUR);  GFunctor (authR inhUR) ].
-Instance subG_lftPreG :
+Instance subG_lftPreG Lat Σ :
   subG (lftΣ Lat) Σ → lftPreG Lat Σ.
 Proof. solve_inG. Qed.
 

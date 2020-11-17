@@ -46,7 +46,7 @@ Section arc.
                                      f_type_equiv || f_contractive || f_equiv).
   Qed.
 
-  Global Instance arc_persist_persistent:
+  Global Instance arc_persist_persistent tid ν γi γs γw γsw l ty :
     Persistent (arc_persist tid ν γi γs γw γsw l ty) := _.
 
   Lemma arc_persist_type_incl tid ν γi γs γw γsw l ty1 ty2:
@@ -72,7 +72,7 @@ Section arc.
 
   Definition shared_arc_local l γs γw ts tw :=
     (∃ vs vw, GPS_SWReader l ts () vs γs ∗ GPS_SWReader (l +ₗ 1) tw () vw γw)%I.
-  Global Instance shared_arc_local_persistent :
+  Global Instance shared_arc_local_persistent l γs γw ts tw :
     Persistent (shared_arc_local l γs γw ts tw) := _.
   Lemma strong_shared_arc_local t q l γi γs γw γsw:
     strong_arc t q l γi γs γw γsw -∗ ∃ tw, shared_arc_local l γs γw t tw.

@@ -20,9 +20,9 @@ Section atomic_bors.
   Proof. solve_proper. Qed.
   Global Instance at_bor_contractive κ N : Contractive (at_bor κ N).
   Proof. solve_contractive. Qed.
-  Global Instance at_bor_proper N : Proper ((≡) ==> (≡)) (at_bor κ N).
+  Global Instance at_bor_proper κ N : Proper ((≡) ==> (≡)) (at_bor κ N).
   Proof. solve_proper. Qed.
-  Global Instance at_bor_persistent N P : Persistent (&at{κ, N}P) := _.
+  Global Instance at_bor_persistent κ N P : Persistent (&at{κ, N}P) := _.
 
   Lemma at_bor_iff N P P' κ :
     ▷ □ (P ↔ P') -∗ &at{κ, N}P -∗ &at{κ, N}P'.

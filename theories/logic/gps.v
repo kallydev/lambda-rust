@@ -244,7 +244,7 @@ Definition GPS_aPP IP l κ t s v γ : vProp :=
 
 Global Instance GPS_aPP_ne l κ t s v γ: NonExpansive (λ IP, GPS_aPP IP l κ t s v γ).
 Proof. move => ????. apply bi.sep_ne; [done|]. by apply at_bor_ne, GPS_PPInv_ne. Qed.
-Global Instance GPS_aPP_ne_persistent: Persistent (GPS_aPP IP l κ t s v γ) := _.
+Global Instance GPS_aPP_ne_persistent IP l κ t s v γ : Persistent (GPS_aPP IP l κ t s v γ) := _.
 
 Lemma GPS_aPP_lft_mono IP l κ κ' t s v γ :
   κ' ⊑ κ -∗ GPS_aPP IP l κ t s v γ -∗ GPS_aPP IP l κ' t s v γ.

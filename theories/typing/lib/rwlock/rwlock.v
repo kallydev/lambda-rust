@@ -206,7 +206,7 @@ Section rwlock_inv.
       iExists _; iPureIntro ;(split; [done|by constructor]).
   Qed.
 
-  Global Instance rwlock_proto_persistent:
+  Global Instance rwlock_proto_persistent l γ γs κ tyO tyS tid ty :
     Persistent (rwlock_proto l γ γs κ tyO tyS tid ty) := _.
 
   Global Instance rwlock_proto_type_ne n l γ γs κ tyO tyS tid :
@@ -445,14 +445,14 @@ Section rwlock.
 
   (* Apparently, we don't need to require ty to be sync,
      contrarily to Rust's implementation. *)
-  Global Instance rwlock_send :
+  Global Instance rwlock_send ty :
     Send ty → Send (rwlock ty).
-  Proof. move=>????[|[[]|]]//=??. iIntros "[$[$?]]". by iApply send_change_tid. Qed.
+  Proof. move=>???[|[[]|]]//=??. iIntros "[$[$?]]". by iApply send_change_tid. Qed.
 
-  Global Instance rwlock_sync :
+  Global Instance rwlock_sync ty :
     Send ty → Sync ty → Sync (rwlock ty).
   Proof.
-    move=>???????/=. apply bi.exist_mono=>?. apply bi.sep_mono_r.
+    move=>??????/=. apply bi.exist_mono=>?. apply bi.sep_mono_r.
     do 4 apply bi.exist_mono=>?.
     apply bi.sep_mono; last apply bi.sep_mono_l;
       apply bi.later_mono; iIntros "#H !#".

@@ -240,9 +240,9 @@ Section ArcInv.
     (∃ Dts, StrDowns γsw 1%Qp Dts ∗ SeenActs γw (l >> 1) Dts) ∗
     StrWkTok γsw 1%Qp)%I.
 
-  Global Instance strong_arc_timeless: Timeless (strong_arc t q l γi γs γw γsw) := _.
-  Global Instance weak_arc_timeless: Timeless (weak_arc t q l γi γs γw γsw) := _.
-  Global Instance fake_arc_timeless: Timeless (fake_arc l γi γs γw γsw) := _.
+  Global Instance strong_arc_timelesst t q l γi γs γw γsw : Timeless (strong_arc t q l γi γs γw γsw) := _.
+  Global Instance weak_arc_timeless t q l γi γs γw γsw : Timeless (weak_arc t q l γi γs γw γsw) := _.
+  Global Instance fake_arc_timeless l γi γs γw γsw : Timeless (fake_arc l γi γs γw γsw) := _.
 
   Definition strong_arc_acc l t γi γs γw γsw P E : vProp :=
     (□ (P ={E,↑histN}=∗ ∃ Vb q,
@@ -263,7 +263,7 @@ Section ArcInv.
   Definition is_arc γi γs γw γsw l : vProp :=
     view_inv γi N (arc_inv γi γs γw γsw l).
 
-  Global Instance is_arc_persistent : Persistent (is_arc γi γs γw γsw l) := _.
+  Global Instance is_arc_persistent γi γs γw γsw l : Persistent (is_arc γi γs γw γsw l) := _.
 
 End ArcInv.
 
@@ -324,10 +324,10 @@ Section arc.
     by apply view_inv_proper, arc_inv_proper.
   Qed.
 
-  Instance strong_interp_read_persistent :
+  Instance strong_interp_read_persistent γi γw γsw l γs t s v :
     Persistent (strong_interp P1 (l >> 1) γi γw γsw false l γs t s v).
-  Proof. intros. apply bi.exist_persistent. intros [[? []]|]; simpl; by apply _. Qed.
-  Instance weak_interp_read_persistent :
+  Proof. apply bi.exist_persistent. intros [[? []]|]; simpl; by apply _. Qed.
+  Instance weak_interp_read_persistent i γs γsw l γw t s v :
     Persistent (weak_interp P2 l i γs γsw false (l >> 1) γw t s v).
   Proof.
     intros. apply bi.exist_persistent.

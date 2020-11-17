@@ -30,9 +30,9 @@ Global Instance in_at_bor_ne κ n : Proper (dist n ==> dist n) (in_at_bor κ).
 Proof. solve_proper. Qed.
 Global Instance in_at_bor_contractive κ : Contractive (in_at_bor κ).
 Proof. solve_contractive. Qed.
-Global Instance in_at_bor_proper : Proper ((≡) ==> (≡)) (in_at_bor κ).
+Global Instance in_at_bor_proper κ : Proper ((≡) ==> (≡)) (in_at_bor κ).
 Proof. solve_proper. Qed.
-Global Instance in_at_bor_persistent : Persistent (&in_at{κ}P) := _.
+Global Instance in_at_bor_persistent κ P : Persistent (&in_at{κ}P) := _.
 
 Lemma in_at_bor_iff κ P P' :
   ▷ □ (P ↔ P') -∗ &in_at{κ}P -∗ &in_at{κ}P'.
