@@ -1,4 +1,3 @@
-From Coq.QArith Require Import Qcanon.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import auth csum frac agree.
 From iris.bi Require Import fractional.
@@ -185,13 +184,12 @@ Section refcell_functions.
               (op_local_update_discrete _ _ (reading_stR (q'/2)%Qp ν)) => ?.
             split; [split|].
             - by rewrite /= agree_idemp.
-            - apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q').
-              apply Qcplus_le_mono_l. rewrite -{1}(Qcplus_0_l (q'/2)%Qp).
-              apply Qcplus_le_mono_r, Qp_ge_0.
+            - apply frac_valid'. rewrite /= -Hqq' comm_L.
+              by apply Qp_add_le_mono_l, Qp_div_le.
             - done. }
           iFrame "∗#". iExists (Some (ν, false, _, _)). iFrame "∗#".
-          rewrite [_ ⋅ _]comm -Some_op !pair_op agree_idemp. iFrame.
-          iExists _. iFrame. rewrite -(assoc Qp_plus) Qp_div_2 //.
+          rewrite [_ ⋅ _]comm -Some_op -!pair_op agree_idemp. iFrame.
+          iExists _. iFrame. rewrite -(assoc Qp_add) Qp_div_2 //.
         - iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #Hhν]". done.
           iMod (own_update with "Hownst") as "[Hownst Hreading]"; first by apply
             auth_update_alloc, (op_local_update_discrete _ _ (reading_stR (1/2)%Qp ν)).
@@ -204,7 +202,11 @@ Section refcell_functions.
           iDestruct ("Hclose" with "Htok") as "[$ Htok2]". iExists _. iFrame "∗#".
           iSplitR "Htok2".
           + iIntros "!> Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro.
-            iNext. iMod "Hν". iApply "Hh". rewrite -lft_dead_or. auto.
+            iNext. iMod "Hν".
+            iMod fupd_intro_mask' as "Hclose"; last iMod ("Hh" with "[Hν]") as "$".
+            { set_solver-. }
+            * rewrite -lft_dead_or. auto.
+            * done.
           + iExists _. iFrame. by rewrite Qp_div_2. }
       iMod ("Hclose''" with "[$INV] Hna") as "[Hβtok1 Hna]".
       iMod ("Hclose'" with "[$Hβtok1 $Hβtok2]") as "Hα".
@@ -281,7 +283,10 @@ Section refcell_functions.
       iModIntro. iMod ("Hclose''" with "[Hlx Hownst Hbh Htok1] Hna") as "[Hβtok Hna]".
       { iExists _. iFrame. iNext. iSplitL "Hbh".
         - iIntros "Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro. iNext. iMod "Hν".
-          iApply "Hbh". rewrite -lft_dead_or. auto.
+          iMod fupd_intro_mask' as "Hclose"; last iMod ("Hbh" with "[Hν]") as "$".
+          { set_solver-. }
+          * rewrite -lft_dead_or. auto.
+          * done.
         - iSplitL; [|done]. iExists _. iFrame. by rewrite Qp_div_2. }
       iMod ("Hclose'" with "Hβtok") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
       iApply (type_type _ _ _

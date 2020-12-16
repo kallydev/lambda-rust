@@ -16,7 +16,7 @@ Section uniq_bor.
        ct_shr κ' tid ps l :=
          ∃ l':loc, &frac{κ'}(λ q', l ↦{q'} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ⊓κ']
-               ={F, F∖↑shrN}▷=∗ ty.(ty_shr) (κ⊓κ') tid qp l' ∗ q.[κ⊓κ']
+               ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (κ⊓κ') tid qp l' ∗ q.[κ⊓κ']
     |}%I.
   Next Obligation.
     iIntros (?????) "Hl". iDestruct "Hl" as (?) "[? ?]". iExists [_].
@@ -37,7 +37,7 @@ Section uniq_bor.
     iDestruct "H" as (l') "[Hfb Hvs]". iAssert (κ0⊓κ' ⊑ κ0⊓κ)%I as "#Hκ0".
     { iApply lft_intersect_mono. iApply lft_incl_refl. done. }
     iExists l'. iSplit. by iApply (frac_bor_shorten with "[]").
-    iIntros "!# * % Htok". iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); try solve_ndisj.
+    iIntros "!# * % Htok". iApply (step_fupd_mask_mono F _ (F∖↑shrN)); try solve_ndisj.
     iMod (lft_incl_acc with "Hκ0 Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
     iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
     iMod "Hvs'" as "[#Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
@@ -80,7 +80,7 @@ Section uniq_bor.
   Proof.
     move => Hsend. apply send_ct => /=.
     iIntros (tid1 tid2 l). iDestruct 1 as (?) "[??]". iExists _. iFrame.
-    iApply bor_iff; last done. iNext. iAlways.
+    iApply bor_iff; last done. iNext. iModIntro.
     iApply bi.equiv_iff. by iSplit; iApply send_place_change_tid.
   Qed.
 
@@ -88,7 +88,7 @@ Section uniq_bor.
     Sync ty → Sync (uniq_bor qp κ ty).
   Proof.
     iIntros (Hsync κ' tid1 tid2 l). iDestruct 1 as (l') "[Hm #Hshr]".
-    iExists l'. iFrame "Hm". iAlways. iIntros (F q) "% Htok".
+    iExists l'. iFrame "Hm". iModIntro. iIntros (F q) "% Htok".
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iClear "Hshr".
     iModIntro. iNext. iMod "Hfin" as "[Hshr $]". iApply Hsync. done.
   Qed.
@@ -112,7 +112,8 @@ Section typing.
   Proof. by intros; apply uniq_proper. Qed.
 
   Lemma read_uniq E L κ ty p:
-    Copy ty → lctx_lft_alive E L κ → typed_read E L [p ◁ &uniq{κ}ty] (!p) ty [p ◁ &uniq{κ}ty].
+    Copy ty → lctx_lft_alive E L κ →
+    ⊢ typed_read E L [p ◁ &uniq{κ}ty] (!p) ty [p ◁ &uniq{κ}ty].
   Proof.
     move => Hcopy Halive. apply typed_read_deref => //.
     iIntros (tid F qL l ?) "#LFT #HE Htl HL".
@@ -128,7 +129,8 @@ Section typing.
   Qed.
 
   Lemma write_uniq E L κ ty p:
-    lctx_lft_alive E L κ → typed_write E L [p ◁ &uniq{κ}ty] (!p) ty [p ◁ &uniq{κ}ty].
+    lctx_lft_alive E L κ →
+    ⊢ typed_write E L [p ◁ &uniq{κ}ty] (!p) ty [p ◁ &uniq{κ}ty].
   Proof.
     iIntros (Halive). apply typed_write_deref => //.
     iIntros (tid F qL ??) "#LFT #HE HL".
@@ -152,9 +154,9 @@ Section typing.
        WP p @ F {{ Φ }})%I.
 
   Lemma type_borrow_uniq {E L} p ty T T' T1 T2 κ:
-    typed_borrow_uniq E L T1 p κ ty T2 →
+    (⊢ typed_borrow_uniq E L T1 p κ ty T2) →
     tctx_extract_ctx E L T1 T T' →
-    typed_val_expr E L T p (&uniq{κ} ty) (T2 ++ T').
+    ⊢ typed_val_expr E L T p (&uniq{κ} ty) (T2 ++ T').
   Proof.
     unfold tctx_extract_ctx. iIntros (Hbor -> Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
     rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
@@ -164,7 +166,7 @@ Section typing.
   Qed.
 
   Lemma type_borrow_path_uniq {E L} p ty κ:
-    typed_borrow_uniq E L [p ◁ ty] p κ ty [p ◁{κ} ty].
+    ⊢ typed_borrow_uniq E L [p ◁ ty] p κ ty [p ◁{κ} ty].
   Proof.
     iIntros "!#" (Φ tid F qL ?) "#HLFT #HE Htl HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd.
@@ -178,7 +180,7 @@ Section typing.
 
   Lemma type_reborrow_uniq E L κ κ' ty p:
     lctx_lft_incl E L κ' κ →
-    typed_borrow_uniq E L [p ◁ &uniq{κ}ty] !p κ' ty [p ◁{κ'} &uniq{κ}ty].
+    ⊢ typed_borrow_uniq E L [p ◁ &uniq{κ}ty] !p κ' ty [p ◁{κ'} &uniq{κ}ty].
   Proof.
     iIntros (Hκκ' Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
     iDestruct (Hκκ' with "HL HE") as "#Hκκ'".

@@ -14,14 +14,14 @@ Section typing.
     Forall2 (λ a av, to_val a = Some av ∨ a = of_val av) args argsv →
     k ◁cont(L, T') ∈ C →
     tctx_incl E L T (T' (list_to_vec argsv)) →
-    typed_body E L C T (k args).
+    ⊢ typed_body E L C T (k args).
   Proof.
     iIntros (Hargs HC Hincl tid) "#LFT #HE Hna HL HC HT".
     iMod (Hincl with "LFT HE HL HT") as "(HL & HT)".
     iSpecialize ("HC" with "[]"); first done.
     assert (args = of_val <$> argsv) as ->.
     { clear -Hargs. induction Hargs as [|a av ?? [<-%of_to_val| ->] _ ->]=>//=. }
-    rewrite -{3}(vec_to_list_of_list argsv). iApply ("HC" with "Hna HL HT").
+    rewrite -{3}(vec_to_list_to_vec argsv). iApply ("HC" with "Hna HL HT").
   Qed.
 
   Lemma type_cont argsb L1 (T' : vec val (length argsb) → _) E L2 C T econt e2 kb :

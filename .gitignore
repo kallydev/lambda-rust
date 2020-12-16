@@ -1,7 +1,10 @@
 *.vo
 *.vio
 *.v.d
+*.vos
+*.vok
 .coqdeps.d
+.Makefile.coq.d
 *.glob
 *.cache
 *.aux
@@ -10,7 +13,7 @@
 *~
 *.bak
 .coq-native/
-build-dep/
+builddep/
 Makefile.coq
 Makefile.coq.conf
 _opam

@@ -76,7 +76,7 @@ Section typing.
 
   Lemma read_shr E L κ ty p:
     Copy ty → lctx_lft_alive E L κ →
-    typed_read E L [p ◁ &shr{κ}ty] (!p) ty [p ◁ &shr{κ}ty].
+    ⊢ typed_read E L [p ◁ &shr{κ}ty] (!p) ty [p ◁ &shr{κ}ty].
   Proof.
     move => Hcopy Halive. apply typed_read_deref => //.
     iIntros (tid F qL l ?) "#LFT #HE Htl HL Hl".
@@ -99,9 +99,9 @@ Section typing.
        WP p @ F {{ Φ }})%I.
 
   Lemma type_borrow_shr {E L} p ty T T' T1 T2 κ:
-    typed_borrow_shr E L T1 p κ ty T2 →
+    (⊢ typed_borrow_shr E L T1 p κ ty T2) →
     tctx_extract_ctx E L T1 T T' →
-    typed_val_expr E L T p (&shr{κ} ty) (T2 ++ T').
+    ⊢ typed_val_expr E L T p (&shr{κ} ty) (T2 ++ T').
   Proof.
     unfold tctx_extract_ctx. iIntros (Hbor -> Φ tid qL) "#HLFT #HE Htl HL HT HΦ".
     rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
@@ -111,7 +111,7 @@ Section typing.
 
   Lemma type_reborrow_shr E L κ κ' ty p:
     lctx_lft_incl E L κ' κ →
-    typed_borrow_shr E L [p ◁ &shr{κ}ty] !p κ' ty [p ◁ &shr{κ}ty].
+    ⊢ typed_borrow_shr E L [p ◁ &shr{κ}ty] !p κ' ty [p ◁ &shr{κ}ty].
   Proof.
     iIntros (Hκκ' Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
     iDestruct (Hκκ' with "HL HE") as "#Hκκ'".

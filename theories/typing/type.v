@@ -1,3 +1,4 @@
+From iris.algebra Require Import numbers.
 From iris.base_logic.lib Require Export na_invariants.
 From lrust.lang Require Export proofmode notation.
 From lrust.lifetime Require Export frac_borrow.
@@ -18,7 +19,6 @@ Definition shrN  := lrustN .@ "shr".
 
 Definition thread_id := na_inv_pool_name.
 Inductive pin_state := | Pinned | NotPinned.
-
 Record type `{!typeG Σ} :=
   { ty_size : nat;
     ty_own_val : thread_id → list val → iProp Σ;
@@ -200,6 +200,7 @@ Next Obligation. iIntros (?? ct κ tid l). iApply ct_shr_unpin. Qed.
 
 Coercion ty_of_ct : complex_type >-> type.
 
+Declare Scope lrust_type_scope.
 Delimit Scope lrust_type_scope with T.
 Bind Scope lrust_type_scope with type.
 
@@ -225,9 +226,9 @@ Section ofe.
   Instance type_dist : Dist type := type_dist'.
 
   Let T := prodO
-    (prodO (prodO natO (thread_id -d> list val -d> iProp Σ))
-                       (thread_id -d> pin_state -d> loc -d> iProp Σ))
-                       (lft -d> thread_id -d> pin_state -d> loc -d> iProp Σ).
+    (prodO (prodO natO (thread_id -d> list val -d> iPropO Σ))
+                       (thread_id -d> pin_state -d> loc -d> iPropO Σ))
+                       (lft -d> thread_id -d> pin_state -d> loc -d> iPropO Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid ps l, Persistent (x.2 κ tid ps l)) ∧
     (∀ tid vl, x.1.1.2 tid vl -∗ ⌜length vl = x.1.1.1⌝) ∧
@@ -304,7 +305,7 @@ Section ofe.
       st_dist' n ty1 ty2.
   Instance st_dist : Dist simple_type := st_dist'.
 
-  Definition st_unpack (ty : simple_type) : thread_id -d> list val -d> iProp Σ :=
+  Definition st_unpack (ty : simple_type) : thread_id -d> list val -d> iPropO Σ :=
     λ tid vl, ty.(ty_own_val) tid vl.
 
   Definition st_ofe_mixin : OfeMixin simple_type.
@@ -346,8 +347,8 @@ Section ofe.
   Instance ct_dist : Dist complex_type := ct_dist'.
 
   Let CT := prodO
-    (prodO natO (thread_id -d> pin_state -d> loc -d> iProp Σ))
-    (lft -d> thread_id -d> pin_state -d> loc -d> iProp Σ).
+    (prodO natO (thread_id -d> pin_state -d> loc -d> iPropO Σ))
+    (lft -d> thread_id -d> pin_state -d> loc -d> iPropO Σ).
   Let CP (x : CT) : Prop :=
     (∀ κ tid ps l, Persistent (x.2 κ tid ps l)) ∧
     (∀ tid ps l, x.1.2 tid ps l -∗ l↦∗: (λ vl, ⌜length vl = x.1.1⌝ ∗ (∀ l, l ↦∗ vl -∗ x.1.2 tid NotPinned l))) ∧
@@ -370,6 +371,7 @@ Section ofe.
     - split; [by destruct 1|by intros [[??] ?]; constructor].
     - split; [by destruct 1|by intros [[??] ?]; constructor].
   Qed.
+
   Canonical Structure ctO : ofeT := OfeT complex_type ct_ofe_mixin.
 
   Global Instance ct_size_ne n : Proper (dist n ==> eq) ct_size.
@@ -682,7 +684,19 @@ Section type.
     iExists vl. iFrame "Hm". iNext. by iApply Hsv.
   Qed.
 
-End type.
+  (* rwlock uses these; I commented them out for now *)
+(*   Lemma send_change_tid' t tid1 tid2 vl : *)
+(*     Send t → t.(ty_own) tid1 vl ≡ t.(ty_own) tid2 vl. *)
+(*   Proof. *)
+(*     intros ?. apply: anti_symm; apply send_change_tid. *)
+(*   Qed. *)
+
+(*   Lemma sync_change_tid' t κ tid1 tid2 l : *)
+(*     Sync t → t.(ty_shr) κ tid1 l ≡ t.(ty_shr) κ tid2 l. *)
+(*   Proof. *)
+(*     intros ?. apply: anti_symm; apply sync_change_tid. *)
+(*   Qed. *)
+(* End type. *)
 
 Definition type_incl `{!typeG Σ} (ty1 ty2 : type) : iProp Σ :=
     (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
@@ -719,15 +733,15 @@ Section subtyping.
 
   Global Instance type_incl_persistent ty1 ty2 : Persistent (type_incl ty1 ty2) := _.
 
-  Lemma type_incl_refl ty : type_incl ty ty.
-  Proof. iSplit; first done. iSplit; iAlways; iIntros; done. Qed.
+  Lemma type_incl_refl ty : ⊢ type_incl ty ty.
+  Proof. iSplit; first done. iSplit; iModIntro; iIntros; done. Qed.
 
   Lemma type_incl_trans ty1 ty2 ty3 :
     type_incl ty1 ty2 -∗ type_incl ty2 ty3 -∗ type_incl ty1 ty3.
   Proof.
     iIntros "(% & #Ho12 & #Hs12) (% & #Ho23 & #Hs23)".
     iSplit; first (iPureIntro; etrans; done).
-    iSplit; iAlways; iIntros.
+    iSplit; iModIntro; iIntros.
     - iApply "Ho23". iApply "Ho12". done.
     - iApply "Hs23". iApply "Hs12". done.
   Qed.
@@ -815,7 +829,7 @@ Section subtyping.
     □ (∀ tid vl, st1.(st_own) tid vl -∗ st2.(st_own) tid vl) -∗
     type_incl st1 st2.
   Proof.
-    iIntros "#Hst". iSplit; first done. iSplit; iAlways.
+    iIntros "#Hst". iSplit; first done. iSplit; iModIntro.
     - iIntros (tid l). iDestruct 1 as (vl) "[? ?]". iExists _. iFrame. by iApply "Hst".
     - iIntros (???). iDestruct 1 as (vl) "[Hf Hown]". iExists vl. iFrame "Hf".
       by iApply "Hst".
@@ -851,7 +865,7 @@ Section type_util.
     iSplit.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]".
       iDestruct (ty_size_eq with "Hown") as %<-.
-      iExists (list_to_vec vl). rewrite vec_to_list_of_list. iFrame.
+      iExists (list_to_vec vl). rewrite vec_to_list_to_vec. iFrame.
     - iIntros "H". iDestruct "H" as (vl) "[Hl Hown]". eauto with iFrame.
   Qed.
 
@@ -860,3 +874,4 @@ End type_util.
 Hint Resolve ty_outlives_E_elctx_sat tyl_outlives_E_elctx_sat : lrust_typing.
 Hint Resolve subtype_refl eqtype_refl : lrust_typing.
 Hint Opaque subtype eqtype : lrust_typing.
+End type.

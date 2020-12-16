@@ -33,7 +33,7 @@ Section type_context.
     end.
 
   Lemma wp_eval_path E p l :
-    eval_path p = Some l → (WP p @ E {{ v, ⌜v = #l⌝ }})%I.
+    eval_path p = Some l → ⊢ WP p @ E {{ v, ⌜v = #l⌝ }}.
   Proof.
     revert l; induction p; intros l'; try done.
     { destruct l => //= [[->]]. by iApply wp_value. }
@@ -116,18 +116,18 @@ Section type_context.
   Proof. intros ???. by apply big_opL_permutation. Qed.
 
   Lemma tctx_interp_cons tid x T :
-    tctx_interp tid (x :: T) ≡ (tctx_elt_interp tid x ∗ tctx_interp tid T)%I.
+    tctx_interp tid (x :: T) ⊣⊢ (tctx_elt_interp tid x ∗ tctx_interp tid T).
   Proof. done. Qed.
 
   Lemma tctx_interp_app tid T1 T2 :
-    tctx_interp tid (T1 ++ T2) ≡ (tctx_interp tid T1 ∗ tctx_interp tid T2)%I.
+    tctx_interp tid (T1 ++ T2) ⊣⊢ (tctx_interp tid T1 ∗ tctx_interp tid T2).
   Proof. rewrite /tctx_interp big_sepL_app //. Qed.
 
   Definition tctx_interp_nil tid :
     tctx_interp tid [] = True%I := eq_refl _.
 
   Lemma tctx_interp_singleton tid x :
-    tctx_interp tid [x] ≡ tctx_elt_interp tid x.
+    tctx_interp tid [x] ⊣⊢ tctx_elt_interp tid x.
   Proof. rewrite /tctx_interp /= right_id //. Qed.
 
   (** Copy typing contexts *)

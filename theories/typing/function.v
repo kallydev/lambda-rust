@@ -24,7 +24,7 @@ Section fn.
          ⌜vl = [@RecV fb (kb::xb) e H]⌝ ∗ ⌜length xb = n⌝ ∗
          ▷ ∀ (x : A) (ϝ : lft) (k : val) (xl : vec val (length xb)),
             □ typed_body ((fp x).(fp_E)  ϝ) [ϝ ⊑ₗ []]
-                         [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ (fp x).(fp_ty)])]
+                         [k◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ (fp x).(fp_ty)])]
                          (zip_with (TCtx_hasty ∘ of_val) xl
                                    ((vec_to_list (fp x).(fp_tys))))
                          (subst_v (fb::kb::xb) (RecV fb (kb::xb) e:::k:::xl) e))%I |}.
@@ -256,12 +256,12 @@ Section typing.
       iSpecialize ("Hf" $! x ϝ _ vl). iDestruct (HE ϝ with "HL") as "#HE'".
       iMod (bor_create _ ϝ with "LFT Hκs") as "[Hκs HκsI]"; first done.
       iDestruct (frac_bor_lft_incl with "LFT [>Hκs]") as "#Hκs".
-      { iApply (bor_fracture with "LFT"); first done. by rewrite Qp_mult_1_r. }
+      { iApply (bor_fracture with "LFT"); first done. by rewrite Qp_mul_1_r. }
       iApply ("Hf" with "LFT [] Htl [Htk] [Hk HκsI HL]").
       + iApply "HE'". iIntros "{$# Hf Hinh HE' LFT HE %}".
         iInduction κs as [|κ κs] "IH"=> //=. iSplitL.
         { iApply lft_incl_trans; first done. iApply lft_intersect_incl_l. }
-        iApply "IH". iAlways. iApply lft_incl_trans; first done.
+        iApply "IH". iModIntro. iApply lft_incl_trans; first done.
         iApply lft_intersect_incl_r.
       + iSplitL; last done. iExists ϝ. iSplit; first by rewrite /= left_id.
         iFrame "#∗".
@@ -270,8 +270,8 @@ Section typing.
         iDestruct "Hϝ" as  (κ') "(EQ & Htk & _)". iDestruct "EQ" as %EQ.
         rewrite /= left_id in EQ. subst κ'. simpl. wp_rec. wp_bind Endlft.
         iSpecialize ("Hinh" with "Htk"). iClear "Hκs".
-        iApply (wp_mask_mono _ (↑lftN)); first done.
-        iApply (wp_step_fupd with "Hinh"); [solve_ndisj..|]. wp_seq.
+        iApply (wp_mask_mono _ (↑lftN ∪ ↑lft_userN)); first done.
+        iApply (wp_step_fupd with "Hinh"); [set_solver-..|]. wp_seq.
         iIntros "#Htok !>". wp_seq. iMod ("HκsI" with "Htok") as ">Hκs".
         by iApply ("Hk" with "Htl HL Hκs").
       + rewrite /tctx_interp vec_to_list_map !zip_with_fmap_r
@@ -304,7 +304,7 @@ Section typing.
     Forall (lctx_lft_alive E L) κs →
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> κs) ++ E) L ((fp x).(fp_E) ϝ)) →
     typed_val_expr E L T1 f (fn fp) T2 -∗
-    typed_body E L [k ◁cont(L, λ v : vec _ 1, (v!!!0 ◁ (fp x).(fp_ty)) :: T2 ++ T)]
+    typed_body E L [k ◁cont(L, λ v : vec _ 1, ((v!!!0%fin:val) ◁ (fp x).(fp_ty)) :: T2 ++ T)]
                (T1 ++
                 zip_with TCtx_hasty ps (vec_to_list (fp x).(fp_tys)) ++
                 T)
@@ -326,26 +326,26 @@ Section typing.
      alive lifetimes" to be the local ones. *)
   Lemma type_call {A} x E L C T T1 T2 T' T'' p (ps : list path)
                         (fp : A → fn_params (length ps)) k :
-    typed_val_expr E L T1 p (fn fp) T2 →
+    (⊢ typed_val_expr E L T1 p (fn fp) T2) →
     Forall (lctx_lft_alive E L) (L.*1) →
     (∀ ϝ, elctx_sat (((λ κ, ϝ ⊑ₑ κ) <$> (L.*1)) ++ E) L ((fp x).(fp_E) ϝ)) →
     tctx_extract_ctx E L (T1 ++ zip_with TCtx_hasty ps
                                    (vec_to_list (fp x).(fp_tys))) T T' →
     k ◁cont(L, T'') ∈ C →
     (∀ ret : val, tctx_incl E L ((ret ◁ (fp x).(fp_ty)):: T2 ++ T') (T'' [# ret])) →
-    typed_body E L C T (call: p ps → k).
+    ⊢ typed_body E L C T (call: p ps → k).
   Proof.
     intros Hfn HL HE HTT' HC HT'T''.
     rewrite -typed_body_mono /flip; last done; first by iApply type_call' => //; iApply Hfn.
     - etrans. eapply (incl_cctx_incl _ [_]); first by intros ? ->%elem_of_list_singleton.
-      apply cctx_incl_cons_match; first done. intros args. by inv_vec args.
+      apply cctx_incl_cons; first done. intros args. by inv_vec args.
     - unfold tctx_extract_ctx in HTT'. by rewrite HTT' assoc.
   Qed.
 
   Lemma type_letcall {A} x E L C T T1 T2 T' p (ps : list path)
                         (fp : A → fn_params (length ps)) b e :
     Closed (b :b: []) e → Closed [] p →
-    typed_val_expr E L T1 p (fn fp) T2 →
+    (⊢ typed_val_expr E L T1 p (fn fp) T2) →
     Forall (Closed []) ps →
     Forall (lctx_lft_alive E L) (L.*1) →
     tctx_extract_ctx E L (T1 ++ zip_with TCtx_hasty ps
@@ -355,7 +355,7 @@ Section typing.
     typed_body E L C T (letcall: b := p ps in e).
   Proof.
     iIntros (??? Hpsc ???) "He".
-    iApply (type_cont_norec [_] _ (λ r, (r!!!0 ◁ (fp x).(fp_ty)) :: T2 ++ T')).
+    iApply (type_cont_norec [_] _ (λ r, ((r!!!0%fin:val) ◁ (fp x).(fp_ty)) :: T2 ++ T')).
     - (* TODO : make [solve_closed] work here. *)
       eapply is_closed_weaken; first done. set_solver+.
     - (* TODO : make [solve_closed] work here. *)
@@ -384,7 +384,7 @@ Section typing.
     n = length argsb →
     □ (∀ x ϝ (f : val) k (args : vec val (length argsb)),
           typed_body ((fp x).(fp_E) ϝ) [ϝ ⊑ₗ []]
-                     [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ (fp x).(fp_ty)])]
+                     [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ (fp x).(fp_ty)])]
                      (([f] ◁ᵥ fn fp) ::
                         zip_with (TCtx_hasty ∘ of_val) args
                                  (vec_to_list (fp x).(fp_tys)) ++ T)
@@ -407,7 +407,7 @@ Section typing.
     n = length argsb →
     □ (∀ x ϝ k (args : vec val (length argsb)),
         typed_body ((fp x).(fp_E) ϝ) [ϝ ⊑ₗ []]
-                   [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [v!!!0 ◁ (fp x).(fp_ty)])]
+                   [k ◁cont([ϝ ⊑ₗ []], λ v : vec _ 1, [(v!!!0%fin:val) ◁ (fp x).(fp_ty)])]
                    (zip_with (TCtx_hasty ∘ of_val) args
                              (vec_to_list (fp x).(fp_tys)) ++ T)
                    (subst_v (BNamed "return" :: argsb) (k ::: args) e)) -∗

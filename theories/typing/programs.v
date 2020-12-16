@@ -118,11 +118,11 @@ Section typing.
 
   Lemma typed_write_direct E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
-    (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
+    (⊢ ∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ vl, ⌜length vl = ty.(ty_size)⌝ ∗ l ↦∗ vl ∗
-        ▷ (ty.(ty_own_place) tid NotPinned l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l))%I →
-       typed_write E L [p ◁ ty1] p ty [p ◁ ty2].
+        ▷ (ty.(ty_own_place) tid NotPinned l ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l)) →
+    (⊢ typed_write E L [p ◁ ty1] p ty [p ◁ ty2]).
   Proof.
     iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd.
@@ -135,11 +135,11 @@ Section typing.
 
   Lemma typed_write_deref E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
-    (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
+    (⊢ ∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ (l' : loc) q, l ↦{q} #l' ∗ |={F}▷=> (∃ vl, l ↦{q} #l' ={F}=∗ ⌜length vl = ty.(ty_size)⌝ ∗ l' ↦∗ vl ∗
         ▷ (ty.(ty_own_place) tid NotPinned l' ={F}=∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l)))%I →
-       typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2].
+    ⊢ typed_write E L [p ◁ ty1] (!p) ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hwrt) "!#". iIntros (Φ tid F qL ?) "#?#? HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
@@ -151,7 +151,7 @@ Section typing.
     iMod ("Hcl" with "[$]") as "[$ ?]".
     rewrite tctx_interp_singleton tctx_hasty_loc' // Hsz. by iFrame.
   Qed.
-
+  
   (* Technically speaking, we could remvoe the vl quantifiaction here and use
      mapsto_pred instead (i.e., l ↦∗: ty.(ty_own) tid). However, that would
      make work for some of the provers way harder, since they'd have to show
@@ -168,11 +168,11 @@ Section typing.
 
   Lemma typed_read_direct E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
-    (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
+    (⊢ ∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ vl q, l ↦∗{q} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
         ▷ (l ↦∗{q} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l))%I →
-       typed_read E L [p ◁ ty1] p ty [p ◁ ty2].
+    ⊢ typed_read E L [p ◁ ty1] p ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd.
@@ -185,11 +185,11 @@ Section typing.
 
   Lemma typed_read_deref E L ty1 p ty ty2:
     ty1.(ty_size) = ty2.(ty_size) →
-    (∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
+    (⊢ ∀ tid F qL l, ⌜lftE ∪ (↑lrustN) ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗ llctx_interp L qL -∗ ty1.(ty_own_place) tid NotPinned l ={F}=∗
       ∃ (l':loc) q, l↦{q}#l' ∗ |={F}▷=> ∃ vl q', l↦{q}#l' ={F}=∗ l' ↦∗{q'} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
         ▷ (l' ↦∗{q'} vl ={F}=∗ na_own tid F ∗ llctx_interp L qL ∗ ty2.(ty_own_place) tid NotPinned l))%I →
-       typed_read E L [p ◁ ty1] !p ty [p ◁ ty2].
+    ⊢ typed_read E L [p ◁ ty1] !p ty [p ◁ ty2].
   Proof.
     iIntros (Hsz Hrd) "!#". iIntros (Φ tid F qL ?) "#? #? Htk HL HT HΦ".
     rewrite tctx_interp_singleton. iApply wp_fupd. wp_bind p.
@@ -209,7 +209,7 @@ End typing.
 (* Arguments typed_val_expr_ty {_ _} _ _ _ _%E _%T. *)
 
 Definition typed_val `{!typeG Σ} (v : val) (ty : type) : Prop :=
-  ∀ E L, typed_val_expr E L [] (of_val v) ty [].
+  ⊢ ∀ E L, typed_val_expr E L [] (of_val v) ty [].
 Arguments typed_val _ _ _%V _%T.
 
 Section typing_rules.
@@ -224,8 +224,8 @@ Section typing_rules.
   (* TODO: Proof a version of this that substitutes into a compatible context...
      if we really want to do that. *)
   Lemma type_equivalize_lft E L C T κ1 κ2 e :
-    typed_body ((κ1 ⊑ₑ κ2) :: (κ2 ⊑ₑ κ1) :: E) L C T e →
-    typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
+    (⊢ typed_body ((κ1 ⊑ₑ κ2) :: (κ2 ⊑ₑ κ1) :: E) L C T e) →
+    ⊢ typed_body E ((κ1 ⊑ₗ [κ2]) :: L) C T e.
   Proof.
     iIntros (He tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iMod (lctx_equalize_lft with "LFT Hκ") as "[Hκ1 Hκ2]".
@@ -322,20 +322,19 @@ Section typing_rules.
     iIntros (Hc Hub) "He". iIntros (tid) "#LFT #HE Htl [Hκ HL] HC HT".
     iDestruct "Hκ" as (Λ) "(% & Htok & #Hend)".
     iSpecialize ("Hend" with "Htok"). wp_bind Endlft.
-    iApply (wp_mask_mono _ (↑lftN)); first done.
-    iApply (wp_step_fupd with "Hend"). done. set_solver. wp_seq.
-    iIntros "#Hdead !>".
-    iMod (Hub with "[] HT") as "HT".
+    iApply (wp_mask_mono _ (↑lftN ∪ ↑lft_userN)); first done.
+    iApply (wp_step_fupd with "Hend"); first set_solver-. wp_seq.
+    iIntros "#Hdead !>". iMod (Hub with "[] HT") as "HT".
     { simpl in *. subst κ. rewrite -lft_dead_or. auto. }
     wp_seq. by iApply ("He" with "LFT HE Htl HL HC [> -]").
   Qed.
 
   (** Typing of statements *)
   Lemma type_assign {E L} ty T T' T1 T1' T2 T2' p1 p2:
-    typed_write E L T1 p1 ty T1' →
-    typed_val_expr E L T2 p2 ty T2' →
+    (⊢ typed_write E L T1 p1 ty T1') →
+    (⊢ typed_val_expr E L T2 p2 ty T2') →
     tctx_extract_ctx E L (T1 ++ T2) T T' →
-    typed_statement E L T (p1 <- p2) (T1' ++ T2' ++ T').
+    ⊢ typed_statement E L T (p1 <- p2) (T1' ++ T2' ++ T').
   Proof.
     unfold tctx_extract_ctx. iIntros (Hp1 Hp2 ->).
     iIntros (Φ tid) "#LFT #HE Htl [HL1 HL2] HT HΦ".
@@ -378,13 +377,14 @@ Section typing_rules.
 
   Lemma type_memcpy {E L} T1 ty T1' T2 T2' T T' (n : Z) p1 p2 :
     Z.of_nat (ty.(ty_size)) = n →
-    typed_write E L T1 p1 ty T1' → typed_read E L T2 p2 ty T2' →
+    (⊢ typed_write E L T1 p1 ty T1') →
+    (⊢ typed_read E L T2 p2 ty T2') →
     tctx_extract_ctx E L (T1 ++ T2) T T' →
-    typed_statement E L T (p1 <-{n} !p2) (T1' ++ T2' ++ T').
+    ⊢ typed_statement E L T (p1 <-{n} !p2) (T1' ++ T2' ++ T').
   Proof.
     unfold tctx_extract_ctx. iIntros (Hsz Hwrt Hread -> Φ tid) "#LFT #HE HL Htl HT HΦ".
     rewrite !tctx_interp_app. iDestruct "HT" as "[[HT1 HT2] HT']".
-    iApply (type_memcpy_iris with "[] [] [$LFT $Htl $HE $HL $HT1 $HT2]"); try done.
+    iApply (type_memcpy_iris with "[] [] [$LFT $Htl $HE $HL $HT1 $HT2]"); first done.
     { iApply Hwrt. }
     { iApply Hread. }
     iIntros "!# [? [? [??]]]". by iApply ("HΦ" with "[$] [$] [$]").
@@ -393,7 +393,7 @@ Section typing_rules.
   (** Typing of value expressions *)
   Lemma type_val_ctx {E L} ty T T' v :
     tctx_extract_val E L [v] ty T T' →
-    typed_val_expr E L T v ty (T').
+    ⊢ typed_val_expr E L T v ty (T').
   Proof.
     unfold tctx_extract_val => ->.
     iIntros (Φ tid qL) "#LFT #HE Htl HL [Hv HT'] HΦ".
@@ -401,9 +401,10 @@ Section typing_rules.
   Qed.
 
   Lemma type_deref {E L} ty T1 T1' T T' p :
-    ty.(ty_size) = 1%nat → typed_read E L T1 p ty T1' →
+    ty.(ty_size) = 1%nat →
+    (⊢ typed_read E L T1 p ty T1') →
     tctx_extract_ctx E L T1 T T' →
-    typed_val_expr E L T (!p) ty (T1' ++ T').
+    ⊢ typed_val_expr E L T (!p) ty (T1' ++ T').
   Proof.
     unfold tctx_extract_ctx. iIntros (Hsz Hread -> Φ tid qL) "#LFT #HE Htl HL HT HΦ".
     rewrite tctx_interp_app. iDestruct "HT" as "[HT1 HT']".
@@ -418,7 +419,7 @@ Section typing_rules.
 
   Lemma write_place E L p ty ty':
     ty.(ty_size) = ty'.(ty_size) →
-    typed_write E L [p ◁ ty'] p ty [p ◁ ty].
+    ⊢ typed_write E L [p ◁ ty'] p ty [p ◁ ty].
   Proof.
     move => Hsz. apply typed_write_direct => //.
     iIntros (tid F qL l ?) "_ _ $ HT !#".
@@ -429,7 +430,7 @@ Section typing_rules.
   Qed.
 
   Lemma read_place_copy E L p ty `{!Copy ty} :
-    typed_read E L [p ◁ ty] p ty [p ◁ ty].
+    ⊢ typed_read E L [p ◁ ty] p ty [p ◁ ty].
   Proof.
     apply typed_read_direct => //. iIntros (???? _) "_ _ $ $ HT".
     iDestruct (copy_own with "HT") as (vl) "[Hmt #Hvl]".
@@ -438,7 +439,7 @@ Section typing_rules.
   Qed.
 
   Lemma read_place_move E L p ty :
-    typed_read E L [p ◁ ty] p ty [p ◁ uninit (ty.(ty_size))].
+    ⊢ typed_read E L [p ◁ ty] p ty [p ◁ uninit (ty.(ty_size))].
   Proof.
     apply typed_read_direct => //. iIntros (???? _) "_ _ $ $ HT".
     iDestruct (ty_deref with "HT") as (vl) "[Hmt Hvl]".

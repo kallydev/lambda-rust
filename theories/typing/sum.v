@@ -133,7 +133,7 @@ Section sum.
     { iInduction Htyl as [|???? Hsub] "IH".
       { iClear "∗". iIntros "!# _". done. }
       iDestruct (Hsub with "HL") as "#Hsub". iDestruct ("IH" with "HL") as "{IH} #IH".
-      iAlways. iIntros "#HE". iDestruct ("Hsub" with "HE") as "(% & _ & _)".
+      iModIntro. iIntros "#HE". iDestruct ("Hsub" with "HE") as "(% & _ & _)".
       iDestruct ("IH" with "HE") as %IH. iPureIntro. simpl. inversion_clear IH. by f_equal. }
     iDestruct (subtype_Forall2_llctx with "HL") as "#Htyl"; first done.
     iClear "HL". iIntros "!# #HE".
@@ -153,21 +153,24 @@ Section sum.
       iExists i. iFrame. iSplitL "Hval"; iDestruct ("Hty" $! i) as "(#L & #Htyi & _)".
       by iApply "Htyi".
       by rewrite/is_pad Hleq; iDestruct "L" as "<-".
-    - iAlways. iIntros (κ tid ps l) "H". iDestruct "H" as (i) "(Hmt & Hshr)".
+    - iModIntro. iIntros (κ tid ps l) "H". iDestruct "H" as (i) "(Hmt & Hshr)".
       iExists i. iSplitR "Hshr".
       + rewrite /is_pad -Hleq. iDestruct ("Hty" $! i) as "(Hlen & _)".
         iDestruct "Hlen" as %<-. done.
       + iDestruct ("Hty" $! i) as "(_ & _ & #Htyi)". by iApply "Htyi".
   Qed.
+
   Lemma sum_mono' E L tyl1 tyl2 :
     Forall2 (subtype E L) tyl1 tyl2 → subtype E L (sum tyl1) (sum tyl2).
   Proof. apply sum_mono. Qed.
+
   Global Instance sum_proper E L :
     Proper (Forall2 (eqtype E L) ==> eqtype E L) sum.
   Proof.
     intros tyl1 tyl2 Heq; split; eapply sum_mono; [|rewrite -Forall2_flip];
       (eapply Forall2_impl; [done|by intros ?? []]).
   Qed.
+
   Lemma sum_proper' E L tyl1 tyl2 :
     Forall2 (eqtype E L) tyl1 tyl2 → eqtype E L (sum tyl1) (sum tyl2).
   Proof. apply sum_proper. Qed.

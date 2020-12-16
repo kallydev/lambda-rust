@@ -12,7 +12,7 @@ Section borrow.
   Context `{!typeG Σ}.
 
   Lemma type_borrow_own E L κ n ty p:
-    typed_borrow_uniq E L [p ◁ own_ptr n ty] !p κ ty [p ◁{κ} own_ptr n ty].
+    ⊢ typed_borrow_uniq E L [p ◁ own_ptr n ty] !p κ ty [p ◁{κ} own_ptr n ty].
   Proof.
     iIntros (Φ tid F qL ?) "!# #LFT #HE Htl HL HT HΦ".
     rewrite tctx_interp_singleton. wp_bind p.
@@ -90,7 +90,7 @@ Section borrow.
   (* TODO: can we prove more than uninit in the conclusion? *)
   Lemma type_borrow_uniq_own {E L} κ p n ty :
     lctx_lft_alive E L κ →
-    typed_borrow_uniq E L [p ◁ &uniq{κ}(own_ptr n ty)] (! !p) κ ty [p ◁ uninit 1].
+    ⊢ typed_borrow_uniq E L [p ◁ &uniq{κ}(own_ptr n ty)] (! !p) κ ty [p ◁ uninit 1].
   Proof.
     iIntros (Hκ Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
     rewrite tctx_interp_singleton.
@@ -115,7 +115,7 @@ Section borrow.
 
   Lemma type_borrow_shr_own {E L} κ p n ty :
     lctx_lft_alive E L κ →
-    typed_borrow_shr E L [p ◁ &shr{κ}(own_ptr n ty)] (! !p) κ ty [p ◁ &shr{κ}(own_ptr n ty)].
+    ⊢ typed_borrow_shr E L [p ◁ &shr{κ}(own_ptr n ty)] (! !p) κ ty [p ◁ &shr{κ}(own_ptr n ty)].
   Proof.
     iIntros (Hκ Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
     rewrite ->tctx_interp_singleton.
@@ -139,7 +139,7 @@ Section borrow.
   (* TODO: can we prove more than uninit in the conclusion? *)
   Lemma type_borrow_uniq_uniq {E L} κ κ' p ty :
     lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' →
-    typed_borrow_uniq E L [p ◁ &uniq{κ}(&uniq{κ'}ty)] (! !p) κ ty [p ◁ uninit 1].
+    ⊢ typed_borrow_uniq E L [p ◁ &uniq{κ}(&uniq{κ'}ty)] (! !p) κ ty [p ◁ uninit 1].
   Proof.
     iIntros (Hκ Hincl Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
     rewrite tctx_interp_singleton.
@@ -164,7 +164,7 @@ Section borrow.
   (* TODO: can we prove more than uninit in the conclusion? *)
   Lemma type_borrow_shr_uniq {E L} κ κ' p ty :
     lctx_lft_alive E L κ → lctx_lft_incl E L κ κ' →
-    typed_borrow_shr E L [p ◁ &shr{κ}(&uniq{κ'}ty)] (! !p) κ ty [p ◁ uninit 1].
+    ⊢ typed_borrow_shr E L [p ◁ &shr{κ}(&uniq{κ'}ty)] (! !p) κ ty [p ◁ uninit 1].
   Proof.
     iIntros (Hκ Hincl Φ tid F qL ?) "!# #LFT #HE Htl HL Hp HΦ".
     rewrite ->tctx_interp_singleton.

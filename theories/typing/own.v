@@ -1,6 +1,5 @@
-From Coq Require Import Qcanon.
 From iris.proofmode Require Import tactics.
-From lrust.lang.lib Require Import new_delete memcpy.
+From lrust.lang.lib Require Import memcpy.
 From lrust.typing Require Export type.
 From lrust.typing Require Import util uninit type_context programs.
 Set Default Proof Using "Type".
@@ -8,23 +7,23 @@ Set Default Proof Using "Type".
 Section own.
   Context `{!typeG Σ}.
 
-  Program Definition freeable_sz (n : nat) (sz : nat) (l : loc) : iProp Σ :=
+  Definition freeable_sz (n : nat) (sz : nat) (l : loc) : iProp Σ :=
     match sz, n return _ with
     | 0%nat, _ => True
     | _, 0%nat => False
-    | sz, n => †{mk_Qp (sz / n) _}l…sz
+    | sz, n => †{pos_to_Qp (Pos.of_nat sz) / pos_to_Qp (Pos.of_nat n)}l…sz
     end%I.
-  Next Obligation. intros _ _ _ sz0 ? n ?. by apply Qcmult_pos_pos. Qed.
   Arguments freeable_sz : simpl never.
-  Global Instance freable_sz_timeless n sz l : Timeless (freeable_sz n sz l).
+
+  Global Instance freeable_sz_timeless n sz l : Timeless (freeable_sz n sz l).
   Proof. destruct sz, n; apply _. Qed.
 
   Lemma freeable_sz_full n l : freeable_sz n n l ⊣⊢ †{1}l…n ∨ ⌜Z.of_nat n = 0⌝.
   Proof.
-    destruct n.
+    destruct n as [|n].
     - iSplit; iIntros "H /="; auto.
     - assert (Z.of_nat (S n) = 0 ↔ False) as -> by done. rewrite right_id.
-      rewrite /freeable_sz (proj2 (Qp_eq (mk_Qp _ _) 1)) //= /Qcdiv Qcmult_inv_r //.
+      by rewrite /freeable_sz Qp_div_diag.
   Qed.
 
   Lemma freeable_sz_full_S n l : freeable_sz (S n) (S n) l ⊣⊢ †{1}l…(S n).
@@ -38,8 +37,8 @@ Section own.
     - by rewrite left_id shift_loc_0.
     - by rewrite right_id Nat.add_0_r.
     - iSplit. by iIntros "[[]?]". by iIntros "[]".
-    - rewrite heap_freeable_op_eq. f_equiv. apply Qp_eq; simpl.
-      by rewrite -Qcmult_plus_distr_l -Nat.add_succ_l Nat2Z.inj_add -Z2Qc_inj_add.
+    - rewrite heap_freeable_op_eq. f_equiv.
+      by rewrite -Qp_div_add_distr pos_to_Qp_add -Nat2Pos.inj_add.
   Qed.
 
   (* Make sure 'simpl' doesn't unfold. *)
@@ -58,7 +57,7 @@ Section own.
              ▷ (ty.(ty_own_place) tid qp l' ∗ freeable_sz n ty.(ty_size) l'))%I;
        ct_shr κ tid ps l :=
          (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
-            □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F,F∖↑shrN}▷=∗
+            □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F}[F∖↑shrN]▷=∗
                             ty.(ty_shr) κ tid qp l' ∗ q.[κ]))%I |}.
   Next Obligation.
     iIntros (?????) "Hl /=". iDestruct "Hl" as (?) "[? ?]". iExists [_].
@@ -80,7 +79,7 @@ Section own.
     intros qp _ ty κ κ' tid ps l. iIntros "#Hκ #H".
     iDestruct "H" as (l') "[Hfb #Hvs]".
     iExists l'. iSplit. by iApply (frac_bor_shorten with "[]"). iIntros "!# *% Htok".
-    iApply (step_fupd_mask_mono F _ _ (F∖↑shrN)); [solve_ndisj..|].
+    iApply (step_fupd_mask_mono F _ (F∖↑shrN)); [solve_ndisj..|].
     iMod (lft_incl_acc with "Hκ Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
     iMod ("Hvs" with "[%] Htok") as "Hvs'"; first solve_ndisj. iModIntro. iNext.
     iMod "Hvs'" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
@@ -124,7 +123,7 @@ Section own.
     n1 = n2 → eqtype E L ty1 ty2 → eqtype E L (own_ptr' qp n1 ty1) (own_ptr' qp n2 ty2).
   Proof. intros -> *. by apply own_proper. Qed.
 
-  (* FIXME *)
+  (* TODO: FIXME *)
   Global Instance own_contractive qp n : Contractive (own_ptr' qp n).
   Proof. (* solve_type_proper. Qed. *) Admitted.
 
@@ -139,9 +138,8 @@ Section own.
   Global Instance own_sync qp n ty :
     Sync ty → Sync (own_ptr' qp n ty).
   Proof.
-    iIntros (Hsync κ tid1 tid2 ps l) "H".
-    iDestruct "H" as (l') "[Hm #Hshr]".
-    iExists _. iFrame "Hm". iAlways. iIntros (F q) "% Htok".
+    iIntros (Hsync κ tid1 tid2 ps l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
+    iExists _. iFrame "Hm". iModIntro. iIntros (F q) "% Htok".
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iModIntro. iNext.
     iMod "Hfin" as "{Hshr} [Hshr $]". by iApply Hsync.
   Qed.
@@ -230,7 +228,8 @@ Section typing.
 
   (** Typing *)
   Lemma write_own {E L} p ty ty' n :
-    ty.(ty_size) = ty'.(ty_size) → typed_write E L [p ◁ own_ptr n ty'] (!p) ty [p ◁ own_ptr n ty].
+    ty.(ty_size) = ty'.(ty_size) →
+    ⊢ typed_write E L [p ◁ own_ptr n ty'] (!p) ty [p ◁ own_ptr n ty].
   Proof.
     move => Hsz. apply typed_write_deref => //.
     iIntros (tid F qL l ?) "_ _ $ Hown !#".
@@ -243,7 +242,7 @@ Section typing.
   Qed.
 
   Lemma read_own_copy E L ty n p `{!Copy ty} :
-     typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n ty].
+     ⊢ typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n ty].
   Proof.
     apply typed_read_deref => //.
     iIntros (tid F qL l ?) "_ _ $ $ Hown !#".
@@ -256,7 +255,7 @@ Section typing.
   Qed.
 
   Lemma read_own_move E L ty n p:
-     typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n $ uninit ty.(ty_size)].
+     ⊢ typed_read E L [p ◁ own_ptr n ty] !p ty [p ◁ own_ptr n $ uninit ty.(ty_size)].
   Proof.
     apply typed_read_deref => //.
     iIntros (tid F qL l ?) "_ _ $ $ Hown !#".
@@ -272,7 +271,7 @@ Section typing.
   Lemma type_new {E L} (n : Z) n' T :
     0 ≤ n →
     n' = Z.to_nat n →
-    typed_val_expr E L T (new [ #n ]%E) (own_ptr n' (uninit n')) T.
+    ⊢ typed_val_expr E L T (new [ #n ]%E) (own_ptr n' (uninit n')) T.
   Proof.
     iIntros (?? Φ tid ?) "#LFT #HE Htl HL HT HΦ".
     iApply wp_new; try done. iModIntro.
@@ -300,7 +299,7 @@ Section typing.
   Lemma type_delete {E L} ty (n : Z) (n' : nat) p T T' :
     Z.of_nat (ty.(ty_size)) = n → n = n' →
     tctx_extract_hasty E L p (own_ptr n' ty) T T' →
-    typed_val_expr E L T (delete [ #n; !p])%E (uninit 1) ((p ◁ uninit 1) :: T').
+    ⊢ typed_val_expr E L T (delete [ #n; !p])%E (uninit 1) ((p ◁ uninit 1) :: T').
   Proof.
     unfold tctx_extract_hasty => ? ? ->.
     iIntros ( Φ tid ?) "#LFT #HE Htl HL HT HΦ".
@@ -341,7 +340,7 @@ Section typing.
   (* Lemma type_letalloc_n {E L} ty ty1 ty2 C T T' (x : string) p e : *)
   (*   Closed [] p → Closed (x :b: []) e → *)
   (*   tctx_extract_hasty E L p ty1 T T' → *)
-  (*   typed_read E L ty1 ty ty2 → *)
+  (*   (⊢ typed_read E L ty1 ty ty2) → *)
   (*   (∀ (v : val), *)
   (*       typed_body E L C ((v ◁ own_ptr (ty.(ty_size)) ty)::(p ◁ ty2)::T') (subst x v e)) -∗ *)
   (*   typed_body E L C T (letalloc: x <-{ty.(ty_size)} !p in e). *)

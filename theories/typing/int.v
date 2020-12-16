@@ -32,10 +32,10 @@ Section typing.
   Qed.
 
   Lemma type_plus E L e1 e2 T T' T1 T1' T2 T2' :
-    typed_val_expr E L T1 e1 int T1' →
-    typed_val_expr E L T2 e2 int T2' →
+    (⊢ typed_val_expr E L T1 e1 int T1') →
+    (⊢ typed_val_expr E L T2 e2 int T2') →
     tctx_extract_ctx E L (T1 ++ T2) T T' →
-    typed_val_expr E L T (e1 + e2) int (T1' ++ T2' ++ T').
+    ⊢ typed_val_expr E L T (e1 + e2) int (T1' ++ T2' ++ T').
   Proof.
     unfold tctx_extract_ctx => He1 He2 ->. iIntros (Φ tid qL) "#? #? ? ? [[HT1 HT2] HT'] HΦ".
     wp_apply (He1 with "[$] [$] [$] [$] [$]"). iIntros ([[| |n1]|]) "? ? Hv1 HT1'" => //.
@@ -44,10 +44,10 @@ Section typing.
   Qed.
 
   Lemma type_minus E L e1 e2 T T' T1 T1' T2 T2':
-    typed_val_expr E L T1 e1 int T1' →
-    typed_val_expr E L T2 e2 int T2' →
+    (⊢ typed_val_expr E L T1 e1 int T1') →
+    (⊢ typed_val_expr E L T2 e2 int T2') →
     tctx_extract_ctx E L (T1 ++ T2) T T' →
-    typed_val_expr E L T (e1 - e2) int (T1' ++ T2' ++ T').
+    ⊢ typed_val_expr E L T (e1 - e2) int (T1' ++ T2' ++ T').
   Proof.
     unfold tctx_extract_ctx => He1 He2 ->. iIntros (Φ tid qL) "#? #? ? ? [[HT1 HT2] HT'] HΦ".
     wp_apply (He1 with "[$] [$] [$] [$] [$]"). iIntros ([[| |n1]|]) "? ? Hv1 HT1'" => //.
@@ -56,10 +56,10 @@ Section typing.
   Qed.
 
   Lemma type_le_instr E L e1 e2 T T' T1 T1' T2 T2':
-    typed_val_expr E L T1 e1 int T1' →
-    typed_val_expr E L T2 e2 int T2' →
+    (⊢ typed_val_expr E L T1 e1 int T1') →
+    (⊢ typed_val_expr E L T2 e2 int T2') →
     tctx_extract_ctx E L (T1 ++ T2) T T' →
-    typed_val_expr E L T (e1 ≤ e2) bool (T1' ++ T2' ++ T').
+    ⊢ typed_val_expr E L T (e1 ≤ e2) bool (T1' ++ T2' ++ T').
   Proof.
     unfold tctx_extract_ctx => He1 He2 ->. iIntros (Φ tid qL) "#? #? ? ? [[HT1 HT2] HT'] HΦ".
     wp_apply (He1 with "[$] [$] [$] [$] [$]"). iIntros ([[| |n1]|]) "? ? Hv1 HT1'" => //.

@@ -44,8 +44,13 @@ Section cell.
     iDestruct ("EQ" with "HE") as "(% & #Hown & #Hshr)".
     iSplit; [done|iSplit; iIntros "!# * H"].
     - iApply ("Hown" with "H").
-    - rewrite/ty_shr/=. iApply na_bor_iff; last done.
-      iNext; iAlways; iSplit; iIntros "H"; by iApply "Hown".
+(* <<<<<<< HEAD *)
+(*     - rewrite/ty_shr/=. iApply na_bor_iff; last done. *)
+(*       iNext; iAlways; iSplit; iIntros "H"; by iApply "Hown". *)
+(* ======= *)
+(*     - iApply na_bor_iff; last done. iNext; iModIntro; iSplit; iIntros "H"; *)
+(*       iDestruct "H" as (vl) "[??]"; iExists vl; iFrame; by iApply "Hown". *)
+(* >>>>>>> master *)
   Qed.
   Lemma cell_mono' E L ty1 ty2 : eqtype E L ty1 ty2 → subtype E L (cell ty1) (cell ty2).
   Proof. eapply cell_mono. Qed.
@@ -54,9 +59,10 @@ Section cell.
   Lemma cell_proper' E L ty1 ty2 : eqtype E L ty1 ty2 → eqtype E L (cell ty1) (cell ty2).
   Proof. eapply cell_proper. Qed.
 
-  Global Instance cell_copy :
+  Global Instance cell_copy ty :
     Copy ty → Copy (cell ty).
   Proof.
+<<<<<<< HEAD
     intros ty Hcopy. split.
     {
       iIntros (tid l) "Hop". iDestruct (ty.(copy_own) with "Hop") as (vl) "[Hl #Hov]".
@@ -66,6 +72,10 @@ Section cell.
     }
     iIntros (κ tid E F l q ??) "#LFT #Hshr Htl Htok". iExists 1%Qp.
     simpl in *. rewrite/=/ct_own_val/=.
+=======
+    intros Hcopy. split; first by intros; simpl; unfold ty_own; apply _.
+    iIntros (κ tid E F l q ??) "#LFT #Hshr Htl Htok". iExists 1%Qp. simpl in *.
+>>>>>>> master
     (* Size 0 needs a special case as we can't keep the thread-local invariant open. *)
     destruct (ty_size ty) as [|sz] eqn:Hsz; simpl in *.
     { iMod (na_bor_acc with "LFT Hshr Htok Htl") as "(Hown & Htl & Hclose)"; [solve_ndisj..|].
@@ -92,7 +102,7 @@ Section cell.
     by iMod ("Hclose" with "Hop Htl") as "[$ $]".
   Qed.
 
-  Global Instance cell_send :
+  Global Instance cell_send ty :
     Send ty → Send (cell ty).
   Proof.
     intros; apply send_ct; rewrite/ct_own/=; intros; by apply send_place_change_tid.
@@ -187,6 +197,7 @@ Section typing.
   Proof.
     intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
+<<<<<<< HEAD
     iApply type_letlocal; [solve_typing..|]. iIntros (l). simpl_subst.
     iApply type_seq.
     { iApply type_memcpy.
@@ -197,6 +208,14 @@ Section typing.
       all: solve_typing.
     }
     iApply type_endlocal; [solve_typing..|].
+=======
+    iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst.
+    iApply type_letalloc_n; [solve_typing| |iIntros (r); simpl_subst].
+    { rewrite typed_read_eq.
+      have Hrd := (read_shr _ _ _ (cell ty)). rewrite typed_read_eq in Hrd.
+      apply Hrd; solve_typing. }
+    iApply type_delete; [solve_typing..|].
+>>>>>>> master
     iApply type_jump; solve_typing.
   Qed.
 
