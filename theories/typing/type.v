@@ -413,7 +413,6 @@ Section ofe.
   Proof. apply (ne_proper _). Qed.
 End ofe.
 
-(* FIXME GEORGE: is this needed?
 (** Special metric for type-nonexpansive and Type-contractive functions. *)
 Section type_dist2.
   Context `{!typeG Σ}.
@@ -425,8 +424,9 @@ Section type_dist2.
   Inductive type_dist2 (n : nat) (ty1 ty2 : type) : Prop :=
     Type_dist2 :
       ty1.(ty_size) = ty2.(ty_size) →
-      (∀ tid vs, dist_later n (ty1.(ty_own) tid vs) (ty2.(ty_own) tid vs)) →
-      (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) →
+      (∀ tid vs, dist_later n (ty1.(ty_own_val) tid vs) (ty2.(ty_own_val) tid vs)) →
+      (∀ tid ps l, ty1.(ty_own_place) tid ps l ≡{n}≡ ty2.(ty_own_place) tid ps l) →
+      (∀ κ tid ps l, ty1.(ty_shr) κ tid ps l ≡{n}≡ ty2.(ty_shr) κ tid ps l) →
       type_dist2 n ty1 ty2.
 
   Global Instance type_dist2_equivalence n : Equivalence (type_dist2 n).
@@ -453,6 +453,7 @@ Section type_dist2.
   Proof.
     intros EQ. destruct n; first done. split; intros; try apply EQ.
     apply dist_S, EQ.
+    apply dist_S, EQ.
   Qed.
   Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2.
   Proof. destruct n; first done. exact: type_dist_dist2. Qed.
@@ -463,12 +464,15 @@ Section type_dist2.
 
   Lemma ty_size_type_dist n : Proper (type_dist2 n ==> eq) ty_size.
   Proof. intros ?? EQ. apply EQ. Qed.
-  Lemma ty_own_type_dist n:
-    Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own.
+  Lemma ty_own_val_type_dist n:
+    Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own_val.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
-  Lemma ty_shr_type_dist n :
-    Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_shr.
+  Lemma ty_own_place_type_dist n :
+    Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_own_place.
   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Lemma ty_shr_type_dist n :
+    Proper (type_dist2 n ==> eq ==> eq ==> eq ==> eq ==> dist n) ty_shr.
+  Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed.
 End type_dist2.
 
 (** Type-nonexpansive and Type-contractive functions. *)
@@ -524,14 +528,14 @@ Section type_contractive.
     intros ???. constructor.
     - done.
     - intros. destruct n; first done; simpl. f_equiv. done.
+    - admit.
     - intros. solve_contractive.
-  Qed.
+  Admitted.
 End type_contractive.
-
 
 (* Tactic automation. *)
 Ltac f_type_equiv :=
-  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_type_dist); try reflexivity) |
+  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_val_type_dist || eapply ty_own_place_type_dist); try reflexivity) |
           match goal with | |- @dist_later ?A _ ?n ?x ?y =>
                             destruct n as [|n]; [exact I|change (@dist A _ n x y)]
           end ].
@@ -539,13 +543,11 @@ Ltac solve_type_proper :=
   constructor;
   solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv).
 
-*)
-
-Ltac solve_type_proper :=
-  repeat intros ?;
-  try (apply ty_of_ct_ne || apply ty_of_st_ne);
-  constructor;
-  solve_proper_core ltac:(fun _ => eapply ct_size_ne || eapply ty_size_ne || f_contractive || f_equiv).
+(* Ltac solve_type_proper := *)
+(*   repeat intros ?; *)
+(*   try (apply ty_of_ct_ne || apply ty_of_st_ne); *)
+(*   constructor; *)
+(*   solve_proper_core ltac:(fun _ => eapply ct_size_ne || eapply ty_size_ne || f_contractive || f_equiv). *)
 
 Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   match n with
