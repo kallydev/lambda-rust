@@ -27,19 +27,19 @@ Section mguard.
     }
   *)
 
-  Program Definition mutexguard (α : lft) (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition mutexguard (α : lft) (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
            ∃ β, α ⊑ β ∗
-             &at{α, mutexN} (lock_proto l (&{β} ((l +ₗ 1) ↦∗: ty.(ty_own) tid))) ∗
-             &{β} ((l +ₗ 1) ↦∗: ty.(ty_own) tid)
+             &at{α, mutexN} (lock_proto l (&{β} ((l +ₗ 1) ↦∗: ty.(ty_own_val) tid))) ∗
+             &{β} ((l +ₗ 1) ↦∗: ty.(ty_own_val) tid)
          | _ => False end;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          ∃ (l':loc), &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ ∀ F q, ⌜↑shrN ∪ ↑lftN ⊆ F⌝ -∗ q.[α⊓κ]
-                ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (α⊓κ) tid (l' +ₗ 1) ∗ q.[α⊓κ]
+                ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (α⊓κ) tid NotPinned (l' +ₗ 1) ∗ q.[α⊓κ]
     |}%I.
   Next Obligation. by iIntros (? ty tid [|[[]|][]]) "H". Qed.
   (* This is to a large extend copy-pasted from RWLock's write guard. *)
@@ -91,7 +91,8 @@ Section mguard.
     iIntros (Hty' qmax qL) "HL".
     iDestruct (Hty' with "HL") as "#Hty". clear Hty'. iDestruct (Hα with "HL") as "#Hα".
     iIntros "!> #HE". iDestruct ("Hα" with "HE") as %Hα12.
-    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs) {HE Hty}". iSplit; [done|iSplit; iModIntro].
+    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hp&#Hs) {HE Hty}".
+    iApply type_incl_unpin_type; [done|iModIntro..].
     - iIntros (tid [|[[]|][]]) "H"; try done. simpl.
       iDestruct "H" as (β) "(#H⊑ & #Hinv & Hown)".
       iExists β. iFrame. iSplit; last iSplit.
@@ -123,7 +124,7 @@ Section mguard.
   Global Instance mutexguard_sync α ty :
     Sync ty → Sync (mutexguard α ty).
   Proof.
-    move=>?????/=. apply bi.exist_mono=>?. do 7 f_equiv.
+    move=>??????/=. apply bi.exist_mono=>?. do 7 f_equiv.
     by rewrite sync_change_tid.
   Qed.
 
@@ -133,10 +134,11 @@ Section mguard.
   Global Instance mutexguard_send α ty :
     Send ty → Send (mutexguard α ty).
   Proof.
-    iIntros (??? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
+    move => ?. apply: ty_of_ut_send => /=.
+    iIntros (?? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
     iApply bi.exist_mono. iIntros (κ); simpl. apply bi.equiv_entails.
     repeat match goal with
-           | |- (ty_own _ _ _) ≡ (ty_own _ _ _) => by apply send_change_tid'
+           | |- (ty_own_val _ _ _) ≡ (ty_own_val _ _ _) => by apply send_change_tid'
            | |- _ => f_equiv
            end.
   Qed.
@@ -147,7 +149,7 @@ Section code.
 
   Lemma mutex_acc E l ty tid q α κ :
     ↑lftN ⊆ E → ↑mutexN ⊆ E →
-    let R := (&{κ}((l +ₗ 1) ↦∗: ty_own ty tid))%I in
+    let R := (&{κ}((l +ₗ 1) ↦∗: ty_own_val ty tid))%I in
     lft_ctx -∗ &at{α,mutexN}(lock_proto l R) -∗ α ⊑ κ -∗
     □ ((q).[α] ={E,∅}=∗ ▷ lock_proto l R ∗ (▷ lock_proto l R ={∅,E}=∗ (q).[α])).
   Proof.

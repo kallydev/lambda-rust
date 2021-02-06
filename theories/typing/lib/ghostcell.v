@@ -106,13 +106,13 @@ Section ghostcell.
     rewrite agree_idemp. done.
   Qed.
 
-  Program Definition ghosttoken α :=
+  Program Definition ghosttoken α : type :=
     tc_opaque
-    {| ty_size        := 0;
-       ty_own tid vl  :=
+    {| ut_size        := 0;
+       ut_own tid vl  :=
          (⌜vl = []⌝ ∗ ∃ γ, lft_meta α γ ∗
           own γ (ghosttoken_st_to_R None))%I;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          (∃ γ, lft_meta α γ ∗
            ∃ κ', κ ⊑ κ' ∗
              &frac{κ'}(λ q, own γ (ghosttoken_st_to_R (Some (κ',q)))))%I;
@@ -147,7 +147,7 @@ Section ghostcell.
     iExists κ''.
     by iSplit; first iApply lft_incl_trans.
   Qed.
- 
+
   Global Instance ghosttoken_wf α : TyWf (ghosttoken α) :=
     { ty_lfts := [α]; ty_wf_E := [] }.
 
@@ -172,10 +172,8 @@ Section ghostcell.
     iIntros "!> #HE".
     iDestruct ("EQ1'" with "HE") as %EQ1'.
     iDestruct ("EQ2'" with "HE") as %EQ2'.
-    iSplit; [|iSplit; iIntros "!> * H"]; simpl.
-    - iPureIntro; congruence.
-    - solve_proper_prepare.
-      iDestruct "H" as "[$ H]".
+    iApply type_incl_unpin_type; simpl; [done |iIntros "!> * H"..].
+    - iDestruct "H" as "[$ H]".
       iDestruct "H" as (γ) "H".
       iExists γ; iDestruct "H" as "[H $]".
       by rewrite (lft_incl_syn_anti_symm _ _ EQ1' EQ2').
@@ -196,7 +194,7 @@ Section ghostcell.
   Definition ghostcell_inv tid l β α ty : iProp Σ :=
     (∃ st',
       match st' with
-      | None => &{β}(l ↦∗: ty.(ty_own) tid) (* ghostcell is not currently being accessed *)
+      | None => &{β}(l ↦∗: ty.(ty_own_val) tid) (* ghostcell is not currently being accessed *)
       | Some rw => ∃ γ, lft_meta α γ ∗
           match rw with
           | true => (* ghostcell is currently being write-accessed *)
@@ -207,7 +205,7 @@ Section ghostcell.
               here) or we can run the inheritance to get back the full
               borrow. *)
               ∃ κ', &{κ'} (own γ (ghosttoken_st_to_R None)) ∗
-                    ([†κ'] ={↑lftN}=∗ &{β} (l ↦∗: ty_own ty tid))
+                    ([†κ'] ={↑lftN}=∗ &{β} (l ↦∗: ty_own_val ty tid))
           | false => (* ghostcell is currently being read-accessed *)
               (* The κ' will be set to the total lifetime for which the token is
               shared.  If we own the ghost token fragment in [None] state, then
@@ -218,8 +216,8 @@ Section ghostcell.
               means it lives long enough to return it to the caller at that
               lifetime. *)
               ∃ κ', &frac{κ'} (λ q', own γ (ghosttoken_st_to_R (Some (κ', q')))) ∗
-                    ([†κ'] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own) tid)) ∗
-                    ty.(ty_shr) (β ⊓ κ') tid l
+                    ([†κ'] ={↑lftN}=∗ &{β}(l ↦∗: ty.(ty_own_val) tid)) ∗
+                    ty.(ty_shr) (β ⊓ κ') tid NotPinned l
           end
       end)%I.
 
@@ -248,11 +246,11 @@ Section ghostcell.
     iDestruct (Hlft1 with "HL") as "#Hlft1".
     iDestruct (Hlft2 with "HL") as "#Hlft2".
     iIntros (tid l β) "!> #HE H".
-    iDestruct ("Hty" with "HE") as "(% & #Hown & #Hshr)".
+    iDestruct ("Hty" with "HE") as "(% & #Hown & #Hpin & #Hshr)".
     iDestruct ("Hlft1" with "HE") as %Hκ1.
     iDestruct ("Hlft2" with "HE") as %Hκ2.
-    iAssert (□ (&{β}(l ↦∗: ty_own ty1 tid) -∗
-                &{β}(l ↦∗: ty_own ty2 tid)))%I as "#Hb".
+    iAssert (□ (&{β}(l ↦∗: ty_own_val ty1 tid) -∗
+                &{β}(l ↦∗: ty_own_val ty2 tid)))%I as "#Hb".
     { iIntros "!> H". iApply bor_iff; last done.
       iNext; iModIntro; iSplit; iIntros "H"; iDestruct "H" as (vl) "[Hf H]"; iExists vl;
       iFrame; by iApply "Hown". }
@@ -293,11 +291,11 @@ Section ghostcell.
     (when the lifetime is dead it can
      be removed from the track set).
   *)
-  Program Definition ghostcell (α : lft) (ty : type) :=
+  Program Definition ghostcell (α : lft) (ty : type) : type :=
     tc_opaque
-    {| ty_size        := ty.(ty_size);
-       ty_own tid vl  := ty.(ty_own) tid vl;
-       ty_shr κ tid l :=
+    {| ut_size        := ty.(ty_size);
+       ut_own tid vl  := ty.(ty_own_val) tid vl;
+       ut_shr κ tid l :=
          (∃ β, κ ⊑ β ∗ &at{β, ghostcellN}(ghostcell_inv tid l β α ty))%I |}.
   Next Obligation.
     iIntros (????) "H". by rewrite ty_size_eq.
@@ -349,8 +347,8 @@ Section ghostcell.
     iDestruct (EQ'2 with "HL") as "#EQ'".
     iDestruct (ghostcell_inv_proper _ _ κ κ' with "HL") as "#Hty1ty2"; [done|done|].
     iDestruct (ghostcell_inv_proper _ _ κ' κ with "HL") as "#Hty2ty1"; [done|by symmetry|].
-    iIntros "!> #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hshr)".
-    iSplit; [|iSplit; iIntros "!> * H"]; simpl.
+    iIntros "!> #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hpin & #Hshr)".
+    iApply type_incl_unpin_type; simpl; [|iIntros "!> * H"..].
     - iPureIntro; congruence.
     - by iApply "Hown".
     - iDestruct "H" as (a) "H".
@@ -379,7 +377,7 @@ Section ghostcell.
 
   Global Instance ghostcell_send α ty :
     Send ty → Send (ghostcell α ty).
-  Proof. by unfold ghostcell, Send. Qed.
+  Proof. move => ?. apply ty_of_ut_send. by apply: send_val_change_tid. Qed.
 
   Global Instance ghostcell_sync α ty :
     Send ty → Sync ty → Sync (ghostcell α ty).
@@ -462,7 +460,7 @@ Section ghostcell.
     iIntros (α ϝ ret args). inv_vec args=>n. simpl_subst.
     iIntros (tid qmax) "#LFT #HE Hna HL Hk Hn".
     rewrite tctx_interp_singleton tctx_hasty_val.
-    iAssert (ty_own (box (ghostcell α ty)) tid [n])%I with "[Hn]" as "Hn".
+    iAssert (ty_own_val (box (ghostcell α ty)) tid [n])%I with "[Hn]" as "Hn".
     { rewrite !ownptr_own.
       iDestruct "Hn" as (l vl) "(% & Hl & Hown & Hfree)".
       by iExists l, vl; simpl; iFrame "Hl Hown Hfree". }
@@ -485,19 +483,19 @@ Section ghostcell.
     &frac{κ'} (λ q : Qp, own γ (ghosttoken_st_to_R (Some (κ', q)))) -∗
     (qβ).[β] -∗
     lft_meta α γ -∗
-    &{κ} (lc ↦∗: ty_own ty tid) ={E}=∗
+    &{κ} (lc ↦∗: ty_own_val ty tid) ={E}=∗
       ▷ ghostcell_inv tid lc κ α ty ∗
-      ty_shr ty β tid lc ∗ (qβ).[β]).
+      ty_shr ty β tid NotPinned lc ∗ (qβ).[β]).
   Proof.
     iIntros (HE) "#LFT #Hκ #Hβκ' #Hfractok [Hβ1 Hβ2] Hsing Hst'".
     iMod (fupd_mask_subseteq (↑lftN)) as "Hclose"; first solve_ndisj.
     iMod (lft_incl_acc with "Hκ Hβ1") as (q''2) "[Hq'' Hcloseq'']"; first solve_ndisj.
     iMod (lft_incl_acc with "Hβκ' Hβ2") as (q''2_2) "[Hq''_2 Hcloseq''_2]";
       first solve_ndisj.
-    iMod (rebor _ _ (κ ⊓ κ') (lc ↦∗: ty_own ty tid)%I with "LFT [] [Hst']")
+    iMod (rebor _ _ (κ ⊓ κ') (lc ↦∗: ty_own_val ty tid)%I with "LFT [] [Hst']")
       as "[Hvl Hh]"; [done|iApply lft_intersect_incl_l|done|].
     iDestruct (lft_intersect_acc with "Hq'' Hq''_2") as (q''3) "[Hq'' Hcloseq''2]".
-    iMod (ty_share with "LFT Hvl Hq''") as "[#Hshr Hq'']"; first solve_ndisj.
+    iMod (ty_share _ NotPinned with "LFT Hvl Hq''") as "[#Hshr Hq'']"; first solve_ndisj.
     iDestruct ("Hcloseq''2" with "Hq''") as "[Hq'' Hq''_2]".
     iMod ("Hcloseq''" with "Hq''") as "$".
     iMod ("Hcloseq''_2" with "Hq''_2") as "$".
@@ -519,7 +517,7 @@ Section ghostcell.
     rewrite !tctx_hasty_val.
     iMod (lctx_lft_alive_tok β with "HE HL")
       as (qβ) "([Hβ1 [Hβ2 Hβ3]] & HL & Hclose)"; [solve_typing..|].
-    iAssert (▷ |={⊤}[⊤∖↑ghostcellN]▷=> (ty_own (box (&shr{β} ty)) tid [c] ∗ (qβ).[β]))%I
+    iAssert (▷ |={⊤}[⊤∖↑ghostcellN]▷=> (ty_own_val (box (&shr{β} ty)) tid [c] ∗ (qβ).[β]))%I
       with "[Hβ1 Hβ2 Hβ3 Hs Hc]"as "Hc".
     { iClear "HE".
       rewrite (ownptr_own (_ (_ (ghostcell _ _))))
@@ -645,7 +643,7 @@ Section ghostcell.
     rewrite !tctx_hasty_val.
     iMod (lctx_lft_alive_tok β with "HE HL") as (qβ) "([Hβ1 [Hβ2 Hβ3]] & HL & Hclose)";
       [solve_typing..|].
-    iAssert (▷ |={⊤}[⊤∖↑ghostcellN]▷=> (ty_own (box (&uniq{β} ty)) tid [c] ∗ (qβ).[β]))%I
+    iAssert (▷ |={⊤}[⊤∖↑ghostcellN]▷=> (ty_own_val (box (&uniq{β} ty)) tid [c] ∗ (qβ).[β]))%I
       with "[Hβ1 Hβ2 Hβ3 Hs Hc]"as "Hc".
     { iClear "HE".
       rewrite (ownptr_own (_ (_ (ghostcell _ _))))
@@ -671,7 +669,7 @@ Section ghostcell.
       iDestruct "Hats" as (γ) "[#Hsing Hset]".
       iAssert ((|={⊤ ∖ ↑ghostcellN}▷=>
                 own γ (Cinl (Excl ())) ∗
-                 (&{κ} (lc ↦∗: ty_own ty tid))) (* ∨
+                 (&{κ} (lc ↦∗: ty_own_val ty tid))) (* ∨
                (_ ∗ ▷ ghostcell_inv tid lc κ α ty ∗ |={⊤}▷=> ▷ ▷ False) *) )%I
         with "[Hst' Hset]" as "Hown".
       { destruct st' as [rw|]; last first.
@@ -743,10 +741,10 @@ Section ghostcell.
     iIntros ([α β] ϝ ret args). inv_vec args=>c. simpl_subst.
     iIntros (tid qmax) "#LFT #HE Hna HL Hk Hc".
     rewrite tctx_interp_singleton tctx_hasty_val.
-    iAssert (ty_own (box (&uniq{β} ty)) tid [c])%I with "[Hc]" as "Hc".
+    iAssert (ty_own_val (box (&uniq{β} ty)) tid [c])%I with "[Hc]" as "Hc".
     { rewrite !ownptr_own.
       iDestruct "Hc" as (l vl) "(% & Hl & Hown & Hfree)".
-      iExists l, vl; rewrite /ty_own /=. by iFrame "Hl Hown Hfree". }
+      iExists l, vl; rewrite /ty_own_val /=. by iFrame "Hl Hown Hfree". }
     rewrite -tctx_hasty_val -tctx_interp_singleton.
     iApply (type_type with "[] LFT HE Hna HL Hk Hc").
     iApply type_jump; solve_typing.

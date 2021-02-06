@@ -11,7 +11,7 @@ Section uninit.
   Next Obligation. done. Qed.
 
   Global Instance uninit_1_send : Send uninit_1.
-  Proof. iIntros (tid1 tid2 vl) "H". done. Qed.
+  Proof. by split. Qed.
 
   Definition uninit0 (n : nat) : type :=
     Π (replicate n uninit_1).
@@ -19,8 +19,8 @@ Section uninit.
   Lemma uninit0_sz n : ty_size (uninit0 n) = n.
   Proof. induction n=>//=. by f_equal. Qed.
 
-  Lemma uninit0_own n tid vl :
-    ty_own (uninit0 n) tid vl ⊣⊢ ⌜length vl = n⌝.
+  Lemma uninit0_own_val n tid vl :
+    ty_own_val (uninit0 n) tid vl ⊣⊢ ⌜length vl = n⌝.
   Proof.
     iSplit.
     - iIntros "Hvl".
@@ -34,18 +34,21 @@ Section uninit.
   Qed.
 
   (* We redefine uninit as an alias of uninit0, so that ty_size and ty_own
-     compute directly.  We re-use the sharing from the product as that saves a whole
-     lot of work. *)
+     compute directly.  We re-use the sharing and pinning from the product as
+     that saves a whole lot of work. *)
   Program Definition uninit (n : nat) : type :=
-    {| ty_size := n; ty_own tid vl := ⌜length vl = n⌝%I;
+    {| ty_size := n; ty_own_val tid vl := ⌜length vl = n⌝%I;
+       ty_own_pinned := (uninit0 n).(ty_own_pinned);
        ty_shr := (uninit0 n).(ty_shr) |}.
   Next Obligation. iIntros (???) "%". done. Qed.
+  Next Obligation. intros. setoid_rewrite <-uninit0_own_val. by apply: ty_pin. Qed.
   Next Obligation.
-    iIntros (???????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
-    iApply (bor_iff with "[] Hvl"). iIntros "!> !>". setoid_rewrite uninit0_own.
-    iSplit; iIntros; done.
+    iIntros (????????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
+    iApply (bor_iff with "[] Hvl"). iIntros "!> !>".
+    destruct ps; try setoid_rewrite uninit0_own_val; iSplit; iIntros; done.
   Qed.
   Next Obligation. intros. by apply ty_shr_mono. Qed.
+  Next Obligation. intros. by apply ty_shr_unpin. Qed.
 
   Global Instance uninit_wf n : TyWf (uninit n) :=
     { ty_lfts := []; ty_wf_E := [] }.
@@ -55,18 +58,22 @@ Section uninit.
     assert (Copy (uninit0 n)) as [A B].
     { apply product_copy. by apply Forall_replicate, _. }
     split; first by apply _.
-    rewrite uninit0_sz in B. setoid_rewrite uninit0_own in B. done.
+    rewrite uninit0_sz in B. setoid_rewrite uninit0_own_val in B. done.
   Qed.
 
   Global Instance uninit_send n : Send (uninit n).
-  Proof. iIntros (???) "?". done. Qed.
+  Proof.
+    constructor; [done|simpl].
+    apply: send_pinned_change_tid.
+    apply product_send, Forall_replicate, _.
+  Qed.
 
   Global Instance uninit_sync n : Sync (uninit n).
-  Proof. apply product_sync, Forall_replicate, _. Qed.
+  Proof. move => *. apply product_sync, Forall_replicate, _. Qed.
 
   (* Unfolding lemma, kep only for backwards compatibility. *)
   Lemma uninit_own n tid vl :
-    (uninit n).(ty_own) tid vl ⊣⊢ ⌜length vl = n⌝.
+    (uninit n).(ty_own_val) tid vl ⊣⊢ ⌜length vl = n⌝.
   Proof. done. Qed.
 
   Lemma uninit_uninit0_eqtype E L n :
@@ -74,7 +81,7 @@ Section uninit.
   Proof.
     apply equiv_eqtype; constructor=>//=.
     - apply uninit0_sz.
-    - iIntros (??). rewrite uninit0_own. done.
+    - iIntros (??). rewrite uninit0_own_val. done.
   Qed.
 
   Lemma uninit_product_subtype_cons_r {E L} (n : nat) ty tyl :

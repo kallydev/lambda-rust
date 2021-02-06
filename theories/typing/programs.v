@@ -66,10 +66,10 @@ Section typing.
   (** Writing and Reading **)
   Definition typed_write_def (E : elctx) (L : llctx) (ty1 ty ty2 : type) : iProp Σ :=
     (□ ∀ v tid F qmax qL, ⌜↑lftN ∪ (↑lrustN) ⊆ F⌝ →
-      lft_ctx -∗ elctx_interp E -∗ llctx_interp_noend qmax L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
+      lft_ctx -∗ elctx_interp E -∗ llctx_interp_noend qmax L qL -∗ ty1.(ty_own_val) tid [v] ={F}=∗
         ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = #l⌝ ∗ l ↦∗ vl ∗
-          (▷ l ↦∗: ty.(ty_own) tid ={F}=∗
-            llctx_interp_noend qmax L qL ∗ ty2.(ty_own) tid [v]))%I.
+          (▷ l ↦∗: ty.(ty_own_val) tid ={F}=∗
+            llctx_interp_noend qmax L qL ∗ ty2.(ty_own_val) tid [v]))%I.
   Definition typed_write_aux : seal (@typed_write_def). by eexists. Qed.
   Definition typed_write := typed_write_aux.(unseal).
   Definition typed_write_eq : @typed_write = @typed_write_def := typed_write_aux.(seal_eq).
@@ -87,10 +87,10 @@ Section typing.
   Definition typed_read_def (E : elctx) (L : llctx) (ty1 ty ty2 : type) : iProp Σ :=
     (□ ∀ v tid F qmax qL, ⌜↑lftN ∪ ↑lrustN ⊆ F⌝ →
       lft_ctx -∗ elctx_interp E -∗ na_own tid F -∗
-      llctx_interp_noend qmax L qL -∗ ty1.(ty_own) tid [v] ={F}=∗
-        ∃ (l : loc) vl q, ⌜v = #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own) tid vl ∗
+      llctx_interp_noend qmax L qL -∗ ty1.(ty_own_val) tid [v] ={F}=∗
+        ∃ (l : loc) vl q, ⌜v = #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own_val) tid vl ∗
               (l ↦∗{q} vl ={F}=∗ na_own tid F ∗
-                              llctx_interp_noend qmax L qL ∗ ty2.(ty_own) tid [v]))%I.
+                              llctx_interp_noend qmax L qL ∗ ty2.(ty_own_val) tid [v]))%I.
   Definition typed_read_aux : seal (@typed_read_def). by eexists. Qed.
   Definition typed_read := typed_read_aux.(unseal).
   Definition typed_read_eq : @typed_read = @typed_read_def := typed_read_aux.(seal_eq).

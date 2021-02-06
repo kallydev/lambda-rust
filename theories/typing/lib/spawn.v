@@ -10,16 +10,16 @@ Section join_handle.
   Context `{!typeGS Σ, !spawnG Σ}.
 
   Definition join_inv (ty : type) (v : val) :=
-    (∀ tid, (box ty).(ty_own) tid [v])%I.
+    (∀ tid, (box ty).(ty_own_val) tid [v])%I.
 
-  Program Definition join_handle (ty : type) :=
-    {| ty_size := 1;
-       ty_own _ vl :=
+  Program Definition join_handle (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own _ vl :=
          match vl return _ with
          | [ #(LitLoc l) ] => lang.lib.spawn.join_handle spawnN l (join_inv ty)
          | _ => False
          end%I;
-       ty_shr κ _ l := True%I |}.
+       ut_shr κ _ l := True%I |}.
   Next Obligation. by iIntros (ty tid [|[[]|][]]) "H". Qed.
   Next Obligation. iIntros "* _ _ _ $". auto. Qed.
   Next Obligation. iIntros (?) "**"; auto. Qed.
@@ -30,7 +30,7 @@ Section join_handle.
   Lemma join_handle_subtype ty1 ty2 :
     ▷ type_incl ty1 ty2 -∗ type_incl (join_handle ty1) (join_handle ty2).
   Proof.
-    iIntros "#Hincl". iSplit; first done. iSplit; iModIntro.
+    iIntros "#Hincl". iApply type_incl_unpin_type; [done|..]; iModIntro => /=.
     - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
       simpl. iApply (join_handle_impl with "[] Hvl"). clear tid.
       iIntros "!> * Hown" (tid).
@@ -59,9 +59,9 @@ Section join_handle.
 
   Global Instance join_handle_send ty :
     Send (join_handle ty).
-  Proof. iIntros (???) "$ //". Qed.
+  Proof. apply: ty_of_ut_send. iIntros (???) "$ //". Qed.
   Global Instance join_handle_sync ty : Sync (join_handle ty).
-  Proof. iIntros (????) "_ //". Qed.
+  Proof. iIntros (?????) "_ //". Qed.
 End join_handle.
 
 Section spawn.
@@ -97,10 +97,10 @@ Section spawn.
       (* The `solve_typing` here shows that, because we assume that `fty` and `retty`
          outlive `static`, the implicit requirmeents made by `call_once` are satisifed. *)
         [solve_typing|iApply (lft_tok_static 1%Qp)| |].
-      - by rewrite big_sepL_singleton tctx_hasty_val send_change_tid.
+      - by rewrite big_sepL_singleton tctx_hasty_val send_val_change_tid.
       - iIntros (r) "Htl _ Hret".
         wp_rec. iApply (finish_spec with "[$Hfin Hret]"); last auto.
-        iIntros (?). by iApply @send_change_tid. }
+        iIntros (?). by iApply @send_val_change_tid. }
     iIntros (v). simpl_subst.
     iApply type_new; [solve_typing..|]. iIntros (r). simpl_subst.
     iApply type_assign; [solve_typing..|].

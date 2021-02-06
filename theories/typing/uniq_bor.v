@@ -7,17 +7,17 @@ Set Default Proof Using "Type".
 Section uniq_bor.
   Context `{!typeGS Σ}.
 
-  Program Definition uniq_bor (κ:lft) (ty:type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition uniq_bor (κ:lft) (ty:type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => &{κ} (l ↦∗: ty.(ty_own) tid)
+         | [ #(LitLoc l) ] => &{κ} (l ↦∗: ty.(ty_own_val) tid)
          | _ => False
          end;
-       ty_shr κ' tid l :=
+       ut_shr κ' tid l :=
          ∃ l':loc, &frac{κ'}(λ q', l ↦{q'} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ ↑lftN ⊆ F⌝ -∗ q.[κ⊓κ']
-               ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (κ⊓κ') tid l' ∗ q.[κ⊓κ']
+               ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (κ⊓κ') tid NotPinned l' ∗ q.[κ⊓κ']
     |}%I.
   Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
@@ -49,8 +49,8 @@ Section uniq_bor.
     ▷ type_equal ty1 ty2 -∗
     type_incl (uniq_bor κ1 ty1) (uniq_bor κ2 ty2).
   Proof.
-    iIntros "#Hlft #Hty". iSplit; first done.
-    iSplit; iModIntro.
+    iIntros "#Hlft #Hty".
+    iApply type_incl_unpin_type; simpl; first done; iModIntro.
     - iIntros (? [|[[]|][]]) "H"; try done.
       iApply (bor_shorten with "Hlft"). iApply bor_iff; last done.
       iNext. iModIntro.
@@ -63,7 +63,7 @@ Section uniq_bor.
       iMod (lft_incl_acc with "Hincl' Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
       iMod ("Hupd" with "[%] Htok") as "Hupd'"; try done. iModIntro. iNext.
       iMod "Hupd'" as "[H Htok]". iMod ("Hclose" with "Htok") as "$".
-      iDestruct "Hty" as "(_ & _ & Hty)".
+      iDestruct "Hty" as "(_ & _ & _ & Hty)".
       iApply ty_shr_mono; last by iApply "Hty".
       done.
   Qed.
@@ -95,19 +95,22 @@ Section uniq_bor.
   Global Instance uniq_send κ ty :
     Send ty → Send (uniq_bor κ ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[[]|][]]) "H"; try done.
+    move => HSend. apply: ty_of_ut_send => /=.
+    iIntros (tid1 tid2 [|[[]|][]]) "H"; try done.
     iApply bor_iff; last done. iNext. iModIntro. iApply bi.equiv_iff.
-    do 3 f_equiv. iSplit; iIntros "."; by iApply Hsend.
+    do 3 f_equiv. iSplit; iIntros "."; by iApply send_val_change_tid.
   Qed.
 
   Global Instance uniq_sync κ ty :
     Sync ty → Sync (uniq_bor κ ty).
   Proof.
-    iIntros (Hsync κ' tid1 tid2 l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
+    iIntros (Hsync κ' tid1 tid2 ? l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
     iExists l'. iFrame "Hm". iModIntro. iIntros (F q) "% Htok".
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iClear "Hshr".
     iModIntro. iNext. iMod "Hfin" as "[Hshr $]". iApply Hsync. done.
   Qed.
+
+  (** [Unpin (shr_bor κ ty)] comes for free from unpin_type. *)
 End uniq_bor.
 
 Notation "&uniq{ κ }" := (uniq_bor κ) (format "&uniq{ κ }") : lrust_type_scope.

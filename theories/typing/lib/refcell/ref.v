@@ -19,21 +19,21 @@ Section ref.
      }
   *)
 
-  Program Definition ref (α : lft) (ty : type) :=
+  Program Definition ref (α : lft) (ty : type) : type :=
     tc_opaque
-    {| ty_size := 2;
-       ty_own tid vl :=
+    {| ut_size := 2;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc lv);  #(LitLoc lrc) ] =>
-           ∃ ν q γ β ty', ty.(ty_shr) (α ⊓ ν) tid lv ∗
+           ∃ ν q γ β ty', ty.(ty_shr) (α ⊓ ν) tid NotPinned lv ∗
              α ⊑ β ∗ &na{β, tid, refcell_invN}(refcell_inv tid lrc γ β ty') ∗
              q.[ν] ∗ own γ (◯ reading_stR q ν)
          | _ => False
          end;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
           ∃ ν q γ β ty' (lv lrc : loc),
              κ ⊑ ν ∗ &frac{κ} (λ q, l↦∗{q} [ #lv; #lrc]) ∗
-             ▷ ty.(ty_shr) (α ⊓ ν) tid lv ∗
+             ▷ ty.(ty_shr) (α ⊓ ν) tid NotPinned lv ∗
              ▷ (α ⊑ β) ∗ ▷ &na{β, tid, refcell_invN}(refcell_inv tid lrc γ β ty') ∗
              &na{κ, tid, refcell_refN}(own γ (◯ reading_stR q ν)) |}%I.
   Next Obligation. iIntros (???[|[[]|][|[[]|][]]]) "?"; auto. Qed.
@@ -83,8 +83,8 @@ Section ref.
     iIntros (α1 α2 Hα ty1 ty2 Hty qmax qL) "HL".
     iDestruct (Hty with "HL") as "#Hty". iDestruct (Hα with "HL") as "#Hα".
     iIntros "!> #HE". iDestruct ("Hα" with "HE") as %Hα1α2.
-    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [|iSplit; iModIntro].
-    - done.
+    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hp&#Hs)".
+    iApply type_incl_unpin_type; [done|simpl; iModIntro..].
     - iIntros (tid [|[[]|][|[[]|][]]]) "H"=>//=.
       iDestruct "H" as (ν q' γ β ty') "(#Hshr & #H⊑ & #Hinv & Htok & Hown)".
       iExists ν, q', γ, β, ty'. iFrame "∗#". iSplit.
