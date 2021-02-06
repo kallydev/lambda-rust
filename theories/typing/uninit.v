@@ -11,7 +11,7 @@ Section uninit.
   Next Obligation. done. Qed.
 
   Global Instance uninit_1_send : Send uninit_1.
-  Proof. iIntros (tid1 tid2 vl) "H". done. Qed.
+  Proof. by split. Qed.
 
   Definition uninit0 (n : nat) : type :=
     Π (replicate n uninit_1).
@@ -19,8 +19,8 @@ Section uninit.
   Lemma uninit0_sz n : ty_size (uninit0 n) = n.
   Proof. induction n=>//=. by f_equal. Qed.
 
-  Lemma uninit0_own n tid vl :
-    ty_own (uninit0 n) tid vl ⊣⊢ ⌜length vl = n⌝.
+  Lemma uninit0_own_val n tid vl :
+    ty_own_val (uninit0 n) tid vl ⊣⊢ ⌜length vl = n⌝.
   Proof.
     iSplit.
     - iIntros "Hvl".
@@ -33,19 +33,46 @@ Section uninit.
       simpl. iExists [v], vl. auto.
   Qed.
 
+  Lemma uninit0_own_place n tid ps l :
+    ty_own_place (uninit0 n) tid ps l ⊣⊢ (∃ vl : list val, l ↦∗ vl ∗ ⌜length vl = n⌝).
+  Proof.
+    iSplit.
+    - iIntros "Hop".
+      iInduction n as [|n] "IH" forall (l).
+      + by iExists []; rewrite heap_mapsto_vec_nil.
+      + simpl. iDestruct "Hop" as "[Hv Hop]".
+        iDestruct "Hv" as ([|v [|v' vl]]) "[Hv %]"=>//.
+        iDestruct ("IH" with "Hop") as (vl) "[Hvl %]".
+        iExists (v :: vl).
+        rewrite heap_mapsto_vec_singleton heap_mapsto_vec_cons. iSplitL "Hv Hvl".
+        by iFrame.
+        by iPureIntro; apply eq_S.
+    - iDestruct 1 as (vl) "[Hl %]". subst n.
+      iInduction vl as [|v vl] "IH" forall (l); first done.
+      rewrite heap_mapsto_vec_cons. iDestruct "Hl" as "[Hv Hvl]".
+      simpl. iSplitL "Hv".
+      by iExists [v]; rewrite heap_mapsto_vec_singleton; iFrame.
+      by iApply "IH".
+  Qed.
+
   (* We redefine uninit as an alias of uninit0, so that ty_size and ty_own
      compute directly.  We re-use the sharing from the product as that saves a whole
      lot of work. *)
   Program Definition uninit (n : nat) : type :=
-    {| ty_size := n; ty_own tid vl := ⌜length vl = n⌝%I;
+    {| ty_size := n; ty_own_val tid vl := ⌜length vl = n⌝%I;
+       ty_own_place tid ps l := (l ↦∗: λ vl, ⌜length vl = n⌝ )%I;
        ty_shr := (uninit0 n).(ty_shr) |}.
   Next Obligation. iIntros (???) "%". done. Qed.
+  Next Obligation. done. Qed.
+  Next Obligation. iIntros (????) "??". iExists vl. by iFrame. Qed.
+  Next Obligation. done. Qed.
   Next Obligation.
-    iIntros (???????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
-    iApply (bor_iff with "[] Hvl"). iIntros "!> !#". setoid_rewrite uninit0_own.
+    iIntros (????????) "LFT Hvl". iApply (ty_share (uninit0 n) with "LFT"); first done.
+    iApply (bor_iff with "[] Hvl"). iIntros "!> !#". setoid_rewrite uninit0_own_place.
     iSplit; iIntros; done.
   Qed.
   Next Obligation. intros. by apply ty_shr_mono. Qed.
+  Next Obligation. intros. by apply ty_shr_unpin. Qed.
 
   Global Instance uninit_wf n : TyWf (uninit n) :=
     { ty_lfts := []; ty_wf_E := [] }.
@@ -54,27 +81,33 @@ Section uninit.
   Proof.
     assert (Copy (uninit0 n)) as [A B].
     { apply product_copy. by apply Forall_replicate, _. }
-    split; first by apply _.
-    rewrite uninit0_sz in B. setoid_rewrite uninit0_own in B. done.
+    split.
+    - iIntros (tid l). iDestruct 1 as (vl) "[Hvl #Len]". by iExists vl; iFrame.
+    - iIntros (κ tid ps E F l q' H1 H2) "#Lft #Shr Hno Hκ".
+      rewrite uninit0_sz in B. iPoseProof (B with "Lft Shr Hno Hκ") as "B"; try done.
+      iMod "B" as (q vl) "B". iModIntro. iExists q, vl.
+      iDestruct "B" as "($ & $ & Hov & $)".
+      by rewrite uninit0_own_val.
   Qed.
 
   Global Instance uninit_send n : Send (uninit n).
-  Proof. iIntros (???) "?". done. Qed.
+  Proof. by split. Qed.
 
   Global Instance uninit_sync n : Sync (uninit n).
   Proof. apply product_sync, Forall_replicate, _. Qed.
 
   (* Unfolding lemma, kep only for backwards compatibility. *)
   Lemma uninit_own n tid vl :
-    (uninit n).(ty_own) tid vl ⊣⊢ ⌜length vl = n⌝.
+    (uninit n).(ty_own_val) tid vl ⊣⊢ ⌜length vl = n⌝.
   Proof. done. Qed.
 
   Lemma uninit_uninit0_eqtype E L n :
     eqtype E L (uninit0 n) (uninit n).
   Proof.
-    apply equiv_eqtype; constructor=>//=.
-    - apply uninit0_sz.
-    - iIntros (??). rewrite uninit0_own. done.
+    apply eqtype_unfold. iIntros (q) "_ !> _".
+    iSplit; first by rewrite uninit0_sz. iSplit.
+    by iIntros (tid vl) "!>"; iApply bi.equiv_iff; rewrite uninit0_own_val.
+    by iIntros (κ tid ps l) "!>"; iApply bi.equiv_iff.
   Qed.
 
   Lemma uninit_product_subtype_cons_r {E L} (n : nat) ty tyl :
