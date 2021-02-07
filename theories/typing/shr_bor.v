@@ -43,21 +43,31 @@ Section shr_bor.
     Proper (eq ==> lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) shr_bor.
   Proof. intros ??[] ??[] ??[]. by split; apply shr_mono. Qed.
 
-  Global Instance shr_type_contractive qp κ : TypeContractive (shr_bor qp κ).
+  (* Global Instance shr_type_contractive qp κ : TypeContractive (shr_bor qp κ). *)
+  (* Proof. *)
+  (*   intros n ???. apply: ty_of_st_type_ne. destruct n; first done. *)
+  (*   solve_type_proper. *)
+  (* Qed. *)
+
+  (* Global Instance shr_ne κ : NonExpansive (shr_bor κ). *)
+  (* Proof. apply type_contractive_ne, _. Qed. *)
+
+  Global Instance shr_send qp κ ty :
+    Sync ty → Send (shr_bor qp κ ty).
   Proof.
-    intros n ???. apply: ty_of_st_type_ne. destruct n; first done.
-    solve_type_proper.
+    split.
+    by iIntros (tid1 tid2 [|[[]|][]])=>//=; rewrite sync_change_tid.
+    by iIntros (tid1 tid2 ps l)=>//=; iDestruct 1 as ([|[[]|][]]) "[Hmt F]"=>//=;
+       iExists _; iFrame; rewrite sync_change_tid.
   Qed.
 
-  Global Instance shr_ne κ : NonExpansive (shr_bor κ).
-  Proof. apply type_contractive_ne, _. Qed.
+  Global Instance shr_unpin qp κ ty : Unpin (shr_bor qp κ ty).
+  Proof. done. Qed.
 
-  Global Instance shr_send κ ty :
-    Sync ty → Send (shr_bor κ ty).
-  Proof. by iIntros (Hsync tid1 tid2 [|[[]|][]]) "H"; try iApply Hsync. Qed.
 End shr_bor.
 
-Notation "&shr{ κ }" := (shr_bor κ) (format "&shr{ κ }") : lrust_type_scope.
+Notation "&shr{ κ }" := (shr_bor NotPinned κ) (format "&shr{ κ }") : lrust_type_scope.
+Notation "&pin_shr{ κ }" := (shr_bor Pinned κ) (format "&pin_shr{ κ }") : lrust_type_scope.
 
 Section typing.
   Context `{!typeG Σ}.
@@ -87,6 +97,7 @@ Section typing.
     rewrite typed_read_eq. iIntros (Hcopy Halive) "!#".
     iIntros ([[]|] tid F qL ?) "#LFT #HE Htl HL #Hshr"; try done.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
+    (* Hmm? *)
     iMod (copy_shr_acc with "LFT Hshr Htl Hκ") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
     { rewrite ->shr_locsE_shrN. solve_ndisj. }
     iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro. iExists _, _, _.
@@ -94,6 +105,7 @@ Section typing.
     iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]"; first by iExists _; iFrame.
     iApply ("Hclose" with "Hκ").
   Qed.
+
 End typing.
 
 Hint Resolve shr_mono' shr_proper' read_shr : lrust_typing.
