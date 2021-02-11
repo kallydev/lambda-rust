@@ -154,7 +154,7 @@ Section ArcGhost.
     rewrite /Fractional => p q. rewrite -embed_sep -own_op.
     apply embed_proper, own.own_proper.
     apply pair_proper; [done|]. do 3 (apply pair_proper; [|done]). simpl.
-    by rewrite -auth_frag_op -Some_op -pair_op frac_op' agree_idemp.
+    by rewrite -auth_frag_op -Some_op -pair_op frac_op agree_idemp.
   Qed.
   Global Instance StrMoves_asfractional γ q Mt :
     AsFractional (StrMoves γ q Mt) (λ q, StrMoves γ q Mt) q.
@@ -166,7 +166,7 @@ Section ArcGhost.
     apply pair_proper; [done|]. apply pair_proper; [|done].
     rewrite /=. setoid_rewrite <-pair_op. apply pair_proper; [done|].
     rewrite -pair_op. apply pair_proper; [|done].
-    by rewrite -auth_frag_op -Some_op -pair_op frac_op' lat_op_join' lat_join_idem_L.
+    by rewrite -auth_frag_op -Some_op -pair_op frac_op lat_op_join' lat_join_idem_L.
   Qed.
   Global Instance StrDowns_asfractional γ q Dt :
     AsFractional (StrDowns γ q Dt) (λ q, StrDowns γ q Dt) q.
@@ -177,7 +177,7 @@ Section ArcGhost.
     apply embed_proper, own.own_proper.
     do 2 (apply pair_proper; [done|]).
     rewrite /=. setoid_rewrite <-pair_op. apply pair_proper; [|done].
-    by rewrite -auth_frag_op -Some_op -pair_op frac_op' lat_op_join' lat_join_idem_L.
+    by rewrite -auth_frag_op -Some_op -pair_op frac_op lat_op_join' lat_join_idem_L.
   Qed.
   Global Instance WkUps_asfractional γ q Ut :
     AsFractional (WkUps γ q Ut) (λ q, WkUps γ q Ut) q.
@@ -293,7 +293,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. apply embed_proper, own.own_proper.
     do 2 (apply pair_proper; [done|]; apply pair_proper; [|done]).
-    simpl. rewrite -auth_frag_op -Some_op -pair_op -frac_op' lat_op_join'.
+    simpl. rewrite -auth_frag_op -Some_op -pair_op -frac_op lat_op_join'.
     rewrite (lat_le_join_l_L (Dt ∪ Dt') Dt'); [done|solve_lat].
   Qed.
 
@@ -319,7 +319,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. apply embed_proper, own.own_proper.
     do 2 (apply pair_proper; [done|]). apply pair_proper; [|done]. simpl.
-    rewrite -auth_frag_op -Some_op -pair_op -frac_op' lat_op_join'.
+    rewrite -auth_frag_op -Some_op -pair_op -frac_op lat_op_join'.
     rewrite (lat_le_join_l_L (Ut ∪ Ut') Ut'); [done|solve_lat].
   Qed.
 
@@ -329,7 +329,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. apply embed_proper, own.own_proper.
     do 2 (apply pair_proper; [done|]; apply pair_proper; [|done]).
-    simpl. by rewrite -auth_frag_op -Some_op -pair_op -frac_op' lat_op_join'.
+    simpl. by rewrite -auth_frag_op -Some_op -pair_op -frac_op lat_op_join'.
   Qed.
 
   Lemma StrDowns_update γ Dt1 Dt2 Dt' q :
@@ -402,7 +402,7 @@ Section ArcGhost.
     inversion Eq1. subst q1. exists q', n. split; [done|].
     destruct Eq3 as [[Eq3 Eq4]|[[q'' Le1] Le2%pos_included]%prod_included].
     - inversion Eq3. inversion Eq4. simpl in *. by subst.
-    - simpl in *. rewrite decide_False. exists q''. by rewrite Le1 frac_op'.
+    - simpl in *. rewrite decide_False. exists q''. by rewrite Le1 frac_op.
       move => ?. by subst n.
   Qed.
 
@@ -425,7 +425,7 @@ Section ArcGhost.
       subst qn. exists q', weak, st'. split; [done|]. inversion Eq2. subst.
       apply prod_included in INCL as [[q'' Eq] INCLs%pos_included]. simpl in *.
       rewrite decide_False.
-      exists q''. by rewrite Eq frac_op'. move => ?. by subst weak.
+      exists q''. by rewrite Eq frac_op. move => ?. by subst weak.
   Qed.
 
   Lemma StrongAuth_first_tok γ :
@@ -448,10 +448,10 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [|done]. apply auth_update_alloc.
-    rewrite Pos.add_comm Qp_add_comm -pos_op_plus /= -frac_op' pair_op Some_op.
+    rewrite Pos.add_comm Qp_add_comm -pos_op_plus /= -frac_op pair_op Some_op.
     rewrite -{2}(right_id None op (Some ((q' /2)%Qp, _))).
     apply op_local_update_discrete => _ /=. split; simpl; [|done].
-    apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q').
+    apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q').
     apply Qp_add_le_mono_l. apply Qp_le_add_r.
   Qed.
 
@@ -478,10 +478,10 @@ Section ArcGhost.
     apply prod_update; simpl; [done|]. apply auth_update_alloc.
     apply prod_local_update; simpl; [done|].
     rewrite Pos.add_comm Qp_add_comm -pos_op_plus /=
-            -frac_op' pair_op Cinl_op Some_op.
+            -frac_op pair_op Cinl_op Some_op.
     rewrite -{2}(right_id None op (Some $ Cinl ((q' /2)%Qp, _))).
     apply op_local_update_discrete => _ /=. split; simpl; [|done].
-    apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q').
+    apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q').
     apply Qp_add_le_mono_l. apply Qp_le_add_r.
   Qed.
 
@@ -505,7 +505,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [|done].
     apply auth_update_dealloc.
-    rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q) pair_op Some_op.
+    rewrite -frac_op -pos_op_plus /= (cmra_comm_L q) pair_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
 
@@ -529,7 +529,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [done|].
     apply auth_update_dealloc. apply prod_local_update; [done|].
-    rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q) pair_op Cinl_op Some_op.
+    rewrite -frac_op -pos_op_plus /= (cmra_comm_L q) pair_op Cinl_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
 
@@ -568,7 +568,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iDestruct (@own_valid _ arcUR with "own") as %[[_ VAL] _]. simpl in VAL.
-    iPureIntro. move : VAL. rewrite -auth_frag_op -pair_op -Some_op frac_op'.
+    iPureIntro. move : VAL. rewrite -auth_frag_op -pair_op -Some_op frac_op.
     move => /auth_frag_valid /= [/= ? _].
     have Lt: (1 < 1 + q)%Qp. apply Qp_lt_sum. by eexists.
     apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].

@@ -71,12 +71,12 @@ Section rwlock_inv.
     iIntros (st') "g". rewrite -embed_sep -own_op.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
     rewrite Pos.add_comm Qp_add_comm -pos_op_plus /=
-            -{2}(agree_idemp (to_agree _)) -frac_op'
+            -{2}(agree_idemp (to_agree _)) -frac_op
             2!pair_op Cinr_op Some_op.
     rewrite -{2}(right_id None op (Some (Cinr (_, (q' /2)%Qp, _)))).
     apply op_local_update_discrete =>-[Hagv _]. split; [split|done].
     - by rewrite /= agree_idemp.
-    - apply frac_valid'. rewrite -Hqq' comm -{2}(Qp_div_2 q') /=.
+    - apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q') /=.
       apply Qp_add_le_mono_l. apply Qp_le_add_r.
   Qed.
 
@@ -120,7 +120,7 @@ Section rwlock_inv.
         apply prod_included in INCL as
           [[INCL%to_agree_included LE1]%prod_included LE2%pos_included].
         inversion INCL. do 2 eexists. split; [done|]. right. split.
-        * rewrite /= in LE1. destruct LE1 as [q1 LE1]. exists q1. by rewrite -frac_op'.
+        * rewrite /= in LE1. destruct LE1 as [q1 LE1]. exists q1. by rewrite -frac_op.
         * rewrite -Pplus_one_succ_l Pos.succ_pred => //?. by subst.
     - by apply option_included in INCL as [?|[?[?[?[??]]]]].
   Qed.
@@ -143,7 +143,7 @@ Section rwlock_inv.
     iIntros "m r". iCombine "m" "r" as "mr".
     iMod (own_update with "mr") as "$"; [|done].
     apply auth_update_dealloc.
-    rewrite -frac_op' -pos_op_plus /= (cmra_comm_L q)
+    rewrite -frac_op -pos_op_plus /= (cmra_comm_L q)
             -{1}(agree_idemp (to_agree _)) 2!pair_op Cinr_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
