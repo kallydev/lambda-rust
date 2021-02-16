@@ -62,7 +62,7 @@ Proof.
   iDestruct (monPred_in_intro with "Htok") as (V) "[#HV Htok]".
   iMod (idx_bor_acc_internal with "LFT Hs Hown Htok") as (Vb) "(% & HP & Hclose'')".
     solve_ndisj. solve_ndisj.
-  iMod fupd_intro_mask' as "Hclose'''"; last iModIntro. solve_ndisj.
+  iMod fupd_mask_subseteq as "Hclose'''"; last iModIntro. solve_ndisj.
   iExists Vb. iSplitL "HP".
   { iIntros "HVb". iApply "HPP'". iApply (monPred_in_elim with "HVb").
     by rewrite monPred_at_later. }

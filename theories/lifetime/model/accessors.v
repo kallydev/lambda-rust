@@ -347,7 +347,7 @@ Proof.
     - iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
       iExists _. iFrame "%". iRight. by iFrame.
     - iExists (i.1). rewrite monPred_subjectively_unfold /=. iFrame "#".
-      rewrite bi.True_emp. iApply fupd_intro_mask'. solve_ndisj. }
+      rewrite bi.True_emp. iApply fupd_mask_subseteq. solve_ndisj. }
   iLeft. unfold lft_bor_alive, idx_bor_own. iDestruct "Hbor" as (Vb) "[#HVb Hbor]".
   iExists (P' Vb), (i.1). iFrame "#". rewrite [in _ Vκ]lft_inv_alive_unfold /lft_bor_alive.
   iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
@@ -358,7 +358,7 @@ Proof.
     solve_ndisj. by rewrite lookup_fmap EQB.
   iApply fupd_frame_l. iSplitL "HP'".
   { iNext. iSplit; [done|]. iApply "HPP'". by iApply monPred_in_elim. }
-  iMod fupd_intro_mask' as "Hclose"; [|iModIntro; iIntros (Q) "HvsQ HQ"].
+  iMod fupd_mask_subseteq as "Hclose"; [|iModIntro; iIntros (Q) "HvsQ HQ"].
     solve_ndisj.
   iMod "Hclose" as "_".
   iAssert (▷⌜Vb ⊑ Vκ⌝)%I as "#>%".
