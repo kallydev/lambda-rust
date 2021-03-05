@@ -9,7 +9,7 @@ Section shr_bor.
   Program Definition shr_bor (qp : pin_state) (κ : lft) (ty : type) : type :=
     {| st_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ▷ ty.(ty_shr) κ tid qp l
+         | [ #(LitLoc l) ] => ty.(ty_shr) κ tid qp l
          | _ => False
          end%I |}.
   Next Obligation. by iIntros (qp κ ty tid [|[[]|][]]) "H". Qed.
@@ -43,21 +43,21 @@ Section shr_bor.
     Proper (eq ==> lctx_lft_eq E L ==> eqtype E L ==> eqtype E L) shr_bor.
   Proof. intros ??[] ??[] ??[]. by split; apply shr_mono. Qed.
 
-  (* Global Instance shr_type_contractive qp κ : TypeContractive (shr_bor qp κ). *)
-  (* Proof. *)
-  (*   intros n ???. apply: ty_of_st_type_ne. destruct n; first done. *)
-  (*   solve_type_proper. *)
-  (* Qed. *)
+  Global Instance shr_type_contractive qp κ : TypeContractive (shr_bor qp κ).
+  Proof.
+    intros n ???. apply: ty_of_st_type_ne. destruct n; first done.
+    solve_type_proper.
+  Qed.
 
-  (* Global Instance shr_ne κ : NonExpansive (shr_bor κ). *)
-  (* Proof. apply type_contractive_ne, _. Qed. *)
+  Global Instance shr_ne qp κ : NonExpansive (shr_bor qp κ).
+  Proof. apply type_contractive_ne, _. Qed.
 
   Global Instance shr_send qp κ ty :
     Sync ty → Send (shr_bor qp κ ty).
   Proof.
     split.
-    by iIntros (tid1 tid2 [|[[]|][]])=>//=; rewrite sync_change_tid.
-    by iIntros (tid1 tid2 ps l)=>//=; iDestruct 1 as ([|[[]|][]]) "[Hmt F]"=>//=;
+    - by iIntros (tid1 tid2 [|[[]|][]])=>//=; rewrite sync_change_tid.
+    - by iIntros (tid1 tid2 ps l)=>//=; iDestruct 1 as ([|[[]|][]]) "[Hmt F]"=>//=;
        iExists _; iFrame; rewrite sync_change_tid.
   Qed.
 
@@ -97,12 +97,11 @@ Section typing.
     rewrite typed_read_eq. iIntros (Hcopy Halive) "!#".
     iIntros ([[]|] tid F qL ?) "#LFT #HE Htl HL #Hshr"; try done.
     iMod (Halive with "HE HL") as (q) "[Hκ Hclose]"; first solve_ndisj.
-    (* Hmm? *)
-    iMod (copy_shr_acc with "LFT Hshr Htl Hκ") as (q') "(Htl & H↦ & Hcl)"; first solve_ndisj.
+    iMod (copy_shr_acc with "LFT Hshr Htl Hκ") as (q' vl) "(Htl & H↦ & Hown & Hcl)"; first solve_ndisj.
     { rewrite ->shr_locsE_shrN. solve_ndisj. }
-    iDestruct "H↦" as (vl) "[>Hmt #Hown]". iModIntro. iExists _, _, _.
+    iModIntro. iExists _, _, _.
     iFrame "∗#". iSplit; first done. iIntros "Hmt".
-    iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]"; first by iExists _; iFrame.
+    iMod ("Hcl" with "Htl [Hmt]") as "[$ Hκ]"; first by iFrame.
     iApply ("Hclose" with "Hκ").
   Qed.
 
