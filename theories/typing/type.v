@@ -425,7 +425,7 @@ Section type_dist2.
     Type_dist2 :
       ty1.(ty_size) = ty2.(ty_size) →
       (∀ tid vs, dist_later n (ty1.(ty_own_val) tid vs) (ty2.(ty_own_val) tid vs)) →
-      (∀ tid ps l, ty1.(ty_own_place) tid ps l ≡{n}≡ ty2.(ty_own_place) tid ps l) →
+      (∀ tid ps l, dist_later n (ty1.(ty_own_place) tid ps l) (ty2.(ty_own_place) tid ps l)) →
       (∀ κ tid ps l, ty1.(ty_shr) κ tid ps l ≡{n}≡ ty2.(ty_shr) κ tid ps l) →
       type_dist2 n ty1 ty2.
 
@@ -453,7 +453,6 @@ Section type_dist2.
   Proof.
     intros EQ. destruct n; first done. split; intros; try apply EQ.
     apply dist_S, EQ.
-    apply dist_S, EQ.
   Qed.
   Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2.
   Proof. destruct n; first done. exact: type_dist_dist2. Qed.
@@ -468,7 +467,7 @@ Section type_dist2.
     Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own_val.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
   Lemma ty_own_place_type_dist n :
-    Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_own_place.
+    Proper (type_dist2 (S n) ==> eq ==> eq ==> eq ==> dist n) ty_own_place.
   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
   Lemma ty_shr_type_dist n :
     Proper (type_dist2 n ==> eq ==> eq ==> eq ==> eq ==> dist n) ty_shr.
@@ -528,9 +527,9 @@ Section type_contractive.
     intros ???. constructor.
     - done.
     - intros. destruct n; first done; simpl. f_equiv. done.
-    - admit.
+    - intros. destruct n; first done; simpl. f_equiv => ?. do 2 f_equiv. done.
     - intros. solve_contractive.
-  Admitted.
+  Qed.
 End type_contractive.
 
 (* Tactic automation. *)
@@ -803,7 +802,7 @@ Section type.
     intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1.
     rewrite /Send=>?????. rewrite -!EQshr. auto.
   Qed.
-  
+
   Global Instance ty_of_st_sync st : Send (ty_of_st st) → Sync (ty_of_st st).
   Proof.
     iIntros ([Hsv Hsp] κ tid1 tid2 l). iDestruct 1 as (vl) "[Hm Hown]".
