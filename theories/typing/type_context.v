@@ -142,7 +142,7 @@ Section type_context.
   Proof. rewrite /CopyC. apply _. Qed.
 
   Global Instance tctx_ty_copy T p ty :
-    CopyC T → CopyVal ty → CopyC ((p ◁ ty) :: T).
+    CopyC T → Copy ty → CopyC ((p ◁ ty) :: T).
   Proof. intros ???. rewrite tctx_interp_cons. apply _. Qed.
 
   (** Send typing contexts *)
@@ -201,11 +201,11 @@ Section type_context.
     tctx_incl E L T1 T2 → tctx_incl E L (T1++T) (T2++T).
   Proof. by intros; apply tctx_incl_app. Qed.
 
-  Lemma copy_tctx_incl E L p `{!CopyVal ty} :
+  Lemma copy_tctx_incl E L p `{!Copy ty} :
     tctx_incl E L [p ◁ ty] [p ◁ ty; p ◁ ty].
   Proof. iIntros (??) "_ _ $ * [#$ $] //". Qed.
 
-  Lemma copy_elem_of_tctx_incl E L T p `{!CopyVal ty} :
+  Lemma copy_elem_of_tctx_incl E L T p `{!Copy ty} :
     p ◁ ty ∈ T → tctx_incl E L T ((p ◁ ty) :: T).
   Proof.
     remember (p ◁ ty). induction 1 as [|???? IH]; subst.
@@ -218,7 +218,7 @@ Section type_context.
     subtype E L ty1 ty2 → tctx_incl E L [p ◁ ty1] [p ◁ ty2].
   Proof.
     iIntros (Hst ??) "#LFT #HE HL [H _]".
-    iDestruct "H" as (v) "[% H]". iDestruct (Hst with "HL HE") as "#(_ & Ho & _)". 
+    iDestruct "H" as (v) "[% H]". iDestruct (Hst with "HL HE") as "#(_ & Ho & _)".
     iFrame "HL". iApply big_sepL_singleton. iExists _. iFrame "%". by iApply "Ho".
   Qed.
 
@@ -231,7 +231,7 @@ Section type_context.
     tctx_extract_hasty E L p ty (x::T) (x::T').
   Proof. unfold tctx_extract_hasty=>->. apply contains_tctx_incl, submseteq_swap. Qed.
   Lemma tctx_extract_hasty_here_copy E L p1 p2 ty ty' T :
-    p1 = p2 → CopyVal ty → subtype E L ty ty' →
+    p1 = p2 → Copy ty → subtype E L ty ty' →
     tctx_extract_hasty E L p1 ty' ((p2 ◁ ty)::T) ((p2 ◁ ty)::T).
   Proof.
     intros -> ??. apply (tctx_incl_frame_r _ [_] [_;_]).

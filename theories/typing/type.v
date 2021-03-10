@@ -23,19 +23,23 @@ Inductive pin_state := | Pinned | NotPinned.
 Record type `{!typeG Σ} :=
   { ty_size : nat;
     ty_own_val : thread_id → list val → iProp Σ;
-    ty_own_place : thread_id → pin_state → loc → iProp Σ;
+    ty_own_pinned : thread_id → loc → iProp Σ;
     ty_shr : lft → thread_id → pin_state → loc → iProp Σ;
 
     ty_shr_persistent κ tid ps l : Persistent (ty_shr κ tid ps l);
 
     ty_size_eq tid vl : ty_own_val tid vl -∗ ⌜length vl = ty_size⌝;
 
-    ty_deref tid l : ty_own_place tid NotPinned l -∗ l ↦∗: ty_own_val tid;
-    ty_ref tid l vl : l ↦∗ vl -∗ ty_own_val tid vl -∗ ty_own_place tid NotPinned l;
+    (* TODO: Should there be a later here? We must be careful to not have
+       too many laters in ty_share *)
+    ty_own_place tid ps l := match ps with
+                              | NotPinned => l ↦∗: ty_own_val tid
+                              | Pinned => ty_own_pinned tid l
+                              end%I;
 
-    (* FIXME George: does this need to be an ={E}=∗ ? *)
-    ty_pin tid l :
-      ty_own_place tid NotPinned l -∗ ty_own_place tid Pinned l;
+    (* TODO: Which mask to give here? ? *)
+    ty_pin tid l E :
+      ty_own_place tid NotPinned l ={E}=∗ ty_own_place tid Pinned l;
 
     (* The mask for starting the sharing does /not/ include the
        namespace N, for allowing more flexibility for the user of
@@ -62,10 +66,11 @@ Existing Instance ty_shr_persistent.
 Instance: Params (@ty_size) 2 := {}.
 Instance: Params (@ty_own_val) 2 := {}.
 Instance: Params (@ty_own_place) 2 := {}.
+Instance: Params (@ty_own_pinned) 2 := {}.
 Instance: Params (@ty_shr) 2 := {}.
 
 Arguments ty_own_val {_ _} !_ _ _ / : simpl nomatch.
-Arguments ty_own_place {_ _} !_ _ _ / : simpl nomatch.
+Arguments ty_own_place {_ _} _ _ !_ _ / : simpl nomatch.
 
 Class TyWf `{!typeG Σ} (ty : type) := { ty_lfts : list lft; ty_wf_E : elctx }.
 Arguments ty_lfts {_ _} _ {_}.
@@ -134,9 +139,15 @@ Record simple_type `{!typeG Σ} :=
 Existing Instance st_own_persistent.
 Instance: Params (@st_own) 2 := {}.
 
+Lemma match_pin_state {A} ps (P : A):
+  match ps with
+  | Pinned | _ => P
+  end = P.
+Proof. by destruct ps. Qed.
+
 Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
   {| ty_size := 1; ty_own_val := st.(st_own);
-     ty_own_place tid ps l := (l ↦∗: st.(st_own) tid)%I;
+     ty_own_pinned tid l := (l ↦∗: st.(st_own) tid)%I;
      (* [st.(st_own) tid vl] needs to be outside of the fractured
          borrow, otherwise I do not know how to prove the shr part of
          [subtype_shr_mono]. *)
@@ -144,13 +155,9 @@ Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
                (∃ vl, &frac{κ} (λ q, l ↦∗{q} vl) ∗ ▷ st.(st_own) tid vl)%I
   |}.
 Next Obligation. intros. apply st_size_eq. Qed.
-Next Obligation. done. Qed.
+Next Obligation. intros. by iIntros "?". Qed.
 Next Obligation.
-  iIntros (?? st tid l vl) "Hl Hown". iExists _. iFrame.
-Qed.
-Next Obligation. done. Qed.
-Next Obligation.
-  iIntros (?? st E κ l tid ps ??) "#LFT Hmt Hκ".
+  iIntros (?? st E κ l tid ps ??) "#LFT Hmt Hκ". rewrite match_pin_state.
   iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
   iMod (bor_sep with "LFT Hmt") as "[Hmt Hown]"; first solve_ndisj.
   iMod (bor_persistent with "LFT Hown Hκ") as "[Hown $]"; first solve_ndisj.
@@ -165,43 +172,37 @@ Next Obligation. done. Qed.
 
 Coercion ty_of_st : simple_type >-> type.
 
-(* "Complex" types are types for which the semantics _might_ depend
-   on where in memory values are stored. *)
-Record complex_type `{!typeG Σ} :=
-  { ct_size : nat;
-    ct_own : thread_id → pin_state → loc → iProp Σ;
-    ct_shr : lft → thread_id → pin_state → loc → iProp Σ;
+Record unpin_type `{!typeG Σ} :=
+  { ut_size : nat;
+    ut_own : thread_id → list val → iProp Σ;
+    ut_shr : lft → thread_id → pin_state → loc → iProp Σ;
 
-    ct_own_val tid vl := (⌜length vl = ct_size⌝ ∗ (∀ l, l ↦∗ vl -∗ ct_own tid NotPinned l))%I;
+    ut_size_eq tid vl : ut_own tid vl -∗ ⌜length vl = ut_size⌝;
+    ut_shr_persistent κ tid ps l : Persistent (ut_shr κ tid ps l);
 
-    ct_shr_persistent κ tid ps l : Persistent (ct_shr κ tid ps l);
-    ct_deref tid l : ct_own tid NotPinned l -∗ l↦∗: ct_own_val tid;
-
-    ct_pin tid l : ct_own tid NotPinned l -∗ ct_own tid Pinned l;
-
-    ct_share E κ l tid ps q : lftE ⊆ E →
-      lft_ctx -∗ &{κ} (ct_own tid ps l) -∗ q.[κ] ={E}=∗
-      ct_shr κ tid ps l ∗ q.[κ];
-    ct_shr_mono κ κ' tid ps l :
-      κ' ⊑ κ -∗ ct_shr κ tid ps l -∗ ct_shr κ' tid ps l;
-    ct_shr_unpin κ tid l :
-      ct_shr κ tid Pinned l -∗ ct_shr κ tid NotPinned l
+    ut_share E κ l tid ps q : lftE ⊆ E →
+      lft_ctx -∗ &{κ} (l ↦∗: ut_own tid) -∗ q.[κ] ={E}=∗
+      ut_shr κ tid ps l ∗ q.[κ];
+    ut_shr_mono κ κ' tid ps l :
+      κ' ⊑ κ -∗ ut_shr κ tid ps l -∗ ut_shr κ' tid ps l;
+    ut_shr_unpin κ tid l :
+      ut_shr κ tid Pinned l -∗ ut_shr κ tid NotPinned l
   }.
-Instance: Params (@ct_own) 2 := {}.
+Instance: Params (@ut_size) 2 := {}.
+Instance: Params (@ut_own) 2 := {}.
+Instance: Params (@ut_shr) 2 := {}.
 
-Program Definition ty_of_ct `{!typeG Σ} (ct : complex_type) : type :=
-  {| ty_size := ct.(ct_size); ty_own_val := ct.(ct_own_val);
-     ty_own_place := ct.(ct_own); ty_shr := ct.(ct_shr) |}.
-Next Obligation. iIntros (?? ct κ tid l). apply ct_shr_persistent. Qed.
-Next Obligation. by iIntros (?? ct tid vl) "(H & _)". Qed.
-Next Obligation. iIntros (?? ct tid l). iApply ct_deref. Qed.
-Next Obligation. iIntros (?? ct tid l vl) "H↦ (Hl & Hov)". by iApply "Hov". Qed.
-Next Obligation. iIntros (?? ct tid l). iApply ct_pin. Qed.
-Next Obligation. iIntros (?? ct E κ l tid ps q)=>ctx. by iApply ct_share. Qed.
-Next Obligation. iIntros (?? ct κ κ' tid ps l). iApply ct_shr_mono. Qed.
-Next Obligation. iIntros (?? ct κ tid l). iApply ct_shr_unpin. Qed.
+Program Definition ty_of_ut `{!typeG Σ} (ut : unpin_type) : type :=
+  {| ty_size := ut.(ut_size); ty_own_val := ut.(ut_own);
+     ty_own_pinned tid l := l ↦∗: ut.(ut_own) tid; ty_shr := ut.(ut_shr) |}%I.
+Next Obligation. iIntros (?? ut κ tid l). apply ut_shr_persistent. Qed.
+Next Obligation. iIntros (?? ut tid vl). apply ut_size_eq. Qed.
+Next Obligation. iIntros (?? ut tid l E) "?". done. Qed.
+Next Obligation. iIntros (?? ut E κ l tid ps q ?) => /=. rewrite match_pin_state. by iApply ut_share. Qed.
+Next Obligation. iIntros (?? ut κ κ' tid ps l). iApply ut_shr_mono. Qed.
+Next Obligation. iIntros (?? ut κ tid l). iApply ut_shr_unpin. Qed.
 
-Coercion ty_of_ct : complex_type >-> type.
+Coercion ty_of_ut : unpin_type >-> type.
 
 Declare Scope lrust_type_scope.
 Delimit Scope lrust_type_scope with T.
@@ -215,7 +216,7 @@ Section ofe.
     Type_equiv :
       ty1.(ty_size) = ty2.(ty_size) →
       (∀ tid vs, ty1.(ty_own_val) tid vs ≡ ty2.(ty_own_val) tid vs) →
-      (∀ tid ps l, ty1.(ty_own_place) tid ps l ≡ ty2.(ty_own_place) tid ps l) →
+      (∀ tid l, ty1.(ty_own_pinned) tid l ≡ ty2.(ty_own_pinned) tid l) →
       (∀ κ tid ps l, ty1.(ty_shr) κ tid ps l ≡ ty2.(ty_shr) κ tid ps l) →
       type_equiv' ty1 ty2.
   Instance type_equiv : Equiv type := type_equiv'.
@@ -223,32 +224,30 @@ Section ofe.
     Type_dist :
       ty1.(ty_size) = ty2.(ty_size) →
       (∀ tid vs, ty1.(ty_own_val) tid vs ≡{n}≡ ty2.(ty_own_val) tid vs) →
-      (∀ tid ps l, ty1.(ty_own_place) tid ps l ≡{n}≡ ty2.(ty_own_place) tid ps l) →
+      (∀ tid l, ty1.(ty_own_pinned) tid l ≡{n}≡ ty2.(ty_own_pinned) tid l) →
       (∀ κ tid ps l, ty1.(ty_shr) κ tid ps l ≡{n}≡ ty2.(ty_shr) κ tid ps l) →
       type_dist' n ty1 ty2.
   Instance type_dist : Dist type := type_dist'.
 
   Let T := prodO
     (prodO (prodO natO (thread_id -d> list val -d> iPropO Σ))
-                       (thread_id -d> pin_state -d> loc -d> iPropO Σ))
+                       (thread_id -d> loc -d> iPropO Σ))
                        (lft -d> thread_id -d> pin_state -d> loc -d> iPropO Σ).
   Let P (x : T) : Prop :=
     (∀ κ tid ps l, Persistent (x.2 κ tid ps l)) ∧
     (∀ tid vl, x.1.1.2 tid vl -∗ ⌜length vl = x.1.1.1⌝) ∧
-    (∀ tid l, x.1.2 tid NotPinned l -∗ l↦∗: x.1.1.2 tid) ∧
-    (∀ tid l vl, l↦∗vl -∗ x.1.1.2 tid vl -∗ x.1.2 tid NotPinned l) ∧
-    (∀ tid l, x.1.2 tid NotPinned l -∗ x.1.2 tid Pinned l) ∧
+    (∀ tid l E, l ↦∗: x.1.1.2 tid ={E}=∗ x.1.2 tid l) ∧
     (∀ E κ l tid ps q, lftE ⊆ E →
-      lft_ctx -∗ &{κ} (x.1.2 tid ps l) -∗
+      lft_ctx -∗ &{κ} (match ps with | Pinned => x.1.2 tid l | NotPinned => l ↦∗: x.1.1.2 tid end) -∗
       q.[κ] ={E}=∗ x.2 κ tid ps l ∗ q.[κ]) ∧
     (∀ κ κ' tid ps l, κ' ⊑ κ -∗ x.2 κ tid ps l -∗ x.2 κ' tid ps l) ∧
     (∀ κ tid l, x.2 κ tid Pinned l -∗ x.2 κ tid NotPinned l).
 
   Definition type_unpack (ty : type) : T :=
-    (ty.(ty_size), λ tid vl, (ty.(ty_own_val) tid vl),λ tid ps l, (ty.(ty_own_place) tid ps l), ty.(ty_shr)).
+    (ty.(ty_size), λ tid vl, (ty.(ty_own_val) tid vl),λ tid l, (ty.(ty_own_pinned) tid l), ty.(ty_shr)).
   Program Definition type_pack (x : T) (H : P x) : type :=
-    {| ty_size := x.1.1.1; ty_own_val tid vl := x.1.1.2 tid vl; ty_own_place tid l := x.1.2 tid l; ty_shr := x.2 |}.
-  Solve Obligations with by intros [[[??]?] ?] (?&?&?&?&?&?&?&?).
+    {| ty_size := x.1.1.1; ty_own_val tid vl := x.1.1.2 tid vl; ty_own_pinned tid l := x.1.2 tid l; ty_shr := x.2 |}.
+  Solve Obligations with by intros [[[??]?] ?] (?&?&?&?&?&?).
 
   Definition type_ofe_mixin : OfeMixin type.
   Proof.
@@ -265,13 +264,13 @@ Section ofe.
   Global Instance ty_own_val_ne n:
     Proper (dist n ==> eq ==> eq ==> dist n) ty_own_val.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
-  Global Instance ty_own_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_val.
+  Global Instance ty_own_val_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_val.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
-  Global Instance ty_own_place_ne n:
-    Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ty_own_place.
-  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
-  Global Instance ty_own_place_proper : Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ty_own_place.
-  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_pinned_ne n:
+    Proper (dist n ==> eq ==> eq ==> dist n) ty_own_pinned.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Global Instance ty_own_pinned_proper : Proper ((≡) ==> eq ==> eq ==> (≡)) ty_own_pinned.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
   Global Instance ty_shr_ne n :
     Proper (dist n ==> eq ==> eq ==> eq ==> eq ==> dist n) ty_shr.
   Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed.
@@ -289,8 +288,6 @@ Section ofe.
       repeat apply limit_preserving_and; repeat (apply limit_preserving_forall; intros ?).
       + apply bi.limit_preserving_Persistent=> n ty1 ty2 Hty; apply Hty.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty. apply Hty. by rewrite Hty.
-      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
-      + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
       + apply bi.limit_preserving_entails=> n ty1 ty2 Hty; repeat f_equiv; apply Hty.
@@ -334,83 +331,83 @@ Section ofe.
   Global Instance ty_of_st_proper : Proper ((≡) ==> (≡)) ty_of_st.
   Proof. apply (ne_proper _). Qed.
 
-  Inductive ct_equiv' (ty1 ty2 : complex_type) : Prop :=
-    Ct_equiv :
-      ty1.(ct_size) = ty2.(ct_size) →
-      (∀ tid ps l, ty1.(ct_own) tid ps l ≡ ty2.(ct_own) tid ps l) →
-      (∀ κ tid ps l, ty1.(ct_shr) κ tid ps l ≡ ty2.(ct_shr) κ tid ps l) →
-      ct_equiv' ty1 ty2.
-  Instance ct_equiv : Equiv complex_type := ct_equiv'.
-  Inductive ct_dist' (n : nat) (ty1 ty2 : complex_type) : Prop :=
-    Ct_dist :
-      ty1.(ct_size) = ty2.(ct_size) →
-      (∀ tid ps l, ty1.(ct_own) tid ps l ≡{n}≡ ty2.(ct_own) tid ps l) →
-      (∀ κ tid ps l, ty1.(ct_shr) κ tid ps l ≡{n}≡ ty2.(ct_shr) κ tid ps l) →
-      ct_dist' n ty1 ty2.
-  Instance ct_dist : Dist complex_type := ct_dist'.
+  (* Inductive ct_equiv' (ty1 ty2 : complex_type) : Prop := *)
+  (*   Ct_equiv : *)
+  (*     ty1.(ct_size) = ty2.(ct_size) → *)
+  (*     (∀ tid ps l, ty1.(ct_own) tid ps l ≡ ty2.(ct_own) tid ps l) → *)
+  (*     (∀ κ tid ps l, ty1.(ct_shr) κ tid ps l ≡ ty2.(ct_shr) κ tid ps l) → *)
+  (*     ct_equiv' ty1 ty2. *)
+  (* Instance ct_equiv : Equiv complex_type := ct_equiv'. *)
+  (* Inductive ct_dist' (n : nat) (ty1 ty2 : complex_type) : Prop := *)
+  (*   Ct_dist : *)
+  (*     ty1.(ct_size) = ty2.(ct_size) → *)
+  (*     (∀ tid ps l, ty1.(ct_own) tid ps l ≡{n}≡ ty2.(ct_own) tid ps l) → *)
+  (*     (∀ κ tid ps l, ty1.(ct_shr) κ tid ps l ≡{n}≡ ty2.(ct_shr) κ tid ps l) → *)
+  (*     ct_dist' n ty1 ty2. *)
+  (* Instance ct_dist : Dist complex_type := ct_dist'. *)
 
-  Let CT := prodO
-    (prodO natO (thread_id -d> pin_state -d> loc -d> iPropO Σ))
-    (lft -d> thread_id -d> pin_state -d> loc -d> iPropO Σ).
-  Let CP (x : CT) : Prop :=
-    (∀ κ tid ps l, Persistent (x.2 κ tid ps l)) ∧
-    (∀ tid ps l, x.1.2 tid ps l -∗ l↦∗: (λ vl, ⌜length vl = x.1.1⌝ ∗ (∀ l, l ↦∗ vl -∗ x.1.2 tid NotPinned l))) ∧
-    (∀ tid l, x.1.2 tid NotPinned l -∗ x.1.2 tid Pinned l) ∧
-    (∀ E κ l tid ps q, lftE ⊆ E →
-      lft_ctx -∗ &{κ} (x.1.2 tid ps l) -∗
-      q.[κ] ={E}=∗ x.2 κ tid ps l ∗ q.[κ]) ∧
-    (∀ κ κ' tid ps l, κ' ⊑ κ -∗ x.2 κ tid ps l -∗ x.2 κ' tid ps l) ∧
-    (∀ κ tid l, x.2 κ tid Pinned l -∗ x.2 κ tid NotPinned l).
+  (* Let CT := prodO *)
+  (*   (prodO natO (thread_id -d> pin_state -d> loc -d> iPropO Σ)) *)
+  (*   (lft -d> thread_id -d> pin_state -d> loc -d> iPropO Σ). *)
+  (* Let CP (x : CT) : Prop := *)
+  (*   (∀ κ tid ps l, Persistent (x.2 κ tid ps l)) ∧ *)
+  (*   (∀ tid ps l, x.1.2 tid ps l -∗ l↦∗: (λ vl, ⌜length vl = x.1.1⌝ ∗ (∀ l, l ↦∗ vl -∗ x.1.2 tid NotPinned l))) ∧ *)
+  (*   (∀ tid l, x.1.2 tid NotPinned l -∗ x.1.2 tid Pinned l) ∧ *)
+  (*   (∀ E κ l tid ps q, lftE ⊆ E → *)
+  (*     lft_ctx -∗ &{κ} (x.1.2 tid ps l) -∗ *)
+  (*     q.[κ] ={E}=∗ x.2 κ tid ps l ∗ q.[κ]) ∧ *)
+  (*   (∀ κ κ' tid ps l, κ' ⊑ κ -∗ x.2 κ tid ps l -∗ x.2 κ' tid ps l) ∧ *)
+  (*   (∀ κ tid l, x.2 κ tid Pinned l -∗ x.2 κ tid NotPinned l). *)
 
-  Definition ct_unpack (ty : complex_type) : CT :=
-    (ty.(ct_size), ty.(ct_own), ty.(ct_shr)).
-  Program Definition ct_pack (x : CT) (H : CP x) : complex_type :=
-    {| ct_size := x.1.1; ct_own := x.1.2; ct_shr := x.2 |}.
-  Solve Obligations with by intros [[??] ?] (?&?&?&?&?&?).
+  (* Definition ct_unpack (ty : complex_type) : CT := *)
+  (*   (ty.(ct_size), ty.(ct_own), ty.(ct_shr)). *)
+  (* Program Definition ct_pack (x : CT) (H : CP x) : complex_type := *)
+  (*   {| ct_size := x.1.1; ct_own := x.1.2; ct_shr := x.2 |}. *)
+  (* Solve Obligations with by intros [[??] ?] (?&?&?&?&?&?). *)
 
-  Definition ct_ofe_mixin : OfeMixin complex_type.
-  Proof.
-    apply (iso_ofe_mixin ct_unpack).
-    - split; [by destruct 1|by intros [[??] ?]; constructor].
-    - split; [by destruct 1|by intros [[??] ?]; constructor].
-  Qed.
+  (* Definition ct_ofe_mixin : OfeMixin complex_type. *)
+  (* Proof. *)
+  (*   apply (iso_ofe_mixin ct_unpack). *)
+  (*   - split; [by destruct 1|by intros [[??] ?]; constructor]. *)
+  (*   - split; [by destruct 1|by intros [[??] ?]; constructor]. *)
+  (* Qed. *)
 
-  Canonical Structure ctO : ofe := Ofe complex_type ct_ofe_mixin.
+  (* Canonical Structure ctO : ofe := Ofe complex_type ct_ofe_mixin. *)
 
-  Global Instance ct_size_ne n : Proper (dist n ==> eq) ct_size.
-  Proof. intros ?? EQ. apply EQ. Qed.
-  Global Instance ct_size_proper : Proper ((≡) ==> eq) ct_size.
-  Proof. intros ?? EQ. apply EQ. Qed.
-  Global Instance ct_own_ne n:
-    Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ct_own.
-  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
-  Global Instance ct_own_proper : Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ct_own.
-  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
-  Global Instance ct_shr_ne n :
-    Proper (dist n ==> eq ==> eq ==> eq ==> eq ==> dist n) ct_shr.
-  Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed.
-  Global Instance ct_shr_proper :
-    Proper ((≡) ==> eq ==>eq ==> eq ==> eq ==> (≡)) ct_shr.
-  Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed.
-  Global Instance ct_own_val_ne n :
-    Proper (dist n ==> eq ==> eq ==> dist n) ct_own_val.
-  Proof.
-    (* f_equiv does not try ct_size_ne directly since it tries to keep the relation the same *)
-    solve_proper_core ltac:(fun _ => eapply ct_size_ne || f_equiv).
-  Qed.
-  Global Instance ct_own_val_proper :
-    Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own_val.
-  Proof.
-    solve_proper_core ltac:(fun _ => eapply ct_size_proper || f_equiv).
-  Qed.
+  (* Global Instance ct_size_ne n : Proper (dist n ==> eq) ct_size. *)
+  (* Proof. intros ?? EQ. apply EQ. Qed. *)
+  (* Global Instance ct_size_proper : Proper ((≡) ==> eq) ct_size. *)
+  (* Proof. intros ?? EQ. apply EQ. Qed. *)
+  (* Global Instance ct_own_ne n: *)
+  (*   Proper (dist n ==> eq ==> eq ==> eq ==> dist n) ct_own. *)
+  (* Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
+  (* Global Instance ct_own_proper : Proper ((≡) ==> eq ==> eq ==> eq ==> (≡)) ct_own. *)
+  (* Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed. *)
+  (* Global Instance ct_shr_ne n : *)
+  (*   Proper (dist n ==> eq ==> eq ==> eq ==> eq ==> dist n) ct_shr. *)
+  (* Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed. *)
+  (* Global Instance ct_shr_proper : *)
+  (*   Proper ((≡) ==> eq ==>eq ==> eq ==> eq ==> (≡)) ct_shr. *)
+  (* Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed. *)
+  (* Global Instance ct_own_val_ne n : *)
+  (*   Proper (dist n ==> eq ==> eq ==> dist n) ct_own_val. *)
+  (* Proof. *)
+  (*   (* f_equiv does not try ct_size_ne directly since it tries to keep the relation the same *) *)
+  (*   solve_proper_core ltac:(fun _ => eapply ct_size_ne || f_equiv). *)
+  (* Qed. *)
+  (* Global Instance ct_own_val_proper : *)
+  (*   Proper ((≡) ==> eq ==> eq ==> (≡)) ct_own_val. *)
+  (* Proof. *)
+  (*   solve_proper_core ltac:(fun _ => eapply ct_size_proper || f_equiv). *)
+  (* Qed. *)
 
-  Global Instance ty_of_ct_ne : NonExpansive ty_of_ct.
-  Proof.
-    intros n ?? EQ. constructor; try apply EQ.
-    simpl. intros. f_equiv. apply EQ.
-  Qed.
-  Global Instance ty_of_ct_proper : Proper ((≡) ==> (≡)) ty_of_ct.
-  Proof. apply (ne_proper _). Qed.
+  (* Global Instance ty_of_ct_ne : NonExpansive ty_of_ct. *)
+  (* Proof. *)
+  (*   intros n ?? EQ. constructor; try apply EQ. *)
+  (*   simpl. intros. f_equiv. apply EQ. *)
+  (* Qed. *)
+  (* Global Instance ty_of_ct_proper : Proper ((≡) ==> (≡)) ty_of_ct. *)
+  (* Proof. apply (ne_proper _). Qed. *)
 End ofe.
 
 (** Special metric for type-nonexpansive and Type-contractive functions. *)
@@ -425,7 +422,8 @@ Section type_dist2.
     Type_dist2 :
       ty1.(ty_size) = ty2.(ty_size) →
       (∀ tid vs, dist_later n (ty1.(ty_own_val) tid vs) (ty2.(ty_own_val) tid vs)) →
-      (∀ tid ps l, dist_later n (ty1.(ty_own_place) tid ps l) (ty2.(ty_own_place) tid ps l)) →
+      (* TODO: should this be dist n? *)
+      (∀ tid l, dist_later n (ty1.(ty_own_pinned) tid l) (ty2.(ty_own_pinned) tid l)) →
       (∀ κ tid ps l, ty1.(ty_shr) κ tid ps l ≡{n}≡ ty2.(ty_shr) κ tid ps l) →
       type_dist2 n ty1 ty2.
 
@@ -466,9 +464,9 @@ Section type_dist2.
   Lemma ty_own_val_type_dist n:
     Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own_val.
   Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
-  Lemma ty_own_place_type_dist n :
-    Proper (type_dist2 (S n) ==> eq ==> eq ==> eq ==> dist n) ty_own_place.
-  Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
+  Lemma ty_own_pinned_type_dist n :
+    Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own_pinned.
+  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
   Lemma ty_shr_type_dist n :
     Proper (type_dist2 n ==> eq ==> eq ==> eq ==> eq ==> dist n) ty_shr.
   Proof. intros ?? EQ ??-> ??-> ??-> ??->. apply EQ. Qed.
@@ -534,7 +532,7 @@ End type_contractive.
 
 (* Tactic automation. *)
 Ltac f_type_equiv :=
-  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_val_type_dist || eapply ty_own_place_type_dist); try reflexivity) |
+  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_val_type_dist || eapply ty_own_pinned_type_dist); try reflexivity) |
           match goal with | |- @dist_later ?A _ ?n ?x ?y =>
                             destruct n as [|n]; [exact I|change (@dist A _ n x y)]
           end ].
@@ -555,13 +553,7 @@ Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   end.
 
 Class Copy `{!typeG Σ} (t : type) := {
-  (* Another possible definition for this would be [Persistent (t.(ty_own_val) tid vl)].
-   However, we would not be able to prove this for complex types as [ty_own_val] is defined
-   via a magic wand, which is not persistent without a modality in front. An option would be
-   to add a boolean [ct_copy] to complex type and put □?ct_copy in the definition of [ty_own_val],
-   but then it is not possible to decide to set this boolean for e.g. products. *)
-  copy_own tid l : t.(ty_own_place) tid NotPinned l -∗
-      ∃ vl, l↦∗vl ∗ □ (t.(ty_own_val) tid vl);
+  copy_val tid vl :> Persistent (t.(ty_own_val) tid vl);
   copy_shr_acc κ tid ps E F l q :
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
     lft_ctx -∗ t.(ty_shr) κ tid ps l -∗ na_own tid F -∗ q.[κ] ={E}=∗
@@ -571,7 +563,6 @@ Class Copy `{!typeG Σ} (t : type) := {
                                   ={E}=∗ na_own tid F ∗ q.[κ])
 }.
 Instance: Params (@Copy) 2 := {}.
-Arguments copy_own {_ _} !_ {_}.
 
 Class LstCopy `{!typeG Σ} (tys : list type) := lst_copy : Forall Copy tys.
 Instance: Params (@LstCopy) 2 := {}.
@@ -579,20 +570,9 @@ Global Instance lst_copy_nil `{!typeG Σ} : LstCopy [] := List.Forall_nil _.
 Global Instance lst_copy_cons `{!typeG Σ} ty tys :
   Copy ty → LstCopy tys → LstCopy (ty :: tys) := List.Forall_cons _ _ _.
 
-(** [CopyVal] states that [ty_own_val] is persistent, which is
-stronger than [copy_own]. You should mainly use [Copy], but [CopyVal]
-is useful for value assignements in the typing context. *)
-Class CopyVal `{!typeG Σ} (t : type) :=
-  copy_val tid vl : Persistent (t.(ty_own_val) tid vl).
-Instance: Params (@CopyVal) 2 := {}.
-Existing Instances copy_val.
-
 Class Send `{!typeG Σ} (t : type) := {
-  (* Send is defined via both [ty_own_val] and [ty_own_place], since
-  the [ty_own_val] version does not imply [ty_own_place] when pinning
-  is involved.  *)
   send_val_change_tid tid1 tid2 vl : t.(ty_own_val) tid1 vl -∗ t.(ty_own_val) tid2 vl;
-  send_place_change_tid tid1 tid2 ps l : t.(ty_own_place) tid1 ps l -∗ t.(ty_own_place) tid2 ps l
+  send_pinned_change_tid tid1 tid2 l : t.(ty_own_pinned) tid1 l -∗ t.(ty_own_pinned) tid2 l
 }.
 Instance: Params (@Send) 2 := {}.
 
@@ -631,7 +611,7 @@ Class Drop `{typeG Σ} (t : type) := {
   drop_spec' k E tid (l : loc) :
     AsVal k →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    ty_own_place t tid Pinned l -∗
+    ty_own_pinned t tid l -∗
     (na_own tid top -∗ l ↦∗: (λ vl, ⌜length vl = (ty_size t)⌝) -∗
         WP App k [ #☠ ] {{ _, True }}) -∗
     WP (call: drop_in_place [ #l ] → k) {{ _, True }}
@@ -642,32 +622,6 @@ Arguments drop_in_place {_ _} _ {_}.
 
 Section type.
   Context `{!typeG Σ}.
-
- (** General type lemmas *)
-  (** We would also like to have the following lemma for [ty_own_val], i.e.
-   [ty_own_val ty tid vl ⊣⊢ (∀ l, l ↦∗ vl -∗ ty_own_place ty tid l)]
-   The direction [⊢] is [ty_ref], but [⊣] is hard to prove, e.g. for types like [int].
-   To be able to prove [⊣] you need instantiate the magic wand with l ↦∗ vl,
-   but where to get this ↦∗ from?
-   One idea would be to make the ↦∗ here a disjunction of the real ↦∗ and a ghost ↦∗,
-   which you can allocate at any time. This would probably work, but would also require
-   quite a few changes and one would need to be careful when to use the real ↦∗ and when to use the disjunction ↦∗. *)
-  Lemma ty_own_place_val_equiv ty tid l :
-   ty_own_place ty tid NotPinned l ⊣⊢ l ↦∗: ty_own_val ty tid.
-  Proof.
-    iSplit. iApply ty.(ty_deref).
-    iIntros "H". iDestruct "H" as (vl) "(Hl & Hown)".
-    by iApply (ty.(ty_ref) with "Hl").
-  Qed.
-
-  Lemma ct_place_impl_val ty1 ty2 tid1 tid2 vl :
-    ty1.(ct_size) = ty2.(ct_size) →
-     □ (∀ l, ct_own ty1 tid1 NotPinned l -∗ ct_own ty2 tid2 NotPinned l) -∗
-     ty_own_val ty1 tid1 vl -∗ ty_own_val ty2 tid2 vl.
-  Proof.
-    iIntros (Hsz) "#Hp [? Hl]".
-    rewrite Hsz. iFrame. by iIntros (?) "?"; iApply "Hp"; iApply "Hl".
-  Qed.
 
   (** Copy types *)
   Lemma shr_locsE_shift l n m :
@@ -716,17 +670,15 @@ Section type.
  Global Instance copy_equiv : Proper (equiv ==> impl) Copy.
   Proof.
     intros ty1 ty2 [EQsz%leibniz_equiv EQownval EQownplace EQshr] Hty1. split.
-    - intros. setoid_rewrite <-EQownval. rewrite -EQownplace. by apply copy_own.
+    - intros. rewrite <-EQownval. by apply _.
     - intros *. rewrite -EQsz -EQshr. setoid_rewrite <-EQownval.
       apply copy_shr_acc.
   Qed.
 
   Global Program Instance ty_of_st_copy st : Copy (ty_of_st st).
+  Next Obligation. apply _. Qed.
   Next Obligation.
-    iIntros (st tid l). iDestruct 1 as (vl) "[Hmt #Hown]". iExists _. iFrame. by iModIntro.
-  Qed.
-  Next Obligation.
-    iIntros (st κ tid ps E ? l q ? HF) "#LFT #Hshr Htok Hlft".
+    iIntros (st κ tid ps E ? l q ? HF) "#LFT #Hshr Htok Hlft /=".
     iDestruct (na_own_acc with "Htok") as "[$ Htok]"; first solve_ndisj.
     iDestruct "Hshr" as (vl) "[Hf Hown]".
     iMod (frac_bor_acc with "LFT Hf Hlft") as (q') "[>Hmt Hclose]"; first solve_ndisj.
@@ -734,25 +686,21 @@ Section type.
     iIntros "Htl Hl". iMod ("Hclose" with "Hl") as "$". by iApply "Htok".
   Qed.
 
-  Global Program Instance ty_of_st_copy_val st : CopyVal (ty_of_st st).
-
   (** Unpin types *)
-  Lemma unpin_own_not_pinned ty tid ps l `{!Unpin ty} :
-    ty_own_place ty tid ps l ⊣⊢ ty_own_place ty tid NotPinned l.
-  Proof. by iSplit; iApply unpin_own_change_ps. Qed.
+  Lemma unpin_own_not_pinned ty tid l `{!Unpin ty} :
+    ty_own_pinned ty tid l ⊣⊢ ty_own_place ty tid NotPinned l.
+  Proof.
+    change (ty_own_pinned ty tid l) with (ty_own_place ty tid Pinned l).
+    iSplit; iApply unpin_own_change_ps.
+  Qed.
 
   Lemma unpin_shr_not_pinned κ ty tid ps l `{!Unpin ty} :
     ty_shr ty κ tid ps l ⊣⊢ ty_shr ty κ tid NotPinned l.
   Proof. by iSplit; iApply unpin_shr_change_ps. Qed.
 
   Global Program Instance ty_of_st_unpin st : Unpin (ty_of_st st).
-  Solve Obligations with done.
-
-  Lemma unpin_ct t :
-    (∀ tid ps1 ps2 l, t.(ct_own) tid ps1 l -∗ t.(ct_own) tid ps2 l) →
-    (∀ κ tid ps1 ps2 l, t.(ct_shr) κ tid ps1 l -∗ t.(ct_shr) κ tid ps2 l) →
-    Unpin t.
-  Proof. done. Qed.
+  Solve Obligations with try done.
+  Next Obligation. by move => ?? [][]. Qed.
 
   (** Drop *)
   Program Definition ty_drop_nop t `{!Unpin t} : Drop t :=
@@ -761,10 +709,9 @@ Section type.
     iIntros (t ? ? E tid l [?<-]) "LFT HE Htl Hop Hk".
     wp_rec. wp_rec. wp_seq. wp_seq.
     iApply ("Hk" with "Htl").
-    rewrite unpin_own_not_pinned. iDestruct (ty_deref with "Hop") as (vl) "[H H2]".
+    rewrite unpin_own_not_pinned. iDestruct "Hop" as (vl) "[H H2]".
     iExists _. iFrame. by iApply ty_size_eq.
   Qed.
-  Global Instance ty_of_st_drop st : Drop (ty_of_st st) := ty_drop_nop st.
 
   (* This is a generic version of drop_spec', that holds ∀ pinstates. *)
   Lemma drop_spec t k E tid ps (l : loc) `{!Drop t} :
@@ -776,25 +723,16 @@ Section type.
     WP (call: (drop_in_place t) [ #l ] → k) {{ _, True }}.
   Proof.
     iIntros (AV) "LFT HE Htl Hop Hk". destruct ps;
-    try (iPoseProof (ty_pin with "Hop") as "Hop");
+    try (iMod (ty_pin with "Hop") as "Hop");
     by iApply (drop_spec' with "LFT HE Htl Hop"); iApply "Hk".
   Qed.
 
  (** Send and Sync types *)
-  Lemma send_ct t :
-    (∀ tid1 tid2 ps l, t.(ct_own) tid1 ps l -∗ t.(ct_own) tid2 ps l) → Send t.
-  Proof.
-    move=>Hc; split.
-    - iIntros (tid1 tid2 vl). iApply ct_place_impl_val=>//.
-      by iIntros "!>" (l); iApply Hc.
-    - by apply Hc.
-  Qed.
-
   Global Instance send_equiv : Proper (equiv ==> impl) Send.
   Proof.
     intros ty1 ty2 [EQsz%leibniz_equiv EQown EQpl] [Sv Sp]. split.
     - intros ???; rewrite -!EQown; auto.
-    - intros ????; rewrite -!EQpl; auto.
+    - intros ???; rewrite -!EQpl; auto.
   Qed.
 
   Global Instance sync_equiv : Proper (equiv ==> impl) Sync.
@@ -805,29 +743,35 @@ Section type.
 
   Global Instance ty_of_st_sync st : Send (ty_of_st st) → Sync (ty_of_st st).
   Proof.
-    iIntros ([Hsv Hsp] κ tid1 tid2 l). iDestruct 1 as (vl) "[Hm Hown]".
+    iIntros ([Hsv Hsp] κ tid1 tid2 ps l) => /=. iDestruct 1 as (vl) "[Hm Hown]".
     iExists vl. iFrame "Hm". iNext. by iApply Hsv.
   Qed.
-  
-  (* FIXME Michael: rwlock uses these; I commented them out for now *)
-  (* Lemma send_change_tid' t tid1 tid2 vl : *)
-  (*   Send t → t.(ty_own) tid1 vl ≡ t.(ty_own) tid2 vl. *)
-  (* Proof. *)
-  (*   intros ?. apply: anti_symm; apply send_change_tid. *)
-  (* Qed. *)
 
-  (* Lemma sync_change_tid' t κ tid1 tid2 l : *)
-  (*   Sync t → t.(ty_shr) κ tid1 l ≡ t.(ty_shr) κ tid2 l. *)
-  (* Proof. *)
-  (*   intros ?. apply: anti_symm; apply sync_change_tid. *)
-  (* Qed. *)
+  Lemma ty_of_ut_send ut :
+    (∀ tid1 tid2 vl, ut.(ut_own) tid1 vl -∗ ut.(ut_own) tid2 vl) → Send (ty_of_ut ut).
+  Proof.
+    move => Hc; constructor; [done|].
+    iIntros (tid1 tid2 l) "Hmt" => /=. iApply (heap_mapsto_pred_wand with "Hmt").
+    iIntros (vl) "Hv". by iApply Hc.
+  Qed.
+
+  Lemma send_change_tid' t tid1 tid2 vl :
+    Send t → t.(ty_own_val) tid1 vl ≡ t.(ty_own_val) tid2 vl.
+  Proof.
+    intros ?. apply: anti_symm; apply send_val_change_tid.
+  Qed.
+
+  Lemma sync_change_tid' t κ qp tid1 tid2 l :
+    Sync t → t.(ty_shr) κ tid1 qp l ≡ t.(ty_shr) κ tid2 qp l.
+  Proof.
+    intros ?. apply: anti_symm; apply sync_change_tid.
+  Qed.
 End type.
 
-(* FIXME George: Michael had redefined this to use ty_own_place,
-   but I think that's no longer needed. *)
 Definition type_incl `{!typeG Σ} (ty1 ty2 : type) : iProp Σ :=
     (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
      (□ ∀ tid vl, ty1.(ty_own_val) tid vl -∗ ty2.(ty_own_val) tid vl) ∗
+     (□ ∀ tid l, ty1.(ty_own_pinned) tid l -∗ ty2.(ty_own_pinned) tid l) ∗
      (□ ∀ κ tid ps l, ty1.(ty_shr) κ tid ps l -∗ ty2.(ty_shr) κ tid ps l))%I.
 Instance: Params (@type_incl) 2 := {}.
 (* Typeclasses Opaque type_incl. *)
@@ -853,15 +797,16 @@ Section subtyping.
   Global Instance type_incl_persistent ty1 ty2 : Persistent (type_incl ty1 ty2) := _.
 
   Lemma type_incl_refl ty : ⊢ type_incl ty ty.
-  Proof. iSplit; first done. iSplit; iModIntro; iIntros; done. Qed.
+  Proof. iSplit; first done. iSplit; [|iSplit]; iModIntro; iIntros; done. Qed.
 
   Lemma type_incl_trans ty1 ty2 ty3 :
     type_incl ty1 ty2 -∗ type_incl ty2 ty3 -∗ type_incl ty1 ty3.
   Proof.
-    iIntros "(% & #Ho12 & #Hs12) (% & #Ho23 & #Hs23)".
+    iIntros "(% & #Ho12 & #Hp12 & #Hs12) (% & #Ho23 & #Hp23 & #Hs23)".
     iSplit; first (iPureIntro; etrans; done).
-    iSplit; iModIntro; iIntros.
+    iSplit;[|iSplit]; iModIntro; iIntros.
     - iApply "Ho23". iApply "Ho12". done.
+    - iApply "Hp23". iApply "Hp12". done.
     - iApply "Hs23". iApply "Hs12". done.
   Qed.
 
@@ -900,6 +845,7 @@ Section subtyping.
     (∀ qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       (⌜ty1.(ty_size) = ty2.(ty_size)⌝ ∗
       (□ ∀ tid vl, ty1.(ty_own_val) tid vl ↔ ty2.(ty_own_val) tid vl) ∗
+      (□ ∀ tid l, ty1.(ty_own_pinned) tid l ↔ ty2.(ty_own_pinned) tid l) ∗
       (□ ∀ κ tid ps l, ty1.(ty_shr) κ tid ps l ↔ ty2.(ty_shr) κ tid ps l)))%I).
   Proof.
     split.
@@ -907,22 +853,25 @@ Section subtyping.
       iDestruct (EQ1 with "HL") as "#EQ1".
       iDestruct (EQ2 with "HL") as "#EQ2".
       iClear "∗". iIntros "!# #HE".
-      iDestruct ("EQ1" with "HE") as "[#Hsz [#H1own #H1shr]]".
-      iDestruct ("EQ2" with "HE") as "[_ [#H2own #H2shr]]".
-      iSplit; last iSplit.
+      iDestruct ("EQ1" with "HE") as "(#Hsz & #H1own & #H1pin & #H1shr)".
+      iDestruct ("EQ2" with "HE") as "(_ & #H2own & #H2pin & #H2shr)".
+      iSplit; last iSplit; last iSplit.
       + done.
       + by iIntros "!#*"; iSplit; iIntros "H"; [iApply "H1own"|iApply "H2own"].
+      + by iIntros "!#*"; iSplit; iIntros "H"; [iApply "H1pin"|iApply "H2pin"].
       + by iIntros "!#*"; iSplit; iIntros "H"; [iApply "H1shr"|iApply "H2shr"].
     - intros EQ. split; (iIntros (qL) "HL";
       iDestruct (EQ with "HL") as "#EQ";
       iClear "∗"; iIntros "!# #HE";
-      iDestruct ("EQ" with "HE") as "[% [#Hown #Hshr]]";
-      (iSplit; last iSplit)).
+      iDestruct ("EQ" with "HE") as "(% & #Hown & #Hpin & #Hshr)";
+      (iSplit; last iSplit; last iSplit)).
       + done.
       + iIntros "!#* H". by iApply "Hown".
+      + iIntros "!#* H". by iApply "Hpin".
       + iIntros "!#* H". by iApply "Hshr".
       + done.
       + iIntros "!#* H". by iApply "Hown".
+      + iIntros "!#* H". by iApply "Hpin".
       + iIntros "!#* H". by iApply "Hshr".
   Qed.
 
@@ -948,9 +897,10 @@ Section subtyping.
     □ (∀ tid vl, st1.(st_own) tid vl -∗ st2.(st_own) tid vl) -∗
     type_incl st1 st2.
   Proof.
-    iIntros "#Hst". iSplit; first done. iSplit; iModIntro.
+    iIntros "#Hst". iSplit; first done. iSplit;[|iSplit]; iModIntro.
     - iIntros. iApply "Hst"; done.
-    - iIntros (???). iDestruct 1 as (vl) "[Hf Hown]". iExists vl. iFrame "Hf".
+    - iIntros (??) "Hpin/=". by iApply (heap_mapsto_pred_wand with "Hpin").
+    - iIntros (????) => /=. iDestruct 1 as (vl) "[Hf Hown]". iExists vl. iFrame "Hf".
       by iApply "Hst".
   Qed.
 

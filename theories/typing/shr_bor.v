@@ -21,7 +21,7 @@ Section shr_bor.
   Lemma shr_type_incl qp κ1 κ2 ty1 ty2 :
     κ2 ⊑ κ1 -∗ type_incl ty1 ty2 -∗ type_incl (shr_bor qp κ1 ty1) (shr_bor qp κ2 ty2).
   Proof.
-    iIntros "#Hκ #[_ [_ Hty]]". iApply type_incl_simple_type. simpl.
+    iIntros "#Hκ #[_ [_ [_ Hty]]]". iApply type_incl_simple_type => /=.
     iIntros "!#" (tid [|[[]|][]]) "H"; try done. iApply "Hty".
     iApply (ty1.(ty_shr_mono) with "Hκ"). done.
   Qed.
@@ -57,12 +57,12 @@ Section shr_bor.
   Proof.
     split.
     - by iIntros (tid1 tid2 [|[[]|][]])=>//=; rewrite sync_change_tid.
-    - by iIntros (tid1 tid2 ps l)=>//=; iDestruct 1 as ([|[[]|][]]) "[Hmt F]"=>//=;
+    - by iIntros (tid1 tid2 l)=>//=; iDestruct 1 as ([|[[]|][]]) "[Hmt F]"=>//=;
        iExists _; iFrame; rewrite sync_change_tid.
   Qed.
 
   Global Instance shr_unpin qp κ ty : Unpin (shr_bor qp κ ty).
-  Proof. done. Qed.
+  Proof. apply _. Qed.
 
 End shr_bor.
 
