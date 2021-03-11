@@ -20,6 +20,12 @@ Definition shrN  := lrustN .@ "shr".
 Definition thread_id := na_inv_pool_name.
 Inductive pin_state := | Pinned | NotPinned.
 
+Lemma match_pin_state {A} ps (P : A):
+  match ps with
+  | Pinned | _ => P
+  end = P.
+Proof. by destruct ps. Qed.
+
 Record type `{!typeG Σ} :=
   { ty_size : nat;
     ty_own_val : thread_id → list val → iProp Σ;
@@ -30,16 +36,9 @@ Record type `{!typeG Σ} :=
 
     ty_size_eq tid vl : ty_own_val tid vl -∗ ⌜length vl = ty_size⌝;
 
-    (* TODO: Should there be a later here? We must be careful to not have
-       too many laters in ty_share *)
-    ty_own_place tid ps l := match ps with
-                              | NotPinned => l ↦∗: ty_own_val tid
-                              | Pinned => ty_own_pinned tid l
-                              end%I;
-
     (* TODO: Which mask to give here? ? *)
-    ty_pin tid l E :
-      ty_own_place tid NotPinned l ={E}=∗ ty_own_place tid Pinned l;
+    ty_pin tid l E:
+      l ↦∗: ty_own_val tid ={E}=∗ ty_own_pinned tid l;
 
     (* The mask for starting the sharing does /not/ include the
        namespace N, for allowing more flexibility for the user of
@@ -55,8 +54,8 @@ Record type `{!typeG Σ} :=
        we can have emp == sum [].
      *)
     ty_share E κ l tid ps q : lftE ⊆ E →
-      lft_ctx -∗ &{κ} (ty_own_place tid ps l) -∗ q.[κ] ={E}=∗
-      ty_shr κ tid ps l ∗ q.[κ];
+      lft_ctx -∗ &{κ} (match ps with | Pinned => ty_own_pinned tid l | NotPinned => l ↦∗: ty_own_val tid end)
+       -∗ q.[κ] ={E}=∗ ty_shr κ tid ps l ∗ q.[κ];
     ty_shr_mono κ κ' tid ps l :
       κ' ⊑ κ -∗ ty_shr κ tid ps l -∗ ty_shr κ' tid ps l;
     ty_shr_unpin κ tid l :
@@ -65,12 +64,16 @@ Record type `{!typeG Σ} :=
 Existing Instance ty_shr_persistent.
 Instance: Params (@ty_size) 2 := {}.
 Instance: Params (@ty_own_val) 2 := {}.
-Instance: Params (@ty_own_place) 2 := {}.
 Instance: Params (@ty_own_pinned) 2 := {}.
 Instance: Params (@ty_shr) 2 := {}.
 
 Arguments ty_own_val {_ _} !_ _ _ / : simpl nomatch.
-Arguments ty_own_place {_ _} _ _ !_ _ / : simpl nomatch.
+
+Definition ty_own_place `{!typeG Σ} (ty : type) (tid : thread_id) (ps : pin_state) (l : loc) :=
+  match ps with
+  | Pinned => ty.(ty_own_pinned) tid l
+  | NotPinned => l ↦∗: ty_own_val ty tid
+  end%I.
 
 Class TyWf `{!typeG Σ} (ty : type) := { ty_lfts : list lft; ty_wf_E : elctx }.
 Arguments ty_lfts {_ _} _ {_}.
@@ -139,12 +142,6 @@ Record simple_type `{!typeG Σ} :=
 Existing Instance st_own_persistent.
 Instance: Params (@st_own) 2 := {}.
 
-Lemma match_pin_state {A} ps (P : A):
-  match ps with
-  | Pinned | _ => P
-  end = P.
-Proof. by destruct ps. Qed.
-
 Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
   {| ty_size := 1; ty_own_val := st.(st_own);
      ty_own_pinned tid l := (l ↦∗: st.(st_own) tid)%I;
@@ -172,21 +169,20 @@ Next Obligation. done. Qed.
 
 Coercion ty_of_st : simple_type >-> type.
 
+
 Record unpin_type `{!typeG Σ} :=
   { ut_size : nat;
     ut_own : thread_id → list val → iProp Σ;
-    ut_shr : lft → thread_id → pin_state → loc → iProp Σ;
+    ut_shr : lft → thread_id → loc → iProp Σ;
 
     ut_size_eq tid vl : ut_own tid vl -∗ ⌜length vl = ut_size⌝;
-    ut_shr_persistent κ tid ps l : Persistent (ut_shr κ tid ps l);
+    ut_shr_persistent κ tid l : Persistent (ut_shr κ tid l);
 
-    ut_share E κ l tid ps q : lftE ⊆ E →
+    ut_share E κ l tid q : lftE ⊆ E →
       lft_ctx -∗ &{κ} (l ↦∗: ut_own tid) -∗ q.[κ] ={E}=∗
-      ut_shr κ tid ps l ∗ q.[κ];
-    ut_shr_mono κ κ' tid ps l :
-      κ' ⊑ κ -∗ ut_shr κ tid ps l -∗ ut_shr κ' tid ps l;
-    ut_shr_unpin κ tid l :
-      ut_shr κ tid Pinned l -∗ ut_shr κ tid NotPinned l
+      ut_shr κ tid l ∗ q.[κ];
+    ut_shr_mono κ κ' tid l :
+      κ' ⊑ κ -∗ ut_shr κ tid l -∗ ut_shr κ' tid l;
   }.
 Instance: Params (@ut_size) 2 := {}.
 Instance: Params (@ut_own) 2 := {}.
@@ -194,13 +190,13 @@ Instance: Params (@ut_shr) 2 := {}.
 
 Program Definition ty_of_ut `{!typeG Σ} (ut : unpin_type) : type :=
   {| ty_size := ut.(ut_size); ty_own_val := ut.(ut_own);
-     ty_own_pinned tid l := l ↦∗: ut.(ut_own) tid; ty_shr := ut.(ut_shr) |}%I.
+     ty_own_pinned tid l := l ↦∗: ut.(ut_own) tid; ty_shr κ tid _ := ut.(ut_shr) κ tid |}%I.
 Next Obligation. iIntros (?? ut κ tid l). apply ut_shr_persistent. Qed.
 Next Obligation. iIntros (?? ut tid vl). apply ut_size_eq. Qed.
 Next Obligation. iIntros (?? ut tid l E) "?". done. Qed.
-Next Obligation. iIntros (?? ut E κ l tid ps q ?) => /=. rewrite match_pin_state. by iApply ut_share. Qed.
+Next Obligation. iIntros (?? ut E κ l tid ps q ?). rewrite match_pin_state. by iApply ut_share. Qed.
 Next Obligation. iIntros (?? ut κ κ' tid ps l). iApply ut_shr_mono. Qed.
-Next Obligation. iIntros (?? ut κ tid l). iApply ut_shr_unpin. Qed.
+Next Obligation. iIntros (?? ut κ tid l) "?". done. Qed.
 
 Coercion ty_of_ut : unpin_type >-> type.
 
@@ -553,15 +549,16 @@ Fixpoint shr_locsE (l : loc) (n : nat) : coPset :=
   end.
 
 Class Copy `{!typeG Σ} (t : type) := {
-  copy_val tid vl :> Persistent (t.(ty_own_val) tid vl);
-  copy_shr_acc κ tid ps E F l q :
+  copy_persistent tid vl : Persistent (t.(ty_own_val) tid vl);
+  copy_shr_acc κ tid E F l q :
     lftE ∪ ↑shrN ⊆ E → shr_locsE l (t.(ty_size) + 1) ⊆ F →
-    lft_ctx -∗ t.(ty_shr) κ tid ps l -∗ na_own tid F -∗ q.[κ] ={E}=∗
-       ∃ q' vl, na_own tid (F ∖ shr_locsE l t.(ty_size)) ∗
-         l ↦∗{q'} vl ∗ ▷ t.(ty_own_val) tid vl ∗
-      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'} vl
+    lft_ctx -∗ t.(ty_shr) κ tid NotPinned l -∗ na_own tid F -∗ q.[κ] ={E}=∗
+       ∃ q', na_own tid (F ∖ shr_locsE l t.(ty_size)) ∗
+         ▷(l ↦∗{q'}: t.(ty_own_val) tid) ∗
+      (na_own tid (F ∖ shr_locsE l t.(ty_size)) -∗ ▷l ↦∗{q'}: t.(ty_own_val) tid
                                   ={E}=∗ na_own tid F ∗ q.[κ])
 }.
+Existing Instances copy_persistent.
 Instance: Params (@Copy) 2 := {}.
 
 Class LstCopy `{!typeG Σ} (tys : list type) := lst_copy : Forall Copy tys.
@@ -593,8 +590,9 @@ Global Instance lst_sync_cons `{!typeG Σ} ty tys :
   Sync ty → LstSync tys → LstSync (ty :: tys) := List.Forall_cons _ _ _.
 
 Class Unpin `{!typeG Σ} (t : type) := {
-  unpin_own_change_ps tid ps1 ps2 l : t.(ty_own_place) tid ps1 l -∗ t.(ty_own_place) tid ps2 l;
-  unpin_shr_change_ps κ tid ps1 ps2 l : t.(ty_shr) κ tid ps1 l -∗ t.(ty_shr) κ tid ps2 l
+  unpin_own tid l : t.(ty_own_pinned) tid l -∗ l ↦∗: t.(ty_own_val) tid;
+  (* TODO: do we need the following or does it follow from ty_shr_unpin? *)
+  (* unpin_shr_change_ps κ tid ps1 ps2 l : t.(ty_shr) κ tid ps1 l -∗ t.(ty_shr) κ tid ps2 l *)
 }.
 Instance: Params (@Unpin) 2 := {}.
 
@@ -676,31 +674,28 @@ Section type.
   Qed.
 
   Global Program Instance ty_of_st_copy st : Copy (ty_of_st st).
-  Next Obligation. apply _. Qed.
   Next Obligation.
-    iIntros (st κ tid ps E ? l q ? HF) "#LFT #Hshr Htok Hlft /=".
+    iIntros (st κ tid E ? l q ? HF) "#LFT #Hshr Htok Hlft".
     iDestruct (na_own_acc with "Htok") as "[$ Htok]"; first solve_ndisj.
     iDestruct "Hshr" as (vl) "[Hf Hown]".
-    iMod (frac_bor_acc with "LFT Hf Hlft") as (q') "[>Hmt Hclose]"; first solve_ndisj.
-    iModIntro. iExists _, _. iFrame. iSplit=>//.
-    iIntros "Htl Hl". iMod ("Hclose" with "Hl") as "$". by iApply "Htok".
+    iMod (frac_bor_acc with "LFT Hf Hlft") as (q') "[Hmt Hclose]"; first solve_ndisj.
+    iModIntro. iExists _. iDestruct "Hmt" as "[Hmt1 Hmt2]".
+    iSplitL "Hmt1"; first by auto with iFrame.
+    iIntros "Htok2 Hmt1". iDestruct "Hmt1" as (vl') "[Hmt1 #Hown']".
+    iDestruct ("Htok" with "Htok2") as "$".
+    iAssert (▷ ⌜length vl = length vl'⌝)%I as ">%".
+    { iNext. iDestruct (st_size_eq with "Hown") as %->.
+      iDestruct (st_size_eq with "Hown'") as %->. done. }
+    iCombine "Hmt1" "Hmt2" as "Hmt". rewrite heap_mapsto_vec_op // Qp_div_2.
+    iDestruct "Hmt" as "[>% Hmt]". subst. by iApply "Hclose".
   Qed.
 
   (** Unpin types *)
-  Lemma unpin_own_not_pinned ty tid l `{!Unpin ty} :
-    ty_own_pinned ty tid l ⊣⊢ ty_own_place ty tid NotPinned l.
-  Proof.
-    change (ty_own_pinned ty tid l) with (ty_own_place ty tid Pinned l).
-    iSplit; iApply unpin_own_change_ps.
-  Qed.
-
-  Lemma unpin_shr_not_pinned κ ty tid ps l `{!Unpin ty} :
-    ty_shr ty κ tid ps l ⊣⊢ ty_shr ty κ tid NotPinned l.
-  Proof. by iSplit; iApply unpin_shr_change_ps. Qed.
-
   Global Program Instance ty_of_st_unpin st : Unpin (ty_of_st st).
-  Solve Obligations with try done.
-  Next Obligation. by move => ?? [][]. Qed.
+  Solve Obligations with done.
+
+  Global Program Instance ty_of_ut_unpin st : Unpin (ty_of_ut st).
+  Solve Obligations with done.
 
   (** Drop *)
   Program Definition ty_drop_nop t `{!Unpin t} : Drop t :=
@@ -709,7 +704,7 @@ Section type.
     iIntros (t ? ? E tid l [?<-]) "LFT HE Htl Hop Hk".
     wp_rec. wp_rec. wp_seq. wp_seq.
     iApply ("Hk" with "Htl").
-    rewrite unpin_own_not_pinned. iDestruct "Hop" as (vl) "[H H2]".
+    iDestruct (unpin_own with "Hop") as (vl) "[??]".
     iExists _. iFrame. by iApply ty_size_eq.
   Qed.
 
