@@ -47,12 +47,12 @@ Section refcell_inv.
       match st return _ with
       | None =>
         (* Not borrowed. *)
-        &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)
+        &{α}((l +ₗ 1) ↦∗: ty.(ty_own_val) tid)
       | Some (ν, rw, q, _) =>
-        (1.[ν] ={↑lftN ∪ ↑lft_userN}[↑lft_userN]▷=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid)) ∗
+        (1.[ν] ={↑lftN ∪ ↑lft_userN}[↑lft_userN]▷=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own_val) tid)) ∗
         (∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν]) ∗
         if rw then (* Mutably borrowed. *) True
-        else       (* Immutably borrowed. *) ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1)
+        else       (* Immutably borrowed. *) ty.(ty_shr) (α ⊓ ν) tid NotPinned (l +ₗ 1)
       end)%I.
 
   Global Instance refcell_inv_type_ne n tid l γ α :
@@ -77,9 +77,9 @@ Section refcell_inv.
     (*             It would easily gain from some automation. *)
     rewrite eqtype_unfold. iIntros (Hty) "HL".
     iDestruct (Hty with "HL") as "#Hty". iIntros "* !# #HE H".
-    iDestruct ("Hty" with "HE") as "(% & #Hown & #Hshr)".
-    iAssert (□ (&{α}((l +ₗ 1) ↦∗: ty_own ty1 tid) -∗
-                &{α}((l +ₗ 1) ↦∗: ty_own ty2 tid)))%I as "#Hb".
+    iDestruct ("Hty" with "HE") as "(% & #Hown & #Hpin & #Hshr)".
+    iAssert (□ (&{α}((l +ₗ 1) ↦∗: ty_own_val ty1 tid) -∗
+                &{α}((l +ₗ 1) ↦∗: ty_own_val ty2 tid)))%I as "#Hb".
     { iIntros "!# H". iApply bor_iff; last done.
       iNext; iModIntro; iSplit; iIntros "H"; iDestruct "H" as (vl) "[Hf H]"; iExists vl;
       iFrame; by iApply "Hown". }
@@ -103,15 +103,15 @@ Section refcell.
      }
   *)
 
-  Program Definition refcell (ty : type) :=
+  Program Definition refcell (ty : type) : type :=
     tc_opaque
-    {| ty_size := S ty.(ty_size);
-       ty_own tid vl :=
+    {| ut_size := S ty.(ty_size);
+       ut_own tid vl :=
          match vl return _ with
-         | #(LitInt z) :: vl' => ty.(ty_own) tid vl'
+         | #(LitInt z) :: vl' => ty.(ty_own_val) tid vl'
          | _ => False
          end%I;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          (∃ α γ, κ ⊑ α ∗ &na{α, tid, refcell_invN}(refcell_inv tid l γ α ty))%I |}.
   Next Obligation.
     iIntros (??[|[[]|]]); try iIntros "[]". rewrite ty_size_eq /=. by iIntros (->).
@@ -122,7 +122,7 @@ Section refcell.
     iDestruct "H" as ([|[[| |n]|]vl]) "[H↦ H]"; try iDestruct "H" as ">[]".
     iDestruct "H" as "Hown".
     iMod ("Hclose" $! ((∃ n:Z, l ↦ #n) ∗
-            (l +ₗ 1) ↦∗: ty.(ty_own) tid) with "[] [-]")%I as "[H [Htok Htok']]".
+            (l +ₗ 1) ↦∗: ty.(ty_own_val) tid) with "[] [-]")%I as "[H [Htok Htok']]".
     { iIntros "!> [Hn Hvl] !>". iDestruct "Hn" as (n') "Hn".
       iDestruct "Hvl" as (vl') "[H↦ Hvl]".
       iExists (#n'::vl'). rewrite heap_mapsto_vec_cons. iFrame. }
@@ -146,7 +146,7 @@ Section refcell.
       iMod (rebor _ _ (κ ⊓ ν) with "LFT [] Hvl") as "[Hvl Hh]". done.
       { iApply lft_intersect_incl_l. }
       iDestruct (lft_intersect_acc with "Htok' Htok1") as (q') "[Htok Hclose]".
-      iMod (ty_share with "LFT Hvl Htok") as "[Hshr Htok]". done.
+      iMod (ty_share _ NotPinned with "LFT Hvl Htok") as "[Hshr Htok]". done.
       iDestruct ("Hclose" with "Htok") as "[$ Htok]".
       iExists γ, _. iFrame "Hst Hn Hshr".
       iSplitR "Htok2"; last by iExists _; iFrame; rewrite Qp_div_2.
@@ -187,8 +187,8 @@ Section refcell.
     iDestruct (EQ' with "HL") as "#EQ'".
     iDestruct (refcell_inv_proper with "HL") as "#Hty1ty2"; first done.
     iDestruct (refcell_inv_proper with "HL") as "#Hty2ty1"; first by symmetry.
-    iIntros "!# #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hshr)".
-    iSplit; [|iSplit; iIntros "!# * H"].
+    iIntros "!# #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hpin & #Hshr)".
+    iApply type_incl_unpin_type; simpl; [|iIntros "!# * H"..].
     - iPureIntro. simpl. congruence.
     - destruct vl as [|[[]|]]=>//=. by iApply "Hown".
     - simpl. iDestruct "H" as (a γ) "[Ha H]". iExists a, γ. iFrame.
@@ -206,7 +206,7 @@ Section refcell.
 
   Global Instance refcell_send ty :
     Send ty → Send (refcell ty).
-  Proof. move=>???[|[[]|]]//=. Qed.
+  Proof. move => ?. apply: ty_of_ut_send. move=>??[|[[]|]]//=??. apply: send_val_change_tid. Qed.
 End refcell.
 
 Hint Resolve refcell_mono' refcell_proper' : lrust_typing.

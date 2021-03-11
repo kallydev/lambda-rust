@@ -15,21 +15,21 @@ Section rwlockreadguard.
     }
   *)
 
-  Program Definition rwlockreadguard (α : lft) (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition rwlockreadguard (α : lft) (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
-           ∃ ν q γ β tid_own, ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
+           ∃ ν q γ β tid_own, ty.(ty_shr) (α ⊓ ν) tid NotPinned (l +ₗ 1) ∗
              α ⊑ β ∗ &at{β,rwlockN}(rwlock_inv tid_own tid l γ β ty) ∗
              q.[ν] ∗ own γ (◯ reading_st q ν) ∗
              (1.[ν] ={↑lftN ∪ ↑lft_userN}[↑lft_userN]▷=∗ [†ν])
          | _ => False
          end;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          ∃ (l' : loc),
            &frac{κ} (λ q, l↦∗{q} [ #l']) ∗
-           ▷ ty.(ty_shr) (α ⊓ κ) tid (l' +ₗ 1) |}%I.
+           ▷ ty.(ty_shr) (α ⊓ κ) tid NotPinned (l' +ₗ 1) |}%I.
   Next Obligation. intros α ty tid [|[[]|] []]; auto. Qed.
   Next Obligation.
     iIntros (α ty E κ l tid q ?) "#LFT Hb Htok".
@@ -84,8 +84,8 @@ Section rwlockreadguard.
     iDestruct (rwlock_inv_proper with "HL") as "#Hty1ty2"; first done.
     iDestruct (rwlock_inv_proper with "HL") as "#Hty2ty1"; first by symmetry.
     iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
-    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [|iSplit; iModIntro].
-    - done.
+    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hp&#Hs)".
+    iApply type_incl_unpin_type; [done|iModIntro..].
     - iIntros (tid [|[[]|][]]) "H"; try done.
       iDestruct "H" as (ν q' γ β tid_own) "(#Hshr & #H⊑ & #Hinv & Htok & Hown)".
       iExists ν, q', γ, β, tid_own. iFrame "∗#". iSplit; last iSplit.
@@ -118,7 +118,7 @@ Section rwlockreadguard.
   Global Instance rwlockreadguard_sync α ty :
     Sync ty → Sync (rwlockreadguard α ty).
   Proof.
-    move=>?????/=. apply bi.exist_mono=>?. by rewrite sync_change_tid.
+    move=>??????/=. apply bi.exist_mono=>?. by rewrite sync_change_tid.
   Qed.
 
   (* POSIX requires the unlock to occur from the thread that acquired
@@ -127,10 +127,11 @@ Section rwlockreadguard.
   Global Instance rwlockreadguard_send α ty :
     Sync ty → Send (rwlockreadguard α ty).
   Proof.
-    iIntros (??? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
+    move => ?. apply: ty_of_ut_send => /=.
+    iIntros (?? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
     iApply bi.exist_mono. iIntros (κ); simpl. apply bi.equiv_entails.
     repeat lazymatch goal with
-           | |- (ty_shr _ _ _ _) ≡ (ty_shr _ _ _ _) => by apply sync_change_tid'
+           | |- (ty_shr _ _ _ _ _) ≡ (ty_shr _ _ _ _ _) => by apply sync_change_tid'
            | |- (rwlock_inv _ _ _ _ _ _) ≡ _ => by apply rwlock_inv_change_tid_shr
            | |- _ => f_equiv
            end.

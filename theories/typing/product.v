@@ -73,7 +73,7 @@ Section product.
     by iMod (ty_pin with "Hl2") as "$".
   Qed.
   Next Obligation.
-    intros ty1 ty2 E κ l tid ps q ?. iIntros "#LFT /=H Htok".
+    intros ty1 ty2 ps E κ l tid q ?. iIntros "#LFT /=H Htok".
     destruct ps; rewrite ?split_prod_mt.
     all: iMod (bor_sep with "LFT H") as "[H1 H2]"; first solve_ndisj.
     all: iMod (ty1.(ty_share) with "LFT [H1] Htok") as "[$ Htok]"; [solve_ndisj | done |].

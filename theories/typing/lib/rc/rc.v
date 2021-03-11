@@ -62,7 +62,7 @@ Section rc.
           ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν] ∗
           (* We keep this view shift decomposed because we store the persistent
              part in ty_own, to make it available with one step less. *)
-          ([†ν] ={↑lftN}=∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid)
+          ([†ν] ={↑lftN}=∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own_val) tid)
       | (Some (Cinr _), weak) =>
         l ↦ #0 ∗ (l +ₗ 1) ↦ #(S weak)
       | (None, (S _) as weak) =>
@@ -83,7 +83,7 @@ Section rc.
               (* We use this disjunction, and not simply [ty_shr] here,
                  because [weak_new] cannot prove ty_shr, even for a dead
                  lifetime. *)
-              (ty.(ty_shr) ν tid (l +ₗ 2) ∨ [†ν]) ∗
+              (ty.(ty_shr) ν tid NotPinned (l +ₗ 2) ∨ [†ν]) ∗
               □ (1.[ν] ={↑lftN ∪ ↑lft_userN}[↑lft_userN]▷=∗ [†ν]))%I.
 
   Global Instance rc_persist_persistent tid ν γ l ty : Persistent (rc_persist tid ν γ l ty).
@@ -103,12 +103,12 @@ Section rc.
     iFrame "#". iSplit.
     - iNext. by iApply type_incl_trans.
     - iDestruct "Hs" as "[?|?]"; last auto.
-      iLeft. iDestruct "Hincl" as "(_&_&Hincls)". by iApply "Hincls".
+      iLeft. iDestruct "Hincl" as "(_&_&_&Hincls)". by iApply "Hincls".
   Qed.
 
-  Program Definition rc (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition rc (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
            (* The ty_own part of the rc type cointains either the
@@ -116,10 +116,10 @@ Section rc.
               content. The reason is that get_mut does not have the
               masks to rebuild the invariants. *)
            (l ↦ #1 ∗ (l +ₗ 1) ↦ #1 ∗ † l…(2 + ty.(ty_size)) ∗
-            ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid) ∨
+            ▷ (l +ₗ 2) ↦∗: ty.(ty_own_val) tid) ∨
            (∃ γ ν q, rc_persist tid ν γ l ty ∗ own γ (rc_tok q) ∗ q.[ν])
          | _ => False end;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
              ={F}[F∖↑shrN]▷=∗ q.[κ] ∗ ∃ γ ν q', κ ⊑ ν ∗
@@ -163,7 +163,7 @@ Section rc.
               with "[Ha Hν2 Hl'1 Hl'2 H† HPend]") as "#?".
         { rewrite /rc_inv. iExists (Some $ Cinl (_, _), _). iFrame. iExists _.
           iFrame "#∗". rewrite Qp_div_2; auto. }
-        iMod (ty_share with "LFT HP Hν1") as "[??]"; first solve_ndisj.
+        iMod (ty_share _ NotPinned with "LFT HP Hν1") as "[??]"; first solve_ndisj.
         iExists _, _, _. iFrame. iExists ty. iFrame "#". iSplitR; last by auto.
           by iApply type_incl_refl. }
       iDestruct "HX" as (γ ν q') "(#Hpersist & Hrctok)".
@@ -209,8 +209,8 @@ Section rc.
   Lemma rc_subtype ty1 ty2 :
     type_incl ty1 ty2 -∗ type_incl (rc ty1) (rc ty2).
   Proof.
-    iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hsincl)".
-    iSplit; first done. iSplit; iModIntro.
+    iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hpincl & #Hsincl)".
+    iApply type_incl_unpin_type; simpl; [done| iModIntro..].
     - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
       iDestruct "Hvl" as "[(Hl1 & Hl2 & H† & Hc) | Hvl]".
       { iLeft. iFrame. iDestruct "Hsz" as %->.
@@ -240,23 +240,23 @@ Section code.
 
   Lemma rc_check_unique ty F tid (l : loc) :
     ↑rc_invN ⊆ F →
-    {{{ na_own tid F ∗ ty_own (rc ty) tid [ #l ] }}}
+    {{{ na_own tid F ∗ ty_own_val (rc ty) tid [ #l ] }}}
     !#l
     {{{ strong, RET #(Zpos strong); l ↦ #(Zpos strong) ∗
         (((⌜strong = 1%positive⌝ ∗
            (∃ weak : Z, (l +ₗ 1) ↦ #weak ∗
              ((⌜weak = 1⌝ ∗
                |={⊤}[↑lft_userN]▷=> † l…(2 + ty.(ty_size)) ∗
-                          ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ na_own tid F) ∨
+                          ▷ (l +ₗ 2) ↦∗: ty.(ty_own_val) tid ∗ na_own tid F) ∨
              (⌜weak > 1⌝ ∗
               ((l ↦ #1 -∗ (l +ₗ 1) ↦ #weak
-                ={⊤}=∗ na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
+                ={⊤}=∗ na_own tid F ∗ ty_own_val (rc ty) tid [ #l ]) ∧
                (l ↦ #0 -∗ (l +ₗ 1) ↦ #(weak - 1)
-                ={⊤}[↑lft_userN]▷=∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗
+                ={⊤}[↑lft_userN]▷=∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own_val) tid ∗
                 ((l +ₗ 2) ↦∗: (λ vl, ⌜length vl = ty.(ty_size)⌝)
                  ={⊤}=∗ na_own tid F)))))) ∧
            (l ↦ #0 ={⊤}[↑lft_userN]▷=∗
-             ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid ∗ † l…(2 + ty.(ty_size)) ∗ na_own tid F ∗
+             ▷ (l +ₗ 2) ↦∗: ty.(ty_own_val) tid ∗ † l…(2 + ty.(ty_size)) ∗ na_own tid F ∗
              (na_own tid F ={⊤}=∗ ∃ weak : Z,
                 (l +ₗ 1) ↦ #weak ∗
                 ((⌜weak = 1⌝ ∗ l ↦ #0 ∗ na_own tid F) ∨
@@ -266,7 +266,7 @@ Section code.
                     ={⊤}=∗ na_own tid F))))))
          ) ∨
          (⌜(1 < strong)%positive⌝ ∗
-           ((l ↦ #(Zpos strong) ={⊤}=∗ na_own tid F ∗ ty_own (rc ty) tid [ #l ]) ∧
+           ((l ↦ #(Zpos strong) ={⊤}=∗ na_own tid F ∗ ty_own_val (rc ty) tid [ #l ]) ∧
             (l ↦ #(Zpos strong - 1) ={⊤}=∗ na_own tid F))))
      }}}.
   Proof.
@@ -1051,7 +1051,7 @@ Section code.
         { by rewrite repeat_length. } { by rewrite Hsz. }
         iIntros "[Hlr3 Hvlr]". wp_seq. wp_write. wp_op.
         iMod ("Hproto" with "[Hvlr]") as "Hna"; first by eauto.
-        iMod ("Hclose2" $! ((lr +ₗ 2) ↦∗: ty_own ty tid)%I
+        iMod ("Hclose2" $! ((lr +ₗ 2) ↦∗: ty_own_val ty tid)%I
               with "[Hrc' Hlr1 Hlr2 H†] [Hlr3 Hty]") as "[Hb Hα1]".
         { iIntros "!> H !>". iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame.
           iLeft. iFrame. }
@@ -1079,7 +1079,7 @@ Section code.
         iApply (fupd_mask_mono (↑lftN))=>//. iExists γ, ν, (1/2)%Qp. iFrame.
         iMod (bor_create _ ν with "LFT Hl3") as "[Hb Hh]"=>//. iExists _.
         iSplitR; first by iApply type_incl_refl.
-        iMod (ty_share with "LFT Hb Hν1") as "[Hty Hν]"=>//.
+        iMod (ty_share _ NotPinned with "LFT Hb Hν1") as "[Hty Hν]"=>//.
         iSplitR "Hty"; last by auto. iApply na_inv_alloc. iExists _. do 2 iFrame.
         iExists _. iFrame. by rewrite Qp_div_2. }
       iDestruct "Hty" as (ty') "#(Hty'ty & Hinv & Hs & Hν†)".
@@ -1110,7 +1110,7 @@ Section code.
       wp_apply (wp_delete with "[$Hcl↦ Hcl†]");
         [lia|by replace (length vl) with (ty.(ty_size))|].
       iIntros "_". wp_seq. wp_write.
-      iMod ("Hclose2" $! ((l' +ₗ 2) ↦∗: ty_own ty tid)%I with
+      iMod ("Hclose2" $! ((l' +ₗ 2) ↦∗: ty_own_val ty tid)%I with
           "[Hrc' Hl' Hl'1  Hl'†] [Hl'2 Hown]") as "[Hl' Hα1]".
       { iIntros "!> H". iExists [_]. rewrite heap_mapsto_vec_singleton. iFrame.
         iLeft. iFrame. iDestruct "Hl'†" as "[?|%]"=>//. }

@@ -53,7 +53,7 @@ Record type `{!typeG Σ} :=
        nicer (they would otherwise require a "∨ □|=>[†κ]"), and (b) so that
        we can have emp == sum [].
      *)
-    ty_share E κ l tid ps q : lftE ⊆ E →
+    ty_share ps E κ l tid q : lftE ⊆ E →
       lft_ctx -∗ &{κ} (match ps with | Pinned => ty_own_pinned tid l | NotPinned => l ↦∗: ty_own_val tid end)
        -∗ q.[κ] ={E}=∗ ty_shr κ tid ps l ∗ q.[κ];
     ty_shr_mono κ κ' tid ps l :
@@ -155,7 +155,7 @@ Program Definition ty_of_st `{!typeG Σ} (st : simple_type) : type :=
 Next Obligation. intros. apply st_size_eq. Qed.
 Next Obligation. intros. by iIntros "?". Qed.
 Next Obligation.
-  iIntros (?? st E κ l tid ps ??) "#LFT Hmt Hκ". rewrite match_pin_state.
+  iIntros (?? st ps E κ l tid ??) "#LFT Hmt Hκ". rewrite match_pin_state.
   iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
   iMod (bor_sep with "LFT Hmt") as "[Hmt Hown]"; first solve_ndisj.
   iMod (bor_persistent with "LFT Hown Hκ") as "[Hown $]"; first solve_ndisj.
@@ -195,7 +195,7 @@ Program Definition ty_of_ut `{!typeG Σ} (ut : unpin_type) : type :=
 Next Obligation. iIntros (?? ut κ tid l). apply ut_shr_persistent. Qed.
 Next Obligation. iIntros (?? ut tid vl). apply ut_size_eq. Qed.
 Next Obligation. iIntros (?? ut tid l E) "?". done. Qed.
-Next Obligation. iIntros (?? ut E κ l tid ps q ?). rewrite match_pin_state. by iApply ut_share. Qed.
+Next Obligation. iIntros (?? ut ps E κ l tid q ?). rewrite match_pin_state. by iApply ut_share. Qed.
 Next Obligation. iIntros (?? ut κ κ' tid ps l). iApply ut_shr_mono. Qed.
 Next Obligation. iIntros (?? ut κ tid l) "?". done. Qed.
 
@@ -234,7 +234,7 @@ Section ofe.
     (∀ κ tid ps l, Persistent (x.2 κ tid ps l)) ∧
     (∀ tid vl, x.1.1.2 tid vl -∗ ⌜length vl = x.1.1.1⌝) ∧
     (∀ tid l E, l ↦∗: x.1.1.2 tid ={E}=∗ x.1.2 tid l) ∧
-    (∀ E κ l tid ps q, lftE ⊆ E →
+    (∀ ps E κ l tid q, lftE ⊆ E →
       lft_ctx -∗ &{κ} (match ps with | Pinned => x.1.2 tid l | NotPinned => l ↦∗: x.1.1.2 tid end) -∗
       q.[κ] ={E}=∗ x.2 κ tid ps l ∗ q.[κ]) ∧
     (∀ κ κ' tid ps l, κ' ⊑ κ -∗ x.2 κ tid ps l -∗ x.2 κ' tid ps l) ∧
@@ -528,6 +528,54 @@ Section type_contractive.
 End type_contractive.
 
 (* Tactic automation. *)
+(* TODO: upstream this to Iris or stdpp, it goes until 5 _ instead of 4 *)
+Ltac f_equiv' :=
+  match goal with
+  | |- pointwise_relation _ _ _ _ => intros ?
+  (* We support matches on both sides, *if* they concern the same variable, or
+     variables in some relation. *)
+  | |- ?R (match ?x with _ => _ end) (match ?x with _ => _ end) =>
+    destruct x
+  | H : ?R ?x ?y |- ?R2 (match ?x with _ => _ end) (match ?y with _ => _ end) =>
+     destruct H
+  (* First assume that the arguments need the same relation as the result *)
+  | |- ?R (?f _) _ => simple apply (_ : Proper (R ==> R) f)
+  | |- ?R (?f _ _) _ => simple apply (_ : Proper (R ==> R ==> R) f)
+  | |- ?R (?f _ _ _) _ => simple apply (_ : Proper (R ==> R ==> R ==> R) f)
+  | |- ?R (?f _ _ _ _) _ => simple apply (_ : Proper (R ==> R ==> R ==> R ==> R) f)
+  | |- ?R (?f _ _ _ _ _) _ => simple apply (_ : Proper (R ==> R ==> R ==> R ==> R ==> R) f)
+  (* For the case in which R is polymorphic, or an operational type class,
+  like equiv. *)
+  | |- (?R _) (?f _) _ => simple apply (_ : Proper (R _ ==> _) f)
+  | |- (?R _ _) (?f _) _ => simple apply (_ : Proper (R _ _ ==> _) f)
+  | |- (?R _ _ _) (?f _) _ => simple apply (_ : Proper (R _ _ _ ==> _) f)
+  | |- (?R _) (?f _ _) _ => simple apply (_ : Proper (R _ ==> R _ ==> _) f)
+  | |- (?R _ _) (?f _ _) _ => simple apply (_ : Proper (R _ _ ==> R _ _ ==> _) f)
+  | |- (?R _ _ _) (?f _ _) _ => simple apply (_ : Proper (R _ _ _ ==> R _ _ _ ==> _) f)
+  | |- (?R _) (?f _ _ _) _ => simple apply (_ : Proper (R _ ==> R _ ==> R _ ==> _) f)
+  | |- (?R _ _) (?f _ _ _) _ => simple apply (_ : Proper (R _ _ ==> R _ _ ==> R _ _ ==> _) f)
+  | |- (?R _ _ _) (?f _ _ _) _ => simple apply (_ : Proper (R _ _ _ ==> R _ _ _ R _ _ _ ==> _) f)
+  | |- (?R _) (?f _ _ _ _) _ => simple apply (_ : Proper (R _ ==> R _ ==> R _ ==> R _ ==> _) f)
+  | |- (?R _ _) (?f _ _ _ _) _ => simple apply (_ : Proper (R _ _ ==> R _ _ ==> R _ _ ==> R _ _ ==> _) f)
+  | |- (?R _ _ _) (?f _ _ _ _) _ => simple apply (_ : Proper (R _ _ _ ==> R _ _ _ R _ _ _ ==> R _ _ _ ==> _) f)
+  (* Next, try to infer the relation. Unfortunately, very often, it will turn
+     the goal into a Leibniz equality so we get stuck. *)
+  (* TODO: Can we exclude that instance? *)
+  | |- ?R (?f _) _ => simple apply (_ : Proper (_ ==> R) f)
+  | |- ?R (?f _ _) _ => simple apply (_ : Proper (_ ==> _ ==> R) f)
+  | |- ?R (?f _ _ _) _ => simple apply (_ : Proper (_ ==> _ ==> _ ==> R) f)
+  | |- ?R (?f _ _ _ _) _ => simple apply (_ : Proper (_ ==> _ ==> _ ==> _ ==> R) f)
+  | |- ?R (?f _ _ _ _ _) _ => simple apply (_ : Proper (_ ==> _ ==> _ ==> _ ==> _ ==> R) f)
+  (* In case the function symbol differs, but the arguments are the same,
+     maybe we have a pointwise_relation in our context. *)
+  (* TODO: If only some of the arguments are the same, we could also
+     query for "pointwise_relation"'s. But that leads to a combinatorial
+     explosion about which arguments are and which are not the same. *)
+  | H : pointwise_relation _ ?R ?f ?g |- ?R (?f ?x) (?g ?x) => simple apply H
+  | H : pointwise_relation _ (pointwise_relation _ ?R) ?f ?g |- ?R (?f ?x ?y) (?g ?x ?y) => simple apply H
+  end;
+  try simple apply reflexivity.
+
 Ltac f_type_equiv :=
   first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_val_type_dist || eapply ty_own_pinned_type_dist); try reflexivity) |
           match goal with | |- @dist_later ?A _ ?n ?x ?y =>
@@ -535,7 +583,7 @@ Ltac f_type_equiv :=
           end ].
 Ltac solve_type_proper :=
   constructor;
-  solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv).
+  solve_proper_core ltac:(fun _ => f_type_equiv || f_contractive || f_equiv').
 
 (* Ltac solve_type_proper := *)
 (*   repeat intros ?; *)
@@ -741,6 +789,14 @@ Section type.
   Proof.
     iIntros ([Hsv Hsp] κ tid1 tid2 ps l) => /=. iDestruct 1 as (vl) "[Hm Hown]".
     iExists vl. iFrame "Hm". iNext. by iApply Hsv.
+  Qed.
+
+  Lemma ty_of_st_send st :
+    (∀ tid1 tid2 vl, st.(st_own) tid1 vl -∗ st.(st_own) tid2 vl) → Send (ty_of_st st).
+  Proof.
+    move => Hc; constructor; [done|].
+    iIntros (tid1 tid2 l) "Hmt" => /=. iApply (heap_mapsto_pred_wand with "Hmt").
+    iIntros (vl) "Hv". by iApply Hc.
   Qed.
 
   Lemma ty_of_ut_send ut :

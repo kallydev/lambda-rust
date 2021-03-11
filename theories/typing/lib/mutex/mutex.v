@@ -24,15 +24,15 @@ Section mutex.
     }
   *)
 
-  Program Definition mutex (ty : type) :=
-    {| ty_size := 1 + ty.(ty_size);
-       ty_own tid vl :=
+  Program Definition mutex (ty : type) : type :=
+    {| ut_size := 1 + ty.(ty_size);
+       ut_own tid vl :=
          match vl return _ with
          | #(LitInt z) :: vl' =>
-           ⌜∃ b, z = Z_of_bool b⌝ ∗ ty.(ty_own) tid vl'
+           ⌜∃ b, z = Z_of_bool b⌝ ∗ ty.(ty_own_val) tid vl'
          | _ => False end;
-       ty_shr κ tid l := ∃ κ', κ ⊑ κ' ∗
-           &at{κ, mutexN} (lock_proto l (&{κ'}((l +ₗ 1) ↦∗: ty.(ty_own) tid)))
+       ut_shr κ tid l := ∃ κ', κ ⊑ κ' ∗
+           &at{κ, mutexN} (lock_proto l (&{κ'}((l +ₗ 1) ↦∗: ty.(ty_own_val) tid)))
     |}%I.
   Next Obligation.
     iIntros (??[|[[]|]]); try iIntros "[]". rewrite ty_size_eq.
@@ -46,7 +46,7 @@ Section mutex.
     iDestruct "H" as "[>EQ Hown]". iDestruct "EQ" as %[b ->].
     (* We need to turn the ohne borrow into two, so we close it -- and then
        we open one of them again. *)
-    iMod ("Hclose" $! ((∃ b, l ↦ #(Z_of_bool b)) ∗ ((l +ₗ 1) ↦∗: ty_own ty tid))%I
+    iMod ("Hclose" $! ((∃ b, l ↦ #(Z_of_bool b)) ∗ ((l +ₗ 1) ↦∗: ty_own_val ty tid))%I
           with "[] [Hl H↦ Hown]") as "[Hbor Htok]".
     { clear. iNext. iIntros "[Hl Hown] !>". iNext. iDestruct "Hl" as (b) "Hl".
       iDestruct "Hown" as (vl) "[H↦ Hown]". iExists (#(Z_of_bool b) :: vl).
@@ -92,8 +92,8 @@ Section mutex.
     move=>ty1 ty2 /eqtype_unfold EQ. iIntros (?) "HL".
     iDestruct (EQ with "HL") as "#EQ". iIntros "!# #HE". clear EQ.
     iDestruct ("EQ" with "HE") as "(% & #Howni & _) {EQ}".
-    iSplit; last iSplit.
-    - simpl. iPureIntro. f_equiv. done.
+    iApply type_incl_unpin_type => /=.
+    - iPureIntro. f_equiv. done.
     - iIntros "!# * Hvl". destruct vl as [|[[| |n]|]vl]; try done.
       simpl. iDestruct "Hvl" as "[$ Hvl]". by iApply "Howni".
     - iIntros "!# * Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
@@ -110,18 +110,19 @@ Section mutex.
   Global Instance mutex_send ty :
     Send ty → Send (mutex ty).
   Proof.
-    iIntros (??? [|[[| |n]|]vl]); try done. iIntros "[$ Hvl]".
-    by iApply send_change_tid.
+    move => ?. apply: ty_of_ut_send => /=.
+    iIntros (?? [|[[| |n]|]vl]); try done. iIntros "[$ Hvl]".
+    by iApply send_val_change_tid.
   Qed.
 
   Global Instance mutex_sync ty :
     Send ty → Sync (mutex ty).
   Proof.
-    iIntros (???? l) "Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
+    iIntros (????? l) "Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
     iExists _. iFrame "Hincl". iApply (at_bor_iff with "[] Hshr"). iNext.
     iApply lock_proto_iff_proper. iApply bor_iff_proper. iNext.
     iApply heap_mapsto_pred_iff_proper.
-    iModIntro; iIntros; iSplit; iIntros; by iApply send_change_tid.
+    iModIntro; iIntros; iSplit; iIntros; by iApply send_val_change_tid.
   Qed.
 End mutex.
 
@@ -230,7 +231,7 @@ Section code.
     destruct vl as [|[[|m'|]|] vl]; try done. simpl.
     iDestruct (heap_mapsto_vec_cons with "H↦") as "[H↦1 H↦2]".
     iDestruct "Hm'" as "[% Hvl]".
-    iMod ("Hclose2" $! ((lm' +ₗ 1) ↦∗: ty_own ty tid)%I with "[H↦1] [H↦2 Hvl]") as "[Hbor Hα]".
+    iMod ("Hclose2" $! ((lm' +ₗ 1) ↦∗: ty_own_val ty tid)%I with "[H↦1] [H↦2 Hvl]") as "[Hbor Hα]".
     { iIntros "!> Hlm' !>". iNext. clear vl. iDestruct "Hlm'" as (vl) "[H↦ Hlm']".
       iExists (_ :: _). rewrite heap_mapsto_vec_cons. do 2 iFrame. done. }
     { iExists vl. iFrame. }

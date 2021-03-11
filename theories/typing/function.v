@@ -44,7 +44,7 @@ Section fn.
     { ty_lfts := []; ty_wf_E := [] }.
 
   Global Instance fn_send fp : Send (fn fp).
-  Proof. iIntros (tid1 tid2 vl). done. Qed.
+  Proof. apply: ty_of_st_send. iIntros (tid1 tid2 vl). done. Qed.
 
   Definition fn_params_rel (ty_rel : relation type) : relation fn_params :=
     λ fp1 fp2,
@@ -77,7 +77,7 @@ Section fn.
             type_dist2 n') fn.
   Proof.
     intros fp1 fp2 Hfp. apply ty_of_st_type_ne. destruct n'; first done.
-    constructor; unfold ty_own; simpl.
+    constructor; unfold ty_own_val; simpl.
     (* TODO: 'f_equiv' is slow here because reflexivity is slow. *)
     (* The clean way to do this would be to have a metric on type contexts. Oh well. *)
     intros tid vl. unfold typed_body.
@@ -245,7 +245,7 @@ Section typing.
     ([∗ list] y ∈ zip_with TCtx_hasty ps (box <$> vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid top -∗ llctx_interp L qL -∗ qκs.[lft_intersect_list κs] -∗
-             (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
+             (box (fp x).(fp_ty)).(ty_own_val) tid [ret] -∗
              WP k [of_val ret] {{ _, cont_postcondition }}) -∗
     WP (call: p ps → k) {{ _, cont_postcondition }}.
   Proof.
@@ -300,11 +300,11 @@ Section typing.
     AsVal k →
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     qκs.[lft_intersect_list κs] -∗
-    (fn fp).(ty_own) tid [f] -∗
+    (fn fp).(ty_own_val) tid [f] -∗
     ([∗ list] y ∈ zip_with TCtx_hasty ps (box <$> vec_to_list (fp x).(fp_tys)),
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid top -∗ qκs.[lft_intersect_list κs] -∗
-             (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
+             (box (fp x).(fp_ty)).(ty_own_val) tid [ret] -∗
              WP k [of_val ret] {{ _, cont_postcondition }}) -∗
     WP (call: f ps → k) {{ _, cont_postcondition }}.
   Proof.

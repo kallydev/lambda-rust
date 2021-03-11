@@ -33,7 +33,7 @@ Section product_split.
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr $ product2 ty1 ty2]
                       [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]) →
-    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
+    (∀ tid ty vl, (ptr ty).(ty_own_val) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
     ∀ p, tctx_incl E L [p ◁ ptr $ product tyl] (hasty_ptr_offsets p ptr tyl 0).
   Proof.
     iIntros (Hsplit Hloc p tid q) "#LFT #HE HL H".
@@ -41,7 +41,7 @@ Section product_split.
     { rewrite tctx_interp_nil. auto. }
     rewrite product_cons. iMod (Hsplit with "LFT HE HL H") as "(HL & H)".
     cbn -[tctx_elt_interp].
-    iDestruct "H" as "[Hty Htyl]". iDestruct "Hty" as (v) "[Hp Hty]". iDestruct "Hp" as %Hp. 
+    iDestruct "H" as "[Hty Htyl]". iDestruct "Hty" as (v) "[Hp Hty]". iDestruct "Hp" as %Hp.
     iDestruct (Hloc with "Hty") as %[l [=->]].
     iAssert (tctx_elt_interp tid (p +ₗ #0 ◁ ptr ty)) with "[Hty]" as "$".
     { iExists #l. iSplit; last done. simpl; by rewrite Hp shift_loc_0. }
@@ -55,7 +55,7 @@ Section product_split.
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]
                       [p ◁ ptr $ product2 ty1 ty2]) →
-    (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
+    (∀ tid ty vl, (ptr ty).(ty_own_val) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
     ∀ p, tctx_incl E L (hasty_ptr_offsets p ptr tyl 0) [p ◁ ptr $ product tyl].
   Proof.
     iIntros (Hptr Htyl Hmerge Hloc p tid q) "#LFT #HE HL H".
@@ -114,7 +114,7 @@ Section product_split.
     iDestruct "H↦1" as (vl1) "[H↦1 H1]". iDestruct "H↦2" as (vl2) "[H↦2 H2]".
     iExists (vl1 ++ vl2). rewrite heap_mapsto_vec_app. iFrame.
     iDestruct (ty_size_eq with "H1") as "#>EQ". iDestruct "EQ" as %->.
-    rewrite {3}/ty_own /=. auto 10 with iFrame.
+    rewrite {3}/ty_own_val /=. auto 10 with iFrame.
   Qed.
 
   Lemma tctx_split_own_prod E L n tyl p :
@@ -162,7 +162,7 @@ Section product_split.
   Qed.
 
   Lemma uniq_is_ptr κ ty tid (vl : list val) :
-    ty_own (&uniq{κ}ty) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝.
+    ty_own_val (&uniq{κ}ty) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝.
   Proof. iIntros "H". destruct vl as [|[[]|][]]; eauto. Qed.
 
   Lemma tctx_split_uniq_prod E L κ tyl p :
@@ -209,12 +209,12 @@ Section product_split.
   Qed.
 
   Lemma shr_is_ptr κ ty tid (vl : list val) :
-    ty_own (&shr{κ} ty) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝.
+    ty_own_val (&shr{κ} ty) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝.
   Proof. iIntros "H". destruct vl as [|[[]|][]]; eauto. Qed.
 
   Lemma tctx_split_shr_prod E L κ tyl p :
     tctx_incl E L [p ◁ &shr{κ}(product tyl)]
-                  (hasty_ptr_offsets p (shr_bor κ) tyl 0).
+                  (hasty_ptr_offsets p (shr_bor NotPinned κ) tyl 0).
   Proof.
     apply tctx_split_ptr_prod.
     - intros. apply tctx_split_shr_prod2.
@@ -223,7 +223,7 @@ Section product_split.
 
   Lemma tctx_merge_shr_prod E L κ tyl :
     tyl ≠ [] →
-    ∀ p, tctx_incl E L (hasty_ptr_offsets p (shr_bor κ) tyl 0)
+    ∀ p, tctx_incl E L (hasty_ptr_offsets p (shr_bor NotPinned κ) tyl 0)
                    [p ◁ &shr{κ}(product tyl)].
   Proof.
     intros. apply tctx_merge_ptr_prod; try done.
@@ -252,7 +252,7 @@ Section product_split.
   Qed.
 
   Lemma tctx_extract_split_shr_prod E L p p' κ ty tyl T T' :
-    tctx_extract_hasty E L p' ty (hasty_ptr_offsets p (shr_bor κ) tyl 0) T' →
+    tctx_extract_hasty E L p' ty (hasty_ptr_offsets p (shr_bor NotPinned κ) tyl 0) T' →
     tctx_extract_hasty E L p' ty ((p ◁ &shr{κ}(Π tyl)) :: T) ((p ◁ &shr{κ}(Π tyl)) :: T).
   Proof.
     intros. apply (tctx_incl_frame_r _ [_] [_;_]).
@@ -295,7 +295,7 @@ Section product_split.
 
   Lemma tctx_extract_merge_shr_prod E L p κ tyl T T' :
     tyl ≠ [] →
-    extract_tyl E L p (shr_bor κ) tyl 0 T T' →
+    extract_tyl E L p (shr_bor NotPinned κ) tyl 0 T T' →
     tctx_extract_hasty E L p (&shr{κ}(Π tyl)) T T'.
   Proof. auto using tctx_extract_merge_ptr_prod, tctx_merge_shr_prod. Qed.
 End product_split.

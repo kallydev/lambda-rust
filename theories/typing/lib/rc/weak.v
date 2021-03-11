@@ -10,13 +10,13 @@ Set Default Proof Using "Type".
 Section weak.
   Context `{!typeG Σ, !rcG Σ}.
 
-  Program Definition weak (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition weak (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] => ∃ γ ν, rc_persist tid ν γ l ty ∗ own γ weak_tok
          | _ => False end;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
              ={F}[F∖↑shrN]▷=∗ q.[κ] ∗ ∃ γ ν, rc_persist tid ν γ l' ty ∗
@@ -80,8 +80,8 @@ Section weak.
   Lemma weak_subtype ty1 ty2 :
     type_incl ty1 ty2 -∗ type_incl (weak ty1) (weak ty2).
   Proof.
-    iIntros "#Hincl". iPoseProof "Hincl" as "(Hsz & #Hoincl & #Hsincl)".
-    iSplit; first done. iSplit; iModIntro.
+    iIntros "#Hincl". iPoseProof "Hincl" as "(Hsz & #Hoincl & #Hpincl & #Hsincl)".
+    iApply type_incl_unpin_type; simpl; [done| iModIntro..].
     - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
       iDestruct "Hvl" as (γ ν) "(#Hpersist & Htok)".
       iExists _, _. iFrame "Htok". by iApply rc_persist_type_incl.

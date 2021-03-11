@@ -36,13 +36,13 @@ Section rwlock_inv.
       match st return _ with
       | None =>
         (* Not locked. *)
-        &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid_own)
+        &{α}((l +ₗ 1) ↦∗: ty.(ty_own_val) tid_own)
       | Some (Cinr (agν, q, n)) =>
         (* Locked for read. *)
         ∃ (ν : lft) q', agν ≡ to_agree ν ∗
                 □ (1.[ν] ={↑lftN ∪ ↑lft_userN}[↑lft_userN]▷=∗ [†ν]) ∗
-                ([†ν] ={↑lftN}=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own) tid_own)) ∗
-                ty.(ty_shr) (α ⊓ ν) tid_shr (l +ₗ 1) ∗
+                ([†ν] ={↑lftN}=∗ &{α}((l +ₗ 1) ↦∗: ty.(ty_own_val) tid_own)) ∗
+                ty.(ty_shr) (α ⊓ ν) tid_shr NotPinned (l +ₗ 1) ∗
                 ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν]
       | _ => (* Locked for write. *) True
       end)%I.
@@ -70,9 +70,9 @@ Section rwlock_inv.
               It would easily gain from some automation. *)
     rewrite eqtype_unfold. iIntros (Hty) "HL".
     iDestruct (Hty with "HL") as "#Hty". iIntros "* !# #HE H".
-    iDestruct ("Hty" with "HE") as "(% & #Hown & #Hshr)".
-    iAssert (□ (&{α}((l +ₗ 1) ↦∗: ty_own ty1 tid_own) -∗
-                &{α}((l +ₗ 1) ↦∗: ty_own ty2 tid_own)))%I as "#Hb".
+    iDestruct ("Hty" with "HE") as "(% & #Hown & #Hpin & #Hshr)".
+    iAssert (□ (&{α}((l +ₗ 1) ↦∗: ty_own_val ty1 tid_own) -∗
+                &{α}((l +ₗ 1) ↦∗: ty_own_val ty2 tid_own)))%I as "#Hb".
     { iIntros "!# H". iApply bor_iff; last done.
       iNext; iModIntro; iSplit; iIntros "H"; iDestruct "H" as (vl) "[Hf H]"; iExists vl;
       iFrame; by iApply "Hown". }
@@ -113,14 +113,14 @@ Section rwlock.
      }
   *)
 
-  Program Definition rwlock (ty : type) :=
-    {| ty_size := S ty.(ty_size);
-       ty_own tid vl :=
+  Program Definition rwlock (ty : type) : type :=
+    {| ut_size := S ty.(ty_size);
+       ut_own tid vl :=
          match vl return _ with
-         | #(LitInt z) :: vl' => ⌜-1 ≤ z⌝ ∗ ty.(ty_own) tid vl'
+         | #(LitInt z) :: vl' => ⌜-1 ≤ z⌝ ∗ ty.(ty_own_val) tid vl'
          | _ => False
          end%I;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          (∃ α γ, κ ⊑ α ∗ &at{α,rwlockN}(rwlock_inv tid tid l γ α ty))%I |}.
   Next Obligation.
     iIntros (??[|[[]|]]); try iIntros "[]". rewrite ty_size_eq.
@@ -132,7 +132,7 @@ Section rwlock.
     iDestruct "H" as ([|[[| |n]|]vl]) "[H↦ H]"; try iDestruct "H" as ">[]".
     iDestruct "H" as "[>% Hown]".
     iMod ("Hclose" $! ((∃ n:Z, l ↦ #n ∗ ⌜-1 ≤ n⌝) ∗
-            (l +ₗ 1) ↦∗: ty.(ty_own) tid) with "[] [-]")%I as "[H [Htok Htok']]".
+            (l +ₗ 1) ↦∗: ty.(ty_own_val) tid) with "[] [-]")%I as "[H [Htok Htok']]".
     { iIntros "!> [Hn Hvl] !>". iDestruct "Hn" as (n') "[Hn >%]".
       iDestruct "Hvl" as (vl') "[H↦ Hvl]".
       iExists (#n'::vl'). rewrite heap_mapsto_vec_cons. iFrame "∗%". }
@@ -157,7 +157,7 @@ Section rwlock.
       iMod (rebor _ _ (κ ⊓ ν) with "LFT [] Hvl") as "[Hvl Hh]". done.
       { iApply lft_intersect_incl_l. }
       iDestruct (lft_intersect_acc with "Htok' Htok1") as (q') "[Htok Hclose]".
-      iMod (ty_share with "LFT Hvl Htok") as "[Hshr Htok]". done.
+      iMod (ty_share _ NotPinned with "LFT Hvl Htok") as "[Hshr Htok]". done.
       iDestruct ("Hclose" with "Htok") as "[$ Htok]".
       iExists γ, _. iFrame "Hst Hn". iExists _, _. iIntros "{$Hshr}".
       iSplitR; first by auto. iFrame "Htok2". iSplitR; first done.
@@ -195,7 +195,7 @@ Section rwlock.
     iDestruct (rwlock_inv_proper with "HL") as "#Hty1ty2"; first done.
     iDestruct (rwlock_inv_proper with "HL") as "#Hty2ty1"; first by symmetry.
     iIntros "!# #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hshr)".
-    iSplit; [|iSplit; iIntros "!# * H"].
+    iApply type_incl_unpin_type; simpl; [| iIntros "!# * H"..].
     - iPureIntro. simpl. congruence.
     - destruct vl as [|[[]|]]; try done. iDestruct "H" as "[$ H]". by iApply "Hown".
     - iDestruct "H" as (a γ) "[Ha H]". iExists a, γ. iFrame.
@@ -215,12 +215,12 @@ Section rwlock.
      contrarily to Rust's implementation. *)
   Global Instance rwlock_send ty :
     Send ty → Send (rwlock ty).
-  Proof. move=>???[|[[]|]]//=??. iIntros "[$?]". by iApply send_change_tid. Qed.
+  Proof. move => ?. apply: ty_of_ut_send. move=>??[|[[]|]]//=??. iIntros "[$?]". by iApply send_val_change_tid. Qed.
 
   Global Instance rwlock_sync ty :
     Send ty → Sync ty → Sync (rwlock ty).
   Proof.
-    move=>??????/=. do 2 apply bi.exist_mono=>?. apply bi.sep_mono_r.
+    move=>???????/=. do 2 apply bi.exist_mono=>?. apply bi.sep_mono_r.
     apply bi.equiv_entails. f_equiv.
     by rewrite rwlock_inv_change_tid_own rwlock_inv_change_tid_shr.
   Qed.
