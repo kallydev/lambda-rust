@@ -68,6 +68,7 @@ Instance: Params (@ty_own_pinned) 2 := {}.
 Instance: Params (@ty_shr) 2 := {}.
 
 Arguments ty_own_val {_ _} !_ _ _ / : simpl nomatch.
+Arguments ty_own_pinned {_ _} !_ _ _ / : simpl nomatch.
 
 Definition ty_own_place `{!typeG Σ} (ty : type) (tid : thread_id) (ps : pin_state) (l : loc) :=
   match ps with
