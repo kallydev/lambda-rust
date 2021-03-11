@@ -7,17 +7,17 @@ Set Default Proof Using "Type".
 Section uniq_bor.
   Context `{!typeG Σ}.
 
-  Program Definition uniq_bor (κ:lft) (ty:type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition uniq_bor (κ:lft) (ty:type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => &{κ} (l ↦∗: ty.(ty_own) tid)
+         | [ #(LitLoc l) ] => &{κ} (l ↦∗: ty.(ty_own_val) tid)
          | _ => False
          end;
-       ty_shr κ' tid l :=
+       ut_shr κ' tid l :=
          ∃ l':loc, &frac{κ'}(λ q', l ↦{q'} #l') ∗
            □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ⊓κ']
-               ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (κ⊓κ') tid l' ∗ q.[κ⊓κ']
+               ={F}[F∖↑shrN]▷=∗ ty.(ty_shr) (κ⊓κ') tid NotPinned l' ∗ q.[κ⊓κ']
     |}%I.
   Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
@@ -49,9 +49,10 @@ Section uniq_bor.
   Proof.
     intros κ1 κ2 Hκ ty1 ty2. rewrite eqtype_unfold=>Hty. iIntros (?) "HL".
     iDestruct (Hty with "HL") as "#Hty". iDestruct (Hκ with "HL") as "#Hκ".
-    iIntros "!# #HE". iSplit; first done.
-    iDestruct ("Hty" with "HE") as "(_ & #Ho & #Hs)"; [done..|clear Hty].
-    iSpecialize ("Hκ" with "HE"). iSplit; iModIntro.
+    iIntros "!# #HE".
+    iDestruct ("Hty" with "HE") as "(_ & #Ho & #Hp & #Hs)"; [done..|clear Hty].
+    iSpecialize ("Hκ" with "HE").
+    iApply type_incl_unpin_type; simpl; first done; iModIntro.
     - iIntros (? [|[[]|][]]) "H"; try done.
       iApply (bor_shorten with "Hκ"). iApply bor_iff; last done.
       iNext. iModIntro. iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
@@ -80,15 +81,16 @@ Section uniq_bor.
   Global Instance uniq_send κ ty :
     Send ty → Send (uniq_bor κ ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[[]|][]]) "H"; try done.
+    move => HSend. apply: ty_of_ut_send => /=.
+    iIntros (tid1 tid2 [|[[]|][]]) "H"; try done.
     iApply bor_iff; last done. iNext. iModIntro. iApply bi.equiv_iff.
-    do 3 f_equiv. iSplit; iIntros "."; by iApply Hsend.
+    do 3 f_equiv. iSplit; iIntros "."; by iApply send_val_change_tid.
   Qed.
 
   Global Instance uniq_sync κ ty :
     Sync ty → Sync (uniq_bor κ ty).
   Proof.
-    iIntros (Hsync κ' tid1 tid2 l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
+    iIntros (Hsync κ' tid1 tid2 ? l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
     iExists l'. iFrame "Hm". iModIntro. iIntros (F q) "% Htok".
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iClear "Hshr".
     iModIntro. iNext. iMod "Hfin" as "[Hshr $]". iApply Hsync. done.

@@ -910,6 +910,18 @@ Section subtyping.
     iIntros "!#" (??) "?". by iApply "Hst".
   Qed.
 
+  Lemma type_incl_unpin_type (ut1 ut2 : unpin_type) :
+    ⌜ut_size ut1 = ut_size ut2⌝ -∗
+    □ (∀ tid vl, ut1.(ut_own) tid vl -∗ ut2.(ut_own) tid vl) -∗
+    □ (∀ κ tid l, ut_shr ut1 κ tid l -∗ ut_shr ut2 κ tid l) -∗
+    type_incl ut1 ut2.
+  Proof.
+    iIntros (?) "#Ho #Hs". iSplit; first done. iSplit;[|iSplit]; iModIntro.
+    - iIntros. iApply "Ho"; done.
+    - iIntros (??) "Hpin/=". by iApply (heap_mapsto_pred_wand with "Hpin").
+    - iIntros. iApply "Hs"; done.
+  Qed.
+
   Lemma subtype_weaken E1 E2 L1 L2 ty1 ty2 :
     E1 ⊆+ E2 → L1 ⊆+ L2 →
     subtype E1 L1 ty1 ty2 → subtype E2 L2 ty1 ty2.
