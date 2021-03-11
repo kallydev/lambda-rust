@@ -44,9 +44,9 @@ Section own.
   (* Make sure 'simpl' doesn't unfold. *)
   Global Opaque freeable_sz.
 
-  Program Definition own_ptr (n : nat) (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition own_ptr (n : nat) (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
          (* We put a later in front of the †{q}, because we cannot use
@@ -55,13 +55,13 @@ Section own.
 
             Since this assertion is timeless, this should not cause
             problems. *)
-           ▷ (l ↦∗: ty.(ty_own) tid ∗ freeable_sz n ty.(ty_size) l)
+           ▷ (l ↦∗: ty.(ty_own_val) tid ∗ freeable_sz n ty.(ty_size) l)
          | _ => False
          end%I;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          (∃ l':loc, &frac{κ}(λ q', l ↦{q'} #l') ∗
             □ (∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ] ={F}[F∖↑shrN]▷=∗
-                            ty.(ty_shr) κ tid l' ∗ q.[κ]))%I |}.
+                            ty.(ty_shr) κ tid NotPinned l' ∗ q.[κ]))%I |}.
   Next Obligation. by iIntros (q ty tid [|[[]|][]]) "H". Qed.
   Next Obligation.
     move=>n ty N κ l tid ?? /=. iIntros "#LFT Hshr Htok".
@@ -92,7 +92,8 @@ Section own.
   Lemma own_type_incl n m ty1 ty2 :
     ▷ ⌜n = m⌝ -∗ ▷ type_incl ty1 ty2 -∗ type_incl (own_ptr n ty1) (own_ptr m ty2).
   Proof.
-    iIntros "#Heq (#Hsz & #Ho & #Hs)". iSplit; first done. iSplit; iModIntro.
+    iIntros "#Heq (#Hsz & #Ho & #Hp & #Hs)".
+    iApply type_incl_unpin_type; first done; iModIntro.
     - iIntros (?[|[[| |]|][]]) "H"; try done. simpl.
       iDestruct "H" as "[Hmt H†]". iNext. iDestruct ("Hsz") as %<-.
       iDestruct "Heq" as %->. iFrame. iApply (heap_mapsto_pred_wand with "Hmt").
@@ -130,15 +131,16 @@ Section own.
   Global Instance own_send n ty :
     Send ty → Send (own_ptr n ty).
   Proof.
-    iIntros (Hsend tid1 tid2 [|[[| |]|][]]) "H"; try done.
+    move => HSend. apply: ty_of_ut_send => /=.
+    iIntros (tid1 tid2 [|[[| |]|][]]) "H"; try done.
     iDestruct "H" as "[Hm $]". iNext. iApply (heap_mapsto_pred_wand with "Hm").
-    iIntros (vl) "?". by iApply Hsend.
+    iIntros (vl) "?". by iApply send_val_change_tid.
   Qed.
 
   Global Instance own_sync n ty :
     Sync ty → Sync (own_ptr n ty).
   Proof.
-    iIntros (Hsync κ tid1 tid2 l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
+    iIntros (Hsync κ tid1 tid2 ? l) "H". iDestruct "H" as (l') "[Hm #Hshr]".
     iExists _. iFrame "Hm". iModIntro. iIntros (F q) "% Htok".
     iMod ("Hshr" with "[] Htok") as "Hfin"; first done. iModIntro. iNext.
     iMod "Hfin" as "{Hshr} [Hshr $]". by iApply Hsync.
@@ -186,9 +188,9 @@ Section util.
   Context `{!typeG Σ}.
 
   Lemma ownptr_own n ty tid v :
-    (own_ptr n ty).(ty_own) tid [v] ⊣⊢
+    (own_ptr n ty).(ty_own_val) tid [v] ⊣⊢
        ∃ (l : loc) (vl : vec val ty.(ty_size)),
-         ⌜v = #l⌝ ∗ ▷ l ↦∗ vl ∗ ▷ ty.(ty_own) tid vl ∗ ▷ freeable_sz n ty.(ty_size) l.
+         ⌜v = #l⌝ ∗ ▷ l ↦∗ vl ∗ ▷ ty.(ty_own_val) tid vl ∗ ▷ freeable_sz n ty.(ty_size) l.
   Proof.
     iSplit.
     - iIntros "Hown". destruct v as [[|l|]|]; try done.
@@ -199,7 +201,7 @@ Section util.
   Qed.
 
   Lemma ownptr_uninit_own n m tid v :
-    (own_ptr n (uninit m)).(ty_own) tid [v] ⊣⊢
+    (own_ptr n (uninit m)).(ty_own_val) tid [v] ⊣⊢
          ∃ (l : loc) (vl' : vec val m), ⌜v = #l⌝ ∗ ▷ l ↦∗ vl' ∗ ▷ freeable_sz n m l.
   Proof.
     rewrite ownptr_own. apply bi.exist_proper=>l. iSplit.
