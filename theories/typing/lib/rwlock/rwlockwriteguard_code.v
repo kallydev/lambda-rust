@@ -144,7 +144,7 @@ Section rwlockwriteguard_functions.
       iDestruct (GPS_SWWriter_shared with "W") as "[W Rs]".
       iSplitR ""; [|done]. iExists None. iSplitL ""; [done|].
       iFrame "Share g W Rs". iApply (bor_iff with "[] Hx'").
-      iIntros "!> !#". iApply bi_iff_sym. by iApply "EqO". }
+      iIntros "!> !#". iApply bi.iff_sym. by iApply "EqO". }
     { by iIntros "!> !> $". }
     iIntros "!>" (?) "(_ & R' & Hβ & _)".
     wp_seq. iMod ("Hcloseα" with "Hβ") as "Hα".
