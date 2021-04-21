@@ -1,5 +1,3 @@
-From iris.proofmode Require Import tactics.
-From lrust.util Require Import types.
 From lrust.typing Require Export lft_contexts type.
 Set Default Proof Using "Type".
 
@@ -104,8 +102,8 @@ Section lemmas.
 
   Lemma tctx_elt_interp_hasty_path {A} p1 p2 (ty: _ A) tid vπ :
     eval_path p1 = eval_path p2 →
-    tctx_elt_interp tid (p1 ◁ ty) vπ ≡ tctx_elt_interp tid (p2 ◁ ty) vπ.
-  Proof. intros Hp. rewrite /tctx_elt_interp /=. setoid_rewrite Hp. done. Qed.
+    tctx_elt_interp tid (p1 ◁ ty) vπ ⊣⊢ tctx_elt_interp tid (p2 ◁ ty) vπ.
+  Proof. move=> Eq. rewrite /tctx_elt_interp /=. by rewrite Eq. Qed.
 
   Lemma tctx_hasty_val' {A} tid p v (ty: _ A) vπ:
     Some v = eval_path p →

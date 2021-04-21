@@ -66,7 +66,7 @@ Section product.
     iApply (step_fupdN_wand with "Close"). iIntros "!> [Close Close']".
     iMod "Close" as (ξs q ?) "[PTok Close]". iMod "Close'" as (ξs' q' ?) "[PTok' Close']".
     iDestruct (proph_tok_combine with "PTok PTok'") as (q0) "[PTok ToPTok]".
-    iExists (ξs ++ ξs'), q0. iModIntro. iSplit. { iPureIntro. by apply proph_dep_pair. }
+    iExists (ξs ^++ ξs'), q0. iModIntro. iSplit. { iPureIntro. by apply proph_dep_pair. }
     iFrame "PTok". iIntros "PTok". iDestruct ("ToPTok" with "PTok") as "[PTok PTok']".
     iMod ("Close" with "PTok") as "[?$]". iMod ("Close'" with "PTok'") as "[?$]".
     iModIntro. iExists wl, wl'. iSplit; [done|]. iFrame.
@@ -83,7 +83,7 @@ Section product.
     iApply (step_fupdN_wand with "Close"). iIntros "!> [Close Close']".
     iMod "Close" as (ξs q ?) "[PTok Close]". iMod "Close'" as (ξs' q' ?) "[PTok' Close']".
     iDestruct (proph_tok_combine with "PTok PTok'") as (q0) "[PTok ToPTok]".
-    iExists (ξs ++ ξs'), q0. iModIntro. iSplit. { iPureIntro. by apply proph_dep_pair. }
+    iExists (ξs ^++ ξs'), q0. iModIntro. iSplit. { iPureIntro. by apply proph_dep_pair. }
     iFrame "PTok". iIntros "PTok". iDestruct ("ToPTok" with "PTok") as "[PTok PTok']".
     iMod ("Close" with "PTok") as "[$$]". by iMod ("Close'" with "PTok'") as "[$$]".
   Qed.

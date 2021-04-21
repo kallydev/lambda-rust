@@ -207,7 +207,7 @@ Next Obligation. move=> >. iIntros "[%[_?]]". by iApply pt_size_eq. Qed.
 Next Obligation. done. Qed.
 Next Obligation.
   move=> * /=. iIntros "_ _[%[->?]]". iIntros "Ptok !>".
-  iApply step_fupdN_full_intro. iModIntro. iExists [], 1%Qp.
+  iApply step_fupdN_full_intro. iModIntro. iExists ^[], 1%Qp.
   do 2 (iSplit; [done|]). iIntros "_!>". iFrame "Ptok". iExists v. by iSplit.
 Qed.
 

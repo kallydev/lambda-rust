@@ -1,20 +1,19 @@
-From iris.algebra Require Import numbers.
-From iris.proofmode Require Import tactics.
 From lrust.typing Require Export type.
-From lrust.typing Require Import type_context product own uniq_bor shr_bor.
+From lrust.typing Require Import type_context (* product *) own shr_bor uniq_bor.
 Set Default Proof Using "Type".
+
+(* Commenting out product causes universe inconsistency! Phew! *)
 
 Section product_split.
   Context `{!typeG Σ}.
 
   (** General splitting / merging for pointer types *)
-  Fixpoint hasty_ptr_offsets (p : path) (ptr: type → type) tyl (off : nat) : tctx :=
-    match tyl with
-    | [] => []
-    | ty :: tyl =>
-      (p +ₗ #off ◁ ptr ty) :: hasty_ptr_offsets p ptr tyl (off + ty.(ty_size))
-    end.
+  Fixpoint hasty_ptr_offsets {F As} (p: path) (ptr: ∀A, type A → type (F A))
+    (tyl: typel As) (off: nat) : tctx (F ^<$> As) :=
+    match tyl with +[] => +[] | ty +:: tyl =>
+      p +ₗ #off ◁ ptr _ ty +:: hasty_ptr_offsets p ptr tyl (off + ty.(ty_size)) end.
 
+(*
   Lemma hasty_ptr_offsets_offset (l : loc) p (off1 off2 : nat) ptr tyl tid :
     eval_path p = Some #l →
     tctx_interp tid $ hasty_ptr_offsets (p +ₗ #off1) ptr tyl off2 ≡
@@ -361,8 +360,11 @@ Section product_split.
     extract_tyl E L p (shr_bor κ) tyl 0 T T' →
     tctx_extract_hasty E L p (&shr{κ}(Π tyl)) T T'.
   Proof. auto using tctx_extract_merge_ptr_prod, tctx_merge_shr_prod. Qed.
+*)
+
 End product_split.
 
+(**
 (* We do not want unification to try to unify the definition of these
    types with anything in order to try splitting or merging. *)
 Global Hint Opaque tctx_extract_hasty : lrust_typing lrust_typing_merge.
@@ -385,3 +387,4 @@ Global Hint Resolve tctx_extract_split_own_prod tctx_extract_split_uniq_prod tct
 Global Hint Resolve tctx_extract_merge_own_prod tctx_extract_merge_uniq_prod tctx_extract_merge_shr_prod
     | 40 : lrust_typing_merge.
 Global Hint Unfold extract_tyl : lrust_typing.
+*)

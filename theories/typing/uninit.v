@@ -13,11 +13,11 @@ Section uninit.
   Next Obligation. by iIntros. Qed. Next Obligation. by iIntros. Qed.
   Next Obligation. iIntros. iApply step_fupdN_intro; [done|]. by iFrame. Qed.
   Next Obligation.
-    iIntros. iApply step_fupdN_full_intro. iIntros "!>!>". iExists [], 1%Qp.
+    iIntros. iApply step_fupdN_full_intro. iIntros "!>!>". iExists ^[], 1%Qp.
     iSplit; [|simpl; by iFrame]. iPureIntro. apply proph_dep_unique.
   Qed.
   Next Obligation.
-    iIntros. iApply step_fupdN_full_intro. iIntros "!>!>!>!>". iExists [], 1%Qp.
+    iIntros. iApply step_fupdN_full_intro. iIntros "!>!>!>!>". iExists ^[], 1%Qp.
     iSplit; [|simpl; by iFrame]. iPureIntro. apply proph_dep_unique.
   Qed.
 

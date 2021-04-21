@@ -1,5 +1,5 @@
 From lrust.typing Require Export type.
-(* From lrust.typing Require Import type_context programs. *)
+From lrust.typing Require Import type_context programs.
 Set Default Proof Using "Type".
 
 Section uniq_bor.
@@ -10,7 +10,7 @@ Section uniq_bor.
     ty_own vπ d tid vl := [loc[l] := vl] ∃d' (ξ: proph_var' A),
       ⌜S d' ≤ d ∧ snd ∘ vπ = (.$ ξ)⌝ ∗ .VO[ξ] (fst ∘ vπ, d') ∗
       &{κ} (∃vπ' d', l ↦∗: ty.(ty_own) vπ' d' tid ∗ ⧖(S d') ∗ .PC[ξ] (vπ', d'));
-    ty_shr vπ d κ' tid l := [S d' := d] ∃(l': loc) ξ, ⌜snd ∘ vπ ./ [ξ]⌝ ∗
+    ty_shr vπ d κ' tid l := [S d' := d] ∃(l': loc) ξ, ⌜snd ∘ vπ ./ ^[ξ]⌝ ∗
       &frac{κ'}(λ q', l ↦{q'} #l') ∗ &frac{κ'} (λ q, q:[ξ]) ∗
       ▷ ty.(ty_shr) (fst ∘ vπ) d' κ' tid l';
   |}%I.
@@ -73,7 +73,7 @@ Section uniq_bor.
     iApply step_fupdN_nmono; [apply Le|]. iApply (step_fupdN_wand with "Upd").
     iMod 1 as (ξs ??) "[PTok Close]". iModIntro. rewrite proph_tok_singleton.
     iDestruct (proph_tok_combine with "PTok PTok'") as (q) "[PTok ToPToks]".
-    iExists (ξs ++ [ξ: proph_var]), q. iSplit.
+    iExists (ξs ^++ ^[ξ: proph_var]), q. iSplit.
     { iPureIntro. apply proph_dep_pair; [done|]. rewrite Eq. apply proph_dep_one. }
     iFrame "PTok". iIntros "PTok". iDestruct ("ToPToks" with "PTok") as "[PTok PTok']".
     iMod ("Close" with "PTok") as "[Own $]". iDestruct ("ToPc" with "PTok'") as "Pc".
@@ -92,7 +92,7 @@ Section uniq_bor.
     iMod (frac_bor_acc with "LFT Bor Tok") as (?) "[>PTok' Close']"; [done|].
     rewrite proph_tok_singleton.
     iDestruct (proph_tok_combine with "PTok PTok'") as (q) "[PTok ToPToks]". iModIntro.
-    iExists (ξs ++ [ξ]), q. iSplit; [iPureIntro; by apply proph_dep_pair|].
+    iExists (ξs ^++ ^[ξ]), q. iSplit; [iPureIntro; by apply proph_dep_pair|].
     iFrame "PTok". iIntros "PTok". iDestruct ("ToPToks" with "PTok") as "[PTok PTok']".
     iMod ("Close" with "PTok") as "[?$]". iMod ("Close'" with "PTok'") as "Tok".
     iMod ("ToTok" with "Tok") as "$". iModIntro. iExists l, ξ. by do 3 (iSplit; [done|]).
@@ -137,7 +137,7 @@ Section typing.
     - iIntros (?[|?]???); [by iIntros|]. iDestruct 1 as (l' ξ ?) "(?&?&?)".
       iExists l', ξ. do 3 (iSplit; [done|]). by iApply "EqShr".
   Qed.
-  Lemma uniq_eqtype {A} E L κ κ' (ty ty': _ A) :
+  Lemma uniq_eqtype {A} E L κ κ' (ty ty': type A) :
     lctx_lft_eq E L κ κ' → eqtype E L id id ty ty' →
     eqtype E L id id (&uniq{κ} ty) (&uniq{κ} ty').
   Proof. move=> [??][??]. by split; apply uniq_subtype. Qed.

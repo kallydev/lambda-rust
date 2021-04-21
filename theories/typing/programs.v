@@ -1,6 +1,5 @@
-From lrust.lang Require Import proofmode memcpy.
-From lrust.util Require Import types.
-From lrust.typing Require Export lft_contexts type type_context cont_context.
+From lrust.lang Require Import memcpy.
+From lrust.typing Require Export type_context cont_context.
 Set Default Proof Using "Type".
 
 Section typing.

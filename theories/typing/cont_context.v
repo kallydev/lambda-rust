@@ -11,14 +11,15 @@ Section cont_context_def.
   Definition cont_postcondition : iProp Σ := True%I.
 
   Record cctx_elt : Type :=
-    CCtx_iscont { cctxe_k : val; cctxe_L : llctx; cctxe_As : Types; (* temp hack*)
-                  cctxe_n : nat; cctxe_T : vec val cctxe_n → tctx cctxe_As }.
+    CCtx_iscont { cctxe_k : val; cctxe_L : llctx;
+                  cctxe_n : nat; cctxe_T : vec val cctxe_n → tctx ^[]
+                  (* temp hack *) }.
 End cont_context_def.
 Add Printing Constructor cctx_elt.
 
 Notation cctx := (list cctx_elt).
 
-Notation "k ◁cont( L , T )" := (CCtx_iscont k L _ _ T)
+Notation "k ◁cont( L , T )" := (CCtx_iscont k L _ T)
   (at level 70, format "k  ◁cont( L ,  T )").
 
 Section cont_context.

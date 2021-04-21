@@ -5,7 +5,7 @@ From iris.algebra Require Import auth cmra functions gmap csum frac agree.
 From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.base_logic Require Import invariants.
-From lrust.util Require Import basic discrete_fun.
+From lrust.util Require Import basic discrete_fun types.
 
 (** * Pointed Type *)
 
@@ -25,7 +25,7 @@ Record proph_var := PVar { pv_ty: ptType; pv_id: positive }.
 Global Instance proph_var_eq_dec: EqDecision proph_var.
 Proof. solve_decision. Qed.
 
-Implicit Type (ξ ζ: proph_var) (ξs ζs: list proph_var).
+Implicit Type (ξ ζ: proph_var) (ξs ζs: tlist proph_var).
 
 Definition proph_var' A : Type := A * positive.
 Definition proph_var_of_proph_var' {A} (ξ: proph_var' A) := PVar (PtType A ξ.1) ξ.2.
@@ -42,38 +42,30 @@ Implicit Type π: proph_asn.
 
 (** * Prophecy Dependency *)
 
-Local Definition proph_asn_eqv ξs π π' := ∀ξ, ξ ∈ ξs → π ξ = π' ξ.
-Local Notation "π .≡{ ξs }≡ π'" := (proph_asn_eqv ξs π π')
+Local Notation "π .≡{ ξs }≡ π'" := (∀ξ, ξ ∈ ξs → π ξ = π' ξ)
   (at level 70, format "π  .≡{ ξs }≡  π'").
+
+Local Lemma proph_asn_eqv_app ξs ζs π π' :
+  π .≡{ξs ^++ ζs}≡ π' ↔ π .≡{ξs}≡ π' ∧ π .≡{ζs}≡ π'.
+Proof. split.
+  - move=> Eq. split=> ??; apply Eq; rewrite elem_of_tapp; tauto.
+  - move=> Eqs ?. rewrite elem_of_tapp. case; apply Eqs.
+Qed.
 
 Definition proph_dep {A} (vπ: _ → A) ξs := ∀π π', π .≡{ξs}≡ π' → vπ π = vπ π'.
 Notation "vπ ./ ξs" := (proph_dep vπ ξs) (at level 70, format "vπ  ./  ξs").
 
 (** ** Lemmas *)
 
-Lemma proph_dep_one ξ : (.$ ξ) ./ [ξ].
+Lemma proph_dep_one ξ : (.$ ξ) ./ ^[ξ].
 Proof. move=> ?? Eqv. apply Eqv. constructor. Qed.
 
 Lemma proph_dep_constr {A B} (f: A → B) vπ ξs : vπ ./ ξs → f ∘ vπ ./ ξs.
 Proof. move=> Dep ?? /Dep ?. by apply (f_equal f). Qed.
 
-Local Lemma proph_dep_mono {A} ξs ζs (vπ: _ → A) :
-  ξs ⊆ ζs → vπ ./ ξs → vπ ./ ζs.
-Proof. move=> In Dep ?? Eqv. apply Dep => ??. by apply Eqv, In. Qed.
-
-Local Lemma subseteq_app_l ξs ζs : ξs ⊆ ξs ++ ζs.
-Proof. move=> ??. rewrite elem_of_app. by left. Qed.
-
-Local Lemma subseteq_app_r ξs ζs : ζs ⊆ ξs ++ ζs.
-Proof. move=> ??. rewrite elem_of_app. by right. Qed.
-
 Lemma proph_dep_constr2 {A B C} (f: A → B → C) vπ wπ ξs ζs :
-  vπ ./ ξs → wπ ./ ζs → f ∘ vπ ⊛ wπ ./ ξs ++ ζs.
-Proof.
-  move=> Dep Dep' ?? Eqv. eapply proph_dep_mono in Dep, Dep';
-    [|apply subseteq_app_r|apply subseteq_app_l].
-  move: (Eqv) (Eqv) => /Dep ? /Dep' ?. by apply (f_equal2 f).
-Qed.
+  vπ ./ ξs → wπ ./ ζs → f ∘ vπ ⊛ wπ ./ ξs ^++ ζs.
+Proof. by move=> Dep Dep' ?? /=/proph_asn_eqv_app[/Dep-> /Dep'->]. Qed.
 
 Lemma proph_dep_destr {A B} f `{Inj A B (=) (=) f} vπ ξs :
   f ∘ vπ ./ ξs → vπ ./ ξs.
@@ -85,11 +77,11 @@ Proof.
   move=> Dep. split; move=> ?? /Dep Eq; apply (inj2 f) in Eq; by inversion Eq.
 Qed.
 
-Lemma proph_dep_unique `{Unique A} (vπ: _ → A) : vπ ./ [].
+Lemma proph_dep_unique `{Unique A} (vπ: _ → A) : vπ ./ ^[].
 Proof. by rewrite (eq_unique vπ). Qed.
 
 Lemma proph_dep_pair {A B} (vπ: _ → A * B) ξs ζs :
-  fst ∘ vπ ./ ξs → snd ∘ vπ ./ ζs → vπ ./ ξs ++ ζs.
+  fst ∘ vπ ./ ξs → snd ∘ vπ ./ ζs → vπ ./ ξs ^++ ζs.
 Proof.
   move=> ??. rewrite (surjective_pairing_fun vπ). by apply proph_dep_constr2.
 Qed.
@@ -105,11 +97,11 @@ Local Notation "pli .pv" := pli.(pli_pv)
 Local Notation "pli .val" := pli.(pli_val)
   (at level 2, left associativity, format "pli .val").
 
-Local Definition proph_log := list proph_log_item.
+Local Definition proph_log := tlist proph_log_item.
 
 Implicit Type L: proph_log.
 
-Local Definition res L := pli_pv <$> L.
+Notation res := (tmap pli_pv).
 
 Local Definition proph_asn_eqv_out ξs π π' := ∀ξ, ξ ∉ ξs → π ξ = π' ξ.
 Local Notation "π .≡~{ ξs }≡ π'" := (proph_asn_eqv_out ξs π π')
@@ -120,10 +112,10 @@ Local Notation "vπ ./~ ξs" := (proph_dep_out vπ ξs)
   (at level 70, format "vπ  ./~  ξs").
 
 Local Fixpoint proph_log_ok L := match L with
-  [] => True | .{ξ:=vπ} :: L' => ξ ∉ res L' ∧ vπ ./~ res L ∧ proph_log_ok L' end.
+  ^[] => True | .{ξ := vπ} ^:: L' => ξ ∉ res L' ∧ vπ ./~ res L ∧ proph_log_ok L' end.
 Local Notation ".✓ L" := (proph_log_ok L) (at level 20, format ".✓  L").
 
-Local Definition proph_sat π L := Forall (λ pli, π pli.pv = pli.val π) L.
+Local Definition proph_sat π L := tforall (λ pli, π pli.pv = pli.val π) L.
 Local Notation "π ◁ L" := (proph_sat π L) (at level 70, format "π  ◁  L").
 
 (** ** Satisfiability *)
@@ -133,26 +125,26 @@ Local Definition proph_upd ξ vπ π : proph_asn := λ ζ,
 Local Notation ":<[ ξ := vπ ]>" := (proph_upd ξ vπ)
   (at level 5, format ":<[ ξ  :=  vπ ]>").
 
-Local Lemma proph_upd_lookup π ξ vπ : :<[ξ:=vπ]> π ξ = vπ π.
+Local Lemma proph_upd_lookup π ξ vπ : :<[ξ := vπ]> π ξ = vπ π.
 Proof. rewrite /proph_upd. case (decide (ξ = ξ))=> [?|?]; by [simpl_eq|]. Qed.
-Local Lemma proph_upd_lookup_ne π ξ vπ ζ : ξ ≠ ζ → :<[ξ:=vπ]> π ζ = π ζ.
+Local Lemma proph_upd_lookup_ne π ξ vπ ζ : ξ ≠ ζ → :<[ξ := vπ]> π ζ = π ζ.
 Proof. rewrite /proph_upd. by case (decide (ξ = ζ))=> [?|?]. Qed.
 
 Local Fixpoint proph_modify π L := match L with
-  [] => π | .{ξ:=vπ} :: L' => proph_modify (:<[ξ:=vπ]> π) L' end.
+  ^[] => π | .{ξ := vπ} ^:: L' => proph_modify (:<[ξ := vπ]> π) L' end.
 Local Notation "π ! L" := (proph_modify π L) (at level 30, format "π  !  L").
 
 Local Lemma proph_modify_eqv L : ∀π, π ! L .≡~{res L}≡ π.
 Proof.
-  elim L=>/= [|[??]? IH]; [done|]=> > /not_elem_of_cons [??].
-  rewrite IH; [|done]. by apply proph_upd_lookup_ne.
+  elim L; [done|]=> [[??]?] IH ?? /=/not_elem_of_tcons[??].
+  rewrite IH; by [apply proph_upd_lookup_ne|].
 Qed.
 
 Local Lemma proph_ok_modify_sat L : .✓ L → ∀π, π ! L ◁ L.
 Proof.
-  rewrite /proph_sat. elim: L=>/= [|[ξ vπ] L' IH]; [done|]. move=> [?[? /IH ?]]?.
-  apply Forall_cons =>/=. split; [|done]. rewrite proph_modify_eqv; [|done].
-  rewrite proph_upd_lookup. symmetry. set L := .{ξ:=vπ} :: L'.
+  rewrite /proph_sat. elim: L=>/= [|[ξ vπ] L' IH]; [done|].
+  move=> [?[? /IH ?]]?. split; [|done]. rewrite proph_modify_eqv; [|done].
+  rewrite proph_upd_lookup. symmetry. set L := .{ξ := vπ} ^:: L'.
   have Dep': vπ ./~ res L by done. apply Dep', (proph_modify_eqv L).
 Qed.
 
@@ -208,13 +200,13 @@ Definition proph_tok ξ q : iProp Σ := own proph_name(◯ line ξ (fitem q)).
 Local Definition proph_atom pli : iProp Σ :=
   own proph_name (◯ line pli.pv (aitem pli.val)).
 Definition proph_obs φπ : iProp Σ :=
-  ∃L, ⌜∀π, π ◁ L → φπ π⌝ ∗ [∗ list] pli ∈ L, proph_atom pli.
+  ∃L, ⌜∀π, π ◁ L → φπ π⌝ ∗ [∗ tlist] pli ∈ L, proph_atom pli.
 
 End defs.
 
 Notation "q :[ ξ ]" := (proph_tok ξ q)
   (at level 2, left associativity, format "q :[ ξ ]") : bi_scope.
-Notation "q :+[ ξs ]" := ([∗ list] ξ ∈ ξs, q:[ξ])%I
+Notation "q :+[ ξs ]" := ([∗ tlist] ξ ∈ ξs, q:[ξ])%I
   (at level 2, left associativity, format "q :+[ ξs ]") : bi_scope.
 Notation ".⟨ φπ ⟩" := (proph_obs φπ%type%stdpp)
   (at level 1, format ".⟨ φπ ⟩") : bi_scope.
@@ -258,15 +250,15 @@ Qed.
 
 (** Manipulating Tokens *)
 
-Lemma proph_tok_singleton ξ q : q:[ξ] ⊣⊢ q:+[[ξ]].
+Lemma proph_tok_singleton ξ q : q:[ξ] ⊣⊢ q:+[^[ξ]].
 Proof. by rewrite /= right_id. Qed.
 
 Lemma proph_tok_combine ξs ζs q q' :
   q:+[ξs] -∗ q':+[ζs] -∗
-    ∃q'', q'':+[ξs ++ ζs] ∗ (q'':+[ξs ++ ζs] -∗ q:+[ξs] ∗ q':+[ζs]).
+    ∃q'', q'':+[ξs ^++ ζs] ∗ (q'':+[ξs ^++ ζs] -∗ q:+[ξs] ∗ q':+[ζs]).
 Proof.
-  case (Qp_lower_bound q q')=> [q''[?[?[->->]]]]. iIntros "[??][??]".
-  iExists q''. iFrame. iIntros "[$$]".
+  case (Qp_lower_bound q q')=> [q''[?[?[->->]]]]. iIntros "[ξs ξs'][ζs ζs']".
+  iExists q''. rewrite big_sepTL_app. iFrame "ξs ξs' ζs ζs'". iIntros "[$$]".
 Qed.
 
 (** Initialization *)
@@ -276,8 +268,8 @@ Lemma proph_init `{!prophPreG Σ} E :
 Proof.
   move=> ?. iMod (own_alloc (● ε)) as (γ) "Own"; [by apply auth_auth_valid|].
   set IProphG := ProphG Σ _ γ. iExists IProphG.
-  iMod (inv_alloc _ _ proph_inv with "[Own]") as "?"; [|done]. iModIntro.
-  iExists ε. iFrame. iPureIntro. exists []. split; [done|] => ???.
+  iMod (inv_alloc _ _ proph_inv with "[Own]"); [|done]. iModIntro.
+  iExists ε. iFrame "Own". iPureIntro. exists ^[]. split; [done|] => ???.
   rewrite lookup_empty. split=> Hyp; inversion Hyp.
 Qed.
 
@@ -294,7 +286,7 @@ Proof.
   { by apply auth_update_alloc,
       discrete_fun_insert_local_update, alloc_singleton_local_update. }
   iModIntro. iSplitL "Auth"; last first. { iModIntro. iExists i. by iFrame. }
-  iModIntro. iExists S'. iFrame. iPureIntro. exists L.
+  iModIntro. iExists S'. iFrame "Auth". iPureIntro. exists L.
   split; [done|] => Bp j ?. rewrite /S' /add_line /discrete_fun_insert -Sim.
   case (decide (Ap = Bp))=> [?|?]; [|done]. subst =>/=.
   case (decide (i = j))=> [<-|?]; [|by rewrite lookup_insert_ne].
@@ -306,9 +298,9 @@ Qed.
 Local Lemma proph_tok_out S L ξ q :
   S :~ L → own proph_name (● S) -∗ q:[ξ] -∗ ⌜ξ ∉ res L⌝.
 Proof.
-  move=> Sim. iIntros "Auth Tok".
-  iDestruct (own_valid_2 with "Auth Tok") as %ValBoth. iPureIntro.
-  move=> /(elem_of_list_fmap_2 pli_pv) [[[Ap ?]?] [? /Sim Eqv]]. subst.
+  move=> Sim. iIntros "Auth ξ".
+  iDestruct (own_valid_2 with "Auth ξ") as %ValBoth. iPureIntro.
+  move=> /elem_of_tmap [[[Ap ?]?][? /Sim Eqv]]. subst.
   move: ValBoth=> /auth_both_valid_discrete [Inc _].
   move/(discrete_fun_included_spec_1 _ _ Ap) in Inc.
   rewrite /line discrete_fun_lookup_singleton /= in Inc.
@@ -319,7 +311,7 @@ Qed.
 
 Local Lemma proph_tok_ne ξ ζ q : 1:[ξ] -∗ q:[ζ] -∗ ⌜ξ ≠ ζ⌝.
 Proof.
-  iIntros "Tok Ptok". iDestruct (own_valid_2 with "Tok Ptok") as %ValBoth.
+  iIntros "ξ ζ". iDestruct (own_valid_2 with "ξ ζ") as %ValBoth.
   iPureIntro=> ?. subst. move: ValBoth.
   rewrite -auth_frag_op auth_frag_valid discrete_fun_singleton_op
     discrete_fun_singleton_valid singleton_op singleton_valid -Cinl_op
@@ -329,32 +321,26 @@ Qed.
 Lemma proph_resolve E ξ vπ ζs q : ↑prophN ⊆ E → vπ ./ ζs →
   proph_ctx -∗ 1:[ξ] -∗ q:+[ζs] ={E}=∗ ⟨π, π ξ = vπ π⟩ ∗ q:+[ζs].
 Proof.
-  move: ξ vπ => [Ap i] vπ. set ξ := PVar Ap i. iIntros (? Dep) "? Tok Ptoks".
+  move: ξ vπ => [Ap i] vπ. set ξ := PVar Ap i. iIntros (? Dep) "? ξ ζs".
   iInv prophN as (S) "> [(%L & %Ok & %Sim) Auth]".
-  iDestruct (proph_tok_out with "Auth Tok") as %Outξ; [done|].
-  set L' := .{ξ := vπ} :: L. iAssert ⌜∀ζ, ζ ∈ ζs → ζ ∉ res L'⌝%I as %Outζs.
-  { iIntros (? In).
-    iDestruct (big_sepL_elem_of with "Ptoks") as "Ptok"; [apply In|].
-    iDestruct (proph_tok_ne with "Tok Ptok") as %?.
-    iDestruct (proph_tok_out with "Auth Ptok") as %?; [done|].
-    by rewrite not_elem_of_cons. }
-  set S' := add_line ξ (aitem vπ) S.
-  iMod (own_update_2 _ _ _ (● S' ⋅ ◯ line ξ (aitem vπ)) with "Auth Tok")
-    as "[Auth #?]".
+  iDestruct (proph_tok_out with "Auth ξ") as %Outξ; [done|].
+  set L' := .{ξ := vπ} ^:: L. iAssert ⌜∀ζ, ζ ∈ ζs → ζ ∉ res L'⌝%I as %Outζs.
+  { iIntros (? In). iDestruct (big_sepTL_elem_of with "ζs") as "ζ"; [done|].
+    rewrite/= not_elem_of_tcons. iDestruct (proph_tok_ne with "ξ ζ") as %?.
+    by iDestruct (proph_tok_out with "Auth ζ") as %?. }
+  set S' := add_line ξ (aitem vπ) S. iMod (own_update_2 _ _ _
+    (● S' ⋅ ◯ line ξ (aitem vπ)) with "Auth ξ") as "[Auth #?]".
   { apply auth_update, discrete_fun_singleton_local_update_any,
-      singleton_local_update_any => ? _. by apply exclusive_local_update. }
+      singleton_local_update_any=> ? _. by apply exclusive_local_update. }
   iModIntro. iSplitL "Auth"; last first.
-  { iModIntro. iFrame. iExists [.{ξ:=vπ}]. rewrite big_sepL_singleton.
-    iSplitR; [|done]. iPureIntro=> ? Sat. by inversion Sat. }
-  iModIntro. iExists S'. iFrame. iPureIntro. exists L'. split.
-  { split; [done| split; [|done]] => ?? Eqv. apply Dep => ? /Outζs ?.
-    by apply Eqv. }
-  have InLNe ζ wπ : .{ζ:=wπ} ∈ L → ξ ≠ ζ.
-  { move=> /(elem_of_list_fmap_1 pli_pv) ??. by subst. }
-  move=> Bp j ?. rewrite elem_of_cons.
-  case (decide (ξ = PVar Bp j))=> [Eq|?].
-  { inversion Eq. subst.
-    rewrite /S' /add_line discrete_fun_lookup_insert lookup_insert. split.
+  { iModIntro. iFrame "ζs". iExists ^[.{ξ := vπ}]. rewrite/= right_id.
+    iSplitR; [|done]. by iPureIntro=> ? [? _]. }
+  iModIntro. iExists S'. iFrame "Auth". iPureIntro. exists L'. split.
+  { split; [done|]. split; [|done]=> ?? Eqv. apply Dep=> ? /Outζs ?. by apply Eqv. }
+  have InLNe ζ wπ : .{ζ := wπ} ∈ L → ξ ≠ ζ.
+  { move=> /(elem_of_tmap_1 pli_pv) ??. by subst. }
+  move=> Bp j ?. rewrite elem_of_tcons. case (decide (ξ = PVar Bp j))=> [[=??]|?].
+  { subst. rewrite /S' /add_line discrete_fun_lookup_insert lookup_insert. split.
     - move=> /(inj (Some ∘ aitem)) ->. by left.
     - move=> [Eq'|/InLNe ?]; by [dependent destruction Eq'|]. }
   have Eqv : S' Bp !! j ≡ S Bp !! j.
@@ -368,7 +354,7 @@ Qed.
 (** Manipulating Prophecy Observations *)
 
 Lemma proph_obs_true φπ : (∀π, φπ π) → ⊢ ⟨π, φπ π⟩.
-Proof. move=> ?. iExists []. by iSplit. Qed.
+Proof. move=> ?. iExists ^[]. by iSplit. Qed.
 
 Lemma proph_obs_impl φπ ψπ : (∀π, φπ π → ψπ π) → .⟨φπ⟩ -∗ .⟨ψπ⟩.
 Proof. move=> Imp. do 2 f_equiv. move=> ?. by apply Imp. Qed.
@@ -378,21 +364,21 @@ Proof. move=> Eq. apply proph_obs_impl=> ?. by rewrite Eq. Qed.
 
 Lemma proph_obs_and φπ ψπ : .⟨φπ⟩ -∗ .⟨ψπ⟩ -∗ ⟨π, φπ π ∧ ψπ π⟩.
 Proof.
-  iIntros "(%L & %SatTo &?) (%L' & %SatTo' &?)". iExists (L ++ L'). iFrame.
-  iPureIntro=> ? /Forall_app [??]. split; by [apply SatTo|apply SatTo'].
+  iIntros "(%L & %SatTo & Atom) (%L' & %SatTo' & Atom')". iExists (L ^++ L').
+  rewrite big_sepTL_app. iFrame "Atom Atom'". iPureIntro=> ? /tforall_app [??].
+  split; by [apply SatTo|apply SatTo'].
 Qed.
 
 Lemma proph_obs_sat E φπ :
   ↑prophN ⊆ E → proph_ctx -∗ .⟨φπ⟩ ={E}=∗ ⌜∃π₀, φπ π₀⌝.
 Proof.
   iIntros "% ? (%L' & %SatTo & #Atoms)". iInv prophN as (S) ">[(%L & %Ok & %Sim) Auth]".
-  move: (Ok)=> /proph_ok_sat [π /Forall_forall Sat]. iModIntro.
-  iAssert ⌜π ◁ L'⌝%I as %?; last first.
-  { iSplitL; last first. { iPureIntro. exists π. by apply SatTo. }
-    iModIntro. iExists S. iFrame. iPureIntro. by exists L. }
-  rewrite /proph_sat Forall_forall. iIntros ([[Ap i] vπ] In) =>/=.
+  move: (Ok)=> /proph_ok_sat [π /tforall_elem_of Sat]. iModIntro.
+  iAssert ⌜π ◁ L'⌝%I as %?; last first. { iSplitL. { iModIntro. iExists S.
+  iFrame "Auth". by iExists L. } iPureIntro. exists π. by apply SatTo. }
+  rewrite /proph_sat tforall_elem_of. iIntros ([[Ap i] vπ] In) =>/=.
   iAssert (proph_atom .{PVar Ap i := vπ}) with "[Atoms]" as "Atom".
-  { iApply big_sepL_elem_of; by [apply In|]. }
+  { iApply big_sepTL_elem_of; by [apply In|]. }
   iDestruct (own_valid_2 with "Auth Atom") as %ValBoth. iPureIntro.
   move: ValBoth=> /auth_both_valid_discrete [Inc Val].
   apply (Sat .{PVar Ap i := vπ}), Sim.
