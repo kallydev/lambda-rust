@@ -409,7 +409,7 @@ Section typing.
   Proof.
     iIntros (<- ->) "#Hbody /=". iIntros (tid) "#LFT _ $ $ #HT". iApply wp_value.
     rewrite tctx_interp_singleton. iLöb as "IH". iExists _. iSplit.
-    { unlock. rewrite /= decide_left. done. }
+    { unlock. rewrite /= decide_True_pi. done. }
     iExists fb, _, argsb, e, _. iSplit. done. iSplit. done. iNext.
     iIntros (x ϝ k args) "!#". iIntros (tid') "_ HE Htl HL HC HT'".
     iApply ("Hbody" with "LFT HE Htl HL HC").
