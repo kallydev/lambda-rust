@@ -441,7 +441,7 @@ Section type.
   Proof.
     revert l; induction n; intros l.
     - rewrite shift_loc_0. set_solver+.
-    - rewrite -Nat.add_1_l Nat2Z.inj_add /= IHn shift_loc_assoc.
+    - rewrite -Nat.add_1_l /= IHn shift_loc_assoc.
       set_solver+.
   Qed.
 
@@ -450,12 +450,12 @@ Section type.
   Proof.
     revert l; induction n; intros l.
     - simpl. set_solver+.
-    - rewrite -Nat.add_1_l Nat2Z.inj_add /=.
-      apply disjoint_union_l. split; last (rewrite -shift_loc_assoc; exact: IHn).
+    - rewrite -Nat.add_1_l -shift_loc_assoc /=.
+      apply disjoint_union_l. split; last exact : IHn.
       clear IHn. revert n; induction m; intros n; simpl; first set_solver+.
       rewrite shift_loc_assoc. apply disjoint_union_r. split.
       + apply ndot_ne_disjoint. destruct l. intros [=]. lia.
-      + rewrite -Z.add_assoc. move:(IHm (n + 1)%nat). rewrite Nat2Z.inj_add //.
+      + move:(IHm (n + 1)%nat). by rewrite -!shift_loc_assoc.
   Qed.
 
   Lemma shr_locsE_shrN l n :
