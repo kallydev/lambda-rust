@@ -9,20 +9,20 @@ Set Default Proof Using "Type".
    created, and the payload could be weakened without synchronizing
    with the end of the lifetime (remember that the underlying payload
    is not necessarily independent of the view for views older than V). *)
-Definition at_bor `{!invG Σ, !lftG Lat E0 Σ} κ N (P : monPred _ _) : monPred _ _ :=
+Definition at_bor `{!invG Σ, !lftG Σ Lat userE} κ N (P : monPred _ _) : monPred _ _ :=
   (∃ i, ⌜N ## lftN⌝ ∗ &{κ,i}P ∗ ⎡inv N (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&at{ κ , N }" := (at_bor κ N) (format "&at{ κ , N }") : bi_scope.
 
 Section atomic_bors.
-  Context `{!invG Σ, !lftG Lat E0 Σ}.
+  Context `{!invG Σ, !lftG Σ Lat userE}.
 
   Global Instance at_bor_ne κ n N : Proper (dist n ==> dist n) (at_bor κ N).
   Proof. solve_proper. Qed.
   Global Instance at_bor_contractive κ N : Contractive (at_bor κ N).
   Proof. solve_contractive. Qed.
-  Global Instance at_bor_proper κ N : Proper ((≡) ==> (≡)) (at_bor κ N).
+  Global Instance at_bor_proper κ N : Proper ((⊣⊢) ==> (⊣⊢)) (at_bor κ N).
   Proof. solve_proper. Qed.
-  Global Instance at_bor_persistent κ N P : Persistent (&at{κ, N}P) := _.
+  Global Instance at_bor_persistent κ N P : Persistent (&at{κ, N} P) := _.
 
   Lemma at_bor_iff N P P' κ :
     ▷ □ (P ↔ P') -∗ &at{κ, N}P -∗ &at{κ, N}P'.
@@ -31,7 +31,8 @@ Section atomic_bors.
     iExists i. iFrame "#%". iApply (idx_bor_iff with "[HPP'] HP")=>/=. auto.
   Qed.
 
-  Lemma bor_share N P E κ : N ## lftN → &{κ}P ={E}=∗ &at{κ, N}P.
+  Lemma bor_share N P E κ :
+    N ## lftN → &{κ}P ={E}=∗ &at{κ, N}P.
   Proof.
     iIntros (HN) "HP". rewrite bor_unfold_idx. iDestruct "HP" as (i) "(#?&Hown)".
     iExists i. iFrame "#%". iMod (inv_alloc with "[Hown]") as "$"; [|done]. iNext.

@@ -6,9 +6,9 @@ Set Default Proof Using "Type".
 Import uPred.
 Implicit Types (Lat : latticeT) (E : coPset).
 
-Definition borN : namespace := lftN .@ "bor".
 Definition inhN : namespace := lftN .@ "inh".
 Definition mgmtN : namespace := lftN .@ "mgmt".
+Definition borN : namespace := lftN .@ "bor".
 
 Definition atomic_lft := positive.
 (* HACK : We need to make sure this is not in the top-level context,
@@ -21,13 +21,13 @@ End lft_notation.
 Definition static : lft := (∅ : gmultiset _).
 Instance lft_intersect : Meet lft := λ κ κ', κ ⊎ κ'.
 
+Definition positive_to_lft (p : positive) : lft := {[+ p +]}.
 Inductive bor_state {Lat} :=
   | Bor_in (V : Lat)
   | Bor_open (q : frac) (Vtok : Lat) (V : Lat)
   | Bor_rebor (κ : lft) (V : Lat).
 Arguments bor_state : clear implicits.
-
-Canonical Structure bor_stateO Lat := leibnizO (bor_state Lat).
+Canonical bor_stateO Lat := leibnizO (bor_state Lat).
 
 Record lft_names := LftNames {
   bor_name : gname;
@@ -42,7 +42,7 @@ Definition ilftUR := gmapUR lft (agreeR lft_namesO).
 Definition borUR Lat := gmapUR slice_name (exclR (bor_stateO Lat)).
 Definition inhUR := gset_disjUR slice_name.
 
-Class lftG Lat E0 Σ := LftG {
+Class lftG Σ Lat (userE : coPset) := LftG {
   lft_box :> boxG Lat Σ;
   alft_inG :> inG Σ (authR (alftUR Lat));
   alft_name : gname;
@@ -51,11 +51,11 @@ Class lftG Lat E0 Σ := LftG {
   lft_bor_inG :> inG Σ (authR (borUR Lat));
   lft_cnt_inG :> inG Σ (authR natUR);
   lft_inh_inG :> inG Σ (authR inhUR);
-  E0_lftN_disj : ↑lftN ## E0;
+  userE_lftN_disj : ↑lftN ## userE;
 }.
 Definition lftG' := lftG.
 
-Class lftPreG Lat Σ := LftPreG {
+Class lftPreG Σ Lat := LftPreG {
   lft_preG_box :> boxG Lat Σ;
   alft_preG_inG :> inG Σ (authR (alftUR Lat));
   ilft_preG_inG :> inG Σ (authR ilftUR);
@@ -69,7 +69,7 @@ Definition lftΣ Lat : gFunctors :=
   #[ boxΣ Lat; GFunctor (authR (alftUR Lat)); GFunctor (authR ilftUR);
      GFunctor (authR (borUR Lat)); GFunctor (authR natUR);  GFunctor (authR inhUR) ].
 Instance subG_lftPreG Lat Σ :
-  subG (lftΣ Lat) Σ → lftPreG Lat Σ.
+  subG (lftΣ Lat) Σ → lftPreG Σ Lat.
 Proof. solve_inG. Qed.
 
 Definition bor_filled {Lat} (s : bor_state Lat) : option Lat :=
@@ -84,7 +84,7 @@ Definition to_borUR {Lat} : gmap slice_name (bor_state Lat) → borUR Lat :=
   fmap Excl.
 
 Section defs.
-  Context {Σ Lat} `{!invG Σ, !lftG Lat E0 Σ}.
+  Context `{!invG Σ, !lftG Σ Lat userE}.
 
   Notation iProp := (iProp Σ).
   Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
@@ -141,8 +141,7 @@ Section defs.
 
    Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → Lat → iProp)
        (Vs : lft → Lat) (I : gmap lft lft_names) : iProp :=
-     (lft_bor_dead κ ∗
-       own_ilft_auth I ∗
+     (own_ilft_auth I ∗
        [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ (Vs κ'))%I.
 
    Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → monPred)
@@ -153,7 +152,7 @@ Section defs.
            ⌜Vκ ⊑ Vs κ⌝ -∗
            ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
            lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V)
-             ={↑borN ∪ E0}=∗
+             ={userE ∪ ↑borN}=∗
            lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤)%I.
 
    Definition lft_inv_alive_go (κ : lft)
@@ -237,7 +236,7 @@ Typeclasses Opaque lft_tok lft_dead bor_cnt lft_bor_alive lft_bor_dead
   idx_bor_own idx_bor raw_bor bor.
 
 Section basic_properties.
-Context `{!invG Σ, !lftG Lat E0 Σ}.
+Context `{!invG Σ, !lftG Σ Lat userE}.
 Implicit Types κ : lft.
 
 Notation iProp := (iProp Σ).
@@ -248,7 +247,7 @@ Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Vs I n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   lft_vs_inv_go κ f Vs I ≡{n}≡ lft_vs_inv_go κ f' Vs I.
 Proof.
-  intros Hf. apply sep_ne, sep_ne, big_opS_ne=> // κ' ?.
+  intros Hf. apply sep_ne, big_opS_ne=> // κ' ?.
   apply forall_ne=> Hκ. by rewrite Hf.
 Qed.
 
@@ -279,7 +278,7 @@ Proof.
   unfold pointwise_relation. auto using lft_inv_alive_go_ne.
 Qed.
 Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) Vs :
-  lft_vs_inv κ Vs I ⊣⊢ lft_bor_dead κ ∗
+  lft_vs_inv κ Vs I ⊣⊢
     own_ilft_auth I ∗
     [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' (Vs κ').
 Proof.
@@ -291,7 +290,7 @@ Lemma lft_vs_unfold κ Pb Pi :
      ∀ (I : gmap lft lft_names) (Vs : lft → Lat),
        ⌜Vκ ⊑ Vs κ⌝ -∗
        ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
-       lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V) ={↑borN ∪ E0}=∗
+       lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V) ={userE ∪ ↑borN}=∗
        lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤.
 Proof. done. Qed.
 
@@ -357,4 +356,11 @@ Proof. rewrite /idx_bor_own. apply _. Qed.
 
 Global Instance lft_ctx_persistent : Persistent lft_ctx.
 Proof. rewrite /lft_ctx. apply _. Qed.
+
+Global Instance positive_to_lft_inj : Inj eq eq positive_to_lft.
+Proof.
+  unfold positive_to_lft. intros x y Hxy.
+  apply gmultiset_elem_of_singleton. rewrite -Hxy.
+  set_solver.
+Qed.
 End basic_properties.

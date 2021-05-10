@@ -21,11 +21,11 @@ Section rwlockreadguard.
        ty_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
-           ∃ ν q γs β, ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
+           ∃ ν q γs β tid_own, ty.(ty_shr) (α ⊓ ν) tid (l +ₗ 1) ∗
              α ⊑ β ∗ q.[ν] ∗ rwown γs (reading_st q ν) ∗
-             □ (1.[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν]) ∗
+             □ (1.[ν] ={↑lftN ∪ lft_userE}[lft_userE]▷=∗ [†ν]) ∗
              (∃ γ tyO tyS, (∃ t n, GPS_SWSharedReader l t () #n q γ) ∗
-                  rwlock_proto l γ γs β tyO tyS tid ty)
+                  rwlock_proto l γ γs β tyO tyS tid_own tid ty)
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -44,6 +44,7 @@ Section rwlockreadguard.
     iMod (bor_exists with "LFT Hb") as (q') "Hb". done.
     iMod (bor_exists with "LFT Hb") as (γs) "Hb". done.
     iMod (bor_exists with "LFT Hb") as (β) "Hb". done.
+    iMod (bor_exists with "LFT Hb") as (tid_own) "Hb". done.
     iMod (bor_sep with "LFT Hb") as "[Hshr Hb]". done.
     iMod (bor_persistent with "LFT Hshr Htok") as "[#Hshr Htok]". done.
     iMod (bor_sep with "LFT Hb") as "[Hαβ Hb]". done.
@@ -78,23 +79,23 @@ Section rwlockreadguard.
   Global Instance rwlockreadguard_mono E L :
     Proper (flip (lctx_lft_incl E L) ==> eqtype E L ==> subtype E L) rwlockreadguard.
   Proof.
-    iIntros (α1 α2 Hα ty1 ty2 Hty q) "HL".
+    iIntros (α1 α2 Hα ty1 ty2 Hty qmax qL) "HL".
     iDestruct (proj1 Hty with "HL") as "#Hty". iDestruct (Hα with "HL") as "#Hα".
     iDestruct (rwlock_proto_proper with "HL") as "#Hty1ty2"; first done.
-    iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
+    iIntros "!> #HE". iDestruct ("Hα" with "HE") as %Hα1α2.
     iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [|iSplit; iModIntro].
     - done.
     - iIntros (tid [|[[]|][]]) "H"; try done.
-      iDestruct "H" as (ν q' γs β) "(#Hshr & #H⊑ & Htok & Hown & Hinh & Hinv)".
-      iExists ν, q', γs, β. iFrame "∗". iSplit; last iSplit.
+      iDestruct "H" as (ν q' γs β tid_own) "(#Hshr & #H⊑ & Htok & Hown & Hinh & Hinv)".
+      iExists ν, q', γs, β, tid_own. iFrame "∗". iSplit; last iSplit.
       + iApply ty_shr_mono; last by iApply "Hs".
-        iApply lft_intersect_mono. done. iApply lft_incl_refl.
-      + by iApply lft_incl_trans.
+        iApply lft_intersect_mono; first by iApply lft_incl_syn_sem. iApply lft_incl_refl.
+      + iApply lft_incl_trans; first by iApply lft_incl_syn_sem. done.
       + iDestruct "Hinv" as (γ tyO tyS) "(R & inv)".
         iExists γ, tyO, tyS. iFrame "R". by iApply ("Hty1ty2" with "HE").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "[Hf Hshr]". iExists l'.
       iFrame. iApply ty_shr_mono; last by iApply "Hs".
-      iApply lft_intersect_mono. done. iApply lft_incl_refl.
+      iApply lft_intersect_mono; first by iApply lft_incl_syn_sem. iApply lft_incl_refl.
   Qed.
   Global Instance rwlockreadguard_mono_flip E L :
     Proper (lctx_lft_incl E L ==> eqtype E L ==> flip (subtype E L))
@@ -120,8 +121,19 @@ Section rwlockreadguard.
   Qed.
 
   (* POSIX requires the unlock to occur from the thread that acquired
-     the lock, so Rust does not implement Send for RwLockWriteGuard. We could
-     prove this. *)
+     the lock, so Rust does not implement Send for RwLockWriteGuard. We can
+     prove this for our spinlock implementation, however. *)
+  Global Instance rwlockreadguard_send α ty :
+    Sync ty → Send (rwlockreadguard α ty).
+  Proof.
+    iIntros (??? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
+    iApply bi.exist_mono. iIntros (κ); simpl. apply bi.equiv_entails.
+    repeat lazymatch goal with
+           | |- (ty_shr _ _ _ _) ≡ (ty_shr _ _ _ _) => by apply sync_change_tid'
+           | |- (rwlock_proto _ _ _ _ _ _ _ _ _) ≡ _ => by apply rwlock_proto_change_tid_shr
+           | |- _ => f_equiv
+           end.
+  Qed.
 End rwlockreadguard.
 
-Hint Resolve rwlockreadguard_mono' rwlockreadguard_proper' : lrust_typing.
+Global Hint Resolve rwlockreadguard_mono' rwlockreadguard_proper' : lrust_typing.

@@ -17,7 +17,7 @@ Lemma and_extract_own `{inG Σ A} γ (x : A) (P : iProp Σ) :
   own γ x ∧ P -∗ own γ x ∗ (own γ x -∗ P).
 Proof. rewrite own.own_eq. apply and_extract_ownM. Qed.
 
-Lemma and_extract_own_bor `{lftG Lat E0 Σ} κ σ (P : iProp Σ) :
+Lemma and_extract_own_bor `{lftG Σ Lat userE} κ σ (P : iProp Σ) :
   own_bor κ σ ∧ P -∗ own_bor κ σ ∗ (own_bor κ σ -∗ P).
 Proof.
   rewrite /own_bor bi.and_exist_r bi.exist_elim=>// γ.
@@ -29,7 +29,7 @@ Proof.
 Qed.
 
 Section reborrow.
-Context `{!invG Σ, !lftG Lat E0 Σ, LatBottom Lat}.
+Context `{!invG Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
 
 (* Notice that taking lft_inv for both κ and κ' already implies
@@ -102,11 +102,8 @@ Proof.
   clear dependent Iinv I.
   iNext. rewrite lft_vs_unfold. iExists Vκ', (S n). iFrame "Hn●". iSplit; [done|].
   iIntros (I Vs) "% % Hinv [HP HPb] #Hκ†".
-  rewrite {1}lft_vs_inv_unfold; iDestruct "Hinv" as "(Hκ'dead & HI & Hinv)".
+  rewrite {1}lft_vs_inv_unfold; iDestruct "Hinv" as "(HI & Hinv)".
   iDestruct (own_bor_auth with "HI Hi") as %?.
-  iAssert ⌜κ' ∈ dom (gset _) I⌝%I as "%" .
-  { rewrite /lft_bor_dead. iDestruct "Hκ'dead" as (??) "[H _]".
-    iApply (own_bor_auth with "HI H"). }
   iDestruct (big_sepS_delete _ _ κ with "Hinv") as "[Hκalive Hinv]"; [done|].
   rewrite lft_inv_alive_unfold.
   iDestruct ("Hκalive" with "[//]") as (Pb' Pi') "(Hκalive & Hvs' & Hinh)".
@@ -139,9 +136,9 @@ Proof.
   { by rewrite lookup_fmap HB. }
   iModIntro.
   rewrite big_sepM_delete //. simpl. iDestruct "HB" as "[(% & _ & H1◯) HB]".
-  iMod ("Hvs" $! I Vs with "[%] [//] [Hκ'dead HI Hinv Hvs' Hinh HB● Hbox HB]
+  iMod ("Hvs" $! I Vs with "[%] [//] [HI Hinv Hvs' Hinh HB● Hbox HB]
                          [$HPb $Hi] Hκ†") as "($ & $ & Hcnt')"; [solve_lat| |].
-  { rewrite lft_vs_inv_unfold. iFrame "Hκ'dead HI".
+  { rewrite lft_vs_inv_unfold. iFrame "HI".
     iApply (big_sepS_delete _ (dom (gset lft) I) with "[- $Hinv]"); [done|].
     iIntros (_). rewrite lft_inv_alive_unfold.
     iExists Pb', Pi'. iFrame "Hvs' Hinh". rewrite /lft_bor_alive.
@@ -199,7 +196,7 @@ Proof.
     iExists (delete i' B). rewrite -fmap_delete. iFrame.
     rewrite fmap_delete -insert_delete delete_insert ?lookup_delete //=. }
   { iModIntro. iModIntro. iApply (lft_vs_cons with "[] Hvs").
-    iIntros (??) "HD %% [??] %% _ !>". iFrame "HD". iNext. iRewrite "HeqPb'". iFrame. }
+    iIntros "%% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.
   { iApply monPred_in_elim. done. by iFrame. }

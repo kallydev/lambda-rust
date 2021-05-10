@@ -4,7 +4,7 @@ From lrust.lifetime Require Import at_borrow.
 From gpfsl.gps Require Import middleware.
 
 Section gps_at_bor_SP.
-Context `{!noprolG Σ, !gpsG Σ Prtcl, !lftG view_Lat (↑histN) Σ} (N: namespace).
+Context `{!noprolG Σ, !gpsG Σ Prtcl, !lftG Σ view_Lat (↑histN)} (N: namespace).
 Local Notation vProp := (vProp Σ).
 
 Implicit Types (IP : interpO Σ Prtcl) (IPC: interpCasO Σ Prtcl) (l : loc)
@@ -231,7 +231,7 @@ Qed.
 End gps_at_bor_SP.
 
 Section gps_at_bor_PP.
-Context `{!noprolG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG view_Lat (↑histN) Σ}
+Context `{!noprolG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG Σ view_Lat (↑histN)}
         (N: namespace).
 Local Notation vProp := (vProp Σ).
 

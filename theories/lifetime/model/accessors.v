@@ -4,7 +4,7 @@ From iris.algebra Require Import csum auth excl frac gmap agree gset.
 Set Default Proof Using "Type".
 
 Section accessors.
-Context `{!invG Σ, !lftG Lat E0 Σ}.
+Context `{!invG Σ, !lftG Σ Lat userE}.
 Implicit Types κ : lft.
 
 (* Internal helper lemmas *)
@@ -185,7 +185,7 @@ Proof.
   - unfold lft_inv. iExists (Vtok' ⊔ Vκ). iSplit; [by eauto using ame_hv_κ|]. iLeft. iSplit.
     + rewrite lft_inv_alive_unfold. iExists _, _. iFrame.
     + eauto using ame_lft_alive_in.
-  - iApply (@big_sepS_impl with "[$Hclose']"). iIntros "!# * % ?". by iApply ame_lft_inv.
+  - iApply (@big_sepS_impl with "[$Hclose']"). iIntros "!> * % ?". by iApply ame_lft_inv.
 Qed.
 
 (** Indexed borrow *)
@@ -199,8 +199,8 @@ Proof.
   unfold idx_bor. iIntros (HE) "#LFT [#Hle #Hs] Hbor Htok".
   iDestruct "Hs" as (P') "[#HPP' Hs]". destruct i as [κ' s].
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". solve_ndisj.
-  iMod (idx_bor_acc_internal with "LFT Hs Hbor Htok") as (V) "(% & HP & Hclose')".
-    solve_ndisj. solve_ndisj.
+  iMod (idx_bor_acc_internal with "LFT Hs Hbor Htok") as (V) "(% & HP & Hclose')";
+    [solve_ndisj|solve_ndisj|].
   iExists (V ⊔ Vtok). iSplitR; [by iPureIntro; f_equiv|]. iModIntro. iSplitL "HP".
   - iNext. by iApply "HPP'".
   - iIntros (Vtok' ?) "HP". iMod ("Hclose'" with "[//] [HP]") as "[$ Htok]".
@@ -210,11 +210,11 @@ Qed.
 
 (** Basic borrows  *)
 Lemma add_vs Pb Pb' P Q Pi κ :
-  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ <subj> [†κ] ={E0}=∗ ▷ P) -∗
+  ▷ (Pb ≡ (P ∗ Pb')) -∗ lft_vs κ Pb Pi -∗ (▷ Q -∗ <subj> [†κ] ={userE}=∗ ▷ P) -∗
   lft_vs κ (Q ∗ Pb') Pi.
 Proof.
   iIntros "#HEQ Hvs HvsQ". iApply (lft_vs_cons with "[-Hvs] Hvs").
-  iIntros "$ [HQ HPb'] #H†".
+  iIntros "[HQ HPb'] #H†".
   iApply fupd_mask_mono; [|iMod ("HvsQ" with "HQ H†") as "HP"].
     set_solver.
   iModIntro. iNext. iRewrite "HEQ". iFrame.
@@ -235,7 +235,7 @@ Qed.
 Lemma bor_acc_strong E q κ P :
   ↑lftN ⊆ E →
   ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', κ ⊑ κ' ∗ ▷ P ∗
-    ∀ Q, ▷ (▷ Q -∗ <subj> [†κ'] ={E0}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+    ∀ Q, ▷ (▷ Q -∗ <subj> [†κ'] ={userE}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
 Proof.
   unfold bor, raw_bor. iIntros (HE) "#LFT Hbor Htok".
   iDestruct "Hbor" as (κ'') "(#Hle & Htmp)". iDestruct "Htmp" as (s'') "(Hbor & #Hs)".
@@ -292,7 +292,7 @@ Proof.
       rewrite -fmap_delete lookup_fmap fmap_None
               -fmap_None -lookup_fmap fmap_delete //. }
   iDestruct "Hown" as "[Hown Hbor]".
-  iAssert (▷ (▷ Q -∗ <subj> [†κ''] ={E0}=∗ ▷ P'))%I with "[HvsQ]" as "HvsQ".
+  iAssert (▷ (▷ Q -∗ <subj> [†κ''] ={userE}=∗ ▷ P'))%I with "[HvsQ]" as "HvsQ".
   { iNext. iIntros "HQ H†". iApply "HPP'". iApply ("HvsQ" with "HQ H†"). }
   iCombine "HV HQ HvsQ" as "HH".
   iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & % & HQ & HvsQ)".
@@ -312,7 +312,7 @@ Proof.
         iFrame "Hinh". iSplitL "Halive"; [iDestruct "Halive" as (?) "?"; by iExists _|].
         iApply (add_vs with "EQ Hvs"). iFrame.
       + eauto using ame_lft_alive_in.
-    - iApply (@big_sepS_impl (uPredI _) with "[$Hclose'']"). iIntros "!# % % ?".
+    - iApply (@big_sepS_impl (uPredI _) with "[$Hclose'']"). iIntros "!> % % ?".
         by iApply ame_lft_inv. }
   iDestruct (monPred_in_elim with "HV' Htok") as "Htok".
   iMod ("Hclose" with "Htok") as "$". iExists κ''. iModIntro.
@@ -327,7 +327,7 @@ Lemma bor_acc_atomic_strong E κ P:
   ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
     (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
        ∀ Q,
-         ▷ (▷ Q -∗ <subj> [†κ'] ={E0}=∗ ▷ P) -∗
+         ▷ (▷ Q -∗ <subj> [†κ'] ={userE}=∗ ▷ P) -∗
          ▷ (⎡P'⎤ ∧ Q)
          ={E∖↑lftN,E}=∗ &{κ'}Q) ∨
     (∃ κ', κ ⊑ κ' ∗ <subj> [†κ'] ∗ |={E∖↑lftN,E}=> True).
@@ -383,7 +383,7 @@ Proof.
   { iModIntro. unfold bor, raw_bor, idx_bor_own.
     iExists (i.1). iSplit; first by iApply lft_incl_refl.
     iExists j. iSplitL "H◯"; [by iExists _; iFrame|].
-    iExists _. iFrame "#". iIntros "!>!#". iSplit; iIntros "H /=".
+    iExists _. iFrame "#". iIntros "!>!>". iSplit; iIntros "H /=".
     - by iApply "H".
     - rewrite /Q'. auto. }
   iModIntro ⎡_⎤%I. iDestruct (add_vs _ _ _ Q' _ _ with "EQ Hvs [HvsQ]") as "Hvs".

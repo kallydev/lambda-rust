@@ -35,10 +35,10 @@ Section rwlock_functions.
   Lemma rwlock_new_type ty `{!TyWf ty} :
     typed_val (rwlock_new ty) (fn(∅; ty) → rwlock ty).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (_ ret ϝ arg). inv_vec arg=>x. simpl_subst.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
+      iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply (type_new (S ty.(ty_size))); [solve_typing..|].
-    iIntros (r tid) "#LFT HE Hna HL Hk HT". simpl_subst.
+    iIntros (r tid qmax) "#LFT HE Hna HL Hk HT". simpl_subst.
     rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "[Hr Hx]". destruct x as [[|lx|]|]; try done.
     iDestruct "Hx" as "[Hx Hx†]". iDestruct "Hx" as (vl) "[Hx↦ Hx]".
@@ -71,10 +71,10 @@ Section rwlock_functions.
   Lemma rwlock_into_inner_type ty `{!TyWf ty} :
     typed_val (rwlock_into_inner ty) (fn(∅; rwlock ty) → ty).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
-      iIntros (_ ret ϝ arg). inv_vec arg=>x. simpl_subst.
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
+      iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply (type_new ty.(ty_size)); [solve_typing..|].
-    iIntros (r tid) "#LFT HE Hna HL Hk HT". simpl_subst.
+    iIntros (r tid qmax) "#LFT HE Hna HL Hk HT". simpl_subst.
     rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "[Hr Hx]". destruct x as [[|lx|]|]; try done.
     iDestruct "Hx" as "[Hx Hx†]".
@@ -104,10 +104,10 @@ Section rwlock_functions.
   Lemma rwlock_get_mut_type ty `{!TyWf ty} :
     typed_val rwlock_get_mut (fn(∀ α, ∅; &uniq{α} (rwlock ty)) → &uniq{α} ty).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst.
-    iIntros (tid) "#LFT HE Hna HL HC HT".
+    iIntros (tid qmax) "#LFT HE Hna HL HC HT".
     rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "[Hx Hx']". destruct x' as [[|lx'|]|];  try iDestruct "Hx'" as "[]".
     iAssert (&{α} (⎡ hist_inv ⎤ ∗ ∃ (z : Z), lx' ↦ #z ∗ ⌜-1 ≤ z⌝) ∗
@@ -156,21 +156,21 @@ Section rwlock_functions.
     typed_val rwlock_try_read
         (fn(∀ α, ∅; &shr{α}(rwlock ty)) → option (rwlockreadguard α ty)).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply type_new; [solve_typing..|]. iIntros (r). simpl_subst.
     iApply type_deref; [solve_typing..|]. iIntros (x'). simpl_subst.
     iApply (type_cont [] [ϝ ⊑ₗ []] (λ _, [x ◁ box (&shr{α}(rwlock ty));
                                             r ◁ box (option (rwlockreadguard α ty))]));
-      [iIntros (k)|iIntros "/= !#"; iIntros (k arg); inv_vec arg];
+      [iIntros (k)|iIntros "/= !>"; iIntros (k arg); inv_vec arg];
       simpl_subst; last first.
     { iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing. }
     iApply (type_cont [] [ϝ ⊑ₗ []] (λ _, [x ◁ _; x' ◁ _; r ◁ _]));
-      [iIntros (loop)|iIntros "/= !#"; iIntros (loop arg); inv_vec arg];
+      [iIntros (loop)|iIntros "/= !>"; iIntros (loop arg); inv_vec arg];
       simpl_subst.
     { iApply type_jump; solve_typing. }
-    iIntros (tid) "#LFT #HE Hna HL Hk HT".
+    iIntros (tid qmax) "#LFT #HE Hna HL Hk HT".
     rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "(Hx & Hx' & Hr)". destruct x' as [[|lx|]|]; try done.
     iDestruct "Hx'" as (β) "#[Hαβ Hinv]".
@@ -210,7 +210,7 @@ Section rwlock_functions.
           (∃ qν ν, (qν).[ν] ∗
             (□ tyS (β ⊓ ν)) ∗
             rwown γs (reading_st qν ν) ∗
-            (□ ((1).[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν])) ∗
+            (□ ((1).[ν] ={↑lftN ∪ lft_userE}[lft_userE]▷=∗ [†ν])) ∗
             GPS_SWSharedReader lx t (() : unitProtocol) #(Z_of_rwlock_st st' + 1) qν γ))%I.
       set Q1: time → () → vProp Σ :=
         (λ t _, rwlock_interp γs β tyO tyS false lx γ t () #(Z_of_rwlock_st st'))%I.
@@ -292,7 +292,7 @@ Section rwlock_functions.
               with "[] LFT HE Hna HL Hk"); first last.
         { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
                   tctx_hasty_val' //. iFrame "Hx Hr".
-          iExists _, _, _, _. iFrame "Hν Hreading H† Hαβ".
+          iExists _, _, _, _, _. iFrame "Hν Hreading H† Hαβ".
           iDestruct ("EqS" with "Hshr") as "Hshr".
           iSplitL "Hshr".
           - iApply ty_shr_mono; last done.
@@ -332,16 +332,16 @@ Section rwlock_functions.
     typed_val rwlock_try_write
         (fn(∀ α, ∅; &shr{α}(rwlock ty)) → option (rwlockwriteguard α ty)).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
       iIntros (α ϝ ret arg). inv_vec arg=>x. simpl_subst.
     iApply (type_cont [_] [ϝ ⊑ₗ []] (λ r, [x ◁ box (&shr{α}(rwlock ty));
                                         (r!!!0%fin:val) ◁ box (option (rwlockwriteguard α ty))]));
-      [iIntros (k)|iIntros "/= !#"; iIntros (k arg); inv_vec arg=>r];
+      [iIntros (k)|iIntros "/= !>"; iIntros (k arg); inv_vec arg=>r];
       simpl_subst; last first.
     { iApply type_delete; [solve_typing..|]. iApply type_jump; solve_typing. }
     iApply type_new; [solve_typing..|]. iIntros (r). simpl_subst.
     iApply type_deref; [solve_typing..|].
-    iIntros (x' tid) "#LFT #HE Hna HL Hk HT". simpl_subst.
+    iIntros (x' tid qmax) "#LFT #HE Hna HL Hk HT". simpl_subst.
     rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val.
     iDestruct "HT" as "(Hx & Hx' & Hr)". destruct x' as [[|lx|]|]; try done.
     iDestruct "Hx'" as (β) "#[Hαβ Hinv]".
@@ -372,7 +372,7 @@ Section rwlock_functions.
           iPureIntro. by constructor. }
     { simpl. iSplitL ""; last done.
       rewrite -(bi.True_sep' (∀ _ _, _)%I).
-      iApply (rel_sep_objectively with "[$rTrue]"). 
+      iApply (rel_sep_objectively with "[$rTrue]").
       iIntros "!>" (t1 [] [_ Ext1]). iSplit; last first; last iSplitL ""; last iSplitL "".
       { iIntros "!>" (v ?) "!>". iSplit; last iSplit; by iIntros "$". }
       { rewrite /rwlock_noCAS. iIntros "!> _" (Eq). by inversion Eq. }
@@ -403,7 +403,7 @@ Section rwlock_functions.
               with "[] LFT HE Hna HL Hk"); first last.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val
                 tctx_hasty_val' //. iFrame "Hx Hr".
-        iExists γs, β. iSplitL "Hβ"; [by iApply (bor_iff with "[$EqO] Hβ")|].
+        iExists γs, β, _. iSplitL "Hβ"; [by iApply (bor_iff with "[$EqO] Hβ")|].
         iFrame "Hαβ wst". iExists _,_,_. iSplitL "W".
         - iExists _. iDestruct "W" as "[$ _]".
         - iFrame "EqO EqS". iExists _,_. iFrame "R AT". }

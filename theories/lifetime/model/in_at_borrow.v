@@ -16,7 +16,7 @@ Set Default Proof Using "Type".
 
 Definition in_atN : namespace := lftN .@ "in_at".
 
-Definition in_at_bor {Σ Lat} `{invG Σ, lftG Lat E0 Σ} κ P :=
+Definition in_at_bor `{invG Σ, lftG Σ Lat userE} κ P :=
     (∃ P' i, (κ ⊑ (i.1))
                ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
                ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
@@ -24,7 +24,7 @@ Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
 Instance in_at_bor_params : Params (@in_at_bor) 5 := {}.
 
 Section in_at.
-Context `{invG Σ, lftG Lat E0 Σ}.
+Context `{invG Σ, lftG Σ Lat userE}.
 
 Global Instance in_at_bor_ne κ n : Proper (dist n ==> dist n) (in_at_bor κ).
 Proof. solve_proper. Qed.
@@ -38,7 +38,7 @@ Lemma in_at_bor_iff κ P P' :
   ▷ □ (P ↔ P') -∗ &in_at{κ}P -∗ &in_at{κ}P'.
 Proof.
   iIntros "#HPP' H". iDestruct "H" as (P0 i) "#(? & HPP0 & ? & ?)".
-  iExists P0, i. iFrame "#%". iNext. iIntros "!# **". iSplit; iIntros.
+  iExists P0, i. iFrame "#%". iNext. iIntros "!> **". iSplit; iIntros.
   { iApply "HPP'". by iApply "HPP0". }  { iApply "HPP0". by iApply "HPP'". }
 Qed.
 

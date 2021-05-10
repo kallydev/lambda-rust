@@ -24,11 +24,11 @@ Lemma monPred_and_split {M I} (P Q1 Q2 : monPred I (uPredI M)) :
 Proof.
   iStartProof (uPred _). iIntros (i). rewrite uPred_and_split.
   iDestruct 1 as (P1 P2) "(#? & H1 & H2)". iExists P1, P2.
-  iSplit; [by iIntros (? ->) "!#"|iFrame].
+  iSplit; [by iIntros (? ->) "!>"|iFrame].
 Qed.
 
 Section borrow.
-Context `{!invG Σ, !lftG Lat E0 Σ, LatBottom Lat}.
+Context `{!invG Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
 
 Lemma bor_sep E κ P Q :
@@ -107,7 +107,7 @@ Proof.
     + by rewrite -fmap_None -lookup_fmap fmap_delete.
     + by rewrite -(fmap_None bor_filled) -lookup_fmap fmap_insert fmap_delete.
   - iFrame "Hinh". iNext. iApply (lft_vs_cons with "[] Hvs").
-    iIntros (V'' ?) "HD %% (HQ & HP & ?) %% ?". iFrame "HD". iModIntro. iNext. iRewrite "HPb0".
+    iIntros "%% (HQ & HP & ?) %% ?". iModIntro. iNext. iRewrite "HPb0".
     iFrame. rewrite !bi.and_or_r. iDestruct "HPP'" as "[_ HPP']".
     iDestruct "HP" as "[[% HP]|HP]"; iDestruct "HQ" as "[[% HQ]|HQ]".
     + iApply "HPP'". iSplitL "HP"; [iApply "HP"|iApply "HQ"]; solve_lat.

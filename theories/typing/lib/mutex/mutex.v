@@ -83,14 +83,14 @@ Section mutex.
 
   Global Instance mutex_mono E L : Proper (eqtype E L ==> subtype E L) mutex.
   Proof.
-    move=>ty1 ty2 /eqtype_unfold EQ. iIntros (?) "HL".
-    iDestruct (EQ with "HL") as "#EQ". iIntros "!# #HE". clear EQ.
+    move=>ty1 ty2 /eqtype_unfold EQ. iIntros (??) "HL".
+    iDestruct (EQ with "HL") as "#EQ". iIntros "!> #HE". clear EQ.
     iDestruct ("EQ" with "HE") as "(% & #Howni & _) {EQ}".
     iSplit; last iSplit.
     - simpl. iPureIntro. f_equiv. done.
-    - iIntros "!# * Hvl". destruct vl as [|[[| |n]|]vl]; try done.
+    - iIntros "!> * Hvl". destruct vl as [|[[| |n]|]vl]; try done.
       simpl. iDestruct "Hvl" as "[$ [$ Hvl]]". by iApply "Howni".
-    - iIntros "!# * Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
+    - iIntros "!> * Hshr". iDestruct "Hshr" as (κ') "[Hincl Hshr]".
       iExists _. iFrame "Hincl". iDestruct "Hshr" as (γ) "Hproto".
       iExists γ.
       iApply lock_proto_iff_proper; [|iFrame].
@@ -133,7 +133,7 @@ Section code.
   Lemma mutex_new_type ty `{!TyWf ty} :
     typed_val (mutex_new ty) (fn(∅; ty) → mutex ty).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
       iIntros (_ ϝ ret arg). inv_vec arg=>x. simpl_subst.
     (* FIXME: It should be possible to infer the `S ty.(ty_size)` here.
        This should be done in the @eq external hints added in lft_contexts.v. *)
@@ -141,7 +141,7 @@ Section code.
     (* FIXME: The following should work.  We could then go into Iris later.
     iApply (type_memcpy ty); [solve_typing..|]. *)
     (* Switch to Iris. *)
-    iIntros (tid) "#LFT #HE Hna HL Hk [Hm [Hx _]]".
+    iIntros (tid qmax) "#LFT #HE Hna HL Hk [Hm [Hx _]]".
     rewrite !tctx_hasty_val /=.
     iDestruct (ownptr_uninit_own with "Hm") as (lm vlm) "(% & Hm & Hm†)".
     subst m. inv_vec vlm=>m vlm. simpl. iDestruct (heap_mapsto_vec_cons with "Hm") as "[Hm0 Hm]".
@@ -173,11 +173,11 @@ Section code.
   Lemma mutex_into_inner_type ty `{!TyWf ty} :
     typed_val (mutex_into_inner ty) (fn(∅; mutex ty) → ty).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
       iIntros (_ ϝ ret arg). inv_vec arg=>m. simpl_subst.
     iApply (type_new ty.(ty_size)); [solve_typing..|]; iIntros (x); simpl_subst.
     (* Switch to Iris. *)
-    iIntros (tid) "#LFT #HE Hna HL Hk [Hx [Hm _]]".
+    iIntros (tid qmax) "#LFT #HE Hna HL Hk [Hx [Hm _]]".
     rewrite !tctx_hasty_val /=.
     iDestruct (ownptr_uninit_own with "Hx") as (lx vlx) "(% & Hx & Hx†)".
     subst x. simpl.
@@ -212,11 +212,11 @@ Section code.
   Lemma mutex_get_mut_type ty `{!TyWf ty} :
     typed_val mutex_get_mut (fn(∀ α, ∅; &uniq{α}(mutex ty)) → &uniq{α} ty).
   Proof.
-    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !#".
+    intros E L. iApply type_fn; [solve_typing..|]. iIntros "/= !>".
       iIntros (α ϝ ret arg); inv_vec arg=>m; simpl_subst.
     iApply type_deref; [solve_typing..|]; iIntros (m'); simpl_subst.
     (* Go to Iris *)
-    iIntros (tid) "#LFT #HE Hna HL Hk [Hm [Hm' _]]".
+    iIntros (tid qmax) "#LFT #HE Hna HL Hk [Hm [Hm' _]]".
     rewrite !tctx_hasty_val [[m]]lock.
     destruct m' as [[|lm'|]|]; try done. simpl.
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose1)";

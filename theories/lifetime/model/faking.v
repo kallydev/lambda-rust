@@ -4,7 +4,7 @@ From iris.proofmode Require Import tactics.
 Set Default Proof Using "Type*".
 
 Section faking.
-Context `{!invG Σ, !lftG Lat E0 Σ, LatBottom Lat bot}.
+Context `{!invG Σ, !lftG Σ Lat userE, LatBottom Lat bot}.
 Implicit Types κ : lft.
 
 Lemma ilft_create A I κ :
@@ -82,7 +82,7 @@ Proof.
         * iRight. by iDestruct "Hdeadandalive" as "[$ _]". }
       iPureIntro=>Λ?. rewrite lookup_union_with lookup_gset_to_gmap option_guard_True;
         [|by apply gmultiset_elem_of_dom]. destruct (A!!Λ); apply lat_bottom_sqsubseteq.
-  - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!# * _ H". unfold lft_inv.
+  - iApply (@big_sepS_impl with "[$Hinv]"). iIntros "!> * _ H". unfold lft_inv.
     iDestruct "H" as (Vκ) "[HV Hinv]". iExists Vκ. iSplit.
     + iDestruct "HV" as %HV. iPureIntro. intros Λ HΛ. specialize (HV Λ HΛ).
       rewrite lookup_union_with. by destruct (A !! Λ), (gset_to_gmap _ _ !! Λ).
@@ -110,7 +110,7 @@ Proof.
   - iExists γ. iSplitL.
     + iDestruct (monPred_in_intro True%I with "[//]") as (V) "[? _]".
       iExists bot. iFrame. by rewrite [bot]lat_bottom_sqsubseteq.
-    + iExists P. iIntros "{$Hslice} !> !# **". by iApply (bi.iff_refl True%I).
+    + iExists P. iIntros "{$Hslice} !> !> **". by iApply (bi.iff_refl True%I).
 Qed.
 
 Lemma raw_bor_fake' E κ P :

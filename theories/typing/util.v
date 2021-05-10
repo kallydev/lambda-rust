@@ -35,7 +35,7 @@ Section util.
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ ty_shr ty κ tid l V)%I
           with "[Hpbown]") as "#Hinv".
     { iModIntro. eauto. }
-    iIntros "!> !# * % Htok".
+    iIntros "!> !> * % Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - rewrite -(Qp_div_2 q).
@@ -66,7 +66,7 @@ Section util.
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ ty_shr ty κ'' tid l V)%I
           with "[Hpbown]") as "#Hinv".
     { iModIntro. auto. }
-    iIntros "!> !# * % Htok".
+    iIntros "!> !> * % Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - rewrite -(Qp_div_2 q).

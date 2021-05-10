@@ -22,10 +22,10 @@ Section rwlockwriteguard.
        ty_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
-           ∃ γs β, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
+           ∃ γs β tid_shr, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
              α ⊑ β ∗ rwown γs writing_st ∗
              (∃ γ tyO tyS, (∃ t, GPS_SWWriter l t () #(-1) γ) ∗
-                  rwlock_proto l γ γs β tyO tyS tid ty)
+                  rwlock_proto l γ γs β tyO tyS tid tid_shr ty)
          | _ => False
          end;
        ty_shr κ tid l :=
@@ -43,6 +43,7 @@ Section rwlockwriteguard.
       try by iMod (bor_persistent with "LFT Hb Htok") as "[>[] _]".
     iMod (bor_exists with "LFT Hb") as (γs) "Hb". done.
     iMod (bor_exists with "LFT Hb") as (β) "Hb". done.
+    iMod (bor_exists with "LFT Hb") as (tid_shr) "Hb". done.
     iMod (bor_sep with "LFT Hb") as "[Hb H]". done.
     iMod (bor_sep with "LFT H") as "[Hαβ _]". done.
     iMod (bor_persistent with "LFT Hαβ Htok") as "[#Hαβ $]". done.
@@ -55,7 +56,7 @@ Section rwlockwriteguard.
     iIntros (??????) "#? H". iDestruct "H" as (l') "[#Hf #H]".
     iExists _. iSplit.
     - by iApply frac_bor_shorten.
-    - iIntros "!# * % Htok".
+    - iIntros "!> * % Htok".
       iMod (lft_incl_acc with "[] Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
       { iApply lft_intersect_mono. iApply lft_incl_refl. done. }
       iMod ("H" with "[] Htok") as "Hshr". done. iModIntro. iNext.
@@ -78,28 +79,30 @@ Section rwlockwriteguard.
   Global Instance rwlockwriteguard_mono E L :
     Proper (flip (lctx_lft_incl E L) ==> eqtype E L ==> subtype E L) rwlockwriteguard.
   Proof.
-    intros α1 α2 Hα ty1 ty2 Hty. generalize Hty. rewrite eqtype_unfold. iIntros (Hty' q) "HL".
+    intros α1 α2 Hα ty1 ty2 Hty. generalize Hty. rewrite eqtype_unfold.
+    iIntros (Hty' qmax qL) "HL".
     iDestruct (Hty' with "HL") as "#Hty". iDestruct (Hα with "HL") as "#Hα".
     iDestruct (rwlock_proto_proper with "HL") as "#Hty1ty2"; first done.
-    iIntros "!# #HE". iDestruct ("Hα" with "HE") as "Hα1α2".
+    iIntros "!> #HE". iDestruct ("Hα" with "HE") as %Hα1α2.
     iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [done|iSplit; iModIntro].
     - iIntros (tid [|[[]|][]]) "H"; try done.
-      iDestruct "H" as (γs β) "(Hb & #H⊑ & Hown & Hinv)".
-      iExists γs, β. iFrame "Hown". iSplitL "Hb"; last iSplitR "Hinv".
+      iDestruct "H" as (γs β tid_shr) "(Hb & #H⊑ & Hown & Hinv)".
+      iExists γs, β, tid_shr. iFrame "Hown". iSplitL "Hb"; last iSplitR "Hinv".
       + iApply bor_iff; last done.
         iNext; iModIntro; iSplit; iIntros "H"; iDestruct "H" as (vl) "[??]";
         iExists vl; iFrame; by iApply "Ho".
-      + by iApply lft_incl_trans.
+      + iApply lft_incl_trans; first by iApply lft_incl_syn_sem. done.
       + iDestruct "Hinv" as (γ tyO tyS) "(W & inv)".
         iExists γ, tyO, tyS. iFrame "W". by iApply ("Hty1ty2" with "HE").
     - iIntros (κ tid l) "H". iDestruct "H" as (l') "H". iExists l'.
-      iDestruct "H" as "[$ #H]". iIntros "!# * % Htok".
+      iDestruct "H" as "[$ #H]". iIntros "!> * % Htok".
       iMod (lft_incl_acc with "[] Htok") as (q') "[Htok Hclose]"; first solve_ndisj.
-      { iApply lft_intersect_mono. done. iApply lft_incl_refl. }
-      iMod ("H" with "[] Htok") as "Hshr". done. iModIntro. iNext.
+      { iApply lft_intersect_mono; first by iApply lft_incl_syn_sem. iApply lft_incl_refl. }
+      iMod ("H" with "[] Htok") as "Hshr"; first done. iModIntro. iNext.
       iMod "Hshr" as "[Hshr Htok]". iMod ("Hclose" with "Htok") as "$".
-      iApply ty_shr_mono; try done. iApply lft_intersect_mono. done. iApply lft_incl_refl.
-      by iApply "Hs".
+      iApply ty_shr_mono; try done.
+      + iApply lft_intersect_mono; first by iApply lft_incl_syn_sem. iApply lft_incl_refl.
+      + by iApply "Hs".
   Qed.
   Global Instance rwlockwriteguard_mono_flip E L :
     Proper (lctx_lft_incl E L ==> eqtype E L ==> flip (subtype E L)) rwlockwriteguard.
@@ -125,8 +128,19 @@ Section rwlockwriteguard.
   Qed.
 
   (* POSIX requires the unlock to occur from the thread that acquired
-     the lock, so Rust does not implement Send for RwLockWriteGuard. We could
-     prove this. *)
+     the lock, so Rust does not implement Send for RwLockWriteGuard. We can
+     prove this for our spinlock implementation, however. *)
+  Global Instance rwlockwriteguard_send α ty :
+    Send ty → Send (rwlockwriteguard α ty).
+  Proof.
+    iIntros (??? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
+    iApply bi.exist_mono. iIntros (κ); simpl. apply bi.equiv_entails.
+    repeat lazymatch goal with
+           | |- (ty_own _ _ _) ≡ (ty_own _ _ _) => by apply send_change_tid'
+           | |- (rwlock_proto _ _ _ _ _ _ _ _ _) ≡ _ => by apply rwlock_proto_change_tid_own
+           | |- _ => f_equiv
+           end.
+  Qed.
 End rwlockwriteguard.
 
-Hint Resolve rwlockwriteguard_mono' rwlockwriteguard_proper' : lrust_typing.
+Global Hint Resolve rwlockwriteguard_mono' rwlockwriteguard_proper' : lrust_typing.

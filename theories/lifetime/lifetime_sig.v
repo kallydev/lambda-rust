@@ -14,39 +14,49 @@ Module Type lifetime_sig.
   (** CMRAs needed by the lifetime logic  *)
   (* We can't instantie the module parameters with inductive types, so we
      have aliases here. *)
-  Parameter lftG' : ∀ Lat E0, gFunctors → Set.
+  (** userE is a (disjoint) mask that is available in the "consequence" view
+      shift of borrow accessors. *)
+  Parameter lftG' : ∀ (Σ : gFunctors) (Lat : latticeT) (userE : coPset), Set.
   Global Notation lftG := lftG'.
   Existing Class lftG'.
-  Parameter lftPreG' : ∀ Lat, gFunctors → Set.
+  Parameter lftPreG' : ∀ (Σ : gFunctors) (Lat : latticeT), Set.
   Global Notation lftPreG := lftPreG'.
   Existing Class lftPreG'.
 
-  (** Definitions *)
+  (** * Definitions *)
   Parameter lft : Type.
   Parameter static : lft.
   Declare Instance lft_intersect : Meet lft.
 
   Section defs.
-  Context {Σ : gFunctors} {Lat}.
-  Notation monPred := (monPredI (lat_bi_index Lat) (uPredI (iResUR Σ))).
+  Notation monPred Σ Lat := (monPredI (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
-  Parameter lft_ctx : ∀ `{!invG Σ, !lftG Lat E0 Σ}, iProp Σ.
+  Parameter lft_ctx : ∀ `{!invG Σ, !lftG Σ Lat userE}, iProp Σ.
 
-  Parameter lft_tok : ∀ `{!lftG Lat E0 Σ} (q : Qp) (κ : lft), monPred.
-  Parameter lft_dead : ∀ `{!lftG Lat E0 Σ} (κ : lft), monPred.
+  Parameter lft_tok : ∀ `{!lftG Σ Lat userE} (q : Qp) (κ : lft), monPred Σ Lat.
+  Parameter lft_dead : ∀ `{!lftG Σ Lat userE} (κ : lft), monPred Σ Lat.
 
-  Parameter lft_incl : ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ κ' : lft), monPred.
-  Parameter bor : ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
+  Parameter lft_incl :
+    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ κ' : lft), monPred Σ Lat.
+  Parameter bor :
+    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ : lft) (P : monPred Σ Lat), monPred Σ Lat.
 
   Parameter bor_idx : Type.
-  Parameter idx_bor_own : ∀ `{!lftG Lat E0 Σ} (i : bor_idx), monPred.
+  Parameter idx_bor_own : ∀ `{!lftG Σ Lat userE} (i : bor_idx), monPred Σ Lat.
   Parameter idx_bor :
-    ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ : lft) (i : bor_idx) (P : monPred), monPred.
+    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ : lft) (i : bor_idx) (P : monPred Σ Lat),
+      monPred Σ Lat.
 
-  Parameter in_at_bor : ∀ `{!invG Σ, !lftG Lat E0 Σ} (κ : lft) (P : monPred), monPred.
+  Parameter in_at_bor :
+    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ : lft) (P : monPred Σ Lat), monPred Σ Lat.
   End defs.
 
-  (** Notation *)
+  (** Our lifetime creation lemma offers allocating a lifetime that is defined
+  by a [positive] in some given infinite set. This operation converts the
+  [positive] to a lifetime. *)
+  Parameter positive_to_lft : positive → lft.
+
+  (** * Notation *)
   Notation "q .[ κ ]" := (lft_tok q κ)
       (format "q .[ κ ]", at level 0) : bi_scope.
   Notation "[† κ ]" := (lft_dead κ) (format "[† κ ]"): bi_scope.
@@ -58,9 +68,9 @@ Module Type lifetime_sig.
   Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
   Section properties.
-  Context `{!invG Σ, !lftG Lat E0 Σ}.
+  Context `{!invG Σ, !lftG Σ Lat userE}.
 
-  (** Instances *)
+  (** * Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
   Global Declare Instance bor_idx_inhabited : Inhabited bor_idx.
 
@@ -99,7 +109,9 @@ Module Type lifetime_sig.
   Global Declare Instance lft_tok_as_fractional κ q :
     AsFractional q.[κ] (λ q, q.[κ])%I q.
 
-  (** Laws *)
+  Global Declare Instance positive_to_lft_inj : Inj eq eq positive_to_lft.
+
+  (** * Laws *)
   Parameter lft_tok_sep : ∀ q κ1 κ2, q.[κ1] ∗ q.[κ2] ⊣⊢ q.[κ1 ⊓ κ2].
   Parameter lft_tok_split_obj :
     ∀ `{LatBottom Lat} q1 q2 κ, (q1 + q2).[κ] -∗ q1.[κ] ∗ <obj> q2.[κ].
@@ -107,13 +119,19 @@ Module Type lifetime_sig.
   Parameter lft_tok_dead : ∀ q κ, q.[κ] -∗ [† κ] -∗ False.
   Parameter lft_tok_static : ∀ q, ⊢ q.[static].
   Parameter lft_dead_static : [† static] -∗ False.
+  Parameter lft_intersect_static_cancel_l : ∀ κ κ', κ ⊓ κ' = static → κ = static.
 
-  Parameter lft_create : ∀ `{LatBottom Lat} E, ↑lftN ⊆ E →
-    ⎡lft_ctx⎤ ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ E0}[E0]▷=∗ [†κ]).
+  (** Create a lifetime in some given set of names [P]. This lemma statement
+     requires exposing [atomic_lft], because [P] restricted to the image of
+     [atomic_to_lft] might well not be infinite. *)
+  Parameter lft_create_strong : ∀ `{LatBottom Lat} P E, pred_infinite P → ↑lftN ⊆ E →
+    ⎡lft_ctx⎤ ={E}=∗
+    ∃ p : positive, let κ := positive_to_lft p in ⌜P p⌝ ∗
+         (1).[κ] ∗ □ ((1).[κ] ={↑lftN ∪ userE}[userE]▷=∗ [†κ]).
   Parameter bor_create : ∀ `{LatBottom Lat} E κ P,
-    ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ}P ∗ ([†κ] ={E}=∗ ▷ P).
+    ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ &{κ} P ∗ ([†κ] ={E}=∗ ▷ P).
   Parameter bor_fake : ∀ `{LatBottom Lat} E κ P,
-    ↑lftN  ⊆ E → ⎡lft_ctx⎤ -∗ <subj>[†κ] ={E}=∗ &{κ}P.
+    ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ <subj>[†κ] ={E}=∗ &{κ}P.
 
   Parameter bor_sep : ∀ `{LatBottom Lat} E κ P Q, ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
     &{κ}(P ∗ Q) ={E}=∗ &{κ}P ∗ &{κ}Q.
@@ -138,9 +156,11 @@ Module Type lifetime_sig.
       ∃ V, ⌜V ⊑ Vbor ⊔ Vtok⌝ ∗ ▷ P V ∗
         (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ V)
                   ={E}=∗ idx_bor_own i (Vtok' ⊔ V) ∗ q.[κ] Vtok').
+  (* We have to expose κ' here as without [lftN] in the mask of the Q-to-P view
+     shift, we cannot turn [†κ'] into [†κ]. *)
   Parameter bor_acc_strong : ∀ E q κ P, ↑lftN ⊆ E →
     ⎡lft_ctx⎤ -∗ &{κ}P -∗ q.[κ] ={E}=∗ ∃ κ', (κ ⊑ κ') ∗ ▷ P ∗
-      ∀ Q, ▷ (▷ Q -∗ <subj>[†κ'] ={E0}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
+      ∀ Q, ▷ (▷ Q -∗ <subj>[†κ'] ={userE}=∗ ▷ P) -∗ ▷ Q ={E}=∗ &{κ'}Q ∗ q.[κ].
   (* Atomic accessor for full borrows.
 
      In the context of view predicates, this accessor is a bit
@@ -161,7 +181,7 @@ Module Type lifetime_sig.
     ⎡lft_ctx⎤ -∗ &{κ}P ={E,E∖↑lftN}=∗
       (∃ P' κ', κ ⊑ κ' ∗ ▷ (⎡P'⎤ ∧ P) ∗
          ∀ Q,
-           ▷ (▷ Q -∗ <subj>[†κ'] ={E0}=∗ ▷ P) -∗
+           ▷ (▷ Q -∗ <subj>[†κ'] ={userE}=∗ ▷ P) -∗
            ▷ (⎡P'⎤ ∧ Q)
            ={E∖↑lftN,E}=∗ &{κ'}Q) ∨
       (∃ κ', (κ ⊑ κ') ∗ <subj>[†κ'] ∗ |={E∖↑lftN,E}=> True).
@@ -169,9 +189,8 @@ Module Type lifetime_sig.
     ⎡lft_ctx⎤ -∗ &in_at{κ}P -∗ q.[κ] ={E,E∖↑lftN}=∗ ∃ Vb,
       (monPred_in Vb → ▷ P) ∗ ((monPred_in Vb → ▷ P) ={E∖↑lftN,E}=∗ q.[κ]).
 
-  (* Because Coq's module system is horrible, we have to repeat
-     properties of lft_incl here unless we want to prove them twice
-     (both here and in model.primitive) *)
+  (* Because Coq's module system is horrible, we have to repeat properties of lft_incl here
+     unless we want to prove them twice (both here and in model.primitive) *)
   Parameter lft_intersect_acc : ∀ κ κ' q q', q.[κ] -∗ q'.[κ'] -∗
     ∃ q'', q''.[κ ⊓ κ'] ∗ (q''.[κ ⊓ κ'] -∗ q.[κ] ∗ q'.[κ']).
   Parameter lft_intersect_incl_l : ∀ κ κ', ⊢ κ ⊓ κ' ⊑ κ.
@@ -189,9 +208,9 @@ Module Type lifetime_sig.
   End properties.
 
   Parameter lftΣ : latticeT → gFunctors.
-  Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Lat Σ.
+  Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Σ Lat.
 
-  Parameter lft_init : ∀ `{!invG Σ, !lftPreG Lat Σ} E E0,
-      ↑lftN ⊆ E → ↑lftN ## E0 →
-      ⊢ |={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx.
+  Parameter lft_init : ∀ `{!invG Σ, !lftPreG Σ Lat} E userE,
+      ↑lftN ⊆ E → ↑lftN ## userE →
+      ⊢ |={E}=> ∃ _ : lftG Σ Lat userE, lft_ctx.
 End lifetime_sig.

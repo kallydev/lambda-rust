@@ -5,13 +5,13 @@ From lrust.lifetime.model Require Export definitions boxes.
 Set Default Proof Using "Type".
 Import uPred.
 
-Lemma lft_init `{!invG Σ, !lftPreG Lat Σ} E E0 :
-  ↑lftN ⊆ E → ↑lftN ## E0 → ⊢ |={E}=> ∃ _ : lftG Lat E0 Σ, lft_ctx.
+Lemma lft_init `{!invG Σ, !lftPreG Σ Lat} E userE :
+  ↑lftN ⊆ E → ↑lftN ## userE → ⊢ |={E}=> ∃ _ : lftG Σ Lat userE, lft_ctx.
 Proof.
-  iIntros (? HE0). rewrite /lft_ctx.
+  iIntros (? HuserE). rewrite /lft_ctx.
   iMod (own_alloc (● ∅ : authR (alftUR Lat))) as (γa) "Ha"; first by apply auth_auth_valid.
   iMod (own_alloc (● ∅ : authR ilftUR)) as (γi) "Hi"; first by apply auth_auth_valid.
-  set (HlftG := LftG _ E0 _ _ _ γa _ γi _ _ _ HE0). iExists HlftG.
+  set (HlftG := LftG _ _ _ _ _ γa _ γi _ _ _ HuserE). iExists HlftG.
   iMod (inv_alloc _ _ lfts_inv with "[Ha Hi]") as "$"; last done.
   iModIntro. rewrite /lfts_inv /own_alft_auth /own_ilft_auth. iExists ∅, ∅.
   rewrite /to_alftUR /to_ilftUR !fmap_empty. iFrame.
@@ -19,7 +19,7 @@ Proof.
 Qed.
 
 Section primitive.
-Context `{!invG Σ, !lftG Lat E0 Σ}.
+Context `{!invG Σ, !lftG Σ Lat userE}.
 Implicit Types κ : lft.
 
 Lemma to_borUR_included (B : gmap slice_name (bor_state Lat)) i s :
@@ -298,6 +298,13 @@ Proof. by rewrite /lft_tok big_sepMS_empty. Qed.
 Lemma lft_dead_static : [† static] -∗ False.
 Proof. rewrite /lft_dead. iDestruct 1 as (Λ V') "[% H']". set_solver. Qed.
 
+Lemma lft_intersect_static_cancel_l κ κ' : κ ⊓ κ' = static → κ = static.
+Proof.
+  rewrite !gmultiset_eq=>Heq Λ. move:(Heq Λ).
+  rewrite multiplicity_disj_union multiplicity_empty Nat.eq_add_0.
+  naive_solver.
+Qed.
+
 (* Fractional and AsFractional instances *)
 Global Instance lft_tok_fractional κ : Fractional (λ q, q.[κ])%I.
 Proof.
@@ -345,7 +352,7 @@ Proof. reflexivity. Qed.
 
 Lemma lft_intersect_incl_l κ κ' : ⊢ κ ⊓ κ' ⊑ κ.
 Proof.
-  unfold lft_incl. iIntros "!#" (q). rewrite <-lft_tok_sep. iIntros "[H Hf]".
+  unfold lft_incl. iIntros "!>" (q). rewrite <-lft_tok_sep. iIntros "[H Hf]".
   iExists q. iIntros "{$H} !> Hf'". rewrite <-lft_tok_sep. by iFrame.
 Qed.
 
@@ -353,11 +360,11 @@ Lemma lft_intersect_incl_r κ κ' : ⊢ κ ⊓ κ' ⊑ κ'.
 Proof. rewrite comm. apply lft_intersect_incl_l. Qed.
 
 Lemma lft_incl_refl κ : ⊢ κ ⊑ κ.
-Proof. unfold lft_incl. iIntros "!#"; auto 10 with iFrame. Qed.
+Proof. unfold lft_incl. iIntros "!>"; auto 10 with iFrame. Qed.
 
 Lemma lft_incl_trans κ κ' κ'' : (κ ⊑ κ') -∗ (κ' ⊑ κ'') -∗ (κ ⊑ κ'').
 Proof.
-  rewrite /lft_incl. iIntros "#H1 #H2 !#" (q) "Hκ".
+  rewrite /lft_incl. iIntros "#H1 #H2 !>" (q) "Hκ".
   iMod ("H1" with "Hκ") as (q') "[Hκ' Hclose]".
   iMod ("H2" with "Hκ'") as (q'') "[Hκ'' Hclose']".
   iExists q''. iIntros "{$Hκ''} !> Hκ''".
@@ -374,7 +381,7 @@ Qed.
 
 Lemma lft_incl_glb κ κ' κ'' : κ ⊑ κ' -∗ κ ⊑ κ'' -∗ κ ⊑ κ' ⊓ κ''.
 Proof.
-  rewrite /lft_incl. iIntros "#H1 #H2 !#" (q) "[Hκ'1 Hκ'2]".
+  rewrite /lft_incl. iIntros "#H1 #H2 !>" (q) "[Hκ'1 Hκ'2]".
   iMod ("H1" with "Hκ'1") as (q') "[Hκ' Hclose']".
   iMod ("H2" with "Hκ'2") as (q'') "[Hκ'' Hclose'']".
   iDestruct (lft_intersect_acc with "Hκ' Hκ''") as (qq) "[Hqq Hclose]".
@@ -489,7 +496,7 @@ Proof.
 Qed.
 
 Lemma lft_vs_cons κ Pb Pb' Pi :
-  (⎡lft_bor_dead κ⎤ -∗ ▷ Pb' -∗ <subj> [†κ] ={↑borN ∪ E0}=∗ ⎡lft_bor_dead κ⎤ ∗ ▷ Pb) -∗
+  (▷ Pb' -∗ <subj> [†κ] ={userE ∪ ↑borN}=∗ ▷ Pb) -∗
   lft_vs κ Pb Pi -∗ lft_vs κ Pb' Pi.
 Proof.
   iIntros "Hcons Hvs". rewrite !lft_vs_unfold.
@@ -497,13 +504,10 @@ Proof.
   iCombine "HVκ" "Hcons" as "HVκHcons".
   iDestruct (monPred_in_intro with "HVκHcons") as (Vκ') "(#HVκ' & % & Hcons)".
   iExists Vκ', n. iIntros "{$HVκ' $Hn●} !>" (I Vs HVVs HVs).
-  rewrite {1}lft_vs_inv_unfold. iIntros "(Hdead & Hinv & Hκs) HPb #Hκ†".
-  iAssert ⌜κ ∈ dom (gset _) I⌝%I as "%".
-  { rewrite /lft_bor_dead. iDestruct "Hdead" as (??) "[Hdead _]".
-    iApply (own_bor_auth with "Hinv Hdead"). }
-  rewrite HVVs. iMod ("Hcons" with "[$Hdead] [HPb //] [Hκ†]") as "[Hdead HPb]".
+  rewrite {1}lft_vs_inv_unfold. iIntros "(Hinv & Hκs) HPb #Hκ†".
+  rewrite HVVs. iMod ("Hcons" with "[HPb //] [Hκ†]") as "HPb".
   - by rewrite monPred_subjectively_unfold.
-  - iApply ("Hvs" $! I Vs with "[%] [//] [Hdead Hinv Hκs] HPb Hκ†").
+  - iApply ("Hvs" $! I Vs with "[%] [//] [Hinv Hκs] HPb Hκ†").
     + by etrans.
     + rewrite lft_vs_inv_unfold. by iFrame.
 Qed.

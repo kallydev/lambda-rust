@@ -6,7 +6,25 @@ Set Default Proof Using "Type".
 
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
-Definition frac_bor `{!invG Σ, !lftG Lat E0 Σ, !frac_borG Σ} κ
+Local Definition frac_bor_inv `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ}
+                              (φ : Qp → monPred _ _) (V0 : Lat ) γ κ : monPred _ _:=
+  (∃ (qfresh : Qp) (qdep qused : option Qp),
+      (* We divide the 1 fraction into 3 parts... *)
+      ⌜(qfresh ⋅? qdep ⋅? qused = 1)%Qp⌝ ∗
+      (* First part: the piece of φ' which is still fresh. *)
+      ⎡φ qfresh V0⎤ ∗
+      (* Second part: some tokens have been left in deposit while the
+         fractured borrow is accessed. *)
+      ⎡from_option (λ qdep', qdep'.[κ]) True qdep V0⎤ ∗
+      (* Third part: the piece of φ' that is "already used". It can be given
+         back when the lifetime ends, but cannot be used when accessing the
+         fractured borrow.  *)
+      from_option φ True%I qused ∗
+      (* We keep a set of "receipts", to prove that we will always have
+         enough fractions of the lifetime in deposit. *)
+      ⎡own γ (qfresh ⋅? qused)⎤)%I.
+
+Definition frac_bor `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ} κ
         (φ : Qp → monPred _ _) : monPred _ _ :=
   (* First, we close up to a bunch of things: iff, lifetime inclusion and view
      inclusion. We also existentially bind γ, the ghost name of receipts. *)
@@ -15,39 +33,25 @@ Definition frac_bor `{!invG Σ, !lftG Lat E0 Σ, !frac_borG Σ} κ
     ▷ □ ⎡(∀ q1 q2, φ' (q1+q2)%Qp ↔ φ' q1 ∗ φ' q2) V0⎤  ∗
 
     (* Then we use an (internal) atomic persistent borrow. *)
-    &in_at{κ'} (∃ (qfresh : Qp) (qdep qused : option Qp),
-         (* We divide the 1 fraction into 3 parts... *)
-         ⌜(qfresh ⋅? qdep ⋅? qused = 1)%Qp⌝ ∗
-         (* First part: the piece of φ' which is still fresh. *)
-         ⎡φ' qfresh V0⎤ ∗
-         (* Second part: some tokens have been left in deposit while the
-            fractured borrow is accessed. *)
-         ⎡from_option (λ qdep', qdep'.[κ']) True qdep V0⎤ ∗
-         (* Third part: the piece of φ' that is "already used". It can be given
-            back when the lifetime ends, but cannot be used when accessing the
-            fractured borrow.  *)
-         from_option φ' True%I qused ∗
-         (* We keep a set of "receipts", to prove that we will always have
-            enough fractions of the lifetime in deposit. *)
-         ⎡own γ (qfresh ⋅? qused)⎤))%I.
+    &in_at{κ'} (frac_bor_inv φ' V0 γ κ'))%I.
 
 Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : bi_scope.
 
 Section frac_bor.
-  Context `{invG Σ, lftG Lat E0 Σ, frac_borG Σ}.
+  Context `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ}.
   Implicit Types E : coPset.
 
   Global Instance frac_bor_contractive κ n :
     Proper (pointwise_relation _ (dist_later n) ==> dist n) (frac_bor κ).
-  Proof. solve_contractive. Qed.
+  Proof. rewrite /frac_bor /frac_bor_inv. solve_contractive. Qed.
   Global Instance frac_bor_ne κ n :
     Proper (pointwise_relation _ (dist n) ==> dist n) (frac_bor κ).
-  Proof. solve_proper. Qed.
+  Proof. rewrite /frac_bor /frac_bor_inv. solve_proper. Qed.
   Global Instance frac_bor_proper κ :
-    Proper (pointwise_relation _ (≡) ==> (≡)) (frac_bor κ).
-  Proof. solve_proper. Qed.
+    Proper (pointwise_relation _ (⊣⊢) ==> (⊣⊢)) (frac_bor κ).
+  Proof. rewrite /frac_bor /frac_bor_inv. solve_proper. Qed.
 
-  Lemma frac_bor_iff κ φ φ' :
+  Lemma frac_bor_iff κ φ φ'  :
     ▷ □ (∀ q, φ q ↔ φ' q) -∗ &frac{κ}φ -∗ &frac{κ}φ'.
   Proof.
     iIntros "#Hφφ' H". iDestruct "H" as (γ κ' V0 φ0) "(? & ? & #Hφ0φ & ?)".
@@ -69,7 +73,7 @@ Section frac_bor.
       iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hfrac' & Hφ)".
       iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
       { iExists γ, κ', V, φ. iFrame "#". iSplitR; [|iSplitR].
-        - iIntros "!>!>!#*". by iApply (bi.iff_refl True%I).
+        - iIntros "!>!>!>*". by iApply (bi.iff_refl True%I).
         - iModIntro. iNext. iModIntro. iIntros (??).
           rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
@@ -88,7 +92,7 @@ Section frac_bor.
     - iDestruct (monPred_in_intro with "Hfrac") as (V) "[HV Hfrac']".
       iDestruct "H" as (κ') "(#? & #? & >_)". iExists γ, κ', V, φ. iFrame "#".
       iSplitR; [|iSplitR].
-      + iIntros "!> !> !# *". by iApply (bi.iff_refl True%I).
+      + iIntros "!> !> !> *". by iApply (bi.iff_refl True%I).
       + iModIntro. iNext. iModIntro. iIntros (??).
         rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
       + by iApply in_at_bor_fake.
@@ -97,7 +101,7 @@ Section frac_bor.
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ &frac{κ}φ.
   Proof.
     iIntros (?) "#? ?". rewrite [P]as_fractional. iApply bor_fracture'=>//.
-    iIntros "!> !# %%". by rewrite fractional -(bi.iff_refl True%I).
+    iIntros "!> !> %%". by rewrite fractional -(bi.iff_refl True%I).
   Qed.
 
   Lemma frac_bor_acc `{LatBottom Lat} φ E q κ :

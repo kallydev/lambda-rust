@@ -5,21 +5,22 @@
 # (https://github.com/coq/coq/issues/6294).
 -arg -w -arg -redundant-canonical-projection
 
+theories/lifetime/lifetime_sig.v
 theories/lifetime/model/boxes.v
 theories/lifetime/model/definitions.v
+theories/lifetime/model/primitive.v
 theories/lifetime/model/faking.v
 theories/lifetime/model/creation.v
-theories/lifetime/model/primitive.v
 theories/lifetime/model/accessors.v
 theories/lifetime/model/borrow.v
 theories/lifetime/model/borrow_sep.v
 theories/lifetime/model/reborrow.v
 theories/lifetime/model/in_at_borrow.v
-theories/lifetime/lifetime_sig.v
 theories/lifetime/lifetime.v
 theories/lifetime/at_borrow.v
 theories/lifetime/na_borrow.v
 theories/lifetime/frac_borrow.v
+theories/lifetime/meta.v
 theories/logic/gps.v
 theories/lang/notation.v
 theories/lang/memcpy.v
@@ -58,11 +59,13 @@ theories/typing/lib/fake_shared.v
 theories/typing/lib/cell.v
 theories/typing/lib/spawn.v
 theories/typing/lib/join.v
-theories/typing/lib/diverging_static.v
 theories/typing/lib/take_mut.v
 theories/typing/lib/rc/rc.v
 theories/typing/lib/rc/weak.v
 theories/typing/lib/arc.v
+theories/typing/lib/swap.v
+theories/typing/lib/diverging_static.v
+theories/typing/lib/brandedvec.v
 theories/typing/lib/mutex/mutex.v
 theories/typing/lib/mutex/mutexguard.v
 theories/typing/lib/refcell/refcell.v
