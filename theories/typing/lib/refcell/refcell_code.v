@@ -203,7 +203,7 @@ Section refcell_functions.
           + iIntros "!> Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro.
             iNext. iMod "Hν".
             iMod fupd_mask_subseteq as "Hclose"; last iMod ("Hh" with "[Hν]") as "$".
-            { set_solver-. }
+            { set_solver+. }
             * rewrite -lft_dead_or. auto.
             * iMod "Hclose". done.
           + iExists _. iFrame. by rewrite Qp_div_2. }
@@ -283,7 +283,7 @@ Section refcell_functions.
       { iExists _. iFrame. iNext. iSplitL "Hbh".
         - iIntros "Hν". iMod ("Hhν" with "Hν") as "Hν". iModIntro. iNext. iMod "Hν".
           iMod fupd_mask_subseteq as "Hclose"; last iMod ("Hbh" with "[Hν]") as "$".
-          { set_solver-. }
+          { set_solver+. }
           * rewrite -lft_dead_or. auto.
           * iMod "Hclose". done.
         - iSplitL; [|done]. iExists _. iFrame. by rewrite Qp_div_2. }
