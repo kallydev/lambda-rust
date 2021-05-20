@@ -166,7 +166,7 @@ Section rwlock_inv.
     (γs: gname) (α : lft) (tyO: vProp) (tyS: lft → vProp)
     : interpO Σ unitProtocol :=
     (λ pb l γ t _ vs, ∃ st, ⌜vs = #(Z_of_rwlock_st st)⌝ ∗
-       (□ (∀ κ q E, ⌜lftE ⊆ E⌝ -∗ &{κ}tyO -∗ q.[κ] ={E}=∗ (□ tyS κ) ∗ q.[κ])) ∗
+       (□ (∀ κ q E, ⌜↑lftN ⊆ E⌝ -∗ &{κ}tyO -∗ q.[κ] ={E}=∗ (□ tyS κ) ∗ q.[κ])) ∗
        if pb
        then rwown γs (st_global st) ∗
             match st return _ with
@@ -177,7 +177,7 @@ Section rwlock_inv.
             | Some (inr (ν, q, n)) => (* Locked for read. *)
                   GPS_SWSharedWriter l t () #(Z.pos n) γ ∗
                   ∃ q', □ (1.[ν] ={↑lftN ∪ lft_userE}[lft_userE]▷=∗ [†ν]) ∗
-                    ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
+                    ([†ν] ={↑lftN ∪ lft_userE}=∗ &{α}tyO) ∗
                     (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
                     q'.[ν] ∗
                     GPS_SWSharedReader l t () #(Z.pos n) q' γ
@@ -253,7 +253,7 @@ Section rwlock_inv.
       + iApply "EqS". by iApply "Hshr".
   Qed.
 
-  Lemma rwlock_proto_create l q tid α ty E (SUB: lftE ⊆ E):
+  Lemma rwlock_proto_create l q tid α ty E (SUB: ↑lftN ⊆ E):
     ⎡ lft_ctx ⎤ -∗
     (q).[α] -∗ ▷ ⎡ hist_inv ⎤ -∗
     &{α} ((l +ₗ 1) ↦∗{1}: ty_own ty tid)%I -∗
@@ -267,7 +267,7 @@ Section rwlock_inv.
     { iIntros "!>". by iApply (bi.iff_refl True%I). }
     iAssert (□ (∀ α', tyS α' ↔ ty.(ty_shr) α' tid (l +ₗ 1)))%I as "#EqS".
     { iIntros "!>" (?). by iApply (bi.iff_refl True%I). }
-    iAssert (□ (∀ κ q' E', ⌜lftE ⊆ E'⌝ -∗ &{κ} tyO -∗
+    iAssert (□ (∀ κ q' E', ⌜↑lftN ⊆ E'⌝ -∗ &{κ} tyO -∗
                            (q').[κ] ={E'}=∗ (□ tyS κ) ∗ (q').[κ]))%I as "#Share".
     { iIntros "!>" (????) "tyO tok".
       by iMod (ty_share with "LFT tyO tok") as "[#? $]". }
@@ -279,8 +279,8 @@ Section rwlock_inv.
                 | None => (* Not locked. *)
                       &{α}tyO
                 | Some (inr (ν, q, n)) => (* Locked for read. *)
-                      ∃ q', □ (1.[ν] ={↑lftN ∪ ↑histN}[↑histN]▷=∗ [†ν]) ∗
-                        ([†ν] ={↑lftN ∪ ↑histN}=∗ &{α}tyO) ∗
+                      ∃ q', □ (1.[ν] ={↑lftN ∪ lft_userE}[lft_userE]▷=∗ [†ν]) ∗
+                        ([†ν] ={↑lftN ∪ lft_userE}=∗ &{α}tyO) ∗
                         (□ tyS (α ⊓ ν)) ∗ ⌜(q + q')%Qp = 1%Qp⌝ ∗
                         q'.[ν]
                 | _ => (* Locked for write. *) True
@@ -325,7 +325,7 @@ Section rwlock_inv.
     iMod (GPS_aSP_Init rwlockN (rwlock_interp γs α tyO tyS) rwlock_noCAS
               l α () _ (P γs) (λ _ _ _, True)%I
               with "LFT Htok HINV H [] []") as "[$ Hproto]";
-          [solve_ndisj|done|..].
+          [solve_ndisj|done|set_solver|..].
     { iIntros (t γ v) "P W". iSplitR ""; [|done].
       iDestruct "P" as (st) "[>% [Hst H]]". subst v. iExists _.
       iFrame "Share Hst". iSplitL ""; [done|].

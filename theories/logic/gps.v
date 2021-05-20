@@ -4,7 +4,7 @@ From lrust.lifetime Require Import at_borrow.
 From gpfsl.gps Require Import middleware.
 
 Section gps_at_bor_SP.
-Context `{!noprolG Σ, !gpsG Σ Prtcl, !lftG Σ view_Lat (↑histN)} (N: namespace).
+Context `{!noprolG Σ, !gpsG Σ Prtcl, !lftG Σ view_Lat lft_userE} (N: namespace).
 Local Notation vProp := (vProp Σ).
 
 Implicit Types (IP : interpO Σ Prtcl) (IPC: interpCasO Σ Prtcl) (l : loc)
@@ -21,11 +21,11 @@ Definition GPS_aSP_SharedWriter IP IPC l κ t s v γ : vProp :=
   (GPS_SWSharedWriter l t s v γ ∗ &at{κ, N} (GPS_INV IP l IPC γ))%I.
 
 Lemma GPS_aSP_Init IP IPC l κ s q P (Q: time → val → gname → vProp) E
-  (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E):
+  (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E) (histN_lft_userE : ↑histN ⊆ lft_userE):
   ⎡ lft_ctx ⎤ -∗ (q).[κ] -∗ ▷ ⎡ hist_inv ⎤ -∗
   &{κ} (∃ v, l ↦ v ∗ P v) -∗
   (∀ t γ v, ▷ P v -∗ GPS_SWWriter l t s v γ ={E}=∗ ▷ IP true l γ t s v ∗ Q t v γ) -∗
-  (□ ∀ t γ s v, ▷ IP true l γ t s v ={↑histN}=∗ ▷ P v) ={E}=∗
+  (□ ∀ t γ s v, ▷ IP true l γ t s v ={lft_userE}=∗ ▷ P v) ={E}=∗
   (q).[κ] ∗ ∃ γ t v, GPS_aSP_Reader IP IPC l κ t s v γ ∗ Q t v γ.
 Proof.
   iIntros "#LFT Htok #HINV Hl HP #HP2".
@@ -231,7 +231,7 @@ Qed.
 End gps_at_bor_SP.
 
 Section gps_at_bor_PP.
-Context `{!noprolG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG Σ view_Lat (↑histN)}
+Context `{!noprolG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG Σ view_Lat lft_userE}
         (N: namespace).
 Local Notation vProp := (vProp Σ).
 
@@ -250,11 +250,12 @@ Lemma GPS_aPP_lft_mono IP l κ κ' t s v γ :
   κ' ⊑ κ -∗ GPS_aPP IP l κ t s v γ -∗ GPS_aPP IP l κ' t s v γ.
 Proof. iIntros "#Hincl". iDestruct 1 as "[$ Inv]". by iApply at_bor_shorten. Qed.
 
-Lemma GPS_aPP_Init IP l κ s q P E (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E):
+Lemma GPS_aPP_Init IP l κ s q P E (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E)
+      (histN_lft_userE : ↑histN ⊆ lft_userE):
   ⎡ lft_ctx ⎤ -∗ (q).[κ] -∗ ▷ ⎡ hist_inv ⎤ -∗
   &{κ} (∃ v, l ↦ v ∗ P v) -∗
   (∀ t γ v, ▷ P v -∗ ▷ IP true l γ t s v) -∗
-  (□ ∀ t γ s v, ▷ IP true l γ t s v ={↑histN}=∗ ▷ P v) ={E}=∗
+  (□ ∀ t γ s v, ▷ IP true l γ t s v ={lft_userE}=∗ ▷ P v) ={E}=∗
   (q).[κ] ∗ ∃ γ t v, GPS_aPP IP l κ t s v γ.
 Proof.
   iIntros "#LFT Htok #HINV Hl HP #HP2".

@@ -1,4 +1,4 @@
-From lrust.lifetime Require Export frac_borrow.
+From stdpp Require Import namespaces.
 From gpfsl.base_logic Require Import na.
 
 (* Last, so that we make sure we shadow the definition of delete for
@@ -7,9 +7,18 @@ From lrust.lang Require Export new_delete.
 
 Open Scope Z_scope.
 
-(* The "user mask" of the lifetime logic, which can be extended for extensions
-   of RustBelt. *)
-Definition lft_userE : coPset := ↑histN.
+Definition lft_userN : namespace := nroot .@ "lft_usr".
+
+(* The "user mask" of the lifetime logic. This needs to be disjoint with ↑lftN.
+
+   If a client library desires to put invariants in lft_userE, then it is
+   encouraged to place it in the already defined lft_userN. On the other hand,
+   extensions to the model of RustBelt itself (such as gpfsl for
+   the weak-mem extension) can require extending [lft_userE] with the relevant
+   namespaces. In that case all client libraries need to be re-checked to
+   ensure disjointness of [lft_userE] with their masks is maintained where
+   necessary. *)
+Definition lft_userE : coPset := ↑lft_userN ∪ ↑histN.
 
 Create HintDb lrust_typing.
 Create HintDb lrust_typing_merge.

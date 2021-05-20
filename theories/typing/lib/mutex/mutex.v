@@ -54,8 +54,8 @@ Section mutex.
       iExists vl. iFrame. }
     clear b vl. iMod (bor_sep with "LFT Hbor") as "[Hl Hbor]"; first done.
     iMod (lock_proto_create mutexN l q κ (&{κ}((l +ₗ 1) ↦∗: ty.(ty_own) tid))%I
-            with "LFT Htok hInv Hl [Hbor]")
-       as "[$ Hproto]"; [solve_ndisj|done..|].
+            with "LFT Htok hInv Hl Hbor")
+      as "[$ Hproto]"; [solve_ndisj|done|set_solver|].
     iExists κ. iFrame "Hproto ". by iApply lft_incl_refl.
   Qed.
   Next Obligation.

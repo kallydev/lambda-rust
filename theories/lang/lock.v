@@ -27,7 +27,7 @@ Instance subG_lockΣ {Σ} : subG lockΣ Σ → lockG Σ.
 Proof. solve_inG. Qed.
 
 Section proof.
-  Context `{noprolG Σ, !lftG Σ view_Lat (↑histN), lockG Σ}.
+  Context `{noprolG Σ, !lftG Σ view_Lat lft_userE, lockG Σ}.
 
   Implicit Types (l : loc).
   Local Notation vProp := (vProp Σ).
@@ -84,7 +84,7 @@ Section proof.
 
   (** The main proofs. *)
   Lemma lock_proto_create N l q κ (R : vProp) E
-    (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E):
+    (DISJ: N ## lftN) (SUB: ↑lftN ⊆ E) (histN_lft_userE : ↑histN ⊆ lft_userE):
     ⎡ lft_ctx ⎤ -∗ (q).[κ] -∗ ▷ ⎡ hist_inv ⎤ -∗
     &{κ}(∃ b: bool, l ↦ #b) -∗ ▷ R ={E}=∗
       (q).[κ] ∗ ∃ γ, lock_proto N l γ κ R.
@@ -97,7 +97,7 @@ Section proof.
        subst v. by iExists _. }
     { iDestruct "Hl" as (b) "Hl". iExists _. iFrame. by iExists _. }
     iMod (GPS_aPP_Init N (lock_interp R) l κ () q (λ v, ⌜∃ b : bool, v = #b⌝)%I
-          with "LFT Htok HINV Hl [R] []") as "[$ Hproto]"; [done|done|..].
+          with "LFT Htok HINV Hl [R] []") as "[$ Hproto]"; [done|done|done|..].
     { iIntros (t γ v) "#Eqb". iDestruct "Eqb" as (b) "Eqb". iExists b.
       iFrame "Eqb". by destruct b. }
     { iIntros "!>" (??? v). iDestruct 1 as (b) "[? ?]". by iExists _. }

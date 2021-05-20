@@ -267,7 +267,7 @@ Section rwlock_functions.
           iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #H†]". solve_ndisj.
           iMod (rwown_update_write_read ν γs with "g") as "[g rst]".
           iDestruct (lft_intersect_acc with "Hβtok2 Htok2") as (q) "[Htok Hclose]".
-          iApply (fupd_mask_mono (↑lftN ∪ ↑histN)).
+          iApply (fupd_mask_mono (↑lftN ∪ lft_userE)).
           { apply union_subseteq; split; solve_ndisj. }
           iMod (rebor _ _ (β ⊓ ν) with "LFT [] Hown") as "[Hst Hh]";
             [apply union_subseteq_l|iApply lft_intersect_incl_l|].

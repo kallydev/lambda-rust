@@ -9,10 +9,10 @@ From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
 Class typePreG Σ := PreTypeG {
-  type_heapG :> noprolPreG Σ;
-  type_lftG :> lftPreG Σ view_Lat;
+  type_preG_heapG :> noprolPreG Σ;
+  type_preG_lftG :> lftPreG Σ view_Lat;
   type_preG_na_invG :> na_invG view_Lat Σ;
-  type_frac_borrowG :> frac_borG Σ
+  type_preG_frac_borG :> frac_borG Σ
 }.
 
 Definition typeΣ : gFunctors :=
@@ -40,7 +40,8 @@ Section type_soundness.
       - destruct toval as [v ?%nopro_lang.to_base_val]. eauto.
       - eauto. }
     apply: (noprol_adequacy' _ _ (λ x, True))=>? tid1.
-    iMod (lft_init _ lft_userE) as (?) "#LFT"; [done|solve_ndisj|].
+    iMod (lft_init _ lft_userE) as (?) "#LFT";
+      [done|apply disjoint_union_r; solve_ndisj|].
     iMod na_alloc as (tid2) "Htl". set (Htype := TypeG _ _ _ _ _).
     set (tid := {| tid_na_inv_pool := tid2; tid_tid := tid1 |}).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").

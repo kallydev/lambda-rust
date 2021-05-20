@@ -129,12 +129,12 @@ Section arc.
       rewrite monPred_subjectively_unfold. by iExists _. }
     iDestruct (monPred_in_elim with "Inc [Hvs]") as "Hvs";
       first by rewrite -monPred_at_later.
-    rewrite 2!difference_union_distr_l_L difference_diag_L right_id_L
+    rewrite 2!difference_union_distr_l_L difference_diag_L (right_id_L ∅)
             difference_disjoint_L; last solve_ndisj.
-    rewrite difference_disjoint_L; last solve_ndisj.
+    rewrite difference_disjoint_L; last by apply disjoint_union_l; solve_ndisj.
     iMod ("Hν†" with "Hν") as "H". iModIntro. iNext. iApply fupd_trans.
     iMod "H" as "#Hν". iSpecialize ("Hvs" with "Hν").
-    iMod (fupd_mask_mono _ (↑lftN ∪ ↑histN) with "Hvs") as "$"; [set_solver|].
+    iMod (fupd_mask_mono _ (↑lftN ∪ lft_userE) with "Hvs") as "$"; [set_solver|].
     iIntros "{$Hν} !>". iMod ("Hclose" with "[Hν]") as "_"; [|done].
     iLeft. iDestruct (monPred_in_intro with "Hν") as (?) "[? ?]".
     iNext. by iExists _.
@@ -149,7 +149,7 @@ Section arc.
          | _ => False end;
        ty_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
-           □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
+           □ ∀ F q, ⌜↑shrN ∪ ↑lftN ⊆ F⌝ -∗ q.[κ]
              ={F}[F∖↑shrN]▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν, κ ⊑ ν ∗
                 arc_persist tid ν γi γs γw γsw l' ty ∗
                 ∃ q' ts tw, shared_arc_local l' γs γw ts tw ∗
@@ -288,7 +288,7 @@ Section arc.
          | _ => False end;
        ty_shr κ tid l :=
          ∃ (l' : loc), &frac{κ} (λ q, l ↦{q} #l') ∗
-           □ ∀ F q, ⌜↑shrN ∪ lftE ⊆ F⌝ -∗ q.[κ]
+           □ ∀ F q, ⌜↑shrN ∪ ↑lftN ⊆ F⌝ -∗ q.[κ]
              ={F}[F∖↑shrN]▷=∗ q.[κ] ∗ ∃ γi γs γw γsw ν,
                 arc_persist tid ν γi γs γw γsw l' ty ∗
                 ∃ q' ts tw, shared_arc_local l' γs γw ts tw ∗
@@ -872,7 +872,9 @@ Section arc.
       iDestruct "Hpersist" as "(? & ? & H†)". wp_bind (_ <- _)%E.
       iDestruct "Hdrop" as "[Hν Hdrop]". iSpecialize ("H†" with "Hν").
       iApply wp_mask_mono; last iApply (wp_step_fupd with "H†"); [done..|set_solver|].
-      iDestruct "Hown" as (???) "(_ & Hlen & _)". wp_write. iIntros "(#Hν & Hown & H†)!>".
+      iDestruct "Hown" as (???) "(_ & Hlen & _)".
+      iApply (wp_mask_mono _ (↑histN)); [set_solver+|].
+      wp_write. iIntros "(#Hν & Hown & H†)!>".
       wp_seq. wp_op. wp_op. iDestruct "Hown" as (?) "[H↦ Hown]".
       iDestruct (ty_size_eq with "Hown") as %?. rewrite Max.max_0_r.
       iDestruct "Hlen" as %[= ?]. wp_apply (wp_memcpy with "[$H↦1 $H↦]"); [auto..|].
@@ -976,7 +978,8 @@ Section arc.
       rewrite heap_mapsto_vec_cons. iDestruct "Hr" as "[Hr0 Hr1]".
       iDestruct "Hpersist" as "(Ha & _ & H†)". wp_bind (_ <- _)%E.
       iSpecialize ("H†" with "Hν").
-      iApply wp_mask_mono; last iApply (wp_step_fupd with "H†"); [done..|set_solver|].
+      iApply wp_mask_mono; last iApply (wp_step_fupd with "H†"); [done..|set_solver+|].
+      iApply (wp_mask_mono _ (↑histN)); [set_solver+|].
       wp_write. iIntros "(#Hν & Hown & H†) !>". wp_seq. wp_op. wp_op.
       rewrite -(firstn_skipn ty.(ty_size) vl0) heap_mapsto_vec_app.
       iDestruct "Hr1" as "[Hr1 Hr2]". iDestruct "Hown" as (vl) "[Hrc' Hown]".
@@ -1158,8 +1161,8 @@ Section arc.
       iApply type_jump; solve_typing.
     - iIntros "[Hν Hweak]". wp_case. iSpecialize ("Hc" with "Hν"). wp_bind (new _).
       iApply wp_mask_mono; last iApply (wp_step_fupd with "Hc"); [done..|set_solver|].
-      wp_apply wp_new=>//. lia. iIntros (l) "(H† & Hlvl) (#Hν & Hown & H†') !>".
-      rewrite -!lock Nat2Z.id.
+      wp_apply wp_new=>//; [set_solver+|lia|].
+      iIntros (l) "(H† & Hlvl) (#Hν & Hown & H†') !>". rewrite -!lock Nat2Z.id.
       wp_let. wp_op. rewrite !heap_mapsto_vec_cons shift_loc_assoc shift_loc_0.
       iDestruct "Hlvl" as "(Hrc0 & Hrc1 & Hrc2)". wp_write. wp_op. wp_write.
       wp_op. wp_op. iDestruct "Hown" as (vl) "[H↦ Hown]".
