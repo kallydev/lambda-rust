@@ -38,7 +38,11 @@ build-coq.8.13.2:
 build-iris.dev:
   <<: *template
   variables:
-    OPAM_PINS: "coq version 8.13.dev   coq-stdpp.dev git git+https://gitlab.mpi-sws.org/iris/stdpp.git#$STDPP_REV   coq-iris.dev git git+https://gitlab.mpi-sws.org/iris/iris.git#$IRIS_REV   coq-orc11.dev git git+https://gitlab.mpi-sws.org/iris/orc11.git#$ORC11_REV   coq-gpfsl.dev git git+https://gitlab.mpi-sws.org/iris/gpfsl.git#$GPFSL_REV"
+    STDPP_REPO: "iris/stdpp"
+    IRIS_REPO: "iris/iris"
+    ORC11_REPO: "iris/orc11"
+    GPFSL_REPO: "iris/gpfsl"
+    OPAM_PINS: "coq version 8.13.dev   git+https://gitlab.mpi-sws.org/$STDPP_REPO#$STDPP_REV   git+https://gitlab.mpi-sws.org/$IRIS_REPO#$IRIS_REV   git+https://gitlab.mpi-sws.org/$ORC11_REPO#$ORC11_REV   git+https://gitlab.mpi-sws.org/$GPFSL_REPO#$GPFSL_REV"
   except:
   only:
   - triggers
