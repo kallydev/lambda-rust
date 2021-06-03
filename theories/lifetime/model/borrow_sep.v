@@ -28,7 +28,7 @@ Proof.
 Qed.
 
 Section borrow.
-Context `{!invG Σ, !lftG Σ Lat userE, LatBottom Lat}.
+Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
 
 Lemma bor_sep E κ P Q :

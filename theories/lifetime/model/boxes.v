@@ -22,7 +22,7 @@ Instance subG_stsΣ Lat Σ : subG (boxΣ Lat) Σ → boxG Lat Σ.
 Proof. solve_inG. Qed.
 
 Section box_defs.
-  Context `{invG Σ, boxG Lat Σ} (N : namespace).
+  Context `{invGS Σ, boxG Lat Σ} (N : namespace).
   Notation iProp := (iProp Σ).
   Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
@@ -54,7 +54,7 @@ Instance: Params (@slice) 6 := {}.
 Instance: Params (@box) 6 := {}.
 
 Section box.
-Context `{invG Σ, boxG Lat Σ} (N : namespace).
+Context `{invGS Σ, boxG Lat Σ} (N : namespace).
 
 Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
 Implicit Types P Q : monPred.

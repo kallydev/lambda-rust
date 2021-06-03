@@ -84,7 +84,7 @@ Definition to_borUR {Lat} : gmap slice_name (bor_state Lat) → borUR Lat :=
   fmap Excl.
 
 Section defs.
-  Context `{!invG Σ, !lftG Σ Lat userE}.
+  Context `{!invGS Σ, !lftG Σ Lat userE}.
 
   Notation iProp := (iProp Σ).
   Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
@@ -236,7 +236,7 @@ Typeclasses Opaque lft_tok lft_dead bor_cnt lft_bor_alive lft_bor_dead
   idx_bor_own idx_bor raw_bor bor.
 
 Section basic_properties.
-Context `{!invG Σ, !lftG Σ Lat userE}.
+Context `{!invGS Σ, !lftG Σ Lat userE}.
 Implicit Types κ : lft.
 
 Notation iProp := (iProp Σ).

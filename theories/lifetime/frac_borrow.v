@@ -6,7 +6,7 @@ Set Default Proof Using "Type".
 
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
-Local Definition frac_bor_inv `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ}
+Local Definition frac_bor_inv `{!invGS Σ, !lftG Σ Lat userE, !frac_borG Σ}
                               (φ : Qp → monPred _ _) (V0 : Lat ) γ κ : monPred _ _:=
   (∃ (qfresh : Qp) (qdep qused : option Qp),
       (* We divide the 1 fraction into 3 parts... *)
@@ -24,7 +24,7 @@ Local Definition frac_bor_inv `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ}
          enough fractions of the lifetime in deposit. *)
       ⎡own γ (qfresh ⋅? qused)⎤)%I.
 
-Definition frac_bor `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ} κ
+Definition frac_bor `{!invGS Σ, !lftG Σ Lat userE, !frac_borG Σ} κ
         (φ : Qp → monPred _ _) : monPred _ _ :=
   (* First, we close up to a bunch of things: iff, lifetime inclusion and view
      inclusion. We also existentially bind γ, the ghost name of receipts. *)
@@ -38,7 +38,7 @@ Definition frac_bor `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ} κ
 Notation "&frac{ κ }" := (frac_bor κ) (format "&frac{ κ }") : bi_scope.
 
 Section frac_bor.
-  Context `{!invG Σ, !lftG Σ Lat userE, !frac_borG Σ}.
+  Context `{!invGS Σ, !lftG Σ Lat userE, !frac_borG Σ}.
   Implicit Types E : coPset.
 
   Global Instance frac_bor_contractive κ n :

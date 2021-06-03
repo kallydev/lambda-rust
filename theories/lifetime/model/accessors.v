@@ -4,7 +4,7 @@ From iris.algebra Require Import csum auth excl frac gmap agree gset.
 Set Default Proof Using "Type".
 
 Section accessors.
-Context `{!invG Σ, !lftG Σ Lat userE}.
+Context `{!invGS Σ, !lftG Σ Lat userE}.
 Implicit Types κ : lft.
 
 (* Internal helper lemmas *)

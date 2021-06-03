@@ -31,24 +31,24 @@ Module Type lifetime_sig.
   Section defs.
   Notation monPred Σ Lat := (monPredI (lat_bi_index Lat) (uPredI (iResUR Σ))).
 
-  Parameter lft_ctx : ∀ `{!invG Σ, !lftG Σ Lat userE}, iProp Σ.
+  Parameter lft_ctx : ∀ `{!invGS Σ, !lftG Σ Lat userE}, iProp Σ.
 
   Parameter lft_tok : ∀ `{!lftG Σ Lat userE} (q : Qp) (κ : lft), monPred Σ Lat.
   Parameter lft_dead : ∀ `{!lftG Σ Lat userE} (κ : lft), monPred Σ Lat.
 
   Parameter lft_incl :
-    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ κ' : lft), monPred Σ Lat.
+    ∀ `{!invGS Σ, !lftG Σ Lat userE} (κ κ' : lft), monPred Σ Lat.
   Parameter bor :
-    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ : lft) (P : monPred Σ Lat), monPred Σ Lat.
+    ∀ `{!invGS Σ, !lftG Σ Lat userE} (κ : lft) (P : monPred Σ Lat), monPred Σ Lat.
 
   Parameter bor_idx : Type.
   Parameter idx_bor_own : ∀ `{!lftG Σ Lat userE} (i : bor_idx), monPred Σ Lat.
   Parameter idx_bor :
-    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ : lft) (i : bor_idx) (P : monPred Σ Lat),
+    ∀ `{!invGS Σ, !lftG Σ Lat userE} (κ : lft) (i : bor_idx) (P : monPred Σ Lat),
       monPred Σ Lat.
 
   Parameter in_at_bor :
-    ∀ `{!invG Σ, !lftG Σ Lat userE} (κ : lft) (P : monPred Σ Lat), monPred Σ Lat.
+    ∀ `{!invGS Σ, !lftG Σ Lat userE} (κ : lft) (P : monPred Σ Lat), monPred Σ Lat.
   End defs.
 
   (** Our lifetime creation lemma offers allocating a lifetime that is defined
@@ -68,7 +68,7 @@ Module Type lifetime_sig.
   Infix "⊑" := lft_incl (at level 70) : bi_scope.
 
   Section properties.
-  Context `{!invG Σ, !lftG Σ Lat userE}.
+  Context `{!invGS Σ, !lftG Σ Lat userE}.
 
   (** * Instances *)
   Global Declare Instance lft_inhabited : Inhabited lft.
@@ -224,7 +224,7 @@ Module Type lifetime_sig.
   Parameter lftΣ : latticeT → gFunctors.
   Global Declare Instance subG_lftPreG Lat Σ : subG (lftΣ Lat) Σ → lftPreG Σ Lat.
 
-  Parameter lft_init : ∀ `{!invG Σ, !lftPreG Σ Lat} E userE,
+  Parameter lft_init : ∀ `{!invGS Σ, !lftPreG Σ Lat} E userE,
       ↑lftN ⊆ E → ↑lftN ## userE →
       ⊢ |={E}=> ∃ _ : lftG Σ Lat userE, lft_ctx.
 End lifetime_sig.
