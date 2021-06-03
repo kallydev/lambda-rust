@@ -13,10 +13,10 @@ Section rwlock_functions.
   (* Constructing a rwlock. *)
   Definition rwlock_new ty : val :=
     funrec: <> ["x"] :=
-      let: "r" := new [ #(S ty.(ty_size))] in
+      let: "r" := new [ #(Z.of_nat (S ty.(ty_size)))] in
       "r" +ₗ #0 <- #0;;
-      "r" +ₗ #1 <-{ty.(ty_size)} !"x";;
-       delete [ #ty.(ty_size) ; "x"];; return: ["r"].
+      "r" +ₗ #1 <-{Z.of_nat ty.(ty_size)} !"x";;
+       delete [ #(Z.of_nat ty.(ty_size)) ; "x"];; return: ["r"].
 
   Lemma rwlock_new_type ty `{!TyWf ty} :
     typed_val (rwlock_new ty) (fn(∅; ty) → rwlock ty).
@@ -49,9 +49,9 @@ Section rwlock_functions.
      Note: as we ignore poisonning, this cannot fail. *)
   Definition rwlock_into_inner ty : val :=
     funrec: <> ["x"] :=
-      let: "r" := new [ #ty.(ty_size)] in
-      "r" <-{ty.(ty_size)} !("x" +ₗ #1);;
-       delete [ #(S ty.(ty_size)) ; "x"];; return: ["r"].
+      let: "r" := new [ #(Z.of_nat ty.(ty_size))] in
+      "r" <-{Z.of_nat ty.(ty_size)} !("x" +ₗ #1);;
+       delete [ #(Z.of_nat (S ty.(ty_size))) ; "x"];; return: ["r"].
 
   Lemma rwlock_into_inner_type ty `{!TyWf ty} :
     typed_val (rwlock_into_inner ty) (fn(∅; rwlock ty) → ty).

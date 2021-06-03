@@ -23,10 +23,11 @@ Section join.
       letcall: "retB" := "call_once_B" ["fB"]%E in
       let: "retA" := spawn.join ["join"] in
       (* Put the results in a pair. *)
-      let: "ret" := new [ #(R_A.(ty_size) + R_B.(ty_size)) ] in
-      "ret" +ₗ #0 <-{R_A.(ty_size)} !"retA";;
-      "ret" +ₗ #R_A.(ty_size) <-{R_B.(ty_size)} !"retB";;
-      delete [ #R_A.(ty_size); "retA"] ;; delete [ #R_B.(ty_size); "retB"] ;;
+      let: "ret" := new [ #(Z.of_nat (R_A.(ty_size) + R_B.(ty_size))) ] in
+      "ret" +ₗ #0 <-{Z.of_nat R_A.(ty_size)} !"retA";;
+      "ret" +ₗ #(Z.of_nat R_A.(ty_size)) <-{Z.of_nat R_B.(ty_size)} !"retB";;
+      delete [ #(Z.of_nat R_A.(ty_size)); "retA"] ;;
+      delete [ #(Z.of_nat R_B.(ty_size)); "retB"] ;;
       return: ["ret"].
 
   Lemma join_type A B R_A R_B call_once_A call_once_B
@@ -77,8 +78,7 @@ Section join.
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame. }
     iApply (type_new_subtype (Π[uninit R_A.(ty_size); uninit R_B.(ty_size)]));
-      (* FIXME: solve_typing should handle this without any aid. *)
-      rewrite ?Z_nat_add; [solve_typing..|].
+      [solve_typing..|].
     iIntros (r); simpl_subst.
     iApply (type_memcpy R_A); [solve_typing..|].
     iApply (type_memcpy R_B); [solve_typing..|].

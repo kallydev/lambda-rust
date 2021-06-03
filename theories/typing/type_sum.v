@@ -11,7 +11,7 @@ Section case.
   Lemma type_case_own' E L C T p n tyl el :
     Forall2 (λ ty e,
       (⊢ typed_body E L C ((p +ₗ #0 ◁ own_ptr n (uninit 1)) :: (p +ₗ #1 ◁ own_ptr n ty) ::
-         (p +ₗ #(S (ty.(ty_size))) ◁
+         (p +ₗ #(Z.of_nat (S (ty.(ty_size)))) ◁
             own_ptr n (uninit (max_list_with ty_size tyl - ty_size ty))) :: T) e) ∨
       (⊢ typed_body E L C ((p ◁ own_ptr n (sum tyl)) :: T) e))
       tyl el →
@@ -35,13 +35,13 @@ Section case.
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //=; iFrame "HT".
     - rewrite /own_ptr /=. iDestruct (ty.(ty_size_eq) with "Hown") as %<-.
       iSplitL "H↦i Hfi"; last iSplitR "H↦vl'' Hfvl''".
-      + rewrite shift_loc_0. iFrame. iExists [ #i]. rewrite heap_mapsto_vec_singleton.
+      + rewrite shift_loc_0. iFrame. iExists [ #(Z.of_nat i)]. rewrite heap_mapsto_vec_singleton.
         iFrame. auto.
       + eauto with iFrame.
       + rewrite -EQlen app_length minus_plus shift_loc_assoc_nat.
         iFrame. iExists _. iFrame. auto.
     - rewrite /= -EQlen app_length -(Nat.add_1_l (_+_)) -!freeable_sz_split. iFrame.
-      iExists (#i :: vl' ++ vl''). iNext. rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
+      iExists (#(Z.of_nat i) :: vl' ++ vl''). iNext. rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
       iFrame. iExists i, vl', vl''. rewrite /= app_length nth_lookup EQty /=. auto.
   Qed.
 
@@ -49,7 +49,7 @@ Section case.
     tctx_extract_hasty E L p (own_ptr n (sum tyl)) T T' →
     Forall2 (λ ty e,
       (⊢ typed_body E L C ((p +ₗ #0 ◁ own_ptr n (uninit 1)) :: (p +ₗ #1 ◁ own_ptr n ty) ::
-         (p +ₗ #(S (ty.(ty_size))) ◁
+         (p +ₗ #(Z.of_nat (S (ty.(ty_size)))) ◁
             own_ptr n (uninit (max_list_with ty_size tyl - ty_size ty))) :: T') e) ∨
       (⊢ typed_body E L C ((p ◁ own_ptr n (sum tyl)) :: T') e))
       tyl el →
@@ -82,7 +82,7 @@ Section case.
     - iMod ("Hclose'" $! ((l +ₗ 1) ↦∗: ty.(ty_own) tid)%I
             with "[H↦i H↦vl''] [H↦vl' Hown]") as "[Hb Htok]".
       { iIntros "!>Hown". iDestruct "Hown" as (vl'2) "[H↦ Hown]".
-        iExists (#i::vl'2++vl''). iIntros "!>". iNext.
+        iExists (#(Z.of_nat i)::vl'2++vl''). iIntros "!>". iNext.
         iDestruct (ty.(ty_size_eq) with "Hown") as %EQlenvl'2.
         rewrite heap_mapsto_vec_cons heap_mapsto_vec_app EQlenvl' EQlenvl'2.
         iFrame. iExists _, _, _. iSplit. by auto.
@@ -94,7 +94,7 @@ Section case.
       rewrite !tctx_interp_cons !tctx_hasty_val' /= ?Hv //. iFrame.
     - iMod ("Hclose'" with "[] [H↦i H↦vl' H↦vl'' Hown]") as "[Hb Htok]";
         [by iIntros "!>$"| |].
-      { iExists (#i::vl'++vl'').
+      { iExists (#(Z.of_nat i)::vl'++vl'').
         rewrite heap_mapsto_vec_cons heap_mapsto_vec_app /= -EQlen. iFrame. iNext.
         iExists i, vl', vl''. rewrite nth_lookup EQty. auto. }
       iMod ("Hclose" with "Htok") as "HL".
@@ -151,7 +151,7 @@ Section case.
   Lemma type_sum_assign_instr {E L} (i : nat) ty1 tyl ty ty2 p1 p2 :
     tyl !! i = Some ty →
     (⊢ typed_write E L ty1 (sum tyl) ty2) →
-    ⊢ typed_instruction E L [p1 ◁ ty1; p2 ◁ ty] (p1 <-{Σ i} p2) (λ _, [p1 ◁ ty2]).
+    ⊢ typed_instruction E L [p1 ◁ ty1; p2 ◁ ty] (p1 <-{Σ Z.of_nat i} p2) (λ _, [p1 ◁ ty2]).
   Proof.
     iIntros (Hty Hw tid qmax) "#LFT #HE $ HL Hp".
     rewrite tctx_interp_cons tctx_interp_singleton.
@@ -196,7 +196,7 @@ Section case.
   Lemma type_sum_unit_instr {E L} (i : nat) tyl ty1 ty2 p :
     tyl !! i = Some unit →
     (⊢ typed_write E L ty1 (sum tyl) ty2) →
-    ⊢ typed_instruction E L [p ◁ ty1] (p <-{Σ i} ()) (λ _, [p ◁ ty2]).
+    ⊢ typed_instruction E L [p ◁ ty1] (p <-{Σ Z.of_nat i} ()) (λ _, [p ◁ ty2]).
   Proof.
     iIntros (Hty Hw tid qmax) "#LFT #HE $ HL Hp". rewrite tctx_interp_singleton.
     wp_bind p. iApply (wp_hasty with "Hp"). iIntros (v Hv) "Hty".
@@ -231,7 +231,7 @@ Section case.
     (⊢ typed_write E L ty1 (sum tyl) ty1') →
     (⊢ typed_read E L ty2 ty ty2') →
     ⊢ typed_instruction E L [p1 ◁ ty1; p2 ◁ ty2]
-               (p1 <-{ty.(ty_size),Σ i} !p2) (λ _, [p1 ◁ ty1'; p2 ◁ ty2']).
+               (p1 <-{Z.of_nat ty.(ty_size),Σ Z.of_nat i} !p2) (λ _, [p1 ◁ ty1'; p2 ◁ ty2']).
   Proof.
     iIntros (Hty Hw Hr tid qmax) "#LFT #HE Htl HL Hp".
     iDestruct (llctx_interp_acc_noend with "HL") as "[[HL1 HL2] HLclose]".
@@ -247,7 +247,7 @@ Section case.
     wp_op. wp_bind p2. iApply (wp_hasty with "Hp2"). iIntros (v2 Hv2) "Hty2".
     rewrite typed_read_eq in Hr.
     iMod (Hr with "[] LFT HE Htl HL2 Hty2") as (l2 vl2 q) "(% & H↦2 & Hty & Hr)"=>//=.
-    clear Hr. subst. assert (ty.(ty_size) ≤ length vl1).
+    clear Hr. subst. assert (ty.(ty_size) ≤ length vl1)%nat.
     { revert i Hty. rewrite Hlen. clear. induction tyl=>//= -[|i] /=.
       - intros [= ->]. lia.
       - specialize (IHtyl i). intuition lia. }

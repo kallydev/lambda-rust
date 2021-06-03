@@ -158,7 +158,7 @@ Section typing.
   Definition cell_get ty : val :=
     funrec: <> ["x"] :=
       let: "x'" := !"x" in
-      letalloc: "r" <-{ty.(ty_size)} !"x'" in
+      letalloc: "r" <-{Z.of_nat ty.(ty_size)} !"x'" in
       delete [ #1; "x"];; return: ["r"].
 
   Lemma cell_get_type ty `{!TyWf ty} `(!Copy ty) :
@@ -179,9 +179,11 @@ Section typing.
   Definition cell_replace ty : val :=
     funrec: <> ["c"; "x"] :=
       let: "c'" := !"c" in
-      letalloc: "r" <-{ty.(ty_size)} !"c'" in
-      "c'" <-{ty.(ty_size)} !"x";;
-      delete [ #1; "c"] ;; delete [ #ty.(ty_size); "x"] ;; return: ["r"].
+      letalloc: "r" <-{Z.of_nat ty.(ty_size)} !"c'" in
+      "c'" <-{Z.of_nat ty.(ty_size)} !"x";;
+      delete [ #1; "c"] ;;
+      delete [ #(Z.of_nat ty.(ty_size)); "x"] ;;
+      return: ["r"].
 
   Lemma cell_replace_type ty `{!TyWf ty} :
     typed_val (cell_replace ty) (fn(∀ α, ∅; &shr{α}(cell ty), ty) → ty).

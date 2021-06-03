@@ -31,9 +31,9 @@ Section brandedvec.
   Program Definition brandvec (α : lft) : type :=
     {| ty_size        := int.(ty_size);
        ty_own tid vl  :=
-        (∃ n, brandvec_inv α n ∗ ⌜vl = [ #n ]⌝)%I;
+        (∃ n, brandvec_inv α n ∗ ⌜vl = [ #(Z.of_nat n) ]⌝)%I;
        ty_shr κ tid l :=
-        (∃ n, &at{κ,brandvecN}(brandvec_inv α n) ∗ &frac{κ}(λ q, l ↦∗{q} [ #n ]))%I;
+        (∃ n, &at{κ,brandvecN}(brandvec_inv α n) ∗ &frac{κ}(λ q, l ↦∗{q} [ #(Z.of_nat n) ]))%I;
     |}.
   Next Obligation. iIntros "* H". iDestruct "H" as (?) "[_ %]". by subst. Qed.
   Next Obligation.
@@ -81,8 +81,8 @@ Section brandedvec.
 
   Program Definition brandidx α :=
     {| ty_size        := int.(ty_size);
-       ty_own tid vl  := (∃ m, brandidx_inv α m ∗ ⌜vl = [ #m]⌝)%I;
-       ty_shr κ tid l := (∃ m, &frac{κ}(λ q, l ↦∗{q} [ #m]) ∗ brandidx_inv α m)%I;
+       ty_own tid vl  := (∃ m, brandidx_inv α m ∗ ⌜vl = [ #(Z.of_nat m) ]⌝)%I;
+       ty_shr κ tid l := (∃ m, &frac{κ}(λ q, l ↦∗{q} [ #(Z.of_nat m) ]) ∗ brandidx_inv α m)%I;
     |}.
   Next Obligation. iIntros "* H". iDestruct "H" as (?) "[_ %]". by subst. Qed.
   Next Obligation.
@@ -134,7 +134,7 @@ Section brandedvec.
     { iExists [_]. iNext. iFrame. iExists _. eauto with iFrame. }
     iIntros "Htok2 Hmt1". iDestruct "Hmt1" as (vl') "[>Hmt1 #Hown']".
     iDestruct ("Htok" with "Htok2") as "$".
-    iAssert (▷ ⌜1 = length vl'⌝)%I as ">%".
+    iAssert (▷ ⌜1%nat = length vl'⌝)%I as ">%".
     { iNext. iDestruct (ty_size_eq with "Hown'") as %->. done. }
     destruct vl' as [|v' vl']; first done.
     destruct vl' as [|]; last first. { simpl in *. lia. }
@@ -167,8 +167,8 @@ Section typing.
       let: "call_once" := call_once in
       letalloc: "n" <- #0 in
       letcall: "r" := "call_once" ["f";"n"]%E in
-      letalloc: "r'" <-{ R_F.(ty_size)} !"r" in
-      delete [ #R_F.(ty_size); "r"];;
+      letalloc: "r'" <-{ Z.of_nat R_F.(ty_size)} !"r" in
+      delete [ #(Z.of_nat R_F.(ty_size)); "r"];;
       return: ["r'"].
 
   Lemma brandvec_new_type F R_F call_once `{!TyWf F, !TyWf R_F} :
@@ -279,7 +279,7 @@ Section typing.
     iMod ("Hcloseβ" with "Hn'↦") as "Hβ".
     wp_op.
     rewrite bool_decide_decide.
-    destruct (decide (i + 1 ≤ m)) as [Hle|Hoob]; last first.
+    destruct (decide (Z.of_nat i + 1 ≤ Z.of_nat m)%Z) as [Hle|Hoob]; last first.
     { wp_let. wp_case.
       iMod ("Hclose" with "Hβ HL") as "HL".
       iApply (type_type _ _ _ [ r ◁ box (uninit 2) ]
@@ -297,7 +297,7 @@ Section typing.
     iMod ("Hcloseg" with "[Hown]") as "Hβ".
     { iExists _. eauto with iFrame. }
     iMod ("Hclose" with "Hβ HL") as "HL".
-    iApply (type_type _ _ _ [ r ◁ box (uninit 2); #i ◁ brandidx _ ]
+    iApply (type_type _ _ _ [ r ◁ box (uninit 2); #(Z.of_nat i) ◁ brandidx _ ]
             with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val. iFrame.
         rewrite tctx_hasty_val'; last done.
@@ -397,7 +397,7 @@ Section typing.
     }
     iDestruct "Hlb" as "#Hlb".
     iMod ("Hclose'" with "[H↦ Hidx Hown]") as "[Hn Hβ]".
-    { iExists (#(n+1)::nil).
+    { iExists [ #(Z.of_nat n + 1)].
       rewrite heap_mapsto_vec_singleton.
       iFrame "∗".
       iIntros "!>".
@@ -406,7 +406,7 @@ Section typing.
       iExists γ. eauto with iFrame.
     }
     iMod ("Hclose" with "Hβ HL") as "HL".
-    iApply (type_type _ _ _ [ r ◁ box (uninit 1); #n ◁ brandidx _]
+    iApply (type_type _ _ _ [ r ◁ box (uninit 1); #(Z.of_nat n) ◁ brandidx _]
             with "[] LFT HE Hna HL HC [Hr]"); last first.
     { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val. iFrame.
       rewrite tctx_hasty_val'; last done.

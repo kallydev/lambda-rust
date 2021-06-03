@@ -30,7 +30,7 @@ Section own.
   Proof. rewrite freeable_sz_full. iSplit; auto. iIntros "[$|%]"; done. Qed.
 
   Lemma freeable_sz_split n sz1 sz2 l :
-    freeable_sz n sz1 l ∗ freeable_sz n sz2 (l +ₗ sz1) ⊣⊢
+    freeable_sz n sz1 l ∗ freeable_sz n sz2 (l +ₗ Z.of_nat sz1) ⊣⊢
                 freeable_sz n (sz1 + sz2) l.
   Proof.
     destruct sz1; [|destruct sz2;[|rewrite /freeable_sz plus_Sn_m; destruct n]].
@@ -297,7 +297,7 @@ Section typing.
   Lemma type_delete {E L} ty C T T' (n' : nat) (n : Z)  p e :
     Closed [] e →
     tctx_extract_hasty E L p (own_ptr n' ty) T T' →
-    n = n' → Z.of_nat (ty.(ty_size)) = n →
+    n = Z.of_nat n' → Z.of_nat (ty.(ty_size)) = n →
     typed_body E L C T' e -∗
     typed_body E L C T (delete [ #n; p ] ;; e).
   Proof.
@@ -333,7 +333,7 @@ Section typing.
     (⊢ typed_read E L ty1 ty ty2) →
     (∀ (v : val),
         typed_body E L C ((v ◁ own_ptr (ty.(ty_size)) ty)::(p ◁ ty2)::T') (subst x v e)) -∗
-    typed_body E L C T (letalloc: x <-{ty.(ty_size)} !p in e).
+    typed_body E L C T (letalloc: x <-{Z.of_nat ty.(ty_size)} !p in e).
   Proof.
     iIntros. iApply type_new.
     - rewrite /Closed /=. rewrite !andb_True.
@@ -341,8 +341,8 @@ Section typing.
     - lia.
     - done.
     - iIntros (xv) "/=".
-      assert (subst x xv (x <-{ty.(ty_size)} !p ;; e)%E =
-              (xv <-{ty.(ty_size)} !p ;; subst x xv e)%E) as ->.
+      assert (subst x xv (x <-{Z.of_nat ty.(ty_size)} !p ;; e)%E =
+              (xv <-{Z.of_nat ty.(ty_size)} !p ;; subst x xv e)%E) as ->.
       { (* TODO : simpl_subst should be able to do this. *)
         unfold subst=>/=. repeat f_equal.
         - eapply (is_closed_subst []). apply is_closed_of_val. set_solver.

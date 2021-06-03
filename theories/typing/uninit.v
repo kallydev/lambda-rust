@@ -78,27 +78,27 @@ Section uninit.
   Qed.
 
   Lemma uninit_product_subtype_cons_r {E L} (n : nat) ty tyl :
-    ty.(ty_size) ≤ n →
+    (ty.(ty_size) ≤ n)%nat →
     subtype E L (uninit ty.(ty_size)) ty →
     subtype E L (uninit (n-ty.(ty_size))) (Π tyl) →
     subtype E L (uninit n) (Π(ty :: tyl)).
   Proof.
-    intros ?%Nat2Z.inj_le. rewrite -!uninit_uninit0_eqtype /uninit0=>Hty Htyl.
+    intros ?. rewrite -!uninit_uninit0_eqtype /uninit0=>Hty Htyl.
     rewrite (le_plus_minus ty.(ty_size) n) // replicate_plus
            -(prod_flatten_r _ _ [_]) /= -prod_app. repeat (done || f_equiv).
   Qed.
   Lemma uninit_product_subtype_cons_l {E L} (n : nat) ty tyl :
-    ty.(ty_size) ≤ n →
+    (ty.(ty_size) ≤ n)%nat →
     subtype E L ty (uninit ty.(ty_size)) →
     subtype E L (Π tyl) (uninit (n-ty.(ty_size))) →
     subtype E L (Π(ty :: tyl)) (uninit n).
   Proof.
-    intros ?%Nat2Z.inj_le. rewrite -!uninit_uninit0_eqtype /uninit0=>Hty Htyl.
+    intros ?. rewrite -!uninit_uninit0_eqtype /uninit0=>Hty Htyl.
     rewrite (le_plus_minus ty.(ty_size) n) // replicate_plus
            -(prod_flatten_r _ _ [_]) /= -prod_app. repeat (done || f_equiv).
   Qed.
   Lemma uninit_product_eqtype_cons_r {E L} (n : nat) ty tyl :
-    ty.(ty_size) ≤ n →
+    (ty.(ty_size) ≤ n)%nat →
     eqtype E L (uninit ty.(ty_size)) ty →
     eqtype E L (uninit (n-ty.(ty_size))) (Π tyl) →
     eqtype E L (uninit n) (Π(ty :: tyl)).
@@ -108,7 +108,7 @@ Section uninit.
     - by apply uninit_product_subtype_cons_l.
   Qed.
   Lemma uninit_product_eqtype_cons_l {E L} (n : nat) ty tyl :
-    ty.(ty_size) ≤ n →
+    (ty.(ty_size) ≤ n)%nat →
     eqtype E L ty (uninit ty.(ty_size)) →
     eqtype E L (Π tyl) (uninit (n-ty.(ty_size))) →
     eqtype E L (Π(ty :: tyl)) (uninit n).

@@ -12,10 +12,10 @@ Section code.
     funrec: <> ["x"; "f"] :=
       let: "x'" := !"x" in
       let: "call_once" := call_once in
-      letalloc: "t" <-{ty.(ty_size)} !"x'" in
+      letalloc: "t" <-{Z.of_nat ty.(ty_size)} !"x'" in
       letcall: "r" := "call_once" ["f"; "t"]%E in
-      "x'" <-{ty.(ty_size)} !"r";;
-      delete [ #1; "x"];;  delete [ #ty.(ty_size); "r"];;
+      "x'" <-{Z.of_nat ty.(ty_size)} !"r";;
+      delete [ #1; "x"];;  delete [ #(Z.of_nat ty.(ty_size)); "r"];;
       let: "r" := new [ #0] in return: ["r"].
 
   Lemma take_type ty fty call_once `{!TyWf ty, !TyWf fty} :

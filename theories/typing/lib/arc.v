@@ -329,13 +329,13 @@ Section arc.
   (* Code : constructors *)
   Definition arc_new ty : val :=
     funrec: <> ["x"] :=
-      let: "arcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+      let: "arcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
       let: "arc" := new [ #1 ] in
       "arcbox" +ₗ #0 <- #1;;
       "arcbox" +ₗ #1 <- #1;;
-      "arcbox" +ₗ #2 <-{ty.(ty_size)} !"x";;
+      "arcbox" +ₗ #2 <-{Z.of_nat ty.(ty_size)} !"x";;
       "arc" <- "arcbox";;
-      delete [ #ty.(ty_size); "x"];; return: ["arc"].
+      delete [ #(Z.of_nat ty.(ty_size)); "x"];; return: ["arc"].
 
   Lemma arc_new_type ty `{!TyWf ty} :
     typed_val (arc_new ty) (fn(∅; ty) → arc ty).
@@ -372,7 +372,7 @@ Section arc.
 
   Definition weak_new ty : val :=
     funrec: <> [] :=
-      let: "arcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+      let: "arcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
       let: "w" := new [ #1 ] in
       "arcbox" +ₗ #0 <- #0;;
       "arcbox" +ₗ #1 <- #1;;
@@ -490,7 +490,7 @@ Section arc.
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros (c) "[Hα _]". iMod ("Hclose1" with "Hα HL") as "HL".
     (* Finish up the proof. *)
-    iApply (type_type _ _ _ [ x ◁ box (&shr{α}(arc ty)); #c ◁ int; r ◁ box (uninit 1)]
+    iApply (type_type _ _ _ [ x ◁ box (&shr{α}(arc ty)); #(Z.of_nat c) ◁ int; r ◁ box (uninit 1)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
       unlock. iFrame. }
@@ -734,13 +734,13 @@ Section arc.
   (* Code : drop *)
   Definition arc_drop ty : val :=
     funrec: <> ["arc"] :=
-      let: "r" := new [ #(option ty).(ty_size) ] in
+      let: "r" := new [ #(Z.of_nat (option ty).(ty_size)) ] in
       let: "arc'" := !"arc" in
       "r" <-{Σ none} ();;
       (if: drop_arc ["arc'"] then
-         "r" <-{ty.(ty_size),Σ some} !("arc'" +ₗ #2);;
+         "r" <-{Z.of_nat ty.(ty_size),Σ some} !("arc'" +ₗ #2);;
          if: drop_weak ["arc'"] then
-           delete [ #(2 + ty.(ty_size)); "arc'" ]
+           delete [ #(Z.of_nat (2 + ty.(ty_size))); "arc'" ]
          else #☠
        else #☠);;
       delete [ #1; "arc"];; return: ["r"].
@@ -804,7 +804,7 @@ Section arc.
     funrec: <> ["arc"] :=
       let: "r" := new [ #0] in
       let: "arc'" := !"arc" in
-      (if: drop_weak ["arc'"] then delete [ #(2 + ty.(ty_size)); "arc'" ]
+      (if: drop_weak ["arc'"] then delete [ #(Z.of_nat (2 + ty.(ty_size))); "arc'" ]
        else #☠);;
       delete [ #1; "arc"];; return: ["r"].
 
@@ -838,13 +838,13 @@ Section arc.
   (* Code : other primitives *)
   Definition arc_try_unwrap ty : val :=
     funrec: <> ["arc"] :=
-      let: "r" := new [ #(Σ[ ty; arc ty ]).(ty_size) ] in
+      let: "r" := new [ #(Z.of_nat (Σ[ ty; arc ty ]).(ty_size)) ] in
       let: "arc'" := !"arc" in
       if: try_unwrap ["arc'"] then
         (* Return content *)
-        "r" <-{ty.(ty_size),Σ 0} !("arc'" +ₗ #2);;
+        "r" <-{Z.of_nat ty.(ty_size),Σ 0} !("arc'" +ₗ #2);;
         (* Decrement the "strong weak reference" *)
-        (if: drop_weak ["arc'"] then delete [ #(2 + ty.(ty_size)); "arc'" ]
+        (if: drop_weak ["arc'"] then delete [ #(Z.of_nat (2 + ty.(ty_size))); "arc'" ]
          else #☠);;
         delete [ #1; "arc"];; return: ["r"]
       else
@@ -895,7 +895,7 @@ Section arc.
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val. unlock.
         iFrame. iCombine "Hr1" "Hr2" as "Hr1". iCombine "Hr0" "Hr1" as "Hr".
-        rewrite -[in _ +ₗ ty.(ty_size)]Hlen -heap_mapsto_vec_app
+        rewrite -[in _ +ₗ (Z.of_nat ty.(ty_size))]Hlen -heap_mapsto_vec_app
                 -heap_mapsto_vec_cons tctx_hasty_val' //. iFrame. iExists _. iFrame.
         iExists O, _, _. iSplit; first by auto. iFrame. iIntros "!> !% /=".
         rewrite app_length drop_length. lia. }
@@ -983,21 +983,21 @@ Section arc.
        [ "r" <- "arc''" +ₗ #2;;
          delete [ #1; "arc"];; return: ["r"];
 
-         let: "rcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+         let: "rcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
          "rcbox" +ₗ #0 <- #1;;
          "rcbox" +ₗ #1 <- #1;;
-         "rcbox" +ₗ #2 <-{ty.(ty_size)} !"arc''" +ₗ #2;;
+         "rcbox" +ₗ #2 <-{Z.of_nat ty.(ty_size)} !"arc''" +ₗ #2;;
          "arc'" <- "rcbox";;
          "r" <- "rcbox" +ₗ #2;;
          delete [ #1; "arc"];; return: ["r"];
 
          letalloc: "x" <- "arc''" +ₗ #2 in
          letcall: "c" := clone ["x"]%E in (* FIXME : why do I need %E here ? *)
-         let: "rcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+         let: "rcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
          "rcbox" +ₗ #0 <- #1;;
          "rcbox" +ₗ #1 <- #1;;
-         "rcbox" +ₗ #2 <-{ty.(ty_size)} !"c";;
-         delete [ #ty.(ty_size); "c"];;
+         "rcbox" +ₗ #2 <-{Z.of_nat ty.(ty_size)} !"c";;
+         delete [ #(Z.of_nat ty.(ty_size)); "c"];;
          "arc'" <- "rcbox";;
          letalloc: "rcold" <- "arc''" in
          (* FIXME : here, we are dropping the old arc pointer. In the
@@ -1007,7 +1007,7 @@ Section arc.
             instance of [ty] here. Instead, we simply forget it. *)
          let: "drop" := arc_drop ty in
          letcall: "content" := "drop" ["rcold"]%E in
-         delete [ #(option ty).(ty_size); "content"];;
+         delete [ #(Z.of_nat (option ty).(ty_size)); "content"];;
          "r" <- "rcbox" +ₗ #2;;
          delete [ #1; "arc"];; return: ["r"]
        ]).

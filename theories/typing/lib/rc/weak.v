@@ -361,7 +361,7 @@ Section code.
       let: "w'" := !"w" in
       let: "weak" := !("w'" +ₗ #1) in
       if: "weak" = #1 then
-        delete [ #(2 + ty.(ty_size)); "w'" ];;
+        delete [ #(Z.of_nat (2 + ty.(ty_size))); "w'" ];;
         "k" []
       else
         "w'" +ₗ #1 <- "weak" - #1;;
@@ -438,7 +438,7 @@ Section code.
 
   Definition weak_new ty : val :=
     funrec: <> [] :=
-      let: "rcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+      let: "rcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
       let: "w" := new [ #1 ] in
       "rcbox" +ₗ #0 <- #0;;
       "rcbox" +ₗ #1 <- #1;;

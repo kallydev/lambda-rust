@@ -12,13 +12,13 @@ Section product_split.
     match tyl with
     | [] => []
     | ty :: tyl =>
-      (p +ₗ #off ◁ ptr ty) :: hasty_ptr_offsets p ptr tyl (off + ty.(ty_size))
+      (p +ₗ #(Z.of_nat off) ◁ ptr ty) :: hasty_ptr_offsets p ptr tyl (off + ty.(ty_size))
     end.
 
   Lemma hasty_ptr_offsets_offset (l : loc) p (off1 off2 : nat) ptr tyl tid :
     eval_path p = Some #l →
-    tctx_interp tid $ hasty_ptr_offsets (p +ₗ #off1) ptr tyl off2 ≡
-    tctx_interp tid $ hasty_ptr_offsets p ptr tyl (off1 + off2)%nat.
+    tctx_interp tid $ hasty_ptr_offsets (p +ₗ #(Z.of_nat off1)) ptr tyl off2 ≡
+    tctx_interp tid $ hasty_ptr_offsets p ptr tyl (off1 + off2).
   Proof.
     intros Hp.
     revert off1 off2; induction tyl; intros off1 off2; simpl; first done.
@@ -32,7 +32,7 @@ Section product_split.
   Lemma tctx_split_ptr_prod E L ptr tyl :
     (∀ p ty1 ty2,
         tctx_incl E L [p ◁ ptr $ product2 ty1 ty2]
-                      [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]) →
+                      [p ◁ ptr ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ ptr ty2]) →
     (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
     ∀ p, tctx_incl E L [p ◁ ptr $ product tyl] (hasty_ptr_offsets p ptr tyl 0).
   Proof.
@@ -53,7 +53,7 @@ Section product_split.
   Lemma tctx_merge_ptr_prod E L ptr tyl :
     (Proper (eqtype E L ==> eqtype E L ) ptr) → tyl ≠ [] →
     (∀ p ty1 ty2,
-        tctx_incl E L [p ◁ ptr ty1; p +ₗ #ty1.(ty_size) ◁ ptr ty2]
+        tctx_incl E L [p ◁ ptr ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ ptr ty2]
                       [p ◁ ptr $ product2 ty1 ty2]) →
     (∀ tid ty vl, (ptr ty).(ty_own) tid vl -∗ ⌜∃ l : loc, vl = [(#l) : val]⌝) →
     ∀ p, tctx_incl E L (hasty_ptr_offsets p ptr tyl 0) [p ◁ ptr $ product tyl].
@@ -84,7 +84,7 @@ Section product_split.
   (** Owned pointers *)
   Lemma tctx_split_own_prod2 E L p n ty1 ty2 :
     tctx_incl E L [p ◁ own_ptr n $ product2 ty1 ty2]
-                  [p ◁ own_ptr n ty1; p +ₗ #ty1.(ty_size) ◁ own_ptr n ty2].
+                  [p ◁ own_ptr n ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ own_ptr n ty2].
   Proof.
     iIntros (tid qmax qL) "#LFT _ $ H".
     rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton.
@@ -101,7 +101,7 @@ Section product_split.
   Qed.
 
   Lemma tctx_merge_own_prod2 E L p n ty1 ty2 :
-    tctx_incl E L [p ◁ own_ptr n ty1; p +ₗ #ty1.(ty_size) ◁ own_ptr n ty2]
+    tctx_incl E L [p ◁ own_ptr n ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ own_ptr n ty2]
                   [p ◁ own_ptr n $ product2 ty1 ty2].
   Proof.
     iIntros (tid qmax qL) "#LFT _ $ H".
@@ -139,7 +139,7 @@ Section product_split.
   (** Unique borrows *)
   Lemma tctx_split_uniq_prod2 E L p κ ty1 ty2 :
     tctx_incl E L [p ◁ &uniq{κ}(product2 ty1 ty2)]
-                  [p ◁ &uniq{κ} ty1; p +ₗ #ty1.(ty_size) ◁ &uniq{κ} ty2].
+                  [p ◁ &uniq{κ} ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ &uniq{κ} ty2].
   Proof.
     iIntros (tid qmax qL) "#LFT _ $ H".
     rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton.
@@ -150,7 +150,7 @@ Section product_split.
   Qed.
 
   Lemma tctx_merge_uniq_prod2 E L p κ ty1 ty2 :
-    tctx_incl E L [p ◁ &uniq{κ} ty1; p +ₗ #ty1.(ty_size) ◁ &uniq{κ} ty2]
+    tctx_incl E L [p ◁ &uniq{κ} ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ &uniq{κ} ty2]
                   [p ◁ &uniq{κ}(product2 ty1 ty2)].
   Proof.
     iIntros (tid qmax qL) "#LFT _ $ H".
@@ -188,7 +188,7 @@ Section product_split.
   (** Shared borrows *)
   Lemma tctx_split_shr_prod2 E L p κ ty1 ty2 :
     tctx_incl E L [p ◁ &shr{κ}(product2 ty1 ty2)]
-                  [p ◁ &shr{κ} ty1; p +ₗ #ty1.(ty_size) ◁ &shr{κ} ty2].
+                  [p ◁ &shr{κ} ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ &shr{κ} ty2].
   Proof.
     iIntros (tid qmax qL) "#LFT _ $ H".
     rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton.
@@ -198,7 +198,7 @@ Section product_split.
   Qed.
 
   Lemma tctx_merge_shr_prod2 E L p κ ty1 ty2 :
-    tctx_incl E L [p ◁ &shr{κ} ty1; p +ₗ #ty1.(ty_size) ◁ &shr{κ} ty2]
+    tctx_incl E L [p ◁ &shr{κ} ty1; p +ₗ #(Z.of_nat ty1.(ty_size)) ◁ &shr{κ} ty2]
                   [p ◁ &shr{κ}(product2 ty1 ty2)].
   Proof.
     iIntros (tid qmax qL) "#LFT _ $ H".
@@ -267,7 +267,7 @@ Section product_split.
     match tyl with
     | [] => T = T'
     | ty :: tyl => ∃ T'',
-        tctx_extract_hasty E L (p +ₗ #off) (ptr ty) T T'' ∧
+        tctx_extract_hasty E L (p +ₗ #(Z.of_nat off)) (ptr ty) T T'' ∧
         extract_tyl E L p ptr tyl (off + ty.(ty_size)) T'' T'
     end.
 

@@ -139,7 +139,8 @@ Proof. destruct b; solve_pure_exec. Qed.
 Lemma wp_alloc E (n : Z) :
   0 < n →
   {{{ True }}} Alloc (Lit $ LitInt n) @ E
-  {{{ l (sz: nat), RET LitV $ LitLoc l; ⌜n = sz⌝ ∗ †l…sz ∗ l ↦∗ repeat (LitV LitPoison) sz }}}.
+  {{{ l sz, RET LitV $ LitLoc l;
+    ⌜n = Z.of_nat sz⌝ ∗ †l…sz ∗ l ↦∗ repeat (LitV LitPoison) sz }}}.
 Proof.
   iIntros (? Φ) "_ HΦ". iApply wp_lift_atomic_head_step_no_fork; auto.
   iIntros (σ1 ? κ κs n') "Hσ !>"; iSplit; first by auto.
@@ -150,7 +151,7 @@ Proof.
 Qed.
 
 Lemma wp_free E (n:Z) l vl :
-  n = length vl →
+  n = Z.of_nat (length vl) →
   {{{ ▷ l ↦∗ vl ∗ ▷ †l…(length vl) }}}
     Free (Lit $ LitInt n) (Lit $ LitLoc l) @ E
   {{{ RET LitV LitPoison; True }}}.

@@ -27,12 +27,12 @@ Section sum.
 
   Lemma split_sum_mt l tid q tyl :
     (l ↦∗{q}: λ vl,
-         ∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗
-                               ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
-                               ty_own (nth i tyl emp0) tid vl')%I
-    ⊣⊢ ∃ (i : nat), (l ↦{q} #i ∗
-                     (l +ₗ (S $ (nth i tyl emp0).(ty_size))) ↦∗{q}: is_pad i tyl) ∗
-                              (l +ₗ 1) ↦∗{q}: (nth i tyl emp0).(ty_own) tid.
+         ∃ i vl' vl'', ⌜vl = #(Z.of_nat i) :: vl' ++ vl''⌝ ∗
+                       ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
+                       ty_own (nth i tyl emp0) tid vl')%I
+    ⊣⊢ ∃ i, (l ↦{q} #(Z.of_nat i) ∗
+            (l +ₗ (Z.of_nat (S $ (nth i tyl emp0).(ty_size)))) ↦∗{q}: is_pad i tyl) ∗
+                     (l +ₗ 1) ↦∗{q}: (nth i tyl emp0).(ty_own) tid.
   Proof.
     iSplit; iIntros "H".
     - iDestruct "H" as (vl) "[Hmt Hown]". iDestruct "Hown" as (i vl' vl'') "(% & % & Hown)".
@@ -45,7 +45,7 @@ Section sum.
     - iDestruct "H" as (i) "[[Hmt1 Htail] Hown]".
       iDestruct "Hown" as (vl') "[Hmt2 Hown]". iDestruct "Htail" as (vl'') "[Hmt3 %]".
       iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'.
-      iExists (#i::vl'++vl'').
+      iExists (#(Z.of_nat i) :: vl' ++ vl'').
       rewrite heap_mapsto_vec_cons heap_mapsto_vec_app (shift_loc_assoc_nat _ 1) Hvl'.
       iFrame. iExists i, vl', vl''. iSplit; first done. iFrame. iPureIntro.
       simpl. f_equal. by rewrite app_length Hvl'.
@@ -54,13 +54,13 @@ Section sum.
   Program Definition sum (tyl : list type) :=
     {| ty_size := S (max_list_with ty_size tyl);
        ty_own tid vl :=
-         (∃ (i : nat) vl' vl'', ⌜vl = #i :: vl' ++ vl''⌝ ∗
-                                ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
-                                (nth i tyl emp0).(ty_own) tid vl')%I;
+         (∃ i vl' vl'', ⌜vl = #(Z.of_nat i) :: vl' ++ vl''⌝ ∗
+                        ⌜length vl = S (max_list_with ty_size tyl)⌝ ∗
+                        (nth i tyl emp0).(ty_own) tid vl')%I;
        ty_shr κ tid l :=
-         (∃ (i : nat),
-           &frac{κ} (λ q, l ↦{q} #i ∗
-                     (l +ₗ (S $ (nth i tyl emp0).(ty_size))) ↦∗{q}: is_pad i tyl) ∗
+         (∃ i,
+           &frac{κ} (λ q, l ↦{q} #(Z.of_nat i) ∗
+                     (l +ₗ (Z.of_nat (S $ (nth i tyl emp0).(ty_size)))) ↦∗{q}: is_pad i tyl) ∗
                (nth i tyl emp0).(ty_shr) κ tid (l +ₗ 1))%I
     |}.
   Next Obligation.

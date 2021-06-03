@@ -130,11 +130,11 @@ Section def.
       | (Some (Cinl (q, strong, wlock)), weak) =>
          ∃ q', ⌜(q + q')%Qp = 1%Qp⌝ ∗ P1 q' ∗ l ↦ #(Zpos strong) ∗
            if wlock then (l +ₗ 1) ↦ #(-1) ∗ ⌜weak = 0%nat⌝
-           else (l +ₗ 1) ↦ #(S weak)
+           else (l +ₗ 1) ↦ #(Z.of_nat (S weak))
       | (Some (Cinr _), weak) =>
-        l ↦ #0 ∗ (l +ₗ 1) ↦ #(S weak)
+        l ↦ #0 ∗ (l +ₗ 1) ↦ #(Z.of_nat (S weak))
       | (None, (S _) as weak) =>
-        l ↦ #0 ∗ (l +ₗ 1) ↦ #weak ∗ P2
+        l ↦ #0 ∗ (l +ₗ 1) ↦ #(Z.of_nat weak) ∗ P2
       | _ => True
       end)%I.
 
@@ -220,7 +220,7 @@ Section arc.
 
   Lemma strong_count_spec (γ : gname) (l : loc) (P : iProp Σ) :
     is_arc P1 P2 N γ l -∗ arc_tok_acc γ P (⊤ ∖ ↑N) -∗
-    {{{ P }}} strong_count [ #l] {{{ (c : nat), RET #c; P ∗ ⌜(c > 0)%nat⌝ }}}.
+    {{{ P }}} strong_count [ #l] {{{ c, RET #(Z.of_nat c); P ∗ ⌜(c > 0)%nat⌝ }}}.
   Proof using HP1.
     iIntros "#INV #Hacc !# * HP HΦ". iLöb as "IH". wp_rec.
     iInv N as (st) "[>H● H]" "Hclose1".
@@ -451,14 +451,15 @@ Section arc.
           iExists _. iMod (own_update_2 with "H● Hown") as "$".
           { apply auth_update_dealloc, prod_local_update_2,
                   (cancel_local_update_unit 1%nat), _. }
-          iExists _. iFrame. by replace (S (S weak) - 1) with (S weak:Z) by lia.
+          iExists _. iFrame.
+          by replace (Z.of_nat (S (S weak)) - 1) with (Z.of_nat (S weak)) by lia.
         + iFrame. iApply "Hclose1". iExists _. auto with iFrame.
       - iDestruct "H" as "[? >$]". iIntros "!>"; iSplit; iIntros "Hl1".
         + iMod ("Hclose1" with "[>-]") as "_"; last iLeft; auto with lia.
           iExists _. iMod (own_update_2 with "H● Hown") as "$".
           { apply auth_update_dealloc, prod_local_update_2,
                   (cancel_local_update_unit 1%nat), _. }
-          iFrame. by replace (S (S weak) - 1) with (S weak:Z) by lia.
+          iFrame. by replace (Z.of_nat (S (S weak)) - 1) with (Z.of_nat (S weak)) by lia.
         + iFrame. iApply "Hclose1". iExists _. auto with iFrame.
       - iDestruct "H" as "(>? & >$ & HP2)". iIntros "!>"; iSplit; iIntros "Hl1".
         + iMod (own_update_2 with "H● Hown") as "H●".
@@ -468,7 +469,8 @@ Section arc.
           * iMod ("Hclose1" with "[H●]") as "_"; last by auto with iFrame.
             iExists _. iFrame.
           * iMod ("Hclose1" with "[>-]") as "_"; last iLeft; auto with lia.
-            iExists _. iFrame. by replace (S (S weak) - 1) with (S weak:Z) by lia.
+            iExists _. iFrame.
+            by replace (Z.of_nat (S (S weak)) - 1) with (Z.of_nat (S weak)) by lia.
         + iFrame. iApply "Hclose1". iExists _. auto with iFrame. }
     iMod ("Hproto" with "Hown") as (w) "[Hw [_ Hclose]]". wp_read.
     iMod ("Hclose" with "Hw") as "Hown". iModIntro. wp_let. wp_op. wp_op.
@@ -622,7 +624,7 @@ Section arc.
   Lemma try_unwrap_full_spec (γ : gname) (q: Qp) (l : loc) :
     is_arc P1 P2 N γ l -∗
     {{{ arc_tok γ q ∗ P1 q }}} try_unwrap_full [ #l]
-    {{{ (x : fin 3), RET #x ;
+    {{{ (x : fin 3), RET #(Z.of_nat x);
         match x : nat with
         (* No other reference : we get everything. *)
         | 0%nat => l ↦ #1 ∗ (l +ₗ 1) ↦ #1 ∗ P1 1

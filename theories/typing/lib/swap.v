@@ -10,7 +10,7 @@ Section swap.
     funrec: <> ["p1"; "p2"] :=
       let: "p1'" := !"p1" in
       let: "p2'" := !"p2" in
-      swap ["p1'"; "p2'"; #ty.(ty_size)];;
+      swap ["p1'"; "p2'"; #(Z.of_nat ty.(ty_size))];;
       delete [ #1; "p1"];; delete [ #1; "p2"];;
       let: "r" := new [ #0] in return: ["r"].
 

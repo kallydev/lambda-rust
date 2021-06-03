@@ -308,7 +308,7 @@ Inductive head_step : expr → state → list Empty_set → expr → state → l
    reductions are blocked.  *)
 | CasStuckS l n e1 lit1 e2 lit2 litl σ :
     to_val e1 = Some $ LitV lit1 → to_val e2 = Some $ LitV lit2 →
-    σ !! l = Some (RSt n, LitV litl) → 0 < n →
+    σ !! l = Some (RSt n, LitV litl) → 0 < Z.of_nat n →
     lit_eq σ lit1 litl →
     head_step (CAS (Lit $ LitLoc l) e1 e2) σ
               []
@@ -397,9 +397,10 @@ Proof. rewrite /shift_loc /=. f_equal. lia. Qed.
 Lemma shift_loc_0 l : l +ₗ 0 = l.
 Proof. destruct l as [b o]. rewrite /shift_loc /=. f_equal. lia. Qed.
 
-Lemma shift_loc_assoc_nat l (n n' : nat) : l +ₗ n +ₗ n' = l +ₗ (n + n')%nat.
+Lemma shift_loc_assoc_nat l (n n' : nat) :
+  l +ₗ Z.of_nat n +ₗ Z.of_nat n' = l +ₗ Z.of_nat (n + n').
 Proof. rewrite /shift_loc /=. f_equal. lia. Qed.
-Lemma shift_loc_0_nat l : l +ₗ 0%nat = l.
+Lemma shift_loc_0_nat l : l +ₗ Z.of_nat 0 = l.
 Proof. destruct l as [b o]. rewrite /shift_loc /=. f_equal. lia. Qed.
 
 Instance shift_loc_inj l : Inj (=) (=) (shift_loc l).
@@ -409,7 +410,7 @@ Lemma shift_loc_block l n : (l +ₗ n).1 = l.1.
 Proof. done. Qed.
 
 Lemma lookup_init_mem σ (l l' : loc) (n : nat) :
-  l.1 = l'.1 → l.2 ≤ l'.2 < l.2 + n →
+  l.1 = l'.1 → l.2 ≤ l'.2 < l.2 + Z.of_nat n →
   init_mem l n σ !! l' = Some (RSt 0, LitV LitPoison).
 Proof.
   intros ?. destruct l' as [? l']; simplify_eq/=.
@@ -421,7 +422,7 @@ Proof.
 Qed.
 
 Lemma lookup_init_mem_ne σ (l l' : loc) (n : nat) :
-  l.1 ≠ l'.1 ∨ l'.2 < l.2 ∨ l.2 + n ≤ l'.2 →
+  l.1 ≠ l'.1 ∨ l'.2 < l.2 ∨ l.2 + Z.of_nat n ≤ l'.2 →
   init_mem l n σ !! l' = σ !! l'.
 Proof.
   revert l. induction n as [|n IH]=> /= l Hl; auto.

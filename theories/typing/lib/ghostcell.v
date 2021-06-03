@@ -355,8 +355,8 @@ Section ghostcell.
       let: "call_once" := call_once in
       let: "n" := new [ #0] in
       letcall: "r" := "call_once" ["f";"n"]%E in
-      letalloc: "r'" <-{ R_F.(ty_size)} !"r" in
-      delete [ #R_F.(ty_size); "r"];;
+      letalloc: "r'" <-{Z.of_nat R_F.(ty_size)} !"r" in
+      delete [ #(Z.of_nat R_F.(ty_size)); "r"];;
       return: ["r'"].
 
   Lemma ghosttoken_new_type F R_F call_once `{!TyWf F, !TyWf R_F} :

@@ -55,21 +55,21 @@ Section rc.
    strong count. *)
 
   Definition rc_inv tid ν (γ : gname) (l : loc) (ty : type) : iProp Σ :=
-    (∃ st : rc_stR, own γ (● st) ∗
+    ∃ st : rc_stR, own γ (● st) ∗
       match st with
       | (Some (Cinl (q, strong)), weak) => ∃ q',
-        l ↦ #(Zpos strong) ∗ (l +ₗ 1) ↦ #(S weak) ∗ † l…(2 + ty.(ty_size)) ∗
+        l ↦ #(Zpos strong) ∗ (l +ₗ 1) ↦ #(Z.of_nat (S weak)) ∗ † l…(2 + ty.(ty_size)) ∗
           ⌜(q + q')%Qp = 1%Qp⌝ ∗ q'.[ν] ∗
           (* We keep this view shift decomposed because we store the persistent
              part in ty_own, to make it available with one step less. *)
           ([†ν] ={↑lftN}=∗ ▷ (l +ₗ 2) ↦∗: ty.(ty_own) tid)
       | (Some (Cinr _), weak) =>
-        l ↦ #0 ∗ (l +ₗ 1) ↦ #(S weak)
+        l ↦ #0 ∗ (l +ₗ 1) ↦ #(Z.of_nat (S weak))
       | (None, (S _) as weak) =>
-        l ↦ #0 ∗ (l +ₗ 1) ↦ #weak ∗ † l…(2 + ty.(ty_size)) ∗
+        l ↦ #0 ∗ (l +ₗ 1) ↦ #(Z.of_nat weak) ∗ † l…(2 + ty.(ty_size)) ∗
           (l +ₗ 2) ↦∗: λ vl, ⌜length vl = ty.(ty_size)⌝
       | _ => True
-      end)%I.
+      end.
 
   Global Instance rc_inv_ne tid ν γ l n :
     Proper (type_dist2 n ==> dist n) (rc_inv tid ν γ l).
@@ -488,7 +488,7 @@ Section code.
     iMod ("Hclose1" with "[$Hα1 $Hα2] HL") as "HL".
     (* Finish up the proof. *)
     iApply (type_type _ _ _ [ x ◁ box (&shr{α}(rc ty)); r ◁ box (uninit 1);
-                              #(S weak) ◁ int ]
+                              #(Z.of_nat (S weak)) ◁ int ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
     { unlock.
       rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
@@ -502,13 +502,13 @@ Section code.
 
   Definition rc_new ty : val :=
     funrec: <> ["x"] :=
-      let: "rcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+      let: "rcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
       let: "rc" := new [ #1 ] in
       "rcbox" +ₗ #0 <- #1;;
       "rcbox" +ₗ #1 <- #1;;
-      "rcbox" +ₗ #2 <-{ty.(ty_size)} !"x";;
+      "rcbox" +ₗ #2 <-{Z.of_nat ty.(ty_size)} !"x";;
       "rc" <- "rcbox";;
-      delete [ #ty.(ty_size); "x"];; return: ["rc"].
+      delete [ #(Z.of_nat ty.(ty_size)); "x"];; return: ["rc"].
 
   Lemma rc_new_type ty `{!TyWf ty} :
     typed_val (rc_new ty) (fn(∅; ty) → rc ty).
@@ -652,7 +652,7 @@ Section code.
 
   Definition rc_try_unwrap ty : val :=
     funrec: <> ["rc"] :=
-      let: "r" := new [ #(Σ[ ty; rc ty ]).(ty_size) ] in
+      let: "r" := new [ #(Z.of_nat (Σ[ ty; rc ty ]).(ty_size)) ] in
     withcont: "k":
       let: "rc'" := !"rc" in
       let: "strong" := !("rc'" +ₗ #0) in
@@ -661,12 +661,12 @@ Section code.
         "rc'" +ₗ #0 <- #0;;
         Skip;;
         (* Return content *)
-        "r" <-{ty.(ty_size),Σ 0} !("rc'" +ₗ #2);;
+        "r" <-{Z.of_nat ty.(ty_size),Σ 0} !("rc'" +ₗ #2);;
         (* Decrement weak (removing the one weak ref collectively held by all
            strong refs), and deallocate if weak count reached 0. *)
         let: "weak" := !("rc'" +ₗ #1) in
         if: "weak" = #1 then
-          delete [ #(2 + ty.(ty_size)); "rc'" ];;
+          delete [ #(Z.of_nat (2 + ty.(ty_size))); "rc'" ];;
           "k" []
         else
           "rc'" +ₗ #1 <- "weak" - #1;;
@@ -750,19 +750,19 @@ Section code.
 
   Definition rc_drop ty : val :=
     funrec: <> ["rc"] :=
-      let: "r" := new [ #(option ty).(ty_size) ] in
+      let: "r" := new [ #(Z.of_nat (option ty).(ty_size)) ] in
     withcont: "k":
       let: "rc'" := !"rc" in
       let: "strong" := !("rc'" +ₗ #0) in
       "rc'" +ₗ #0 <- "strong" - #1;;
       if: "strong" = #1 then
         (* Return content. *)
-        "r" <-{ty.(ty_size),Σ some} !("rc'" +ₗ #2);;
+        "r" <-{Z.of_nat ty.(ty_size),Σ some} !("rc'" +ₗ #2);;
         (* Decrement weak (removing the one weak ref collectively held by all
            strong refs), and deallocate if weak count reached 0. *)
         let: "weak" := !("rc'" +ₗ #1) in
         if: "weak" = #1 then
-          delete [ #(2 + ty.(ty_size)); "rc'" ];;
+          delete [ #(Z.of_nat (2 + ty.(ty_size))); "rc'" ];;
           "k" []
         else
           "rc'" +ₗ #1 <- "weak" - #1;;
@@ -956,10 +956,10 @@ Section code.
           "rc''" +ₗ #0 <- #0;;
           "rc''" +ₗ #1 <- "weak" - #1;;
           (* Inlined rc_new("rc''" +ₗ #2) begins. *)
-          let: "rcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+          let: "rcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
           "rcbox" +ₗ #0 <- #1;;
           "rcbox" +ₗ #1 <- #1;;
-          "rcbox" +ₗ #2 <-{ty.(ty_size)} !"rc''" +ₗ #2;;
+          "rcbox" +ₗ #2 <-{Z.of_nat ty.(ty_size)} !"rc''" +ₗ #2;;
           "rc'" <- "rcbox";;
           (* Inlined rc_new ends. *)
           "r" <- "rcbox" +ₗ #2;;
@@ -971,11 +971,11 @@ Section code.
         let: "clone" := clone in
         letcall: "c" := "clone" ["x"]%E in (* FIXME : why do I need %E here ? *)
         (* Inlined rc_new("c") begins. *)
-        let: "rcbox" := new [ #(2 + ty.(ty_size))%nat ] in
+        let: "rcbox" := new [ #(Z.of_nat (2 + ty.(ty_size))) ] in
         "rcbox" +ₗ #0 <- #1;;
         "rcbox" +ₗ #1 <- #1;;
-        "rcbox" +ₗ #2 <-{ty.(ty_size)} !"c";;
-        delete [ #ty.(ty_size); "c"];;
+        "rcbox" +ₗ #2 <-{Z.of_nat ty.(ty_size)} !"c";;
+        delete [ #(Z.of_nat ty.(ty_size)); "c"];;
         "rc'" <- "rcbox";;
         (* Inlined rc_new ends. *)
         letalloc: "rcold" <- "rc''" in
@@ -986,7 +986,7 @@ Section code.
            instance of [ty] here. Instead, we simply forget it. *)
         let: "drop" := rc_drop ty in
         letcall: "content" := "drop" ["rcold"]%E in
-        delete [ #(option ty).(ty_size); "content"];;
+        delete [ #(Z.of_nat ((option ty).(ty_size))); "content"];;
         "r" <- "rcbox" +ₗ #2;;
         "k" []
     cont: "k" [] :=

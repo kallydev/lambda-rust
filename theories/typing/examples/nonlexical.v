@@ -47,12 +47,12 @@ Section non_lexical.
         let: "insert" := insert in
         Newlft;;
         letalloc: "map0" <- "map'" in
-        letalloc: "key0" <-{K.(ty_size)} !"key" in
+        letalloc: "key0" <-{Z.of_nat K.(ty_size)} !"key" in
         let: "defaultv" := defaultv in
         letcall: "default0" := "defaultv" [] in
         letcall: "old" := "insert" ["map0"; "key0"; "default0"]%E in
         Endlft;;
-        delete [ #(option V).(ty_size); "old"];; (* We should drop here. *)
+        delete [ #(Z.of_nat (option V).(ty_size)); "old"];; (* We should drop here. *)
 
         Newlft;;
         letalloc: "map0" <- "map'" in
@@ -68,8 +68,9 @@ Section non_lexical.
         "k" ["r"]
       ]
     cont: "k" ["r"] :=
-      delete [ #(option (&uniq{static}V)).(ty_size); "o"];;
-      delete [ #1; "map"];; delete [ #K.(ty_size); "key"];; (* We should drop key here *)
+      delete [ #(Z.of_nat (option (&uniq{static}V)).(ty_size)); "o"];;
+      delete [ #1; "map"];; delete [ #(Z.of_nat K.(ty_size)); "key"];;
+        (* We should drop key here *)
       return: ["r"].
 
     Lemma get_default_type :

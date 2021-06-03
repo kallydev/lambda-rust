@@ -48,7 +48,7 @@ Section definitions.
     seal_eq heap_mapsto_aux.
 
   Definition heap_mapsto_vec (l : loc) (q : Qp) (vl : list val) : iProp Σ :=
-    ([∗ list] i ↦ v ∈ vl, heap_mapsto (l +ₗ i) q v)%I.
+    [∗ list] i ↦ v ∈ vl, heap_mapsto (l +ₗ Z.of_nat i) q v.
 
   Fixpoint inter (i0 : Z) (n : nat) : gmapR Z (exclR unitO) :=
     match n with O => ∅ | S n => <[i0 := Excl ()]>(inter (i0+1) n) end.
@@ -150,7 +150,7 @@ Section heap.
   Proof. by rewrite /heap_mapsto_vec. Qed.
 
   Lemma heap_mapsto_vec_app l q vl1 vl2 :
-    l ↦∗{q} (vl1 ++ vl2) ⊣⊢ l ↦∗{q} vl1 ∗ (l +ₗ length vl1) ↦∗{q} vl2.
+    l ↦∗{q} (vl1 ++ vl2) ⊣⊢ l ↦∗{q} vl1 ∗ (l +ₗ Z.of_nat (length vl1)) ↦∗{q} vl2.
   Proof.
     rewrite /heap_mapsto_vec big_sepL_app.
     do 2 f_equiv. intros k v. by rewrite shift_loc_assoc_nat.
@@ -212,7 +212,7 @@ Section heap.
   Lemma heap_mapsto_vec_combine l q vl :
     vl ≠ [] →
     l ↦∗{q} vl ⊣⊢ own heap_name (◯ [^op list] i ↦ v ∈ vl,
-      {[l +ₗ i := (q, Cinr 0%nat, to_agree v)]}).
+      {[l +ₗ Z.of_nat i := (q, Cinr 0%nat, to_agree v)]}).
   Proof.
     rewrite /heap_mapsto_vec heap_mapsto_eq /heap_mapsto_def /heap_mapsto_st=>?.
     rewrite (big_opL_commute auth_frag) big_opL_commute1 //.
@@ -246,22 +246,23 @@ Section heap.
   Proof. split. done. apply _. Qed.
 
   Lemma inter_lookup_Some i j (n : nat):
-    i ≤ j < i+n → inter i n !! j = Excl' ().
+    i ≤ j < i + Z.of_nat n → inter i n !! j = Excl' ().
   Proof.
     revert i. induction n as [|n IH]=>/= i; first lia.
     rewrite lookup_insert_Some. destruct (decide (i = j)); naive_solver lia.
   Qed.
   Lemma inter_lookup_None i j (n : nat):
-    j < i ∨ i+n ≤ j → inter i n !! j = None.
+    j < i ∨ i + Z.of_nat n ≤ j → inter i n !! j = None.
   Proof.
     revert i. induction n as [|n IH]=>/= i; first by rewrite lookup_empty.
     rewrite lookup_insert_None. naive_solver lia.
   Qed.
-  Lemma inter_op i n n' : inter i n ⋅ inter (i+n) n' ≡ inter i (n+n').
+  Lemma inter_op i n n' : inter i n ⋅ inter (i + Z.of_nat n) n' ≡ inter i (n+n').
   Proof.
     intros j. rewrite lookup_op.
-    destruct (decide (i ≤ j < i+n)); last destruct (decide (i+n ≤ j < i+n+n')).
-    - by rewrite (inter_lookup_None (i+n) j n') ?inter_lookup_Some; try lia.
+    destruct (decide (i ≤ j < i + Z.of_nat n));
+      last destruct (decide (i + Z.of_nat n ≤ j < i + Z.of_nat n + Z.of_nat n')).
+    - by rewrite (inter_lookup_None (i + Z.of_nat n) j n') ?inter_lookup_Some; try lia.
     - by rewrite (inter_lookup_None i j n) ?inter_lookup_Some; try lia.
     - by rewrite !inter_lookup_None; try lia.
   Qed.
@@ -269,7 +270,7 @@ Section heap.
   Proof. revert i. induction n as [|n IH]=>i. done. by apply insert_valid. Qed.
 
   Lemma heap_freeable_op_eq l q1 q2 n n' :
-    †{q1}l…n ∗ †{q2}l+ₗn … n' ⊣⊢ †{q1+q2}l…(n+n').
+    †{q1}l…n ∗ †{q2}l+ₗZ.of_nat n … n' ⊣⊢ †{q1+q2}l…(n+n').
   Proof.
     by rewrite heap_freeable_eq /heap_freeable_def -own_op -auth_frag_op
       singleton_op -pair_op inter_op.
@@ -288,11 +289,11 @@ Section heap.
   Lemma heap_freeable_is_Some σ hF l n i :
     heap_freeable_rel σ hF →
     hF !! l.1 = Some (1%Qp, inter (l.2) n) →
-    is_Some (σ !! (l +ₗ i)) ↔ 0 ≤ i ∧ i < n.
+    is_Some (σ !! (l +ₗ i)) ↔ 0 ≤ i ∧ i < Z.of_nat n.
   Proof.
     destruct l as [b j]; rewrite /shift_loc /=. intros REL Hl.
     destruct (REL b (1%Qp, inter j n)) as [_ ->]; simpl in *; auto.
-    destruct (decide (0 ≤ i ∧ i < n)).
+    destruct (decide (0 ≤ i ∧ i < Z.of_nat n)).
     - rewrite is_Some_alt inter_lookup_Some; lia.
     - rewrite is_Some_alt inter_lookup_None; lia.
   Qed.
@@ -307,7 +308,7 @@ Section heap.
     move=> Hvlnil FRESH REL blk qs /lookup_insert_Some [[<- <-]|[??]].
     - split.
       { destruct n as [|n]; simpl in *; [done|]. apply: insert_non_empty. }
-      intros i. destruct (decide (l.2 ≤ i ∧ i < l.2 + n)).
+      intros i. destruct (decide (l.2 ≤ i ∧ i < l.2 + Z.of_nat n)).
       + rewrite inter_lookup_Some // lookup_init_mem; naive_solver.
       + rewrite inter_lookup_None; last lia. rewrite lookup_init_mem_ne /=; last lia.
         replace (l.1,i) with (l +ₗ (i - l.2)) by (rewrite /shift_loc; f_equal; lia).
@@ -341,7 +342,7 @@ Section heap.
     own heap_name (● to_heap σ)
     ==∗ own heap_name (● to_heap (init_mem l n σ))
        ∗ own heap_name (◯ [^op list] i ↦ v ∈ (repeat (LitV LitPoison) n),
-           {[l +ₗ i := (1%Qp, Cinr 0%nat, to_agree v)]}).
+           {[l +ₗ Z.of_nat i := (1%Qp, Cinr 0%nat, to_agree v)]}).
   Proof.
     intros FREE. rewrite -own_op. apply own_update, auth_update_alloc.
     revert l FREE. induction n as [|n IH]=> l FRESH; [done|].
@@ -380,7 +381,7 @@ Section heap.
 
   Lemma heap_free_vs σ l vl :
     own heap_name (● to_heap σ) ∗ own heap_name (◯ [^op list] i ↦ v ∈ vl,
-      {[l +ₗ i := (1%Qp, Cinr 0%nat, to_agree v)]})
+      {[l +ₗ Z.of_nat i := (1%Qp, Cinr 0%nat, to_agree v)]})
     ==∗ own heap_name (● to_heap (free_mem l (length vl) σ)).
   Proof.
     rewrite -own_op. apply own_update, auth_update_dealloc.
@@ -388,7 +389,7 @@ Section heap.
     rewrite (big_opL_consZ_l (λ k _, _ (_ k) _ )) /= shift_loc_0.
     apply local_update_total_valid=> _ Hvalid _.
     assert (([^op list] k↦y ∈ vl,
-      {[l +ₗ (1 + k) := (1%Qp, Cinr 0%nat, to_agree y)]} : heapUR) !! l = None).
+      {[l +ₗ (1 + Z.of_nat k) := (1%Qp, Cinr 0%nat, to_agree y)]} : heapUR) !! l = None).
     { move: (Hvalid l). rewrite lookup_op lookup_singleton.
       by move=> /(cmra_discrete_valid_iff 0) /exclusiveN_Some_l. }
     rewrite -insert_singleton_op //. etrans.
@@ -399,7 +400,7 @@ Section heap.
   Qed.
 
   Lemma heap_free σ l vl (n : Z) :
-    n = length vl →
+    n = Z.of_nat (length vl) →
     heap_ctx σ -∗ l ↦∗ vl -∗ †l…(length vl)
     ==∗ ⌜0 < n⌝ ∗ ⌜∀ m, is_Some (σ !! (l +ₗ m)) ↔ (0 ≤ m < n)⌝ ∗
         heap_ctx (free_mem l (Z.to_nat n) σ).

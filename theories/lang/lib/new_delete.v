@@ -28,7 +28,7 @@ Section specs.
   Qed.
 
   Lemma wp_delete E (n:Z) l vl :
-    n = length vl →
+    n = Z.of_nat (length vl) →
     {{{ l ↦∗ vl ∗ (†l…(length vl) ∨ ⌜n = 0⌝) }}}
       delete [ #n; #l] @ E
     {{{ RET #☠; True }}}.

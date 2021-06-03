@@ -14,8 +14,8 @@ Section option.
   Proof. solve_proper. Qed.
 
   (* Variant indices. *)
-  Definition none := 0%nat.
-  Definition some := 1%nat.
+  Definition none := 0.
+  Definition some := 1.
 
   Definition option_as_mut : val :=
     funrec: <> ["o"] :=
@@ -52,11 +52,12 @@ Section option.
   Definition option_unwrap_or τ : val :=
     funrec: <> ["o"; "def"] :=
       case: !"o" of
-      [ delete [ #(S τ.(ty_size)); "o"];;
+      [ delete [ #(Z.of_nat (S τ.(ty_size))); "o"];;
         return: ["def"];
 
-        letalloc: "r" <-{τ.(ty_size)} !("o" +ₗ #1) in
-        delete [ #(S τ.(ty_size)); "o"];; delete [ #τ.(ty_size); "def"];;
+        letalloc: "r" <-{Z.of_nat τ.(ty_size)} !("o" +ₗ #1) in
+        delete [ #(Z.of_nat (S τ.(ty_size))); "o"];;
+        delete [ #(Z.of_nat (τ.(ty_size))); "def"];;
         return: ["r"]].
 
   Lemma option_unwrap_or_type τ `{!TyWf τ} :
@@ -80,8 +81,8 @@ Section option.
         letcall: "emp" := "panic" [] in
         case: !"emp" of [];
 
-        letalloc: "r" <-{τ.(ty_size)} !("o" +ₗ #1) in
-        delete [ #(S τ.(ty_size)); "o"];;
+        letalloc: "r" <-{Z.of_nat τ.(ty_size)} !("o" +ₗ #1) in
+        delete [ #(Z.of_nat (S τ.(ty_size))); "o"];;
         return: ["r"]].
 
   Lemma option_unwrap_type τ `{!TyWf τ} :

@@ -130,10 +130,10 @@ Section code.
 
   Definition mutex_new ty : val :=
     funrec: <> ["x"] :=
-      let: "m" := new [ #(mutex ty).(ty_size) ] in
-      "m" +ₗ #1 <-{ty.(ty_size)} !"x";;
+      let: "m" := new [ #(Z.of_nat (mutex ty).(ty_size)) ] in
+      "m" +ₗ #1 <-{Z.of_nat ty.(ty_size)} !"x";;
       mklock_unlocked ["m" +ₗ #0];;
-      delete [ #ty.(ty_size); "x"];; return: ["m"].
+      delete [ #(Z.of_nat ty.(ty_size)); "x"];; return: ["m"].
 
   Lemma mutex_new_type ty `{!TyWf ty} :
     typed_val (mutex_new ty) (fn(∅; ty) → mutex ty).
@@ -170,9 +170,10 @@ Section code.
 
   Definition mutex_into_inner ty : val :=
     funrec: <> ["m"] :=
-      let: "x" := new [ #ty.(ty_size) ] in
-      "x" <-{ty.(ty_size)} !("m" +ₗ #1);;
-      delete [ #(mutex ty).(ty_size); "m"];; return: ["x"].
+      let: "x" := new [ #(Z.of_nat ty.(ty_size)) ] in
+      "x" <-{Z.of_nat ty.(ty_size)} !("m" +ₗ #1);;
+      delete [ #(Z.of_nat (mutex ty).(ty_size)); "m"];;
+      return: ["x"].
 
   Lemma mutex_into_inner_type ty `{!TyWf ty} :
     typed_val (mutex_into_inner ty) (fn(∅; mutex ty) → ty).

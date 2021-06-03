@@ -97,7 +97,7 @@ Implicit Types Δ : envs (uPredI (iResUR Σ)).
 Lemma tac_wp_alloc K Δ Δ' E j1 j2 n Φ :
   0 < n →
   MaybeIntoLaterNEnvs 1 Δ Δ' →
-  (∀ l (sz: nat), n = sz → ∃ Δ'',
+  (∀ l sz, n = Z.of_nat sz → ∃ Δ'',
     envs_app false (Esnoc (Esnoc Enil j1 (l ↦∗ repeat (LitV LitPoison) sz)) j2 (†l…sz)) Δ'
       = Some Δ'' ∧
     envs_entails Δ'' (WP fill K (Lit $ LitLoc l) @ E {{ Φ }})) →
@@ -114,7 +114,7 @@ Proof.
 Qed.
 
 Lemma tac_wp_free K Δ Δ' Δ'' Δ''' E i1 i2 vl (n : Z) (n' : nat) l Φ :
-  n = length vl →
+  n = Z.of_nat (length vl) →
   MaybeIntoLaterNEnvs 1 Δ Δ' →
   envs_lookup i1 Δ' = Some (false, l ↦∗ vl)%I →
   envs_delete false i1 false Δ' = Δ'' →

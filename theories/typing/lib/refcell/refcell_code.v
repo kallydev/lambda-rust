@@ -13,10 +13,10 @@ Section refcell_functions.
   (* Constructing a refcell. *)
   Definition refcell_new ty : val :=
     funrec: <> ["x"] :=
-      let: "r" := new [ #(S ty.(ty_size))] in
+      let: "r" := new [ #(Z.of_nat (S ty.(ty_size)))] in
       "r" +ₗ #0 <- #0;;
-      "r" +ₗ #1 <-{ty.(ty_size)} !"x";;
-      delete [ #ty.(ty_size) ; "x"];; return: ["r"].
+      "r" +ₗ #1 <-{Z.of_nat ty.(ty_size)} !"x";;
+      delete [ #(Z.of_nat ty.(ty_size)); "x"];; return: ["r"].
 
   Lemma refcell_new_type ty `{!TyWf ty} :
     typed_val (refcell_new ty) (fn(∅; ty) → refcell ty).
@@ -46,11 +46,11 @@ Section refcell_functions.
   (* The other direction: getting ownership out of a refcell. *)
   Definition refcell_into_inner ty : val :=
     funrec: <> ["x"] :=
-      let: "r" := new [ #ty.(ty_size)] in
-      "r" <-{ty.(ty_size)} !("x" +ₗ #1);;
+      let: "r" := new [ #(Z.of_nat ty.(ty_size))] in
+      "r" <-{Z.of_nat ty.(ty_size)} !("x" +ₗ #1);;
           (* TODO: Can we make it so that the parenthesis above are mandatory?
              Leaving them away is inconsistent with `let ... := !"x" +ₗ #1`. *)
-       delete [ #(S ty.(ty_size)) ; "x"];; return: ["r"].
+       delete [ #(Z.of_nat (S ty.(ty_size))) ; "x"];; return: ["r"].
 
   Lemma refcell_into_inner_type ty `{!TyWf ty} :
     typed_val (refcell_into_inner ty) (fn(∅; refcell ty) → ty).
