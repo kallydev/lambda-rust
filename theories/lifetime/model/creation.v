@@ -206,7 +206,7 @@ Proof.
     by inversion EQ. }
   iDestruct (exists_Vs with "Hinv") as (Vs) "(>% & >% & Hinv)".
   iMod (own_update_2 with "HA HΛ") as "[HA HΛ]".
-  { destruct (equiv_Some_inv_r' _ _ Eqs) as (? & ? & ?).
+  { apply Some_equiv_eq in Eqs as (? & ? & ?).
     by eapply auth_update, singleton_local_update,
        (exclusive_local_update _ (Cinr (to_agree (to_latT (Vs {[Λ]}))))). }
   iDestruct "HΛ" as "#HΛ". iModIntro; iNext.
