@@ -164,7 +164,7 @@ Proof.
   iMod ("Hclose" with "[Hγ HQ]") as "_"; [iNext; iExists (Some $ to_latT V); by iFrame|].
   iModIntro; iNext; iExists Φ; iSplit.
   - by rewrite big_sepM_insert_override.
-  - rewrite -insert_delete big_sepM_insert ?lookup_delete //. auto with iFrame.
+  - rewrite -insert_delete_insert big_sepM_insert ?lookup_delete //. auto with iFrame.
 Qed.
 
 Lemma slice_empty E q f P Q γ V :
@@ -181,7 +181,7 @@ Proof.
   iMod ("Hclose" with "[Hγ]") as "_"; [iNext; iExists None; by repeat iSplit|].
   iModIntro; iNext; iExists Φ; iSplit.
   - by rewrite big_sepM_insert_override.
-  - rewrite -insert_delete big_sepM_insert ?lookup_delete //. auto with iFrame.
+  - rewrite -insert_delete_insert big_sepM_insert ?lookup_delete //. auto with iFrame.
 Qed.
 
 Lemma slice_insert_full E q f P Q V :
@@ -205,7 +205,7 @@ Proof.
   iMod (slice_empty with "Hslice Hbox") as "[$ Hbox]"; try done.
   iDestruct (slice_delete_empty with "Hslice Hbox") as (P') "[Heq Hbox]".
   { by apply lookup_insert. }
-  iExists P'. iFrame. rewrite -insert_delete delete_insert ?lookup_delete //.
+  iExists P'. iFrame. rewrite -insert_delete_insert delete_insert ?lookup_delete //.
 Qed.
 
 Lemma box_fill E f P V :

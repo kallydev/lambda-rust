@@ -26,7 +26,7 @@ Proof.
   { eapply singleton_local_update. by rewrite lookup_fmap EQB.
     by apply (exclusive_local_update _ (Excl (Bor_open q Vtok V'))). }
   iExists V'. rewrite -fmap_insert. iFrame "∗%". iExists _. iFrame.
-  rewrite -insert_delete big_sepM_insert ?lookup_delete // big_sepM_delete //=.
+  rewrite -insert_delete_insert big_sepM_insert ?lookup_delete // big_sepM_delete //=.
   iIntros "/= !>". iNext. iDestruct "HB" as "[?$]". iFrame.
 Qed.
 
@@ -50,7 +50,7 @@ Proof.
   rewrite big_sepM_delete //. simpl. setoid_rewrite HVV'.
   iDestruct "HB" as "[>[% $] HB]". iSplitR "Hbor"; last by iExists (Vtok' ⊔ V); auto.
   iExists _. iFrame "Hbox Hown".
-  rewrite -insert_delete big_sepM_insert ?lookup_delete //=. iFrame.
+  rewrite -insert_delete_insert big_sepM_insert ?lookup_delete //=. iFrame.
   iPureIntro. by f_equiv.
 Qed.
 
