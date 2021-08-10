@@ -9,7 +9,7 @@ From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
 Class typePreG Σ := PreTypeG {
-  type_preG_heapG :> noprolPreG Σ;
+  type_preG_heapG :> noprolGpreS Σ;
   type_preG_lftG :> lftPreG Σ view_Lat;
   type_preG_na_invG :> na_invG view_Lat Σ;
   type_preG_frac_borG :> frac_borG Σ
