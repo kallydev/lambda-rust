@@ -91,7 +91,7 @@ Lemma spawn_spec Ψ e (f : val) tid :
   {{{ γc γe c, RET #c; join_handle γc γe c Ψ }}}.
 Proof.
   iIntros (<- Φ) "Hf HΦ". rewrite /spawn /=.
-  wp_let. wp_alloc l as "Hl" "H†". wp_let.
+  wp_let. wp_alloc l as "Hm" "Hl" "H†". wp_let.
   iMod (own_alloc (Excl ())) as (γe) "Hγe"; first done.
   rewrite own_loc_na_vec_cons own_loc_na_vec_singleton.
   iDestruct "Hl" as "[Hc Hd]". wp_write.

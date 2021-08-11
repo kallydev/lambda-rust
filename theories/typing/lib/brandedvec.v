@@ -182,7 +182,7 @@ Section typing.
     wp_let.
     wp_op. rewrite bool_decide_false; [|lia].
     wp_case.
-    wp_alloc n as "Hn" "Hdead".
+    wp_alloc n as "Hm" "Hn" "Hdead".
     wp_let.
     rewrite !heap_mapsto_vec_singleton.
     wp_write.
