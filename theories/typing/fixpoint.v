@@ -58,7 +58,7 @@ Section fixpoint.
          use limit_preserving_and directly. However, on the Coq side, it is
          more convenient as a record -- so this is where we pay. *)
       eapply (limit_preserving_ext (λ _, _ ∧ _)).
-      { split; (intros [H1 H2]; split; [apply H1|apply H2]). }
+      { split; (intros [Hc1 Hc2]; split; [apply Hc1|apply Hc2]). }
       apply limit_preserving_and; repeat (apply limit_preserving_forall=> ?).
       + apply bi.limit_preserving_Persistent; solve_proper.
       + apply limit_preserving_impl, bi.limit_preserving_entails;
@@ -73,8 +73,10 @@ Section fixpoint.
     - apply send_equiv.
     - exists bool. apply _.
     - done.
-    - repeat (apply limit_preserving_forall=> ?).
-      apply bi.limit_preserving_entails; solve_proper.
+    - eapply (limit_preserving_ext (λ _, _ ∧ _)).
+      { split; (intros [Hs1 Hs2]; split; [apply Hs1|apply Hs2]). }
+      apply limit_preserving_and; repeat (apply limit_preserving_forall=> ?).
+      all: apply bi.limit_preserving_entails; solve_proper_core ltac:(fun _ => f_equiv).
   Qed.
 
   Global Instance fixpoint_sync :
@@ -86,14 +88,14 @@ Section fixpoint.
     - exists bool. apply _.
     - done.
     - repeat (apply limit_preserving_forall=> ?).
-      apply bi.limit_preserving_entails; solve_proper.
+      apply bi.limit_preserving_entails; solve_proper_core ltac:(fun _ => f_equiv).
   Qed.
 
   Lemma fixpoint_unfold_eqtype E L : eqtype E L (type_fixpoint T) (T (type_fixpoint T)).
   Proof.
     unfold eqtype, subtype, type_incl.
     setoid_rewrite <-fixpointK_unfold; [| by apply type_contractive_ne, _..].
-    split; iIntros (qmax qL) "_ !> _"; (iSplit; first done); iSplit; iIntros "!>*$".
+    split; iIntros (qmax qL) "_ !> _"; (iSplit; first done); (iSplit; [|iSplit]); iIntros "!>*$".
   Qed.
 End fixpoint.
 

@@ -29,10 +29,10 @@ Section brandedvec.
     (∃ γ, lft_meta α γ ∗ own γ (● MaxNat n))%I.
 
   Program Definition brandvec (α : lft) : type :=
-    {| ty_size        := int.(ty_size);
-       ty_own tid vl  :=
+    {| ut_size        := int.(ty_size);
+       ut_own tid vl  :=
         (∃ n, brandvec_inv α n ∗ ⌜vl = [ #n ]⌝)%I;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
         (∃ n, &at{κ,brandvecN}(brandvec_inv α n) ∗ &frac{κ}(λ q, l ↦∗{q} [ #n ]))%I;
     |}.
   Next Obligation. iIntros "* H". iDestruct "H" as (?) "[_ %]". by subst. Qed.
@@ -68,7 +68,7 @@ Section brandedvec.
 
   Global Instance brandvec_send α :
     Send (brandvec α).
-  Proof. by unfold brandvec, Send. Qed.
+  Proof. by apply ty_of_ut_send. Qed.
 
   Global Instance brandvec_sync α :
     Sync (brandvec α).
@@ -79,10 +79,10 @@ Section brandedvec.
   Definition brandidx_inv α m : iProp :=
     (∃ γ, lft_meta α γ ∗ own γ (◯ MaxNat (m+1)%nat))%I.
 
-  Program Definition brandidx α :=
-    {| ty_size        := int.(ty_size);
-       ty_own tid vl  := (∃ m, brandidx_inv α m ∗ ⌜vl = [ #m]⌝)%I;
-       ty_shr κ tid l := (∃ m, &frac{κ}(λ q, l ↦∗{q} [ #m]) ∗ brandidx_inv α m)%I;
+  Program Definition brandidx α : type :=
+    {| ut_size        := int.(ty_size);
+       ut_own tid vl  := (∃ m, brandidx_inv α m ∗ ⌜vl = [ #m]⌝)%I;
+       ut_shr κ tid l := (∃ m, &frac{κ}(λ q, l ↦∗{q} [ #m]) ∗ brandidx_inv α m)%I;
     |}.
   Next Obligation. iIntros "* H". iDestruct "H" as (?) "[_ %]". by subst. Qed.
   Next Obligation.
@@ -114,7 +114,7 @@ Section brandedvec.
 
   Global Instance brandidx_send α :
     Send (brandidx α).
-  Proof. by unfold brandidx, Send. Qed.
+  Proof. by apply: ty_of_ut_send. Qed.
 
   Global Instance brandidx_sync α :
     Sync (brandidx α).

@@ -8,10 +8,10 @@ Set Default Proof Using "Type".
 Section cell.
   Context `{!typeGS Σ}.
 
-  Program Definition cell (ty : type) :=
-    {| ty_size := ty.(ty_size);
-       ty_own := ty.(ty_own);
-       ty_shr κ tid l := (&na{κ, tid, shrN.@l}(l ↦∗: ty.(ty_own) tid))%I |}.
+  Program Definition cell (ty : type) : type :=
+    {| ut_size := ty.(ty_size);
+       ut_own := ty.(ty_own_val);
+       ut_shr κ tid l := (&na{κ, tid, shrN.@l}(l ↦∗: ty.(ty_own_val) tid))%I |}.
   Next Obligation. apply ty_size_eq. Qed.
   Next Obligation.
     iIntros (ty E κ l tid q ?) "#LFT Hown $". by iApply (bor_na with "Hown").
@@ -36,8 +36,8 @@ Section cell.
   Proof.
     move=>?? /eqtype_unfold EQ. iIntros (??) "HL".
     iDestruct (EQ with "HL") as "#EQ". iIntros "!> #HE".
-    iDestruct ("EQ" with "HE") as "(% & #Hown & #Hshr)".
-    iSplit; [done|iSplit; iIntros "!> * H"].
+    iDestruct ("EQ" with "HE") as "(% & #Hown & #Hpin & #Hshr)".
+    iApply type_incl_unpin_type; [done|iIntros "/=!> * H"..].
     - iApply ("Hown" with "H").
     - iApply na_bor_iff; last done. iNext; iModIntro; iSplit; iIntros "H";
       iDestruct "H" as (vl) "[??]"; iExists vl; iFrame; by iApply "Hown".
@@ -52,7 +52,7 @@ Section cell.
   Global Instance cell_copy ty :
     Copy ty → Copy (cell ty).
   Proof.
-    intros Hcopy. split; first by intros; simpl; unfold ty_own; apply _.
+    intros Hcopy. split; first by intros; simpl; unfold ty_own_val; apply _.
     iIntros (κ tid E F l q ??) "#LFT #Hshr Htl Htok". iExists 1%Qp. simpl in *.
     (* Size 0 needs a special case as we can't keep the thread-local invariant open. *)
     destruct (ty_size ty) as [|sz] eqn:Hsz; simpl in *.
@@ -75,7 +75,7 @@ Section cell.
 
   Global Instance cell_send ty :
     Send ty → Send (cell ty).
-  Proof. by unfold cell, Send. Qed.
+  Proof. move => ?. apply: ty_of_ut_send => /=. apply: send_val_change_tid. Qed.
 End cell.
 
 Section typing.

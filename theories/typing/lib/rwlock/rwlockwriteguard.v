@@ -16,21 +16,21 @@ Section rwlockwriteguard.
       }
   *)
 
-  Program Definition rwlockwriteguard (α : lft) (ty : type) :=
-    {| ty_size := 1;
-       ty_own tid vl :=
+  Program Definition rwlockwriteguard (α : lft) (ty : type) : type :=
+    {| ut_size := 1;
+       ut_own tid vl :=
          match vl return _ with
          | [ #(LitLoc l) ] =>
-           ∃ γ β tid_shr, &{β}((l +ₗ 1) ↦∗: ty.(ty_own) tid) ∗
+           ∃ γ β tid_shr, &{β}((l +ₗ 1) ↦∗: ty.(ty_own_val) tid) ∗
              α ⊑ β ∗ &at{β,rwlockN}(rwlock_inv tid tid_shr l γ β ty) ∗
              own γ (◯ writing_st)
          | _ => False
          end;
-       ty_shr κ tid l :=
+       ut_shr κ tid l :=
          ∃ (l' : loc),
            &frac{κ} (λ q, l↦∗{q} [ #l']) ∗
            □ ∀ F q, ⌜↑shrN ∪ ↑lftN ⊆ F⌝ -∗ q.[α ⊓ κ] ={F}[F∖↑shrN]▷=∗
-               ty.(ty_shr) (α ⊓ κ) tid (l' +ₗ 1) ∗ q.[α ⊓ κ] |}%I.
+               ty.(ty_shr) (α ⊓ κ) tid NotPinned (l' +ₗ 1) ∗ q.[α ⊓ κ] |}%I.
   Next Obligation. by iIntros (???[|[[]|][]]) "?". Qed.
   Next Obligation.
     iIntros (α ty E κ l tid q HE) "#LFT Hb Htok".
@@ -83,8 +83,8 @@ Section rwlockwriteguard.
     iDestruct (rwlock_inv_proper with "HL") as "#Hty1ty2"; first done.
     iDestruct (rwlock_inv_proper with "HL") as "#Hty2ty1"; first by symmetry.
     iIntros "!> #HE". iDestruct ("Hα" with "HE") as %Hα1α2.
-    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hs)". iSplit; [|iSplit; iModIntro].
-    - done.
+    iDestruct ("Hty" with "HE") as "(%&#Ho&#Hp&#Hs)".
+    iApply type_incl_unpin_type; simpl; [done|iModIntro..].
     - iIntros (tid [|[[]|][]]) "H"; try done.
       iDestruct "H" as (γ β tid_shr) "(Hb & #H⊑ & #Hinv & Hown)".
       iExists γ, β, tid_shr. iFrame "∗#". iSplit; last iSplit.
@@ -123,7 +123,7 @@ Section rwlockwriteguard.
   Global Instance rwlockwriteguard_sync α ty :
     Sync ty → Sync (rwlockwriteguard α ty).
   Proof.
-    move=>?????/=. apply bi.exist_mono=>?. do 7 f_equiv.
+    move=>??????/=. apply bi.exist_mono=>?. do 7 f_equiv.
     by rewrite sync_change_tid.
   Qed.
 
@@ -133,10 +133,11 @@ Section rwlockwriteguard.
   Global Instance rwlockwriteguard_send α ty :
     Send ty → Send (rwlockwriteguard α ty).
   Proof.
-    iIntros (??? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
+    move => ?. apply: ty_of_ut_send => /=.
+    iIntros (?? [|[[]|][]]) "H"; try done. simpl. iRevert "H".
     iApply bi.exist_mono. iIntros (κ); simpl. apply bi.equiv_entails.
     repeat lazymatch goal with
-           | |- (ty_own _ _ _) ≡ (ty_own _ _ _) => by apply send_change_tid'
+           | |- (ty_own_val _ _ _) ≡ (ty_own_val _ _ _) => by apply send_change_tid'
            | |- (rwlock_inv _ _ _ _ _ _) ≡ _ => by apply rwlock_inv_change_tid_own
            | |- _ => f_equiv
            end.
