@@ -248,7 +248,7 @@ Section code.
   Lemma rc_check_unique ty F tid (l : loc) :
     ↑rc_invN ⊆ F →
     {{{ na_own tid F ∗ ty_own (rc ty) tid [ #l ] }}}
-    !#l in tid
+    !#l @ tid; ⊤
     {{{ strong, RET #(Zpos strong); l ↦ #(Zpos strong) ∗
         (((⌜strong = 1%positive⌝ ∗
            (∃ weak : Z, (l +ₗ 1) ↦ #weak ∗

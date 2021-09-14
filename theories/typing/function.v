@@ -248,8 +248,8 @@ Section typing.
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid top -∗ llctx_interp_noend qmax L qL -∗ qκs.[lft_intersect_list κs] -∗
              (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
-             WP k [of_val ret] in tid {{ _, cont_postcondition }}) -∗
-    WP (call: p ps → k) in tid {{ _, cont_postcondition }}.
+             WP k [of_val ret] @ tid; ⊤ {{ _, cont_postcondition }}) -∗
+    WP (call: p ps → k) @ tid; ⊤ {{ _, cont_postcondition }}.
   Proof.
     iIntros (HE [k' <-]) "#LFT #HE Htl HL Hκs Hf Hargs Hk".
     wp_apply (wp_hasty with "Hf"); [done|]. iIntros (v) "% Hf".
@@ -318,8 +318,8 @@ Section typing.
                    tctx_elt_interp tid y) -∗
     (∀ ret, na_own tid top -∗ qκs.[lft_intersect_list κs] -∗
              (box (fp x).(fp_ty)).(ty_own) tid [ret] -∗
-             WP k [of_val ret] in tid {{ _, cont_postcondition }}) -∗
-    WP (call: f ps → k) in tid {{ _, cont_postcondition }}.
+             WP k [of_val ret] @ tid; ⊤ {{ _, cont_postcondition }}) -∗
+    WP (call: f ps → k) @ tid; ⊤ {{ _, cont_postcondition }}.
   Proof.
     iIntros (HE Hk') "#LFT #HE Htl Hκs Hf Hargs Hk". rewrite -tctx_hasty_val.
     iApply (type_call_iris' with "LFT HE Htl [] Hκs Hf Hargs [Hk]"); [done..| |].

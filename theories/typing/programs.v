@@ -14,7 +14,7 @@ Section typing.
                         (e : expr) : vPropI Σ :=
     (∀ tid (qmax : Qp), ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp qmax L -∗
                cctx_interp tid qmax C -∗ tctx_interp tid T -∗
-               WP e in tid {{ _, cont_postcondition }})%I.
+               WP e @ tid; ⊤ {{ _, cont_postcondition }})%I.
   Global Arguments typed_body _ _ _ _ _%E.
 
   Global Instance typed_body_llctx_permut E :
@@ -62,7 +62,7 @@ Section typing.
              (T1 : tctx) (e : expr) (T2 : val → tctx) : vPropI Σ :=
     (∀ tid qmax, ⎡lft_ctx⎤ -∗ elctx_interp E -∗ na_own tid ⊤ -∗
               llctx_interp qmax L -∗ tctx_interp tid T1 -∗
-       WP e in tid {{ v, na_own tid ⊤ ∗
+       WP e @ tid; ⊤ {{ v, na_own tid ⊤ ∗
                          llctx_interp qmax L ∗ tctx_interp tid (T2 v) }})%I.
   Global Arguments typed_instruction _ _ _ _%E _.
 
@@ -306,7 +306,7 @@ Section typing_rules.
     typed_write E L ty1 ty ty1' -∗ typed_read E L ty2 ty ty2' -∗
     {{{ ⎡lft_ctx⎤ ∗ elctx_interp E ∗ na_own tid ⊤ ∗ llctx_interp_noend qmax L qL ∗
         tctx_elt_interp tid (p1 ◁ ty1) ∗ tctx_elt_interp tid (p2 ◁ ty2) }}}
-      (p1 <-{n} !p2) in tid
+      (p1 <-{n} !p2) @ tid; ⊤
     {{{ RET #☠; na_own tid ⊤ ∗ llctx_interp_noend qmax L qL ∗
                  tctx_elt_interp tid (p1 ◁ ty1') ∗ tctx_elt_interp tid (p2 ◁ ty2') }}}.
   Proof.

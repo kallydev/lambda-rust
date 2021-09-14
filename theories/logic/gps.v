@@ -58,7 +58,7 @@ Lemma GPS_aSP_Read IP IPC l κ q R (o: memOrder) t s v γ tid E
                       IP true l γ t' s' v' ∗ R t' s' v') ∧
                   (IPC l γ t' s' v' ={E ∖ ↑N}=∗
                       IPC l γ t' s' v' ∗ R t' s' v'))) }}}
-    Read o #l in tid @ E
+    Read o #l @ tid; E
   {{{ t' s' v', RET v'; ⌜s ⊑ s' ∧ t ⊑ t'⌝
       ∗ GPS_aSP_Reader IP IPC l κ t' s' v' γ ∗ (q).[κ]
       ∗ if decide (AcqRel ⊑ o)%stdpp then R t' s' v' else ▽{tid} R t' s' v' }}}.
@@ -80,7 +80,7 @@ Lemma GPS_aSP_SWWrite IP IPC l κ q R o t s s' v v' γ tid E
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Writer IP IPC l κ t s v γ
       ∗ ▷ (if decide (AcqRel ⊑ o)%stdpp then WVS else △{tid} WVS)
       ∗ ▷ <obj> (IP true l γ t s v ={E ∖ ↑N}=∗ IPC l γ t s v ∗ R) }}}
-    Write o #l v' in tid @ E
+    Write o #l v' @ tid; E
   {{{ t', RET #☠; ⌜(t < t')%positive⌝ ∗ GPS_aSP_Writer IP IPC l κ t' s' v' γ
       ∗ (q).[κ] ∗ R }}}.
 Proof.
@@ -102,7 +102,7 @@ Lemma GPS_aSP_SWWrite_rel IP IPC l κ q Q Q1 Q2 t s s' v v' γ tid E
                      |={E ∖ ↑N}=> (IP true l γ t' s' v' ∗ Q t'))%I in
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aSP_Writer IP IPC l κ t s v γ
       ∗ ▷ WVS ∗ ▷ <obj> (IP true l γ t s v ={E ∖ ↑N}=∗ Q1 ∗ Q2) }}}
-    #l <-ʳᵉˡ v' in tid @ E
+    #l <-ʳᵉˡ v' @ tid; E
   {{{ t', RET #☠; ⌜(t < t')%positive⌝ ∗ GPS_aSP_Reader IP IPC l κ t' s' v' γ
       ∗ (q).[κ] ∗ Q t' }}}.
 Proof.
@@ -142,7 +142,7 @@ Lemma GPS_aSP_SharedWriter_CAS_int_weak
       ∗ (▷ VSC)
       ∗ (if decide (AcqRel ⊑ ow)%stdpp then VS else △{tid} VS)
       ∗ (if decide (AcqRel ⊑ ow)%stdpp then P  else △{tid} P) }}}
-    CAS #l #vr vw orf or ow in tid @ E
+    CAS #l #vr vw orf or ow @ tid; E
   {{{ (b: bool) t' s' (v': lit), RET #b;
       (q).[κ] ∗ ⌜s ⊑ s'⌝
       ∗ ( (⌜b = true  ∧ v' = LitInt vr ∧ (t < t')%positive⌝
@@ -191,7 +191,7 @@ Lemma GPS_aSP_SharedWriter_CAS_int_strong
       ∗ (▷ VSC)
       ∗ (if decide (AcqRel ⊑ ow)%stdpp then VS else △{tid} VS)
       ∗ (if decide (AcqRel ⊑ ow)%stdpp then P  else △{tid} P) }}}
-    CAS #l #vr vw orf or ow in tid @ E
+    CAS #l #vr vw orf or ow @ tid; E
   {{{ (b: bool) t' s' (v': lit), RET #b;
       (q).[κ] ∗ ⌜s ⊑ s'⌝
       ∗ ( (⌜b = true  ∧ v' = LitInt vr ∧ (t < t')%positive⌝
@@ -282,7 +282,7 @@ Lemma GPS_aPP_Read IP l κ q R (o: memOrder) t s v γ tid E
                         IP false l γ t' s' v' ∗ R t' s' v') ∧
                     (IP true l γ t' s' v' ={E ∖ ↑N}=∗
                         IP true l γ t' s' v' ∗ R t' s' v'))) }}}
-    Read o #l in tid @ E
+    Read o #l @ tid; E
   {{{ t' s' v', RET v'; ⌜s ⊑ s' ∧ t ⊑ t'⌝ ∗ GPS_aPP IP l κ t' s' v' γ ∗ (q).[κ]
       ∗ if decide (AcqRel ⊑ o)%stdpp then R t' s' v' else ▽{tid} R t' s' v' }}}.
 Proof.
@@ -304,7 +304,7 @@ Lemma GPS_aPP_Write IP l κ q (o: memOrder) t v v' s s' γ tid E
           GPS_PP_Local l t' s' v' γ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aPP IP l κ t s v γ
       ∗ ▷ if decide (AcqRel ⊑ o)%stdpp then VS else △{tid} VS }}}
-    Write o #l v' in tid @ E
+    Write o #l v' @ tid; E
   {{{ t', RET #☠; GPS_aPP IP l κ t' s' v' γ ∗ (q).[κ] }}}.
 Proof.
   iIntros (VS Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
@@ -341,7 +341,7 @@ Lemma GPS_aPP_CAS_int_simple IP l κ q t s v (vr: Z) (vw: val) orf or ow γ
       ∗ ▷ VSC
       ∗ (if decide (AcqRel ⊑ ow)%stdpp then VS else △{tid} VS)
       ∗ (if decide (AcqRel ⊑ ow)%stdpp then P  else △{tid} P ) }}}
-    CAS #l #vr vw orf or ow in tid @ E
+    CAS #l #vr vw orf or ow @ tid; E
   {{{ (b: bool) t' s' (v': lit), RET #b;
         (q).[κ] ∗ ⌜s ⊑ s'⌝
         ∗ ( (⌜b = true  ∧ v' = LitInt vr ∧ (t < t')%positive⌝

@@ -22,7 +22,7 @@ Notation "e1 <-{ n ',Σ' i } ! e2" :=
 Lemma wp_memcpy `{!noprolG Σ} tid E l1 l2 vl1 vl2 q (n : Z):
   ↑histN ⊆ E → Z.of_nat (length vl1) = n → Z.of_nat (length vl2) = n →
   {{{ l1 ↦∗ vl1 ∗ l2 ↦∗{q} vl2 }}}
-    #l1 <-{n} !#l2 in tid @ E
+    #l1 <-{n} !#l2 @ tid; E
   {{{ RET #☠; l1 ↦∗ vl2 ∗ l2 ↦∗{q} vl2 }}}.
 Proof.
   iIntros (? Hvl1 Hvl2 Φ) "(Hl1 & Hl2) HΦ".

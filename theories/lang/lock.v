@@ -111,7 +111,7 @@ Section proof.
   Lemma try_acquire_spec N l γ κ R q tid E
     (DISJ: histN ## N) (SUB1: ↑N ⊆ E) (SUB2 :↑lftN ⊆ E) (SUB3: ↑histN ⊆ E) :
     ⎡ lft_ctx ⎤ -∗
-    {{{ lock_proto N l γ κ R ∗ (q).[κ] }}} try_acquire [ #l ] in tid @ E
+    {{{ lock_proto N l γ κ R ∗ (q).[κ] }}} try_acquire [ #l ] @ tid; E
     {{{ b, RET #b; (if b is true then R else True) ∗ (q).[κ] }}}.
   Proof.
     iIntros "#LFT !#" (Φ) "[#Hproto Htok] HΦ". wp_rec.
@@ -144,7 +144,7 @@ Section proof.
     (DISJ: histN ## N) (SUB1: ↑N ⊆ E) (SUB2 :↑lftN ⊆ E) (SUB3: ↑histN ⊆ E) :
     ⎡ lft_ctx ⎤ -∗
     {{{ lock_proto N l γ κ R ∗ (q).[κ] }}}
-      acquire [ #l ] in tid @ E
+      acquire [ #l ] @ tid; E
     {{{ RET #☠; R ∗ (q).[κ] }}}.
   Proof.
     iIntros "#LFT !#" (Φ) "[#Hproto Htok] HΦ". iLöb as "IH". wp_rec.
@@ -158,7 +158,7 @@ Section proof.
     (DISJ: histN ## N) (SUB1: ↑N ⊆ E) (SUB2 :↑lftN ⊆ E) (SUB3: ↑histN ⊆ E) :
     ⎡ lft_ctx ⎤ -∗
     {{{ R ∗ lock_proto N l γ κ R ∗ (q).[κ] }}}
-      release [ #l ] in tid @ E
+      release [ #l ] @ tid; E
     {{{ RET #☠; (q).[κ] }}}.
   Proof.
     iIntros "#LFT !#" (Φ) "(HR & #Hproto & Htok) HΦ". wp_let.

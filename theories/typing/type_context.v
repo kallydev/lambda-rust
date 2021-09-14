@@ -6,6 +6,8 @@ Set Default Proof Using "Type".
 Definition path := expr.
 Bind Scope expr_scope with path.
 
+Global Instance wp_path `{!noprolG Σ} : Wp (vPropI Σ) path val thread_id := wp'.
+
 (* TODO: Consider making this a pair of a path and the rest. We could
    then e.g. formulate tctx_elt_hasty_path more generally. *)
 Inductive tctx_elt `{!typeG Σ} : Type :=
@@ -37,7 +39,7 @@ Section type_context.
   Proof. destruct v. done. simpl. rewrite (decide_True_pi _). done. Qed.
 
   Lemma wp_eval_path E tid p v (SUB : ↑histN ⊆ E) :
-    eval_path p = Some v → ⊢ WP p in tid @ E {{ v', ⌜v' = v⌝ }}.
+    eval_path p = Some v → ⊢ WP p @ tid; E {{ v', ⌜v' = v⌝ }}.
   Proof.
     revert v; induction p; intros v; cbn -[to_val];
       try (intros <-%of_to_val; by iApply wp_value).
@@ -99,7 +101,7 @@ Section type_context.
   Lemma wp_hasty E tid p ty Φ (SUB : ↑histN ⊆ E) :
     tctx_elt_interp tid (p ◁ ty) -∗
     (∀ v, ⌜eval_path p = Some v⌝ -∗ ty.(ty_own) tid [v] -∗ Φ v) -∗
-    WP p in tid @ E {{ Φ }}.
+    WP p @ tid; E {{ Φ }}.
   Proof.
     iIntros "Hty HΦ". iDestruct "Hty" as (v) "[% Hown]".
     iApply (wp_wand with "[]"). { by iApply wp_eval_path. }

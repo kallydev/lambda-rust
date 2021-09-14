@@ -13,7 +13,7 @@ Definition swap : val :=
 Lemma wp_swap `{!noprolG Σ} tid E l1 l2 vl1 vl2 (n : Z):
   ↑histN ⊆ E →  Z.of_nat (length vl1) = n → Z.of_nat (length vl2) = n →
   {{{ l1 ↦∗ vl1 ∗ l2 ↦∗ vl2 }}}
-    swap [ #l1; #l2; #n] in tid @ E
+    swap [ #l1; #l2; #n] @ tid; E
   {{{ RET #☠; l1 ↦∗ vl2 ∗ l2 ↦∗ vl1 }}}.
 Proof.
   iIntros (? Hvl1 Hvl2 Φ) "(Hl1 & Hl2) HΦ".

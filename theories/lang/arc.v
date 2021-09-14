@@ -695,7 +695,7 @@ Section arc.
   Lemma strong_count_spec γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
     {{{ GPS_SWReader l t () v γs ∗ P }}}
-      strong_count [ #l] in tid
+      strong_count [ #l] @ tid; ⊤
     {{{ (c : Z), RET #c; P ∗ ⌜0 < c⌝ }}}.
   Proof.
     iIntros "#INV #Hacc !# * [#RR HP] HΦ". iLöb as "IH". wp_rec.
@@ -748,7 +748,7 @@ Section arc.
     strong_arc_acc l ts γi γs γw γsw P (⊤ ∖ ↑N) -∗
     GPS_SWReader (l >> 1) t () v γw -∗
     {{{ P }}}
-      weak_count [ #l] in tid
+      weak_count [ #l] @ tid; ⊤
     {{{ (c : Z), RET #c; P ∗ ⌜-1 ≤ c⌝ }}}.
   Proof.
     iIntros "#INV #Hacc #RR !# * HP HΦ". iLöb as "IH". wp_rec. wp_op.
@@ -808,7 +808,7 @@ Section arc.
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
     (∃ t' v', GPS_SWReader (l >> 1) t' () v' γw) -∗
     GPS_SWReader l t () v γs -∗
-    {{{ P }}} clone_arc [ #l] in tid
+    {{{ P }}} clone_arc [ #l] @ tid; ⊤
     {{{ t' q', RET #☠; P ∗ strong_arc t' q' l γi γs γw γsw ∗ P1 q' }}}.
   Proof.
     iIntros "#INV #Hacc #WR #RR !# * HP HΦ". iLöb as "IH". wp_rec.
@@ -1031,7 +1031,7 @@ Section arc.
   Lemma downgrade_spec γi γs γw γsw l t v ts (P : vProp) tid:
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l ts γi γs γw γsw P (⊤ ∖ ↑N) -∗
     GPS_SWReader (l >> 1) t () v γw -∗
-    {{{ P }}} downgrade [ #l] in tid
+    {{{ P }}} downgrade [ #l] @ tid; ⊤
     {{{ t' q', RET #☠; P ∗ weak_arc t' q' l γi γs γw γsw }}}.
   Proof.
     iIntros "#INV #Hacc #WR !# * HP HΦ". iLöb as "IH". wp_rec. wp_op.
@@ -1201,7 +1201,7 @@ Section arc.
     is_arc P1 P2 N γi γs γw γsw l -∗ weak_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
     (∃ t' v', GPS_SWReader l t' () v' γs) -∗
     GPS_SWReader (l >> 1) t () v γw -∗
-    {{{ P }}} clone_weak [ #l] in tid
+    {{{ P }}} clone_weak [ #l] @ tid; ⊤
     {{{ t' q', RET #☠; P ∗ weak_arc t' q' l γi γs γw γsw }}}.
   Proof.
     iIntros "#INV #Hacc #SR #WR !# * HP HΦ". iLöb as "IH". wp_rec. wp_op.
@@ -1388,7 +1388,7 @@ Section arc.
     is_arc P1 P2 N γi γs γw γsw l -∗ weak_arc_acc l tw γi γs γw γsw P (⊤ ∖ ↑N) -∗
     (∃ t' v', GPS_SWReader (l >> 1) t' () v' γw) -∗
     GPS_SWReader l t () v γs -∗
-    {{{ P }}} upgrade [ #l] in tid
+    {{{ P }}} upgrade [ #l] @ tid; ⊤
     {{{ (b : bool) q, RET #b;
         P ∗ if b then ∃ ts, strong_arc ts q l γi γs γw γsw ∗ P1 q else True }}}.
   Proof.
@@ -1553,7 +1553,7 @@ Section arc.
 
   Lemma drop_weak_spec γi γs γw γsw l q tid :
     histN ## N → is_arc P1 P2 N γi γs γw γsw l -∗
-    {{{ (∃ tw, weak_arc tw q l γi γs γw γsw) }}} drop_weak [ #l] in tid
+    {{{ (∃ tw, weak_arc tw q l γi γs γw γsw) }}} drop_weak [ #l] @ tid; ⊤
     {{{ (b : bool), RET #b ; if b then P2 ∗ l ↦ #0 ∗ (l >> 1) ↦ #0 else True }}}.
   Proof.
     iIntros (?) "#INV !# * HP HΦ". iLöb as "IH". wp_rec. wp_op.
@@ -1811,7 +1811,7 @@ Section arc.
 
   Lemma drop_fake_spec γi γs γw γsw l tid :
     histN ## N → is_arc P1 P2 N γi γs γw γsw l -∗
-    {{{ fake_arc l γi γs γw γsw ∗ P2 }}} drop_weak [ #l] in tid
+    {{{ fake_arc l γi γs γw γsw ∗ P2 }}} drop_weak [ #l] @ tid; ⊤
     {{{ (b : bool), RET #b ; if b then P2 ∗ l ↦ #0 ∗ (l >> 1) ↦ #0 else True }}}.
   Proof.
     iIntros (?) "#INV !# * [HP HP2] HΦ". iLöb as "IH". wp_rec. wp_op.
@@ -2031,7 +2031,7 @@ Section arc.
   Lemma drop_arc_spec {HPn: HP2} γi γs γw γsw l q tid :
     histN ## N → is_arc P1 P2 N γi γs γw γsw l -∗
     {{{ (∃ ts, strong_arc ts q l γi γs γw γsw) ∗ P1 q }}}
-      drop_arc [ #l] in tid
+      drop_arc [ #l] @ tid; ⊤
     {{{ (b : bool), RET #b ;
         if b then P1 1 ∗ fake_arc l γi γs γw γsw else True }}}.
   Proof.
@@ -2252,7 +2252,7 @@ Section arc.
 
   Lemma try_unwrap_spec {HPn: HP2} γi γs γw γsw l q tid :
     histN ## N → is_arc P1 P2 N γi γs γw γsw l -∗
-    {{{ (∃ t, strong_arc t q l γi γs γw γsw) ∗ P1 q }}} try_unwrap [ #l] in tid
+    {{{ (∃ t, strong_arc t q l γi γs γw γsw) ∗ P1 q }}} try_unwrap [ #l] @ tid; ⊤
     {{{ (b : bool), RET #b ;
         if b then P1 1 ∗ fake_arc l γi γs γw γsw
         else (∃ t, strong_arc t q l γi γs γw γsw) ∗ P1 q }}}.
@@ -2380,7 +2380,7 @@ Section arc.
   Lemma is_unique_spec {HPn: HP2} γi γs γw γsw l q tid :
     histN ## N → is_arc P1 P2 N γi γs γw γsw l -∗
     {{{ (∃ t, strong_arc t q l γi γs γw γsw) ∗ P1 q }}}
-      is_unique [ #l] in tid
+      is_unique [ #l] @ tid; ⊤
     {{{ (b : bool), RET #b ;
         if b then l ↦ #1 ∗ (l >> 1) ↦ #1 ∗ P1 1
         else (∃ t, strong_arc t q l γi γs γw γsw) ∗ P1 q }}}.
@@ -2605,7 +2605,7 @@ Section arc.
   Lemma try_unwrap_full_spec {HPn : HP2} γi γs γw γsw l q tid :
     histN ## N → is_arc P1 P2 N γi γs γw γsw l -∗
     {{{ (∃ t, strong_arc t q l γi γs γw γsw) ∗ P1 q }}}
-      try_unwrap_full [ #l] in tid
+      try_unwrap_full [ #l] @ tid; ⊤
     {{{ (x : fin 3), RET #x ;
         match x : nat with
         (* No other reference : we get everything. *)

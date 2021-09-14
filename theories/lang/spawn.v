@@ -86,8 +86,8 @@ Proof. solve_proper. Qed.
 (** The main proofs. *)
 Lemma spawn_spec Ψ e (f : val) tid :
   IntoVal e f →
-  {{{ ∀ γc γe c tid', finish_handle γc γe c Ψ -∗ WP f [ #c] in tid' {{ _, True }} }}}
-    spawn [e] in tid
+  {{{ ∀ γc γe c tid', finish_handle γc γe c Ψ -∗ WP f [ #c] @ tid'; ⊤ {{ _, True }} }}}
+    spawn [e] @ tid; ⊤
   {{{ γc γe c, RET #c; join_handle γc γe c Ψ }}}.
 Proof.
   iIntros (<- Φ) "Hf HΦ". rewrite /spawn /=.
@@ -107,7 +107,7 @@ Qed.
 Lemma finish_spec Ψ c v γc γe tid
   (DISJ1: (↑histN) ## (↑N : coPset)) (DISJ2: (↑escrowN) ## (↑N : coPset)) :
   {{{ finish_handle γc γe c Ψ ∗ Ψ v }}}
-    finish [ #c; v] in tid
+    finish [ #c; v] @ tid; ⊤
   {{{ RET #☠; True }}}.
 Proof.
   iIntros (Φ) "[Hfin HΨ] HΦ".
@@ -127,7 +127,7 @@ Qed.
 
 Lemma join_spec Ψ c γc γe tid
   (DISJ1: (↑histN) ## (↑N : coPset)) (DISJ2: (↑escrowN) ## (↑N : coPset)) :
-  {{{ join_handle γc γe c Ψ }}} join [ #c] in tid {{{ v, RET v; Ψ v }}}.
+  {{{ join_handle γc γe c Ψ }}} join [ #c] @ tid; ⊤ {{{ v, RET v; Ψ v }}}.
 Proof.
   iIntros (Φ) "H HΦ".
   iDestruct "H" as (γi Ψ' t) "(R & (H† & He) & Hj & #HΨ')".

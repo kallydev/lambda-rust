@@ -25,7 +25,7 @@ Section cont_context.
     let '(k ◁cont(L, T)) := x in
     (∀ args, na_own tid top -∗
          llctx_interp qmax L -∗ tctx_interp tid (T args) -∗
-         WP k (base.of_val <$> (args : list _)) in tid
+         WP k (base.of_val <$> (args : list _)) @ tid; ⊤
            {{ _, cont_postcondition }})%I.
   Definition cctx_interp (tid : type.thread_id) (qmax: Qp) (C : cctx) : vProp Σ :=
     (∀ (x : cctx_elt), ⌜x ∈ C⌝ -∗ cctx_elt_interp tid qmax x)%I.
