@@ -89,9 +89,7 @@ Section rwlockreadguard_functions.
       - iDestruct 1 as (st Eqvs) "F".
         iIntros "!>". iSplitR ""; iExists st; [by iFrame "F"|done].
       - iIntros (Eqvs) "!>". iSplit; [done|]. by iExists (Some (inl ())). }
-    iIntros "!>" (t' [] v') "(_ & #R' & Hβ & Int)".
-    iDestruct (acq_exist with "Int") as (st2) "Int".
-    iDestruct (acq_pure_elim with "Int") as %?. subst v'. iClear "Int". clear tR vR.
+    iIntros "!>" (t' [] v') "(_ & #R' & Hβ & [%st2 %])". subst v'. clear tR vR.
 
     wp_let. wp_op. wp_bind (CAS _ _ _ _ _ _).
     set P : vProp Σ := (rwown γs (reading_st q ν) ∗ (q).[ν])%I.

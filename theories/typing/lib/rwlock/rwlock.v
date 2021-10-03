@@ -350,11 +350,7 @@ Section rwlock_inv.
   Lemma rwlock_interp_read_acq l t s v γ γs α tyO tyS tid:
     (▽{tid} rwlock_interp γs α tyO tyS false l γ t s v : vProp) -∗
       ∃ st, ⌜v = #(Z_of_rwlock_st st)⌝.
-  Proof.
-    iIntros "Int". iDestruct (acq_exist with "Int") as (?) "Int".
-    iDestruct (acq_sep_elim with "Int") as "[Int _]".
-    iDestruct (acq_pure_elim with "Int") as "?". iExists _. iFrame.
-  Qed.
+  Proof. iDestruct 1 as (?) "[% _]". by iExists _. Qed.
 
   Lemma rwlock_proto_change_tid_own l γ γs α tyS tyO tid_own1 tid_own2 tid_shr ty :
     Send ty →

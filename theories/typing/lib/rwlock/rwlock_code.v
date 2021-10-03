@@ -191,9 +191,7 @@ Section rwlock_functions.
       - iDestruct 1 as (st Eqvs) "F".
         iIntros "!>". iSplitR ""; iExists st; [by iFrame "F"|done].
       - iIntros (Eqvs) "!>". iSplit; [done|]. by iExists (Some (inl ())). }
-    iIntros "!>" (t' [] v') "(_ & #R' & Hβtok1 & Int)".
-    iDestruct (acq_exist with "Int") as (st') "Int".
-    iDestruct (acq_pure_elim with "Int") as %?. subst v'.
+    iIntros "!>" (t' [] v') "(_ & #R' & Hβtok1 & [%st' %])". subst v'.
     wp_let. wp_op; case_bool_decide as Hm1; wp_if.
     - iDestruct (monPred_objectively_elim with "Hβtok2") as "Hβtok2".
       iMod ("Hclose'" with "[$]") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
