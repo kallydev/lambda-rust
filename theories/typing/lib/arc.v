@@ -71,7 +71,7 @@ Section arc.
   Qed.
 
   Definition shared_arc_local l γs γw ts tw :=
-    (∃ vs vw, GPS_SWReader l ts () vs γs ∗ GPS_SWReader (l +ₗ 1) tw () vw γw)%I.
+    (∃ vs vw, GPS_Reader l ts () vs γs ∗ GPS_Reader (l +ₗ 1) tw () vw γw)%I.
   Global Instance shared_arc_local_persistent l γs γw ts tw :
     Persistent (shared_arc_local l γs γw ts tw) := _.
   Lemma strong_shared_arc_local t q l γi γs γw γsw:

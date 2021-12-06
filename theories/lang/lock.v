@@ -17,17 +17,16 @@ Definition release : val := λ: ["l"], "l" <-ʳᵉˡ #false.
 
 Class lockG Σ := LockG {
   lock_gpsG :> gpsG Σ unitProtocol;
-  lock_gpsExAgG :> gpsExAgG Σ;
+  lock_atomG :> atomicG Σ;
 }.
 
-Definition lockΣ : gFunctors :=
-  #[gpsΣ unitProtocol; GFunctor (agreeR (leibnizO time))].
+Definition lockΣ : gFunctors := #[gpsΣ unitProtocol; atomicΣ].
 
 Instance subG_lockΣ {Σ} : subG lockΣ Σ → lockG Σ.
 Proof. solve_inG. Qed.
 
 Section proof.
-  Context `{noprolG Σ, !lftG Σ view_Lat lft_userE, lockG Σ}.
+  Context `{!noprolG Σ, !lftG Σ view_Lat lft_userE, !lockG Σ}.
 
   Implicit Types (l : loc).
   Local Notation vProp := (vProp Σ).

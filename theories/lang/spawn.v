@@ -32,9 +32,11 @@ Definition join : val :=
 Class spawnG Σ := SpawnG {
   spawn_tokG :> inG Σ (exclR unitO);
   spawn_gpsG :> gpsG Σ unitProtocol;
+  spawn_atomG :> atomicG Σ;
   spawn_viewG :> view_invG Σ }.
 
-Definition spawnΣ : gFunctors := #[GFunctor (exclR unitO); gpsΣ unitProtocol; view_invΣ].
+Definition spawnΣ : gFunctors :=
+   #[GFunctor (exclR unitO); gpsΣ unitProtocol; atomicΣ; view_invΣ].
 
 Instance subG_spawnΣ {Σ} : subG spawnΣ Σ → spawnG Σ.
 Proof. solve_inG. Qed.

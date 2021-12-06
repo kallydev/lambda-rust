@@ -4,7 +4,8 @@ From lrust.lifetime Require Import at_borrow.
 From gpfsl.gps Require Import middleware.
 
 Section gps_at_bor_SP.
-Context `{!noprolG Σ, !gpsG Σ Prtcl, !lftG Σ view_Lat lft_userE} (N: namespace).
+Context `{!noprolG Σ, !atomicG Σ, !gpsG Σ Prtcl, !lftG Σ view_Lat lft_userE}
+        (N: namespace).
 Local Notation vProp := (vProp Σ).
 
 Implicit Types (IP : interpO Σ Prtcl) (IPC: interpCasO Σ Prtcl) (l : loc)
@@ -12,7 +13,7 @@ Implicit Types (IP : interpO Σ Prtcl) (IPC: interpCasO Σ Prtcl) (l : loc)
                (κ : lft) (γ : gname).
 
 Definition GPS_aSP_Reader IP IPC l κ t s v γ : vProp :=
-  (GPS_SWReader l t s v γ ∗ &at{κ, N} (GPS_INV IP l IPC γ))%I.
+  (GPS_Reader l t s v γ ∗ &at{κ, N} (GPS_INV IP l IPC γ))%I.
 Definition GPS_aSP_Writer IP IPC l κ t s v γ : vProp :=
   (GPS_SWWriter l t s v γ ∗ &at{κ, N} (GPS_INV IP l IPC γ))%I.
 Definition GPS_aSP_SharedReader IP IPC l κ t s v q γ : vProp :=
@@ -32,7 +33,7 @@ Proof.
   iMod (bor_acc_cons with "LFT Hl Htok") as "[Hl Hclose]"; first done.
   iDestruct "Hl" as (v) "[>Hl P]".
   set Q' : time → gname → vProp :=
-    (λ t γ, Q t v γ ∗ GPS_SWReader l t s v γ)%I.
+    (λ t γ, Q t v γ ∗ GPS_Reader l t s v γ)%I.
   iMod (GPS_SWRaw_Init_vs_strong IP l IPC true _ s Q' with "Hl [HP P]")
     as (γ t) "[Inv [Q R]]".
   { iIntros (t γ) "W". iDestruct (GPS_SWWriter_Reader with "W") as "#$".
@@ -126,7 +127,7 @@ Lemma GPS_aSP_SharedWriter_CAS_int_weak
             ⌜∃ vl, v' = #vl ∧ lit_comparable vr vl⌝)%I in
   let VS : vProp :=
     (∀ t' s', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
-        ((▷ (P -∗ IPC l γ t' s' #vr ={E ∖ ↑N}=∗ False)) ∧
+        (((P -∗ ▷ IPC l γ t' s' #vr ={E ∖ ↑N}=∗ False)) ∧
          ((<obj> (▷ IP true l γ t' s' #vr ={E ∖ ↑N}=∗ ▷ Q1 t' s' ∗ ▷ Q2 t' s')) ∗
          (P -∗ ▷ Q2 t' s' ={E ∖ ↑N}=∗ ▷ GPS_SWSharedWriter l t' s' #vr γ ∗
             ∃ s'', ⌜s' ⊑ s''⌝ ∗
@@ -231,7 +232,7 @@ Qed.
 End gps_at_bor_SP.
 
 Section gps_at_bor_PP.
-Context `{!noprolG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG Σ view_Lat lft_userE}
+Context `{!noprolG Σ, !atomicG Σ, !gpsG Σ Prtcl, !gpsExAgG Σ, !lftG Σ view_Lat lft_userE}
         (N: namespace).
 Local Notation vProp := (vProp Σ).
 
@@ -240,7 +241,7 @@ Implicit Types (IP : interpO Σ Prtcl) (l : loc)
                (κ : lft) (γ : gname).
 
 Definition GPS_aPP IP l κ t s v γ : vProp :=
-  (GPS_PP_Local l t s v γ ∗ &at{κ, N} (GPS_PPInv IP l γ))%I.
+  (GPS_Reader l t s v γ ∗ &at{κ, N} (GPS_PPInv IP l γ))%I.
 
 Global Instance GPS_aPP_ne l κ t s v γ: NonExpansive (λ IP, GPS_aPP IP l κ t s v γ).
 Proof. move => ????. apply bi.sep_ne; [done|]. by apply at_bor_ne, GPS_PPInv_ne. Qed.
@@ -288,7 +289,7 @@ Lemma GPS_aPP_Read IP l κ q R (o: memOrder) t s v γ tid E
 Proof.
   iIntros (Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
-  iApply (GPS_PPRaw_Local_Read IP l R o t s v γ tid Vb
+  iApply (GPS_PPRaw_Read IP l R o t s v γ tid Vb
           with "[$Hlc $Hproto $VS]"); [solve_ndisj|done|..].
   iNext. iIntros (t' s' v') "(Ext & Hlc' & Hproto & R)".
   iMod ("Hclose1" with "Hproto") as "Htok".
@@ -301,7 +302,7 @@ Lemma GPS_aPP_Write IP l κ q (o: memOrder) t v v' s s' γ tid E
   (RLX: o = Relaxed ∨ o = AcqRel) :
   let VS : vProp :=
     (∀ t' : time, ⌜(t < t')%positive⌝ -∗
-          GPS_PP_Local l t' s' v' γ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
+          GPS_Reader l t' s' v' γ ={E ∖ ↑N}=∗ IP true l γ t' s' v')%I in
   {{{ ⎡ lft_ctx ⎤ ∗ (q).[κ] ∗ GPS_aPP IP l κ t s v γ
       ∗ ▷ if decide (AcqRel ⊑ o)%stdpp then VS else △{tid} VS }}}
     Write o #l v' @ tid; E
@@ -309,7 +310,7 @@ Lemma GPS_aPP_Write IP l κ q (o: memOrder) t v v' s s' γ tid E
 Proof.
   iIntros (VS Φ) "(#LFT & Htok & #[Hlc Hshr] & VS) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
-  iApply (GPS_PPRaw_Local_Write IP l o t v v' s s' γ Vb tid _ FIN
+  iApply (GPS_PPRaw_Write IP l o t v v' s s' γ Vb tid _ FIN
           with "[$Hlc $Hproto $VS]"); [solve_ndisj|done|..].
   iNext. iIntros (t') "[Hlc' Hproto]".
   iMod ("Hclose1" with "Hproto") as "Htok".
@@ -329,7 +330,7 @@ Lemma GPS_aPP_CAS_int_simple IP l κ q t s v (vr: Z) (vw: val) orf or ow γ
     (∀ t' s', ⌜s ⊑ s' ∧ t ⊑ t'⌝ -∗
       ((<obj> (▷ IP true l γ t' s' #vr ={E ∖ ↑N}=∗ ▷ Q1 t' s' ∗ ▷ Q2 t' s')) ∗
        (P -∗ ▷ Q2 t' s' ={E ∖ ↑N}=∗ ∃ s'', ⌜s' ⊑ s''⌝ ∗
-          (∀ t , ⌜(t' < t)%positive⌝ -∗ ▷ (GPS_PP_Local l t s'' vw γ) ={E ∖ ↑N}=∗
+          (∀ t , ⌜(t' < t)%positive⌝ -∗ ▷ (GPS_Reader l t s'' vw γ) ={E ∖ ↑N}=∗
               (<obj> (▷ Q1 t' s' ={E ∖ ↑N}=∗ ▷ IP false l γ t' s' #vr)) ∗
               |={E ∖ ↑N}▷=> Q t s'' ∗ ▷ IP true l γ t s'' vw)) ) ∧
       (▷ ∀ (v: lit), ⌜lit_neq vr v⌝ -∗
@@ -356,7 +357,7 @@ Lemma GPS_aPP_CAS_int_simple IP l κ q t s v (vr: Z) (vw: val) orf or ow γ
 Proof.
   iIntros (VSC VS Φ) "(#LFT & Htok & #[Hlc Hshr] & VSC & VS & P) Post".
   iMod (at_bor_acc with "LFT Hshr Htok") as (Vb) "[Hproto Hclose1]"; [done..|].
-  iApply (GPS_PPRaw_Local_CAS_int_simple IP l orf or ow v vr vw t s P Q Q1 Q2 R
+  iApply (GPS_PPRaw_CAS_int IP l orf or ow v vr vw t s P Q Q1 Q2 R
             γ tid Vb with "[$Hlc $Hproto $VSC $VS $P]"); [done..|].
   iIntros "!>" (b t' s' v') "(Hproto & Ext & CASE)".
   iMod ("Hclose1" with "Hproto") as "Htok".

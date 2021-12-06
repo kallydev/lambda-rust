@@ -15,9 +15,10 @@ Definition rwlockR := authR rwlock_stR.
 Class rwlockG Σ := RwLockG {
   rwlock_stateG :> inG Σ rwlockR ;
   rwlock_gpsG :> gpsG Σ unitProtocol;
+  rwlock_atomG :> atomicG Σ;
 }.
 
-Definition rwlockΣ : gFunctors := #[GFunctor rwlockR; gpsΣ unitProtocol].
+Definition rwlockΣ : gFunctors := #[GFunctor rwlockR; gpsΣ unitProtocol; atomicΣ].
 Instance subG_rwlockΣ {Σ} : subG rwlockΣ Σ → rwlockG Σ.
 Proof. solve_inG. Qed.
 

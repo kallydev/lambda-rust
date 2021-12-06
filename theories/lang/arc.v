@@ -2,9 +2,11 @@ From iris.bi Require Import fractional.
 From iris.proofmode Require Import tactics.
 From iris.algebra Require Import excl csum frac auth agree.
 From iris.base_logic.lib Require Import invariants.
+
 From gpfsl.gps Require Import middleware protocols.
 From gpfsl.logic Require Import view_invariants.
 From lrust.lang Require Import notation new_delete arc_cmra.
+
 Set Default Proof Using "Type".
 
 (* Rust Arc has a maximum number of clones to prevent overflow. We currently
@@ -132,12 +134,12 @@ Section ArcInv.
      this is the lifetime token), and P2 is the thing that is owned by the
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
-  Context `{noprolG Σ, arcG Σ, view_invG Σ}
+  Context `{!noprolG Σ, !arcG Σ, !view_invG Σ}
           (P1 : Qp → vProp Σ) (P2 : vProp Σ) (N : namespace).
   Local Notation vProp := (vProp Σ).
 
   Definition SeenActs γ l (Mt: gset time) : vProp :=
-    (∃ t v, GPS_SWReader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
+    (∃ t v, GPS_Reader l t () v γ ∗ ⌜∀ t', t' ∈ Mt → t' ⊑ t⌝)%I.
 
   Definition WkResources lw ls t v γi γw γs γsw q Ut : vProp :=
     (* writer permission and remaining reader permission *)
@@ -246,13 +248,13 @@ Section ArcInv.
 
   Definition strong_arc_acc l t γi γs γw γsw P E : vProp :=
     (□ (P ={E,↑histN}=∗ ∃ Vb q,
-          (monPred_in Vb → ▷ strong_arc t q l γi γs γw γsw) ∗
-          ((monPred_in Vb → ▷ strong_arc t q l γi γs γw γsw) ={↑histN,E}=∗ P)))%I.
+          (⊒Vb → ▷ strong_arc t q l γi γs γw γsw) ∗
+          ((⊒Vb → ▷ strong_arc t q l γi γs γw γsw) ={↑histN,E}=∗ P)))%I.
 
   Definition weak_arc_acc l t γi γs γw γsw P E : vProp :=
     (□ (P ={E,↑histN}=∗ ∃ Vb q,
-      (monPred_in Vb → ▷ weak_arc t q l γi γs γw γsw) ∗
-      ((monPred_in Vb → ▷ weak_arc t q l γi γs γw γsw) ={↑histN,E}=∗ P)))%I.
+      (⊒Vb → ▷ weak_arc t q l γi γs γw γsw) ∗
+      ((⊒Vb → ▷ weak_arc t q l γi γs γw γsw) ={↑histN,E}=∗ P)))%I.
 
   Definition arc_inv γi γs γw γsw (l : loc) : vProp :=
     (((∃ Mt, StrongMoveAuth γsw Mt) ∗
@@ -274,7 +276,7 @@ Section arc.
      this is the lifetime token), and P2 is the thing that is owned by the
      protocol when only weak references are left (in practice, P2 is the
      ownership of the underlying memory incl. deallocation). *)
-  Context `{noprolG Σ, arcG Σ, view_invG Σ}
+  Context `{!noprolG Σ, !arcG Σ, !view_invG Σ}
           (P1 : Qp → vProp Σ)
           (P2 : vProp Σ) (N : namespace).
   Local Notation vProp := (vProp Σ).
@@ -352,13 +354,13 @@ Section arc.
   Qed.
 
   Lemma arc_inv_split Vb γi γs γw γsw l E:
-    (monPred_in Vb → ▷ arc_inv P1 P2 γi γs γw γsw l)
+    (⊒Vb → ▷ arc_inv P1 P2 γi γs γw γsw l)
     ={E}=∗ ((∃ Mt, StrongMoveAuth γsw Mt) ∗
             (∃ Dt, StrongDownAuth γsw Dt) ∗
             (∃ Ut, WeakUpAuth γsw Ut)) ∗
-      (monPred_in Vb →
+      (⊒Vb →
         ▷ GPS_INV (strong_interp P1 (l >> 1) γi γw γsw) l strong_noCAS γs) ∗
-      (monPred_in Vb →
+      (⊒Vb →
         ▷ GPS_INV (weak_interp P2 l γi γs γsw) (l >> 1) (weak_noCAS γsw) γw).
   Proof.
     rewrite -!view_join_unfold !view_join_later.
@@ -373,11 +375,11 @@ Section arc.
   Lemma arc_inv_join Vb γi γs γw γsw l :
     (∃ Mt, StrongMoveAuth γsw Mt) -∗ (∃ Dt, StrongDownAuth γsw Dt) -∗
       (∃ Ut, WeakUpAuth γsw Ut) -∗
-      (monPred_in Vb →
+      (⊒Vb →
         ▷ GPS_INV (strong_interp P1 (l >> 1) γi γw γsw) l strong_noCAS γs) -∗
-      (monPred_in Vb →
+      (⊒Vb →
         ▷ GPS_INV (weak_interp P2 l γi γs γsw) (l >> 1) (weak_noCAS γsw) γw) -∗
-    (monPred_in Vb → ▷ arc_inv P1 P2 γi γs γw γsw l).
+    (⊒Vb → ▷ arc_inv P1 P2 γi γs γw γsw l).
   Proof.
     iIntros "SMA SDA WUA IS IW #In". iFrame "SMA SDA WUA".
     iDestruct ("IS" with "In") as "$". by iDestruct ("IW" with "In") as "$".
@@ -386,13 +388,13 @@ Section arc.
   Lemma strong_arc_acc_open l t γi γs γw γsw P E :
     P -∗ strong_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Mt Dt, (StrongTok γsw q ∗
-      (monPred_in Vb → view_tok γi (q / 2)) ∗
-      (∃ v, monPred_in Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
+      (⊒Vb → view_tok γi (q / 2)) ∗
+      (∃ v, ⊒Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
       StrMoves γsw q Mt ∗ StrDowns γsw q Dt ∗ StrWkTok γsw q) ∗
       (∀ Mt' Dt',
         StrongTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
-        (∃ v, monPred_in Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) -∗
+        (⊒Vb → view_tok γi (q / 2)) -∗
+        (∃ v, ⊒Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) -∗
         StrMoves γsw q (Mt ∪ Mt') -∗
         (if decide (Mt' = ∅) then True else SeenActs γs l Mt') -∗
         StrDowns γsw q (Dt ∪ Dt') -∗
@@ -425,12 +427,12 @@ Section arc.
   Lemma strong_arc_acc_open_no_change l t γi γs γw γsw P E :
     P -∗ strong_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Mt Dt, (StrongTok γsw q ∗
-      (monPred_in Vb → view_tok γi (q / 2)) ∗
-      (∃ v, monPred_in Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
+      (⊒Vb → view_tok γi (q / 2)) ∗
+      (∃ v, ⊒Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
       StrMoves γsw q Mt ∗ StrDowns γsw q Dt ∗ StrWkTok γsw q) ∗
       (StrongTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
-        (∃ v, monPred_in Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) -∗
+        (⊒Vb → view_tok γi (q / 2)) -∗
+        (∃ v, ⊒Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) -∗
         StrMoves γsw q Mt -∗ StrDowns γsw q Dt -∗
         StrWkTok γsw q ={↑histN,E}=∗ P).
   Proof.
@@ -445,12 +447,12 @@ Section arc.
   Lemma strong_arc_acc_open_2 l t γi γs γw γsw P E :
     P -∗ strong_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Mt Dt, (StrongTok γsw q ∗
-      (monPred_in Vb → view_tok γi (q / 2)) ∗
-      (∃ v, monPred_in Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
+      (⊒Vb → view_tok γi (q / 2)) ∗
+      (∃ v, ⊒Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
       StrMoves γsw q Mt ∗ StrDowns γsw q Dt ∗ StrWkTok γsw q) ∗
       (∀ Mt' Dt',
          StrongTok γsw q -∗
-         (monPred_in Vb → view_tok γi (q / 2)) -∗
+         (⊒Vb → view_tok γi (q / 2)) -∗
         (∃ v, GPS_SWSharedReader l t ((): unitProtocol) v q γs) -∗
         StrMoves γsw q (Mt ∪ Mt') -∗
         (if decide (Mt' = ∅) then True else SeenActs γs l Mt') -∗
@@ -469,11 +471,11 @@ Section arc.
   Lemma strong_arc_acc_open_no_change_2 l t γi γs γw γsw P E :
     P -∗ strong_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Mt Dt, (StrongTok γsw q ∗
-      (monPred_in Vb → view_tok γi (q / 2)) ∗
-      (∃ v, monPred_in Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
+      (⊒Vb → view_tok γi (q / 2)) ∗
+      (∃ v, ⊒Vb → GPS_SWSharedReader l t ((): unitProtocol) v q γs) ∗
       StrMoves γsw q Mt ∗ StrDowns γsw q Dt ∗ StrWkTok γsw q) ∗
       (StrongTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
+        (⊒Vb → view_tok γi (q / 2)) -∗
         (∃ v, GPS_SWSharedReader l t ((): unitProtocol) v q γs) -∗
         StrMoves γsw q Mt -∗ StrDowns γsw q Dt -∗
         StrWkTok γsw q ={↑histN,E}=∗ P).
@@ -488,13 +490,13 @@ Section arc.
   Lemma weak_arc_acc_open l t γi γs γw γsw P E :
     P -∗ weak_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Ut, (WeakTok γsw q ∗
-        (monPred_in Vb → view_tok γi (q / 2)) ∗
-        (∃ v, monPred_in Vb →
+        (⊒Vb → view_tok γi (q / 2)) ∗
+        (∃ v, ⊒Vb →
                 GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) ∗
         WkUps γsw q Ut) ∗
       (∀ Ut', WeakTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
-        (∃ v, monPred_in Vb →
+        (⊒Vb → view_tok γi (q / 2)) -∗
+        (∃ v, ⊒Vb →
                 GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) -∗
         WkUps γsw q (Ut ∪ Ut') -∗
         (if decide (Ut' = ∅) then True else SeenActs γs l Ut') ={↑histN,E}=∗ P).
@@ -519,13 +521,13 @@ Section arc.
   Lemma weak_arc_acc_open_no_change l t γi γs γw γsw P E :
     P -∗ weak_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Ut, (WeakTok γsw q ∗
-        (monPred_in Vb → view_tok γi (q / 2)) ∗
-        (∃ v, monPred_in Vb →
+        (⊒Vb → view_tok γi (q / 2)) ∗
+        (∃ v, ⊒Vb →
                 GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) ∗
         WkUps γsw q Ut) ∗
       (WeakTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
-        (∃ v, monPred_in Vb →
+        (⊒Vb → view_tok γi (q / 2)) -∗
+        (∃ v, ⊒Vb →
               GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) -∗
          WkUps γsw q Ut ={↑histN,E}=∗ P).
   Proof.
@@ -539,12 +541,12 @@ Section arc.
   Lemma weak_arc_acc_open_2 l t γi γs γw γsw P E :
     P -∗ weak_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Ut, (WeakTok γsw q ∗
-        (monPred_in Vb → view_tok γi (q / 2)) ∗
-        (∃ v, monPred_in Vb →
+        (⊒Vb → view_tok γi (q / 2)) ∗
+        (∃ v, ⊒Vb →
                 GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) ∗
         WkUps γsw q Ut) ∗
       (∀ Ut', WeakTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
+        (⊒Vb → view_tok γi (q / 2)) -∗
         (∃ v, GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) -∗
         WkUps γsw q (Ut ∪ Ut') -∗
         (if decide (Ut' = ∅) then True else SeenActs γs l Ut') ={↑histN,E}=∗ P).
@@ -560,12 +562,12 @@ Section arc.
   Lemma weak_arc_acc_open_no_change_2 l t γi γs γw γsw P E :
     P -∗ weak_arc_acc l t γi γs γw γsw P E ={E,↑histN}=∗
       ∃ Vb q Ut, (WeakTok γsw q ∗
-        (monPred_in Vb → view_tok γi (q / 2)) ∗
-        (∃ v, monPred_in Vb →
+        (⊒Vb → view_tok γi (q / 2)) ∗
+        (∃ v, ⊒Vb →
                 GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) ∗
         WkUps γsw q Ut) ∗
       (WeakTok γsw q -∗
-        (monPred_in Vb → view_tok γi (q / 2)) -∗
+        (⊒Vb → view_tok γi (q / 2)) -∗
         (∃ v, GPS_SWSharedReader (l >> 1) t ((): unitProtocol) v q γw) -∗
         WkUps γsw q Ut ={↑histN,E}=∗ P).
   Proof.
@@ -610,8 +612,8 @@ Section arc.
     set Qs : time → time → gname → gname → vProp :=
       (λ ts tw γs γw,
         GPS_SWSharedReader l ts (() : unitProtocol) #1 (1/2)%Qp γs ∗
-        GPS_SWReader l ts (() : unitProtocol) #1 γs ∗
-        GPS_SWReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
+        GPS_Reader l ts (() : unitProtocol) #1 γs ∗
+        GPS_Reader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
     iMod (GPS_SWRaw_Init_vs_strong_2 _ _
           (λ γw, strong_interp P1 (l >> 1) γi γw γsw)
           (λ γs, weak_interp P2 l γi γs γsw) true _ _ () () Qs
@@ -666,8 +668,8 @@ Section arc.
     set Qs : time → time → gname → gname → vProp :=
       (λ ts tw γs γw,
         GPS_SWSharedReader (l >> 1) tw (() : unitProtocol) #1 (1 / 2)%Qp γw ∗
-        GPS_SWReader l ts (() : unitProtocol) #0 γs ∗
-        GPS_SWReader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
+        GPS_Reader l ts (() : unitProtocol) #0 γs ∗
+        GPS_Reader  (l >> 1) tw (() : unitProtocol) #1 γw)%I.
     iMod (GPS_SWRaw_Init_vs_strong_2 _ _
             (λ γw, strong_interp P1 (l >> 1) γi γw γsw)
             (λ γs, weak_interp P2 l γi γs γsw) true _ _ () () Qs
@@ -694,7 +696,7 @@ Section arc.
 
   Lemma strong_count_spec γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    {{{ GPS_SWReader l t () v γs ∗ P }}}
+    {{{ GPS_Reader l t () v γs ∗ P }}}
       strong_count [ #l] @ tid; ⊤
     {{{ (c : Z), RET #c; P ∗ ⌜0 < c⌝ }}}.
   Proof.
@@ -746,7 +748,7 @@ Section arc.
   Lemma weak_count_spec γi γs γw γsw l t v ts (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗
     strong_arc_acc l ts γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    GPS_SWReader (l >> 1) t () v γw -∗
+    GPS_Reader (l >> 1) t () v γw -∗
     {{{ P }}}
       weak_count [ #l] @ tid; ⊤
     {{{ (c : Z), RET #c; P ∗ ⌜-1 ≤ c⌝ }}}.
@@ -806,8 +808,8 @@ Section arc.
 
   Lemma clone_arc_spec {HPn: HP1} γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    (∃ t' v', GPS_SWReader (l >> 1) t' () v' γw) -∗
-    GPS_SWReader l t () v γs -∗
+    (∃ t' v', GPS_Reader (l >> 1) t' () v' γw) -∗
+    GPS_Reader l t () v γs -∗
     {{{ P }}} clone_arc [ #l] @ tid; ⊤
     {{{ t' q', RET #☠; P ∗ strong_arc t' q' l γi γs γw γsw ∗ P1 q' }}}.
   Proof.
@@ -1028,7 +1030,7 @@ Section arc.
 
   Lemma downgrade_spec γi γs γw γsw l t v ts (P : vProp) tid:
     is_arc P1 P2 N γi γs γw γsw l -∗ strong_arc_acc l ts γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    GPS_SWReader (l >> 1) t () v γw -∗
+    GPS_Reader (l >> 1) t () v γw -∗
     {{{ P }}} downgrade [ #l] @ tid; ⊤
     {{{ t' q', RET #☠; P ∗ weak_arc t' q' l γi γs γw γsw }}}.
   Proof.
@@ -1110,7 +1112,7 @@ Section arc.
       iIntros "!>" (t' [] [_ Ext']). iSplit; last first.
       { iIntros (??) "!> !>". iSplit; last iSplit;
           iIntros "$ !>"; iFrame "SDA oW"; by rewrite /StrDowns. }
-      iSplitL "". { iIntros "!> _ [Eq ?]". iDestruct "Eq" as %Eq1. by inversion Eq1. }
+      iSplitL "". { iIntros "_ [>%Eq1 ?]". by inversion Eq1. }
       iSplitL "". { by iIntros "!> $". } iIntros "_".
       iDestruct 1 as ([iS st]) "[>Eq [>WA WI]]".
       iDestruct "Eq" as %Eq'. inversion Eq'. subst z. clear Eq'.
@@ -1196,8 +1198,8 @@ Section arc.
 
   Lemma clone_weak_spec γi γs γw γsw l t v (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ weak_arc_acc l t γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    (∃ t' v', GPS_SWReader l t' () v' γs) -∗
-    GPS_SWReader (l >> 1) t () v γw -∗
+    (∃ t' v', GPS_Reader l t' () v' γs) -∗
+    GPS_Reader (l >> 1) t () v γw -∗
     {{{ P }}} clone_weak [ #l] @ tid; ⊤
     {{{ t' q', RET #☠; P ∗ weak_arc t' q' l γi γs γw γsw }}}.
   Proof.
@@ -1380,8 +1382,8 @@ Section arc.
 
   Lemma upgrade_spec {HPn: HP1} γi γs γw γsw l t v tw (P : vProp) tid :
     is_arc P1 P2 N γi γs γw γsw l -∗ weak_arc_acc l tw γi γs γw γsw P (⊤ ∖ ↑N) -∗
-    (∃ t' v', GPS_SWReader (l >> 1) t' () v' γw) -∗
-    GPS_SWReader l t () v γs -∗
+    (∃ t' v', GPS_Reader (l >> 1) t' () v' γw) -∗
+    GPS_Reader l t () v γs -∗
     {{{ P }}} upgrade [ #l] @ tid; ⊤
     {{{ (b : bool) q, RET #b;
         P ∗ if b then ∃ ts, strong_arc ts q l γi γs γw γsw ∗ P1 q else True }}}.
@@ -1459,7 +1461,7 @@ Section arc.
       iIntros "!>" (t' [] [_ Ext']). iSplit; last first.
       { iIntros (??) "!> !>". iSplit; last iSplit; iIntros "$ !>";
                                 iFrame "WUA"; by rewrite /WkUps. } iSplitL "".
-      { iNext. iIntros "_ Eq". iDestruct "Eq" as %Eq. by inversion Eq. }
+      { iIntros "_ >%Eq". by inversion Eq. }
       iSplitL "". { by iIntros "!> $". } iIntros "_".
       iDestruct 1 as (st) "[>Eq [>SA SI]]". iDestruct "Eq" as %Eq.
       inversion Eq. subst z. clear Eq. destruct st as [[q' n]|]; [|done].
@@ -1580,7 +1582,7 @@ Section arc.
       (WeakTok γsw q ∗ WkUps γsw q Ut ∗ (∃ Dt, StrongDownAuth γsw Dt)
         ∗ if decide (z = 1) then True else view_tok γi (q / 2))%I.
     set P' : vProp :=
-      (monPred_in Vb →
+      (⊒Vb →
             ▷ GPS_INV (strong_interp P1 (l >> 1) γi γw γsw) l strong_noCAS γs)%I.
     set Q: time → unitProtocol → vProp :=
       (λ t'' _, (∃ Dt, StrongDownAuth γsw Dt) ∗
@@ -1604,8 +1606,8 @@ Section arc.
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_view_strong (weak_interp P2 l γi γs γsw)
               _ (weak_noCAS γsw) true _ _ z #(z-1) _ _ _ _ _ P P' Q
-              (λ _ _ _, True)%I _ Vb _ (↑histN) with "[$WR $IW $IS Wt WU SDA tok]");
-      [solve_ndisj|solve_ndisj|by left|by left|..].
+              (λ _ _ _, True)%I _ Vb with "[$WR $IW $IS Wt WU SDA tok]");
+      [solve_ndisj|by left|by left|..].
     { iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable. }
       iSplitR "Wt WU SDA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (????) "!> !>". by iSplit; iIntros "$". }
@@ -1846,7 +1848,7 @@ Section arc.
        StrongDownAuth γsw Dt ∗
        if decide (z = 1) then True else view_tok γi (1 / 2))%I.
     set P' : vProp :=
-      (monPred_in Vb →
+      (⊒Vb →
             ▷ GPS_INV (strong_interp P1 (l >> 1) γi γw γsw) l strong_noCAS γs)%I.
     set Q: time → unitProtocol → vProp :=
       (λ t'' _, (∃ Dt', StrongDownAuth γsw Dt') ∗
@@ -1870,13 +1872,13 @@ Section arc.
     (* here comes the CAS *)
     iApply (GPS_SWRaw_SharedWriter_CAS_int_view_weak (weak_interp P2 l γi γs γsw) _
             (weak_noCAS γsw) _ _ z #(z-1) _ _ _ _ P P' Q (λ _ _ _, True)%I _ Vb
-            _ (↑histN) with "[$WR $IW $IS SDA HP2 SW SM SD oW tok]");
-      [solve_ndisj|solve_ndisj|by left|by left|..].
+            with "[$WR $IW $IS SDA HP2 SW SM SD oW tok]");
+      [solve_ndisj|by left|by left|..].
     { iSplitL "".  { iIntros "!>!>" (??? _). by iApply arc_weak_interp_comparable_2. }
       iSplitR "HP2 SW SM SD oW SDA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (t2 [] [_ Ext2]). iSplit.
-        - iIntros "!> (_&_&_&_&_&SDA&_)".
-          iDestruct 1 as "[Eq NO]". iDestruct "NO" as (t3 Lt3) "Cert".
+        - iIntros "(_&_&_&_&_&SDA&_) >[Eq NO]".
+          iDestruct "NO" as (t3 Lt3) "Cert".
           iDestruct (StrongDownAuth_Cert_include with "[$SDA $Cert]")
             as %Le3%elem_of_subseteq_singleton%MAX. exfalso.
           apply (irreflexive_eq (R:=Pos.lt) t1 t1); [done|].
@@ -2048,7 +2050,7 @@ Section arc.
                       (∃ Mt', StrongMoveAuth γsw Mt') ∗
                       if decide (z = 1) then True else view_tok γi (q / 2))%I.
     set P' : vProp :=
-      (monPred_in Vb →
+      (⊒Vb →
             ▷ GPS_INV (weak_interp P2 l γi γs γsw) (l >> 1) (weak_noCAS γsw) γw)%I.
     set Q: time → unitProtocol → vProp :=
       (λ t'' _, (∃ Mt', StrongMoveAuth γsw Mt') ∗
@@ -2072,8 +2074,8 @@ Section arc.
     iApply (GPS_SWRaw_SharedWriter_CAS_int_view_strong
             (strong_interp P1 (l >> 1) γi γw γsw) _
             strong_noCAS true _ _ z #(z-1) _ _ _ _ _ P P' Q (λ _ _ _, True)%I _ Vb
-            _ (↑histN) with "[$SR $IS $IW St SM SD SMA HP1 oW tok]");
-      [solve_ndisj|solve_ndisj|by left|by left|..].
+            with "[$SR $IS $IW St SM SD SMA HP1 oW tok]");
+      [solve_ndisj|by left|by left|..].
     { iSplitL "". { iIntros "!>!>" (??? _). by iApply arc_strong_interp_comparable. }
       iSplitR "HP1 St SM SD oW SMA tok"; [|iSplitL""]; [..|by iFrame]; last first.
       { iIntros (????) "!> !>". by iSplit; iIntros "$". }
@@ -2389,9 +2391,9 @@ Section arc.
       iIntros "!>" (t' [] [_ Ext']). iSplit; last first.
       { iIntros (??) "!> !>". iSplit; last iSplit;
           iIntros "$ !>"; iFrame "SDA oW"; by rewrite /StrDowns. }
-      iSplitL "". { iIntros "!> _ [Eq _]". iDestruct "Eq" as %Eq. by inversion Eq. }
+      iSplitL "". { iIntros "_ [>%Eq _]". by inversion Eq. }
       iSplitL "". { by iIntros "!> $". } iIntros "_".
-      iDestruct 1 as ([iS st]) "[>Eq [>WA WI]]". iDestruct "Eq" as %Eq'.
+      iDestruct 1 as ([iS st]) "[>%Eq' [>WA WI]]".
       iDestruct (WeakAuth_strong with "[$WA $oW]") as %[qs ?]. subst iS.
       destruct st as [[[q' n]| | ]|];
         [exfalso; inversion Eq'; lia|by exfalso|by exfalso|]. clear Eq'.

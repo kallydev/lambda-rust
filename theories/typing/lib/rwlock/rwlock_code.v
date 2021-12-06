@@ -235,7 +235,7 @@ Section rwlock_functions.
         iApply (rel_sep_objectively with "[$rTrue]").
         iIntros "!>" (t1 [] [_ Ext1]). iSplit; last first; last iSplitL ""; last iSplitL "".
         { iIntros "!>" (v ?) "!>". iSplit; last iSplit; by iIntros "$". }
-        { rewrite /rwlock_noCAS. iIntros "!> _" (Eq).
+        { rewrite /rwlock_noCAS. iIntros "_ >%Eq".
           inversion Eq as [Eq1]. rewrite Eq1 in Hm1. exfalso. by apply Hm1. }
         { iIntros "!>". iDestruct 1 as (st2) "(>#Eq & #Share & F)".
           iIntros "!>". iSplitL ""; iNext; iExists st2; by iFrame "Eq Share". }
@@ -373,7 +373,7 @@ Section rwlock_functions.
       iApply (rel_sep_objectively with "[$rTrue]").
       iIntros "!>" (t1 [] [_ Ext1]). iSplit; last first; last iSplitL ""; last iSplitL "".
       { iIntros "!>" (v ?) "!>". iSplit; last iSplit; by iIntros "$". }
-      { rewrite /rwlock_noCAS. iIntros "!> _" (Eq). by inversion Eq. }
+      { rewrite /rwlock_noCAS. iIntros "_ >%Eq". by inversion Eq. }
       { iIntros "!>". iDestruct 1 as (st2) "(>#Eq & #Share & F)".
         iIntros "!>". iSplitL ""; iNext; iExists st2; by iFrame "Eq Share". }
       iIntros "_". iDestruct 1 as (st2) "(>Eqst & #Share & g & INT)".

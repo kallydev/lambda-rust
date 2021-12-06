@@ -72,9 +72,10 @@ Definition arcUR :=
 Class arcG Σ := {
   ArcStG :> inG Σ arcUR;
   ArcPrt_gpsG :> gpsG Σ unitProtocol;
+  Arc_atomG :> atomicG Σ;
   Arc_viewInv :> view_invG Σ;
 }.
-Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol; view_invΣ].
+Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol; atomicΣ; view_invΣ].
 Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
 Proof. solve_inG. Qed.
 
