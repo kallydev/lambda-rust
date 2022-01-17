@@ -109,7 +109,7 @@ Proof.
   - iExists (<[γ:=bot]> B), (P ∗ Pinh)%I. rewrite !fmap_insert. iNext. by iFrame.
   - iExists γ. iSplitL.
     + iDestruct (monPred_in_intro True%I with "[//]") as (V) "[? _]".
-      iExists bot. iFrame. by rewrite [bot]lat_bottom_sqsubseteq.
+      iExists bot. iFrame. by rewrite <-lat_bottom_sqsubseteq.
     + iExists P. iIntros "{$Hslice} !> !> **". by iApply (bi.iff_refl True%I).
 Qed.
 

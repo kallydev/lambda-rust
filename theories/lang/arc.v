@@ -1523,7 +1523,7 @@ Section arc.
         rewrite decide_False; [done|by apply non_empty_singleton_L]. }
       iModIntro. iMod "Hclose1" as "_". iModIntro.
 
-      wp_case. iApply ("HΦ" with "[- $HP]"). iSplitL ""; [done|].
+      wp_case. iApply ("HΦ" with "[- $HP]").
       rewrite 2!monPred_objectively_elim. iFrame "HP1".
       iExists _,_,_, ∅. rewrite /StrongTok. iFrame "St'' tok'' R''".
       rewrite /StrMoves /StrDowns. iFrame "SM'' oW'' SD''".

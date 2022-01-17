@@ -138,14 +138,14 @@ Proof.
     destruct (decide (κ1 = κ)) as [->|], (decide (κ2 = κ)) as [->|];
       rewrite ?functions.fn_lookup_insert ?functions.fn_lookup_insert_ne //.
     + destruct (Hκmin κ2) as [_ []]=>//. apply strict_spec_alt. auto.
-    + rewrite -lat_join_sqsubseteq_r.
+    + rewrite <-lat_join_sqsubseteq_r.
       assert (Hκ1K : κ1 ∈ elements (filter (κ ⊂.) K)).
       { apply elem_of_elements. rewrite elem_of_filter.
         split; [|done]. apply strict_spec_alt. auto. }
       clear -Hκ1K. induction Hκ1K; solve_lat.
     + apply Hmono=>//; rewrite elem_of_difference elem_of_singleton; auto.
   - rewrite (big_sepS_delete _ K) //. iSplitL "Hinv".
-    + by rewrite functions.fn_lookup_insert -lat_join_sqsubseteq_l.
+    + rewrite functions.fn_lookup_insert. by rewrite <-lat_join_sqsubseteq_l.
     + iApply (@big_sepS_impl with "[$HK]"). iModIntro. iIntros (κ').
       rewrite elem_of_difference elem_of_singleton. iIntros ([??]) "H".
         rewrite functions.fn_lookup_insert_ne //.
