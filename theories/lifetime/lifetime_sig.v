@@ -4,7 +4,9 @@ From iris.base_logic.lib Require Export invariants.
 From iris.bi Require Import fractional.
 From orc11 Require Import base.
 From gpfsl.base_logic Require Export vprop.
-Set Default Proof Using "Type".
+
+From iris.proofmode Require Import proofmode.
+From iris.prelude Require Import options.
 
 Definition lftN : namespace := nroot .@ "lft".
 
@@ -26,7 +28,7 @@ Module Type lifetime_sig.
   (** * Definitions *)
   Parameter lft : Type.
   Parameter static : lft.
-  Declare Instance lft_intersect : Meet lft.
+  Local Declare Instance lft_intersect : Meet lft.
 
   Section defs.
   Notation monPred Σ Lat := (monPredI (lat_bi_index Lat) (uPredI (iResUR Σ))).
@@ -108,6 +110,9 @@ Module Type lifetime_sig.
   Global Declare Instance lft_tok_fractional κ : Fractional (λ q, q.[κ])%I.
   Global Declare Instance lft_tok_as_fractional κ q :
     AsFractional q.[κ] (λ q, q.[κ])%I q.
+  Global Declare Instance frame_lft_tok p κ q1 q2 RES :
+    FrameFractionalHyps p q1.[κ] (λ q, q.[κ])%I RES q1 q2 →
+    Frame p q1.[κ] q2.[κ] RES | 5.
 
   Global Declare Instance positive_to_lft_inj : Inj eq eq positive_to_lft.
 
