@@ -31,7 +31,7 @@ Module Type lifetime_sig.
   Global Declare Instance lft_intersect : Meet lft.
 
   Section defs.
-  Notation monPred Σ Lat := (monPredI (lat_bi_index Lat) (uPredI (iResUR Σ))).
+  Notation monPred Σ Lat := (monPredI (lat_bi_index Lat) (iPropI Σ)).
 
   Parameter lft_ctx : ∀ `{!invGS Σ, !lftG Σ Lat userE}, iProp Σ.
 

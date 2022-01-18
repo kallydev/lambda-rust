@@ -1,7 +1,7 @@
 From gpfsl.logic Require Import proofmode.
 From lrust.lang Require Export memcpy.
 From lrust.typing Require Export lft_contexts type_context cont_context type.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Implicit Types tid : thread_id.
 
@@ -73,7 +73,7 @@ Section typing.
         ∃ (l : loc) vl, ⌜length vl = ty.(ty_size) ∧ v = #l⌝ ∗ l ↦∗ vl ∗
           (▷ l ↦∗: ty.(ty_own) tid ={F}=∗
             llctx_interp_noend qmax L qL ∗ ty2.(ty_own) tid [v]))%I.
-  Definition typed_write_aux : seal (@typed_write_def). by eexists. Qed.
+  Definition typed_write_aux : seal (@typed_write_def). Proof. by eexists. Qed.
   Definition typed_write := typed_write_aux.(unseal).
   Definition typed_write_eq : @typed_write = @typed_write_def := typed_write_aux.(seal_eq).
   Global Arguments typed_write _ _ _%T _%T _%T.
@@ -94,7 +94,7 @@ Section typing.
         ∃ (l : loc) vl q, ⌜v = #l⌝ ∗ l ↦∗{q} vl ∗ ▷ ty.(ty_own) tid vl ∗
               (l ↦∗{q} vl ={F}=∗ na_own tid F ∗
                               llctx_interp_noend qmax L qL ∗ ty2.(ty_own) tid [v]))%I.
-  Definition typed_read_aux : seal (@typed_read_def). by eexists. Qed.
+  Definition typed_read_aux : seal (@typed_read_def). Proof. by eexists. Qed.
   Definition typed_read := typed_read_aux.(unseal).
   Definition typed_read_eq : @typed_read = @typed_read_def := typed_read_aux.(seal_eq).
   Global Arguments typed_read _ _ _%T _%T _%T.

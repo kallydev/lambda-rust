@@ -2,11 +2,13 @@ From lrust.lifetime Require Export primitive.
 From lrust.lifetime Require Export faking.
 From iris.algebra Require Import csum auth excl frac gmap agree gset.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type*".
+From iris.prelude Require Import options.
 
 Section borrow.
 Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
+
+Local Set Default Proof Using "Type*".
 
 Lemma raw_bor_create E κ P :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ ▷ P ={E}=∗ raw_bor κ P ∗ ([†κ] ={E}=∗ ▷ P).

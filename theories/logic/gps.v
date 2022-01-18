@@ -2,6 +2,7 @@ From iris.proofmode Require Import tactics.
 From lrust.lang Require Import notation.
 From lrust.lifetime Require Import at_borrow.
 From gpfsl.gps Require Import middleware.
+From iris.prelude Require Import options.
 
 Section gps_at_bor_SP.
 Context `{!noprolG Σ, !atomicG Σ, !gpsG Σ Prtcl, !lftG Σ view_Lat lft_userE}

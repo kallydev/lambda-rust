@@ -1,31 +1,31 @@
 From iris.base_logic.lib Require Export invariants.
-From iris.algebra Require Import auth gmap agree excl.
+From iris.algebra Require Import auth gmap agree lib.excl_auth.
 From iris.bi Require Import big_op.
 From iris.proofmode Require Import tactics.
 From gpfsl.base_logic Require Import vprop.
 From gpfsl.algebra Require Import lattice_cmra.
-Set Default Proof Using "Type".
-Import uPred.
+
+From iris.prelude Require Import options.
 
 Implicit Types Lat : latticeT.
 
 (** The CMRAs we need. *)
 Class boxG Lat Σ :=
   boxG_inG :> inG Σ (prodR
-    (authR (optionUR (exclR (optionO (latO Lat)))))
+    (excl_authR (optionO (latO Lat)))
     (optionR (agreeR (laterO (Lat -d> iPropO Σ))))).
 
 Definition boxΣ Lat : gFunctors := #[
-   GFunctor (authR (optionUR (exclR (optionO (latO Lat)))) *
+   GFunctor (excl_authR (optionO (latO Lat)) *
    optionRF (agreeRF (▶ (Lat -d> ∙))) ) ].
 
-Instance subG_stsΣ Lat Σ : subG (boxΣ Lat) Σ → boxG Lat Σ.
+Global Instance subG_stsΣ Lat Σ : subG (boxΣ Lat) Σ → boxG Lat Σ.
 Proof. solve_inG. Qed.
 
 Section box_defs.
   Context `{invGS Σ, boxG Lat Σ} (N : namespace).
   Notation iProp := (iProp Σ).
-  Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
+  Notation monPred := (monPred (lat_bi_index Lat) (iPropI Σ)).
 
   Definition slice_name := gname.
 
@@ -36,7 +36,7 @@ Section box_defs.
     own γ (ε, Some (to_agree (Next (P : _ -d> _)))).
 
   Definition slice_inv (γ : slice_name) (P : monPred) : iProp :=
-    (∃ o, box_own_auth γ (● Excl' o) ∗ from_option (P ∘ of_latT) True o)%I.
+    (∃ o, box_own_auth γ (●E o) ∗ from_option (P ∘ of_latT) True o)%I.
 
   Definition slice (γ : slice_name) (P : monPred) : iProp :=
     (box_own_prop γ P ∗ inv N (slice_inv γ P))%I.
@@ -44,20 +44,20 @@ Section box_defs.
   Definition box (f : gmap slice_name (option Lat)) (P : monPred) : iProp :=
     (∃ Φ : slice_name → monPred,
       ▷ (P ≡ [∗ map] γ ↦ _ ∈ f, Φ γ) ∗
-      [∗ map] γ ↦ o ∈ f, box_own_auth γ (◯ Excl' (to_latT <$> o)) ∗
+      [∗ map] γ ↦ o ∈ f, box_own_auth γ (◯E (to_latT <$> o)) ∗
                          box_own_prop γ (Φ γ) ∗ inv N (slice_inv γ (Φ γ)))%I.
 End box_defs.
 
-Instance: Params (@box_own_prop) 4 := {}.
-Instance: Params (@box_own_auth) 4 := {}.
-Instance: Params (@slice_inv) 4 := {}.
-Instance: Params (@slice) 6 := {}.
-Instance: Params (@box) 6 := {}.
+Global Instance: Params (@box_own_prop) 4 := {}.
+Global Instance: Params (@box_own_auth) 4 := {}.
+Global Instance: Params (@slice_inv) 4 := {}.
+Global Instance: Params (@slice) 6 := {}.
+Global Instance: Params (@box) 6 := {}.
 
 Section box.
 Context `{invGS Σ, boxG Lat Σ} (N : namespace).
 
-Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
+Notation monPred := (monPred (lat_bi_index Lat) (iPropI Σ)).
 Implicit Types P Q : monPred.
 
 Global Instance box_own_prop_ne γ : NonExpansive (box_own_prop γ).
@@ -92,32 +92,33 @@ Global Instance box_proper f : Proper ((≡) ==> (≡)) (box N f).
 Proof. apply ne_proper, _. Qed.
 
 Lemma box_own_auth_agree γ o1 o2 :
-  box_own_auth γ (● Excl' o1) ∗ box_own_auth γ (◯ Excl' o2) ⊢ o1 ≡ o2.
+  box_own_auth γ (●E o1) ∗ box_own_auth γ (◯E o2) ⊢ o1 ≡ o2.
 Proof.
-  rewrite /box_own_prop -own_op own_valid prod_validI /= and_elim_l.
-  iDestruct 1 as %[[[[]|] EQ%(inj Some)] _]%auth_both_valid_discrete; by inversion_clear EQ.
+  rewrite /box_own_prop -own_op own_valid prod_validI /= bi.and_elim_l.
+  by iDestruct 1 as %?%excl_auth_agree.
 Qed.
 
 Lemma box_own_auth_update γ o1 o2 o3 :
-  box_own_auth γ (● Excl' o1) ∗ box_own_auth γ (◯ Excl' o2)
-  ==∗ box_own_auth γ (● Excl' o3) ∗ box_own_auth γ (◯ Excl' o3).
+  box_own_auth γ (●E o1) ∗ box_own_auth γ (◯E o2)
+  ==∗ box_own_auth γ (●E o3) ∗ box_own_auth γ (◯E o3).
 Proof.
-  rewrite /box_own_auth -!own_op. apply own_update, prod_update; last done.
-  by apply auth_update, option_local_update, exclusive_local_update.
+  rewrite /box_own_auth -!own_op -pair_op left_id.
+  apply own_update, prod_update; last done.
+  by apply excl_auth_update.
 Qed.
 
 Lemma box_own_agree γ Q1 Q2 :
   box_own_prop γ Q1 ∗ box_own_prop γ Q2 ⊢ ▷ (Q1 ≡ Q2).
 Proof.
-  rewrite /box_own_prop -own_op own_valid prod_validI /= and_elim_r.
+  rewrite /box_own_prop -own_op own_valid prod_validI /= bi.and_elim_r.
   rewrite option_validI /= agree_validI agree_equivI later_equivI /=.
-  iIntros "#HQ". iApply monPred_equivI. iIntros (V).
-  rewrite discrete_fun_equivI. iNext. iApply "HQ".
+  by rewrite monPred_equivI discrete_fun_equivI.
 Qed.
 
 Lemma box_alloc : ⊢ box N ∅ True.
 Proof.
-  iIntros. iExists (λ _, True%I); iSplit; [|done]. by rewrite big_sepM_empty True_emp.
+  iIntros. iExists (λ _, True%I); iSplit; [|done].
+  by rewrite big_sepM_empty bi.True_emp.
 Qed.
 
 Lemma slice_insert_empty E q f Q P :
@@ -125,9 +126,9 @@ Lemma slice_insert_empty E q f Q P :
     slice N γ Q ∗ ▷?q box N (<[γ:=None]> f) (Q ∗ P).
 Proof.
   iDestruct 1 as (Φ) "[#HeqP Hf]".
-  iMod (own_alloc_cofinite (● Excl' None ⋅ ◯ Excl' None,
+  iMod (own_alloc_cofinite (●E None ⋅ ◯E None,
     Some (to_agree (Next (Q : _ -d> _)))) (dom _ f))
-    as (γ) "[Hdom Hγ]". { split; [by apply auth_both_valid_discrete|done]. }
+    as (γ) "[Hdom Hγ]". { split; [by apply excl_auth_valid|done]. }
   rewrite pair_split. iDestruct "Hγ" as "[[Hγ Hγ'] #HγQ]".
   iDestruct "Hdom" as % ?%not_elem_of_dom.
   iMod (inv_alloc N _ (slice_inv γ Q) with "[Hγ]") as "#Hinv".
@@ -193,7 +194,7 @@ Proof.
   iIntros (?) "HQ Hbox".
   iMod (slice_insert_empty with "Hbox") as (γ) "(% & #Hslice & Hbox)".
   iExists γ. iFrame "%#". iMod (slice_fill with "Hslice HQ Hbox"); first done.
-  by apply lookup_insert. by rewrite insert_insert.
+  - by apply lookup_insert. - by rewrite insert_insert.
 Qed.
 
 Lemma slice_delete_full E q f P Q γ V :
@@ -234,7 +235,7 @@ Lemma box_empty E f P V :
 Proof.
   iDestruct 1 as (Φ) "[#HeqP Hf]".
   iAssert (([∗ map] γ↦b ∈ f, ▷ Φ γ V) ∗
-    [∗ map] γ↦b ∈ f, box_own_auth γ (◯ Excl' None) ∗  box_own_prop γ (Φ γ) ∗
+    [∗ map] γ↦b ∈ f, box_own_auth γ (◯E None) ∗  box_own_prop γ (Φ γ) ∗
       inv N (slice_inv γ (Φ γ)))%I with "[> Hf]" as "[HΦ ?]".
   { rewrite -big_sepM_sep -big_sepM_fupd. iApply (@big_sepM_impl with "[$Hf]").
     iModIntro; iIntros (γ o ?) "(Hγ' & #HγΦ & #Hinv)".

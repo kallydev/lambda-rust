@@ -1,7 +1,8 @@
 From lrust.lifetime Require Import borrow accessors.
 From iris.algebra Require Import csum auth excl frac gmap agree gset numbers.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type*".
+
+From iris.prelude Require Import options.
 
 Lemma and_extract_ownM {M} σ (P : uPred M) :
   uPred_ownM σ ∧ P -∗ uPred_ownM σ ∗ (uPred_ownM σ -∗ P).
@@ -31,6 +32,8 @@ Qed.
 Section reborrow.
 Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
+
+Local Set Default Proof Using "Type*".
 
 (* Notice that taking lft_inv for both κ and κ' already implies
    κ ≠ κ'.  Still, it is probably more instructing to require
@@ -172,7 +175,7 @@ Proof.
   iDestruct (own_bor_valid_2 with "H● Hbor")
     as %[EQB%to_borUR_included _]%auth_both_valid_discrete.
   iMod (slice_empty _ _ true with "Hs' Hbox") as "[Hidx Hbox]".
-    solve_ndisj. by rewrite lookup_fmap EQB.
+  { solve_ndisj. } { by rewrite lookup_fmap EQB. }
   iAssert (▷ ⌜κ ∈ dom (gset lft) I⌝)%I with "[#]" as ">%".
   { iNext. iDestruct (monPred_in_elim with "HV' Hidx") as "Hidx".
     iDestruct "HP'" as "[HP' _]". rewrite /idx_bor_own.
@@ -199,7 +202,7 @@ Proof.
     iIntros "%% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.
-  { iApply monPred_in_elim. done. by iFrame. }
+  { iApply (monPred_in_elim with "HV"). by iFrame. }
   iExists _, _. iFrame. rewrite (big_sepS_delete _ (dom _ _) κ') //.
   iDestruct ("Hclose'" with "Hinvκ") as "$".
   rewrite /lft_inv. iExists Vκ. iSplit; [done|].

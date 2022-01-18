@@ -5,7 +5,7 @@ From gpfsl.gps Require Import middleware protocols.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From lrust.logic Require Import gps.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Definition rwlock_st := option (() + lft * frac * positive).
 
@@ -19,7 +19,7 @@ Class rwlockG Σ := RwLockG {
 }.
 
 Definition rwlockΣ : gFunctors := #[GFunctor rwlockR; gpsΣ unitProtocol; atomicΣ].
-Instance subG_rwlockΣ {Σ} : subG rwlockΣ Σ → rwlockG Σ.
+Global Instance subG_rwlockΣ {Σ} : subG rwlockΣ Σ → rwlockG Σ.
 Proof. solve_inG. Qed.
 
 Definition rwlock_to_st (st : rwlock_st) : rwlock_stR :=
@@ -396,7 +396,7 @@ Section rwlock.
   Qed.
   Next Obligation.
     iIntros (ty E κ l tid q ?) "#LFT Hb Htok".
-    iMod (bor_acc_cons with "LFT Hb Htok") as "[H Hclose]". done.
+    iMod (bor_acc_cons with "LFT Hb Htok") as "[H Hclose]". { done. }
     iDestruct "H" as ([|[[| |n]|]vl]) "[H↦ [#hInv H]]"; try iDestruct "H" as ">[]".
     iDestruct "H" as "[>% Hown]".
     iMod ("Hclose" $! ((∃ n:Z, l ↦ #n ∗ ⌜-1 ≤ n⌝) ∗
@@ -406,8 +406,8 @@ Section rwlock.
       iExists (#n'::vl'). rewrite heap_mapsto_vec_cons. iFrame "∗% hInv". }
     { iNext. rewrite heap_mapsto_vec_cons. iDestruct "H↦" as "[Hn Hvl]".
       iSplitL "Hn"; [eauto|iExists _; iFrame]. }
-    iMod (bor_sep with "LFT H") as "[Hn Hvl]". done.
-    iMod (rwlock_proto_create with "LFT Htok hInv Hvl Hn") as "[$ Hproto]". done.
+    iMod (bor_sep with "LFT H") as "[Hn Hvl]". { done. }
+    iMod (rwlock_proto_create with "LFT Htok hInv Hvl Hn") as "[$ Hproto]". { done. }
     iExists κ. iFrame "Hproto". by iApply lft_incl_refl.
   Qed.
   Next Obligation.

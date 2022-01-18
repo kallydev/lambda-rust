@@ -1,7 +1,7 @@
 From iris.algebra Require Import gmap auth frac.
 From iris.proofmode Require Import tactics.
 From lrust.lifetime Require Export lifetime.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 (** Atomic persistent borrows  *)
 (* JH : at_bor has to depend on the view. Otherwise, we could open
@@ -48,7 +48,7 @@ Section atomic_bors.
     iInv N as (V) ">Hi" "Hclose". iCombine "Hidx Htok" as "HH".
     iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & #Hidx' & Htok)".
     iMod (idx_bor_acc with "LFT Hidx' Hi Htok") as (V'') "(% & HP & Hclose')".
-    solve_ndisj. iExists V''. iModIntro. iSplitL "HP"; iIntros "H".
+    { solve_ndisj. } iExists V''. iModIntro. iSplitL "HP"; iIntros "H".
     - iApply (monPred_in_elim with "H"). by iNext.
     - iCombine "HV' H" as "HH".
       iDestruct (monPred_in_intro with "HH") as (V''') "(#HV''' & % & HP)".

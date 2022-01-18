@@ -2,7 +2,7 @@ From iris.proofmode Require Import tactics.
 From iris.bi Require Import fractional.
 From iris.algebra Require Import frac.
 From lrust.lifetime Require Export lifetime.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
 
@@ -67,8 +67,8 @@ Section frac_bor.
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗
       ▷ □ (∀ q1 q2, φ (q1+q2)%Qp ↔ φ q1 ∗ φ q2) -∗ &{κ}(φ 1%Qp) ={E}=∗ &frac{κ}φ.
   Proof.
-    iIntros (?) "#LFT #Hfrac Hφ". iMod (own_alloc 1%Qp) as (γ) "Hown". done.
-    iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|H]". done.
+    iIntros (?) "#LFT #Hfrac Hφ". iMod (own_alloc 1%Qp) as (γ) "Hown". { done. }
+    iMod (bor_acc_atomic_strong with "LFT Hφ") as "[H|H]". { done. }
     - iDestruct "H" as (P' κ') "(#Hκκ' & Hφ & Hclose)". iCombine "Hfrac Hφ" as "HH".
       iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hfrac' & Hφ)".
       iMod ("Hclose" with "[] [-]") as "Hφ"; last first.
@@ -77,7 +77,8 @@ Section frac_bor.
         - iModIntro. iNext. iModIntro. iIntros (??).
           rewrite !bi.intuitionistically_elim. iApply ("Hfrac'" $! _ _).
         - by iApply (in_at_bor_share with "[Hφ]"). }
-      { iNext. iSplit. iDestruct "Hφ" as "[$ _]". iExists 1%Qp, None, None; simpl.
+      { iNext. iSplit. { iDestruct "Hφ" as "[$ _]". }
+        iExists 1%Qp, None, None; simpl.
         iDestruct "Hφ" as "[_ Hφ]". repeat (iSplit; [done|]). by iFrame. }
       iIntros "!> Hφ H† !>". iNext.
       iDestruct "Hφ" as (q q' q'' Hsum) "(Hφ1 & Htok & Hφ2 & _)".
@@ -110,7 +111,7 @@ Section frac_bor.
   Proof.
     iIntros (?) "#LFT Hfrac Hκ".
     iDestruct "Hfrac" as (γ κ' V0 φ') "#(Hκκ' & HV0 & Hφ' & Hfrac & Hshr)".
-    iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". done.
+    iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". { done. }
     rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_obj.
     iDestruct "Hκ" as "[Hκ1 Hκ2]".
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
@@ -190,7 +191,7 @@ Section frac_bor.
     ⎡lft_ctx⎤ -∗ &frac{κ}(λ q', (q * q').[κ']) -∗ κ ⊑ κ'.
   Proof.
     iIntros "#LFT#Hbor". iApply lft_incl_intro. iModIntro. iIntros (q') "Hκ'".
-    iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>Htok Hclose]". done.
+    iMod (frac_bor_acc with "LFT Hbor Hκ'") as (q'') "[>Htok Hclose]". { done. }
     iExists _. iIntros "{$Htok} !> Hκ'". by iApply "Hclose".
   Qed.
 End frac_bor.

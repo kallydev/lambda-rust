@@ -1,6 +1,6 @@
 From lrust.lang Require Export notation.
 From gpfsl.logic Require Import proofmode.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Definition memcpy : val :=
   rec: "memcpy" ["dst";"len";"src"] :=

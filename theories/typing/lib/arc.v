@@ -9,7 +9,7 @@ From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing option.
 
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Definition arcN := lrustN .@ "arc".
 Definition arc_invN := arcN .@ "inv".
@@ -40,7 +40,7 @@ Section arc.
   Proof.
     unfold arc_persist, P1, P2. move => ???.
     apply bi.sep_ne.
-    - apply is_arc_contractive; eauto. done.
+    - apply is_arc_contractive; eauto; [done|].
       solve_proper_core ltac:(fun _ => f_type_equiv || f_equiv).
     - solve_proper_core ltac:(fun _ => exact: type_dist2_S || exact: type_dist2_dist ||
                                      f_type_equiv || f_contractive || f_equiv).
@@ -564,7 +564,7 @@ Section arc.
     { iIntros "!> Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
       iExists Vb, q'. iFrame. iMod fupd_mask_subseteq as "Hclose2"; last iModIntro.
-      solve_ndisj.
+      { solve_ndisj. }
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros (c) "[Hα _]". iMod ("Hclose1" with "Hα HL") as "HL".
     (* Finish up the proof. *)
@@ -610,7 +610,7 @@ Section arc.
     { iIntros "!> Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
       iExists Vb, q'. iFrame. iMod fupd_mask_subseteq as "Hclose2"; last iModIntro.
-      solve_ndisj. iFrame.
+      { solve_ndisj. } iFrame.
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros (c) "[Hα _]". iMod ("Hclose1" with "Hα HL") as "HL".
     (* Finish up the proof. *)
@@ -659,7 +659,7 @@ Section arc.
     { iIntros "!> Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
       iExists Vb, q'. iFrame. iMod fupd_mask_subseteq as "Hclose2"; last iModIntro.
-      solve_ndisj. iFrame.
+      { solve_ndisj. } iFrame.
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros (t'' q'') "[Hα Hown]". wp_seq. iMod ("Hclose1" with "Hα HL") as "HL".
     (* Finish up the proof. *)
@@ -708,7 +708,7 @@ Section arc.
     { iIntros "!> Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
       iExists Vb, q'. iFrame. iMod fupd_mask_subseteq as "Hclose2"; last iModIntro.
-      solve_ndisj. iFrame.
+      { solve_ndisj. } iFrame.
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros (??) "[Hα Hown]". wp_seq. iMod ("Hclose1" with "Hα HL") as "HL".
     (* Finish up the proof. *)
@@ -755,7 +755,7 @@ Section arc.
     { iIntros "!> Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
       iExists Vb, q'. iFrame. iMod fupd_mask_subseteq as "Hclose2"; last iModIntro.
-      solve_ndisj. iFrame.
+      { solve_ndisj. } iFrame.
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros (??) "[Hα Hown]". wp_seq. iMod ("Hclose1" with "Hα HL") as "HL".
     (* Finish up the proof. *)
@@ -806,7 +806,7 @@ Section arc.
     { iIntros "!> Hα".
       iMod (at_bor_acc with "LFT Hrctokb Hα") as (Vb) "[Htok Hclose1]"; [solve_ndisj..|].
       iExists Vb, q0. iFrame. iMod fupd_mask_subseteq as "Hclose2"; last iModIntro.
-      solve_ndisj. iFrame.
+      { solve_ndisj. } iFrame.
       iIntros "Htok". iMod "Hclose2" as "_". by iApply "Hclose1". }
     iIntros ([] q') "[Hα Hown]"; wp_if; iMod ("Hclose1" with "Hα HL") as "HL".
     - (* Finish up the proof (sucess). *)
@@ -921,7 +921,7 @@ Section arc.
     rewrite !tctx_hasty_val [[rcx]]lock [[r]]lock. destruct rc' as [[|rc'|]|]=>//=.
     iDestruct "Hrc'" as (γi γs γw γsw ν t q) "[#Hpersist Htok]". wp_bind (drop_weak _).
     iApply (drop_weak_spec with "[] [Htok]");
-      [|by iDestruct "Hpersist" as "[$?]"|by iExists _|]. solve_ndisj.
+      [|by iDestruct "Hpersist" as "[$?]"|by iExists _|]. { solve_ndisj. }
     iIntros "!> * Hdrop". wp_bind (if: _ then _ else _)%E.
     iApply (wp_wand _ _ _ (λ _, True)%I with "[Hdrop]").
     { destruct b; wp_if=>//. iDestruct "Hdrop" as "((? & H↦) & ? & ?)".
@@ -1202,7 +1202,8 @@ Section arc.
       iDestruct "Hcl" as "[Hcl Hcl†]". iDestruct "Hcl" as (vl) "[Hcl↦ Hown]".
       iDestruct (ty_size_eq with "Hown") as %Hsz.
       iDestruct ("Hclose3" with "Hαν") as "[Hα2 Hν]".
-      wp_apply wp_new=>//. lia. iIntros (l') "(Hl'† & Hl' & Hm')". wp_let. wp_op.
+      wp_apply wp_new=>//. { lia. }
+      iIntros (l') "(Hl'† & Hl' & Hm')". wp_let. wp_op.
       rewrite shift_loc_0. rewrite -!lock Nat2Z.id.
       rewrite !heap_mapsto_vec_cons shift_loc_assoc shift_loc_0.
       iDestruct "Hl'" as "(Hl' & Hl'1 & Hl'2)". wp_write. wp_op. wp_write. wp_op.
@@ -1226,7 +1227,8 @@ Section arc.
                 !tctx_hasty_val' //. unlock. iFrame. iRight.
         iExists _, _, _, _, _, _, _. iFrame "∗#". }
       iApply type_letalloc_1; [solve_typing..|]. iIntros (rcold). simpl_subst.
-      iApply type_let. apply arc_drop_type. solve_typing. iIntros (drop). simpl_subst.
+      iApply type_let. { apply arc_drop_type. } { solve_typing. }
+      iIntros (drop). simpl_subst.
       iApply (type_letcall ()); [solve_typing..|]. iIntros (content). simpl_subst.
       iApply type_delete; [solve_typing..|].
       iApply type_assign; [solve_typing..|].

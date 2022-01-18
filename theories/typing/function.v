@@ -1,7 +1,7 @@
 From iris.algebra Require Import vector list.
 From lrust.typing Require Export type.
 From lrust.typing Require Import own programs cont.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Implicit Types tid : thread_id.
 
@@ -140,7 +140,7 @@ Notation "'fn(' E ')' '→' R" :=
   (at level 99, R at level 200,
    format "'fn(' E ')'  '→'  R") : lrust_type_scope.
 
-Instance elctx_empty : Empty (lft → elctx) := λ ϝ, [].
+Global Instance elctx_empty : Empty (lft → elctx) := λ ϝ, [].
 
 Section typing.
   Context `{!typeG Σ}.

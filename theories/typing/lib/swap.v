@@ -1,6 +1,6 @@
 From lrust.lang Require Import swap.
 From lrust.typing Require Import typing.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Section swap.
   Context `{!typeG Σ}.

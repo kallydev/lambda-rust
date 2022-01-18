@@ -1,7 +1,8 @@
 From iris.algebra Require Import auth.
 From lrust.lifetime Require Import borrow accessors.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type".
+
+From iris.prelude Require Import options.
 
 (** Internal atomic persistent borrows. *)
 (* They are like atomic persistent borrows, but use lftN as their
@@ -21,7 +22,7 @@ Definition in_at_bor `{invGS Σ, lftG Σ Lat userE} κ P :=
                ∗ ▷ □ (P' ↔ P) ∗ ⎡slice borN (i.2) P'⎤
                ∗ ⎡inv in_atN (∃ V', idx_bor_own i V')⎤)%I.
 Notation "&in_at{ κ }" := (in_at_bor κ) (format "&in_at{ κ }") : bi_scope.
-Instance in_at_bor_params : Params (@in_at_bor) 5 := {}.
+Global Instance in_at_bor_params : Params (@in_at_bor) 5 := {}.
 
 Section in_at.
 Context `{invGS Σ, lftG Σ Lat userE}.
@@ -57,12 +58,12 @@ Lemma in_at_bor_acc E q κ P :
     (monPred_in Vb → ▷ P) ∗ ((monPred_in Vb → ▷ P) ={E∖↑lftN,E}=∗ q.[κ]).
 Proof.
   iIntros (?) "#LFT Hb Htok". iDestruct "Hb" as (P' [κ' s]) "#(? & HPP' & Hs & ?)".
-  iMod (lft_incl_acc with "[//] Htok") as (q') "[Htok Hclose]". done.
+  iMod (lft_incl_acc with "[//] Htok") as (q') "[Htok Hclose]". { done. }
   iInv in_atN as (V0) ">Hown" "Hclose'". simpl.
   iDestruct (monPred_in_intro with "Htok") as (V) "[#HV Htok]".
   iMod (idx_bor_acc_internal with "LFT Hs Hown Htok") as (Vb) "(% & HP & Hclose'')".
-    solve_ndisj. solve_ndisj.
-  iMod fupd_mask_subseteq as "Hclose'''"; last iModIntro. solve_ndisj.
+  { solve_ndisj. } { solve_ndisj. }
+  iMod fupd_mask_subseteq as "Hclose'''"; last iModIntro. { solve_ndisj. }
   iExists Vb. iSplitL "HP".
   { iIntros "HVb". iApply "HPP'". iApply (monPred_in_elim with "HVb").
     by rewrite monPred_at_later. }

@@ -5,7 +5,7 @@ From lrust.lang Require Import notation.
 From gpfsl.logic Require Import view_invariants.
 From gpfsl.gps Require Import surface protocols escrows.
 
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Definition spawn : val :=
   λ: ["f"],
@@ -38,7 +38,7 @@ Class spawnG Σ := SpawnG {
 Definition spawnΣ : gFunctors :=
    #[GFunctor (exclR unitO); gpsΣ unitProtocol; atomicΣ; view_invΣ].
 
-Instance subG_spawnΣ {Σ} : subG spawnΣ Σ → spawnG Σ.
+Global Instance subG_spawnΣ {Σ} : subG spawnΣ Σ → spawnG Σ.
 Proof. solve_inG. Qed.
 
 (** Now we come to the Iris part of the proof. *)

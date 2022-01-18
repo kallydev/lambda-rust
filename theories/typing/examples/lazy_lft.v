@@ -1,5 +1,5 @@
 From lrust.typing Require Import typing.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Section lazy_lft.
   Context `{!typeG Σ}.

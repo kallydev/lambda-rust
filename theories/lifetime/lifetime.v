@@ -4,7 +4,7 @@ From lrust.lifetime.model Require definitions primitive accessors faking borrow
      borrow_sep reborrow creation in_at_borrow.
 From iris.proofmode Require Import tactics.
 
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Module Export lifetime : lifetime_sig.
   Definition lft := gmultiset positive.
@@ -21,7 +21,7 @@ End lifetime.
 
 Notation lft_intersect_list l := (foldr (⊓) static l).
 
-Instance lft_inhabited : Inhabited lft := populate static.
+Global Instance lft_inhabited : Inhabited lft := populate static.
 
 Canonical lftO := leibnizO lft.
 
@@ -83,11 +83,13 @@ Proof.
   iDestruct "H" as (P') "[HP Hclose]".
   iDestruct (monPred_in_intro with "HP") as (V) "[#HV HP]".
   iLeft. iExists (P' ∧ P V)%I. iSplitL "HP".
-  - iModIntro. iSplit; [by iNext|]. iApply monPred_in_elim. done.
+  - iModIntro. iSplit; [by iNext|]. iApply monPred_in_elim. { done. }
     iDestruct "HP" as "[_ HP]". by iNext.
   - iIntros "!> HP". iMod ("Hclose" with "[] [HP]") as "$"; [by iIntros "!> $"| |done].
-    iSplit. iDestruct "HP" as "[$ _]". iApply monPred_in_elim. done.
-    iNext. iDestruct "HP" as "[_ $]".
+    iSplit.
+    + iDestruct "HP" as "[$ _]".
+    + iApply monPred_in_elim. { done. }
+      iNext. iDestruct "HP" as "[_ $]".
 Qed.
 
 Lemma bor_acc_cons E q κ P :
@@ -118,13 +120,13 @@ Lemma idx_bor_acc_sync E q κ i P :
 Proof.
   iIntros (?) "#LFT Hb Hown Htok". iCombine "Hb Hown Htok" as "HH".
   iDestruct (monPred_in_intro with "HH") as (V) "(#HV & #Hb & Hown & Htok)".
-  iMod (idx_bor_acc with "LFT Hb Hown Htok") as (V' HV') "(HP & Hclose)". done.
-  revert HV'. rewrite lat_join_idem=>HV'. iSplitL "HP". iModIntro.
-  - iApply monPred_in_elim; [|by iNext]. by rewrite HV'.
+  iMod (idx_bor_acc with "LFT Hb Hown Htok") as (V' HV') "(HP & Hclose)". { done. }
+  revert HV'. rewrite lat_join_idem=>HV'. iSplitL "HP".
+  - iModIntro. iApply monPred_in_elim; [|by iNext]. by rewrite HV'.
   - iIntros "!> HP". iCombine "HV HP" as"HH".
     iDestruct (monPred_in_intro with "HH") as (V'') "(#HV'' & % & HP)".
     iMod ("Hclose" $! V'' with "[//] [$HP]") as "[Hown Htok]".
-    iApply monPred_in_elim. done. by iFrame.
+    iApply monPred_in_elim; [done|]. by iFrame.
 Qed.
 
 Lemma bor_exists `{LatBottom Lat, !Inhabited A} (Φ : A → monPred _ _) E κ :
@@ -167,8 +169,7 @@ Proof.
   iIntros (?) "#LFT Hb".
   iMod (bor_acc_atomic_cons with "LFT Hb") as "[H|H]"; first done.
   - iDestruct "H" as (P') "[HP  Hclose]". iModIntro. iNext.
-    iApply ("Hclose" with "[] [HP]"); [by iIntros "!> $"|].
-    iSplit. iDestruct "HP" as "[$ _]". iDestruct "HP" as "[_ $]".
+    iApply ("Hclose" with "[] [HP]"); [by iIntros "!> $"|]. by iNext.
   - iIntros "!> !>". iDestruct "H" as (κ') "(#? & #? & >_)".
     by iApply bor_shorten; [|iApply bor_fake].
 Qed.
@@ -219,7 +220,7 @@ Proof.
   iMod (bor_create _ κ' with "LFT Hidx") as "[Hidx Hinh]"; first done.
   iMod (idx_bor_unnest with "LFT Hbor Hidx") as "Hbor'"; first done.
   iDestruct (bor_shorten with "[] Hbor'") as "$".
-  { iApply lft_incl_glb. done. iApply lft_incl_refl. }
+  { iApply lft_incl_glb; [done|]. iApply lft_incl_refl. }
   iIntros "!> H†". iMod ("Hinh" with "H†") as ">Hidx". auto.
 Qed.
 

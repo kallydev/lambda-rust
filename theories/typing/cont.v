@@ -1,6 +1,6 @@
 From lrust.typing Require Export type.
 From lrust.typing Require Import programs.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Section typing.
   Context `{!typeG Σ}.

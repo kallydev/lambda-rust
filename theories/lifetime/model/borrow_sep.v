@@ -2,7 +2,7 @@ From lrust.lifetime Require Export primitive.
 From lrust.lifetime Require Export faking reborrow.
 From iris.algebra Require Import csum auth excl frac gmap agree.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type*".
+From iris.prelude Require Import options.
 
 Lemma uPred_and_split {M} (P Q1 Q2 : uPred M) :
   P ∧ (Q1 ∗ Q2) -∗ ∃ P1 P2, bi_persistently (P1 ∗ P2 → P) ∗ (Q1 ∧ P1) ∗ (Q2 ∧ P2).
@@ -30,6 +30,8 @@ Qed.
 Section borrow.
 Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
+
+Local Set Default Proof Using "Type*".
 
 Lemma bor_sep E κ P Q :
   ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}(P ∗ Q) ={E}=∗ &{κ}P ∗ &{κ}Q.
@@ -69,11 +71,11 @@ Proof.
   set (P1 := (((monPred_in V) ∨ ⎡P0⎤) ∧ (monPred_in V → P))%I).
   set (Q1 := (((monPred_in V) ∨ ⎡Q0⎤) ∧ (monPred_in V → Q))%I).
   iMod (slice_insert_full _ _ _ _ _ P1 V' with "[HP] Hbox") as (γP HγP) "[#? Hbox]".
-    solve_ndisj.
+  { solve_ndisj. }
   { iSplit; [iRight; by iDestruct "HP" as "[_ $]"|].
     iIntros (???); by iDestruct "HP" as "[$ _]". }
   iMod (slice_insert_full _ _ _ _ _ Q1 V' with "[HQ] Hbox") as (γQ HγQ) "[#? Hbox]".
-    solve_ndisj.
+  { solve_ndisj. }
   { iSplit; [iRight; by iDestruct "HQ" as "[_ $]"|].
     iIntros (???); by iDestruct "HQ" as "[$ _]". }
   iMod (own_bor_update_2 with "Hown Hbor") as "Hbor".
@@ -126,9 +128,9 @@ Proof.
   iIntros (?) "#LFT HP HQ". rewrite {1 2}/bor.
   iDestruct "HP" as (κ1) "[#Hκ1 Hbor1]". iDestruct "HQ" as (κ2) "[#Hκ2 Hbor2]".
   iMod (raw_bor_shorten _ _ (κ1 ⊓ κ2) with "LFT Hbor1") as "Hbor1".
-    done. by apply gmultiset_disj_union_subseteq_l.
+  { done. } { by apply gmultiset_disj_union_subseteq_l. }
   iMod (raw_bor_shorten _ _ (κ1 ⊓ κ2) with "LFT Hbor2") as "Hbor2".
-    done. by apply gmultiset_disj_union_subseteq_r.
+  { done. } { by apply gmultiset_disj_union_subseteq_r. }
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose". unfold raw_bor, idx_bor_own.
   iDestruct "Hbor1" as (j1) "[Hbor1 Hslice1]". iDestruct "Hbor2" as (j2) "[Hbor2 Hslice2]".
   iDestruct "Hbor1" as (V1) "[#HV1 Hbor1]". iDestruct "Hbor2" as (V2) "[#HV2 Hbor2]".
@@ -179,7 +181,7 @@ Proof.
     iExists γ. iSplit.
     - iExists _. simpl. iFrame. iCombine "HV1 HV2" as "HV12".
       iDestruct (monPred_in_intro with "HV12") as (V12) "(HV12' & % & %)".
-      iApply (monPred_in_elim _ V12). done. rewrite monPred_at_in. solve_lat.
+      iApply (monPred_in_elim _ V12). { done. } rewrite monPred_at_in. solve_lat.
     - iExists _. iFrame. iNext. iModIntro.
       by iSplit; iIntros "[HP HQ]"; iSplitL "HP"; (iApply "HPP'" || iApply "HQQ'"). }
   iMod ("Hclose" with "[-]"); [|done]. iExists A, I. iFrame. rewrite big_sepS_later.

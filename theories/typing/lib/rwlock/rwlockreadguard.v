@@ -5,7 +5,7 @@ From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing.
 From lrust.typing.lib.rwlock Require Import rwlock.
 From gpfsl.gps Require Import middleware.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Section rwlockreadguard.
   Context `{!typeG Σ, !rwlockG Σ}.
@@ -35,21 +35,21 @@ Section rwlockreadguard.
   Next Obligation. intros α ty tid [|[[]|] []]; auto. Qed.
   Next Obligation.
     iIntros (α ty E κ l tid q ?) "#LFT Hb Htok".
-    iMod (bor_exists with "LFT Hb") as (vl) "Hb". done.
-    iMod (bor_sep with "LFT Hb") as "[H↦ Hb]". done.
-    iMod (bor_fracture _ (λ q, l ↦∗{q} vl)%I with "LFT H↦") as "#H↦". done.
+    iMod (bor_exists with "LFT Hb") as (vl) "Hb". { done. }
+    iMod (bor_sep with "LFT Hb") as "[H↦ Hb]". { done. }
+    iMod (bor_fracture _ (λ q, l ↦∗{q} vl)%I with "LFT H↦") as "#H↦". { done. }
     destruct vl as [|[[|l'|]|][]];
       try by iMod (bor_persistent with "LFT Hb Htok") as "[>[] _]".
-    iMod (bor_exists with "LFT Hb") as (ν) "Hb". done.
-    iMod (bor_exists with "LFT Hb") as (q') "Hb". done.
-    iMod (bor_exists with "LFT Hb") as (γs) "Hb". done.
-    iMod (bor_exists with "LFT Hb") as (β) "Hb". done.
-    iMod (bor_exists with "LFT Hb") as (tid_own) "Hb". done.
-    iMod (bor_sep with "LFT Hb") as "[Hshr Hb]". done.
-    iMod (bor_persistent with "LFT Hshr Htok") as "[#Hshr Htok]". done.
-    iMod (bor_sep with "LFT Hb") as "[Hαβ Hb]". done.
-    iMod (bor_persistent with "LFT Hαβ Htok") as "[#Hαβ $]". done.
-    iMod (bor_sep with "LFT Hb") as "[Hκν _]". done.
+    iMod (bor_exists with "LFT Hb") as (ν) "Hb". { done. }
+    iMod (bor_exists with "LFT Hb") as (q') "Hb". { done. }
+    iMod (bor_exists with "LFT Hb") as (γs) "Hb". { done. }
+    iMod (bor_exists with "LFT Hb") as (β) "Hb". { done. }
+    iMod (bor_exists with "LFT Hb") as (tid_own) "Hb". { done. }
+    iMod (bor_sep with "LFT Hb") as "[Hshr Hb]". { done. }
+    iMod (bor_persistent with "LFT Hshr Htok") as "[#Hshr Htok]". { done. }
+    iMod (bor_sep with "LFT Hb") as "[Hαβ Hb]". { done. }
+    iMod (bor_persistent with "LFT Hαβ Htok") as "[#Hαβ $]". { done. }
+    iMod (bor_sep with "LFT Hb") as "[Hκν _]". { done. }
     iDestruct (frac_bor_lft_incl with "LFT [> Hκν]") as "#Hκν".
     { iApply bor_fracture; try done. constructor; [by rewrite Qp_mul_1_r|apply _]. }
     iExists _. iFrame "#". iApply ty_shr_mono; last done.

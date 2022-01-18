@@ -7,7 +7,7 @@ From lrust.lang Require Import memcpy.
 From lrust.lifetime Require Import at_borrow.
 From lrust.typing Require Import typing option.
 From lrust.typing.lib.rwlock Require Import rwlock rwlockreadguard rwlockwriteguard.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 (** SYNCHRONIZATION CONDITIONS of rwlock *)
 (*  ---> stands for Release-Acquire synchronization.
@@ -176,7 +176,7 @@ Section rwlock_functions.
     iDestruct "Hx'" as (β) "#[Hαβ Hinv]".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)";
       [solve_typing..|].
-    iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". done.
+    iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". { done. }
     iDestruct (lft_tok_split_obj (qβ/2) (qβ/2) β with "[Hβtok]")
       as "[Hβtok1 Hβtok2]". { by rewrite Qp_div_2. }
     iDestruct "Hinv" as (γ γs tyO tyS) "(EqO & EqS & R)".
@@ -262,14 +262,15 @@ Section rwlock_functions.
           iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W' !>". iSplitL "".
           { rewrite /Q1 Eqst2. by iIntros "!> $". } iIntros "!> !>".
           iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' [R1 R2]]".
-          iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #H†]". solve_ndisj.
+          iMod (lft_create with "LFT") as (ν) "[[Htok1 Htok2] #H†]". { solve_ndisj. }
           iMod (rwown_update_write_read ν γs with "g") as "[g rst]".
           iDestruct (lft_intersect_acc with "Hβtok2 Htok2") as (q) "[Htok Hclose]".
           iApply (fupd_mask_mono (↑lftN ∪ lft_userE)).
           { apply union_subseteq; split; solve_ndisj. }
           iMod (rebor _ _ (β ⊓ ν) with "LFT [] Hown") as "[Hst Hh]";
             [apply union_subseteq_l|iApply lft_intersect_incl_l|].
-          iMod ("Share" with "[%] Hst Htok") as "[#Hshr Htok]". apply union_subseteq_l.
+          iMod ("Share" with "[%] Hst Htok") as "[#Hshr Htok]".
+          { apply union_subseteq_l. }
           iDestruct ("Hclose" with "Htok") as "[Hβtok2 Htok2]".
           iModIntro. iSplitL "Htok2 rst R1 Hβtok2".
           + iFrame "Hβtok2". iExists _,_. rewrite Eqst2.
@@ -307,7 +308,7 @@ Section rwlock_functions.
         iSpecialize ("Hk" with "[]"); first solve_typing.
         iApply ("Hk" $! [#] with "Hna HL").
         rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val. iFrame.
-        iExists _. iSplit. done. iExists _. iFrame "Hαβ".
+        iExists _. iSplit; [done|]. iExists _. iFrame "Hαβ".
         iExists _,_,_,_. iFrame "EqO EqS". by iExists _,_.
   Qed.
 
@@ -346,7 +347,7 @@ Section rwlock_functions.
     iDestruct "Hinv" as (γ γs tyO tyS) "(EqO & EqS & R)".
     iDestruct "R" as (tP vP) "R".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
-    iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". done.
+    iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". { done. }
     wp_bind (CAS _ _ _ _ _ _).
 
     set Q : time → () → vProp Σ :=

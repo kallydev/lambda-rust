@@ -7,7 +7,7 @@ From gpfsl.gps Require Import middleware protocols.
 From gpfsl.logic Require Import view_invariants.
 From lrust.lang Require Import notation new_delete arc_cmra.
 
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 (* Rust Arc has a maximum number of clones to prevent overflow. We currently
   don't support this. *)
@@ -242,7 +242,7 @@ Section ArcInv.
     (∃ Dts, StrDowns γsw 1%Qp Dts ∗ SeenActs γw (l >> 1) Dts) ∗
     StrWkTok γsw 1%Qp)%I.
 
-  Global Instance strong_arc_timelesst t q l γi γs γw γsw : Timeless (strong_arc t q l γi γs γw γsw) := _.
+  Global Instance strong_arc_timeless t q l γi γs γw γsw : Timeless (strong_arc t q l γi γs γw γsw) := _.
   Global Instance weak_arc_timeless t q l γi γs γw γsw : Timeless (weak_arc t q l γi γs γw γsw) := _.
   Global Instance fake_arc_timeless l γi γs γw γsw : Timeless (fake_arc l γi γs γw γsw) := _.
 
@@ -326,10 +326,10 @@ Section arc.
     by apply view_inv_proper, arc_inv_proper.
   Qed.
 
-  Instance strong_interp_read_persistent γi γw γsw l γs t s v :
+  Local Instance strong_interp_read_persistent γi γw γsw l γs t s v :
     Persistent (strong_interp P1 (l >> 1) γi γw γsw false l γs t s v).
   Proof. apply bi.exist_persistent. intros [[? []]|]; simpl; by apply _. Qed.
-  Instance weak_interp_read_persistent i γs γsw l γw t s v :
+  Local Instance weak_interp_read_persistent i γs γsw l γw t s v :
     Persistent (weak_interp P2 l i γs γsw false (l >> 1) γw t s v).
   Proof.
     intros. apply bi.exist_persistent.
@@ -730,8 +730,8 @@ Section arc.
           iSplitR""; [iExists (Some (q',n))|iExists (Z.pos n)].
           * iSplitL""; [done|]. by iFrame.
           * iPureIntro. split; [done|split].
-        + iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(?&?&EQ&?).
-          rewrite /StrongTok. iFrame "St". done. }
+        + iDestruct (StrongTok_Auth_agree with "[$SA St]") as %(?&?&EQ&?); [|done].
+          rewrite /StrongTok. iFrame "St". }
     iIntros "!>" (t' [] v'). iDestruct 1 as "(_ & RR' & IS & Rs & St & SMA)".
     iDestruct "Rs" as (z) "[% %]". subst v'.
     iDestruct (GPS_SWSharedReaders_join with "SR2 RR'") as "SR". rewrite Qp_div_2.
@@ -1319,7 +1319,7 @@ Section arc.
         { rewrite /Dt'. case decide => ?; last first.
           { rewrite right_id_L /StrDowns. iFrame. by iIntros "!> !>". }
           iMod (StrDowns_update _ _ _ {[t'']} with "[$SDA SD]") as "($ & $ & Cert)".
-          by rewrite /StrDowns. iIntros "!> !>". by iFrame "Cert". }
+          - by rewrite /StrDowns. - iIntros "!> !>". by iFrame "Cert". }
         iModIntro. iSplitL "Cert".
         { iIntros "!> _ !> !>". iExists (None, Some $ Cinl (q', n)).
           do 2 (iSplit; [done|]). destruct n; simpl; [done..|].
@@ -1636,8 +1636,8 @@ Section arc.
               first by iApply (WeakAuth_drop with "[$WA $Wt]").
             by rewrite -Pplus_one_succ_l Pos.succ_pred. }
         iIntros "!>". iSplitL "SDA".
-        { rewrite /Q decide_False. by iFrame "SDA".
-          rewrite Z2Pos.inj_add; by lia. }
+        { rewrite /Q decide_False.
+          - by iFrame "SDA". - rewrite Z2Pos.inj_add; by lia. }
         iDestruct (GPS_SWSharedReaders_join with "R' R") as "R".
         iDestruct (GPS_SWSharedWriter_Reader_update with "W' R") as "[W' R]".
         iDestruct (WkUps_join with "[$WU $WU']") as "WU".
@@ -2493,9 +2493,8 @@ Section arc.
           apply (irreflexive_eq (R:=Pos.lt) t4 t4); [done|].
           eapply Pos.lt_le_trans; [|by apply Le7].
           eapply Pos.le_lt_trans; [|by apply Ext7].
-          etrans; [|by apply Ext']. case decide; case decide; [done..| |].
-          move => ? /Pos.lt_nle ?. by eapply Pos.lt_le_incl, Pos.le_lt_trans.
-          move => ? /Pos.lt_nle ?. by apply Pos.lt_le_incl.
+          etrans; [|by apply Ext'].
+          case decide; case decide; [done..| |]; clear; lia.
         + iDestruct (WeakUpAuth_Cert_include with "[$WUA $Cert]")
             as %Le7%elem_of_subseteq_singleton%MAX5. exfalso.
           apply (irreflexive_eq (R:=Pos.lt) t5 t5); [done|].
@@ -2567,9 +2566,10 @@ Section arc.
       { iApply (arc_inv_join with "SMA [SDA] WUA IS IW"); by iExists _. }
       iModIntro. wp_seq. iApply "HΦ". iFrame "HP".
       iExists _,_,_,_. iFrame "St tok SW SM SD oW". iSplitL "".
-      iExists _,_. iFrame (MAX4) "SR4". iExists _,_. iFrame "WW".
-      iPureIntro. move => ? /elem_of_union [/MAX1->|/elem_of_singleton -> //].
-      by apply Pos.lt_le_incl.
+      + iExists _,_. iFrame (MAX4) "SR4".
+      + iExists _,_. iFrame "WW".
+        iPureIntro. move => ? /elem_of_union [/MAX1->|/elem_of_singleton -> //].
+        by apply Pos.lt_le_incl.
   Qed.
 
   Lemma try_unwrap_full_spec {HPn : HP2} γi γs γw γsw l q tid :
@@ -2714,7 +2714,8 @@ Section arc.
       iIntros "(SDA & tok & tok' & VR)". iSplit; last iSplit.
       - iDestruct 1 as ([iS st] Eq') "[WA WI]". inversion Eq' as [Eq1]. clear Eq'.
         iDestruct (WeakAuth_strong with "[$WA $oW]") as %[qs ?]. subst iS.
-        destruct st as [[[]| |]|]. exfalso. lia. by exfalso. by exfalso.
+        destruct st as [[[]| |]|].
+        { exfalso. lia. } { by exfalso. } { by exfalso. }
         iDestruct "WI" as "(% & $ & WI)". iDestruct "WI" as (Ut) "(tokW&?&WU&?)".
         iCombine "tok" "tok'" as "tok". rewrite -Qp_div_add_distr Eq.
         iCombine "tok" "tokW" as "tok". iDestruct ("FR" with "tok VR") as "#$".

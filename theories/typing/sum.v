@@ -3,7 +3,7 @@ From iris.algebra Require Import list.
 From iris.bi Require Import fractional.
 From lrust.typing Require Import lft_contexts.
 From lrust.typing Require Export type.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Section sum.
   Context `{!typeG Σ}.
@@ -74,7 +74,7 @@ Section sum.
     iMod (bor_sep with "LFT Hown") as "[Hmt Hown]"; first solve_ndisj.
     iMod ((nth i tyl emp0).(ty_share) with "LFT Hown Htok") as "[#Hshr $]"; try done.
     iMod (bor_fracture with "LFT Hmt") as "H'"; [|done|by eauto].
-    split. done. apply _.
+    split; [done|apply _].
   Qed.
   Next Obligation.
     iIntros (tyl κ κ' tid l) "#Hord H".
@@ -178,8 +178,8 @@ Section sum.
   Proof.
     intros HFA. split.
     - intros tid vl.
-      cut (∀ i vl', Persistent (ty_own (nth i tyl emp0) tid vl')). by apply _.
-      intros. apply @copy_persistent.
+      cut (∀ i vl', Persistent (ty_own (nth i tyl emp0) tid vl')). { by apply _. }
+      intros. apply : copy_persistent.
       edestruct nth_in_or_default as [| ->]; [by eapply List.Forall_forall| ].
       split; first by apply _. iIntros (????????) "? []".
     - intros κ tid E F l q ? HF.

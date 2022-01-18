@@ -2,8 +2,9 @@ From iris.algebra Require Import csum auth excl frac gmap agree gset numbers.
 From lrust.lifetime.model Require Import boxes.
 From lrust.lifetime Require Export lifetime_sig.
 From gpfsl.algebra Require Export lattice_cmra.
-Set Default Proof Using "Type".
-Import uPred.
+
+From iris.prelude Require Import options.
+
 Implicit Types (Lat : latticeT) (E : coPset).
 
 Definition inhN : namespace := lftN .@ "inh".
@@ -19,7 +20,7 @@ Module Export lft_notation.
 End lft_notation.
 
 Definition static : lft := (∅ : gmultiset _).
-Instance lft_intersect : Meet lft := λ κ κ', κ ⊎ κ'.
+Global Instance lft_intersect : Meet lft := λ κ κ', κ ⊎ κ'.
 
 Definition positive_to_lft (p : positive) : lft := {[+ p +]}.
 Inductive bor_state {Lat} :=
@@ -68,7 +69,7 @@ Definition lftPreG' := lftPreG.
 Definition lftΣ Lat : gFunctors :=
   #[ boxΣ Lat; GFunctor (authR (alftUR Lat)); GFunctor (authR ilftUR);
      GFunctor (authR (borUR Lat)); GFunctor (authR natUR);  GFunctor (authR inhUR) ].
-Instance subG_lftPreG Lat Σ :
+Global Instance subG_lftPreG Lat Σ :
   subG (lftΣ Lat) Σ → lftPreG Σ Lat.
 Proof. solve_inG. Qed.
 
@@ -87,7 +88,7 @@ Section defs.
   Context `{!invGS Σ, !lftG Σ Lat userE}.
 
   Notation iProp := (iProp Σ).
-  Notation monPred := (monPred (lat_bi_index Lat) (uPredI (iResUR Σ))).
+  Notation monPred := (monPred (lat_bi_index Lat) (iPropI Σ)).
 
   Definition lft_tok (q : Qp) (κ : lft) : monPred :=
     ([∗ mset] Λ ∈ κ, ∃ V, monPred_in V ∗
@@ -213,11 +214,11 @@ Section defs.
     (∃ κ', lft_incl κ κ' ∗ raw_bor κ' P)%I.
 End defs.
 
-Instance: Params (@lft_bor_alive) 6 := {}.
-Instance: Params (@lft_inh) 6 := {}.
-Instance idx_bor_params : Params (@idx_bor) 6 := {}.
-Instance: Params (@raw_bor) 5 := {}.
-Instance bor_params : Params (@bor) 5 := {}.
+Global Instance: Params (@lft_bor_alive) 6 := {}.
+Global Instance: Params (@lft_inh) 6 := {}.
+Global Instance idx_bor_params : Params (@idx_bor) 6 := {}.
+Global Instance: Params (@raw_bor) 5 := {}.
+Global Instance bor_params : Params (@bor) 5 := {}.
 
 Notation "q .[ κ ]" := (lft_tok q κ)
     (format "q .[ κ ]", at level 2, left associativity) : bi_scope.
@@ -247,8 +248,8 @@ Lemma lft_vs_inv_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Vs I n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   lft_vs_inv_go κ f Vs I ≡{n}≡ lft_vs_inv_go κ f' Vs I.
 Proof.
-  intros Hf. apply sep_ne, big_opS_ne=> // κ' ?.
-  apply forall_ne=> Hκ. by rewrite Hf.
+  intros Hf. apply bi.sep_ne, big_opS_ne=> // κ' ?.
+  apply bi.forall_ne=> Hκ. by rewrite Hf.
 Qed.
 
 Lemma lft_vs_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) Pb Pb' Pi Pi' n :
@@ -265,7 +266,7 @@ Lemma lft_inv_alive_go_ne κ (f f' : ∀ κ', κ' ⊂ κ → monPred) n :
   (∀ κ' (Hκ : κ' ⊂ κ), f κ' Hκ ≡{n}≡ f' κ' Hκ) →
   lft_inv_alive_go κ f ≡{n}≡ lft_inv_alive_go κ f'.
 Proof.
-  intros Hf. apply exist_ne=> Pb; apply exist_ne=> Pi. by rewrite lft_vs_go_ne.
+  intros Hf. apply bi.exist_ne=> Pb; apply bi.exist_ne=> Pi. by rewrite lft_vs_go_ne.
 Qed.
 
 Lemma lft_inv_alive_unfold κ :
@@ -282,7 +283,7 @@ Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) Vs :
     own_ilft_auth I ∗
     [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' (Vs κ').
 Proof.
-  rewrite /lft_vs_inv /lft_vs_inv_go. by setoid_rewrite pure_impl_forall.
+  rewrite /lft_vs_inv /lft_vs_inv_go. by setoid_rewrite bi.pure_impl_forall.
 Qed.
 Lemma lft_vs_unfold κ Pb Pi :
   lft_vs κ Pb Pi ⊣⊢ ∃ (Vκ : Lat) (n : nat), monPred_in Vκ ∗

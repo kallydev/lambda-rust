@@ -4,7 +4,8 @@ From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
 From lrust.logic Require Import gps.
 From lrust.lifetime Require Import at_borrow.
-Set Default Proof Using "Type".
+
+From iris.prelude Require Import options.
 
 Definition mklock_unlocked : val := λ: ["l"], "l" <- #false.
 Definition mklock_locked : val := λ: ["l"], "l" <- #true.
@@ -22,7 +23,7 @@ Class lockG Σ := LockG {
 
 Definition lockΣ : gFunctors := #[gpsΣ unitProtocol; atomicΣ].
 
-Instance subG_lockΣ {Σ} : subG lockΣ Σ → lockG Σ.
+Global Instance subG_lockΣ {Σ} : subG lockΣ Σ → lockG Σ.
 Proof. solve_inG. Qed.
 
 Section proof.

@@ -6,7 +6,7 @@ From lrust.lang Require Import notation.
 From gpfsl.gps Require Import middleware protocols.
 From gpfsl.logic Require Import view_invariants.
 
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 (** The CMRAs we need. *)
 
@@ -76,7 +76,7 @@ Class arcG Σ := {
   Arc_viewInv :> view_invG Σ;
 }.
 Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol; atomicΣ; view_invΣ].
-Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
+Global Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
 Proof. solve_inG. Qed.
 
 Definition Z_of_arcweak_st (st : weak_stUR) : Z :=
@@ -159,7 +159,7 @@ Section ArcGhost.
   Qed.
   Global Instance StrMoves_asfractional γ q Mt :
     AsFractional (StrMoves γ q Mt) (λ q, StrMoves γ q Mt) q.
-  Proof. split. done. apply _. Qed.
+  Proof. split; [done|apply _]. Qed.
   Global Instance StrDowns_fractional γ Dt : Fractional (λ q, StrDowns γ q Dt).
   Proof.
     rewrite /Fractional => p q. rewrite -embed_sep -own_op.
@@ -171,7 +171,7 @@ Section ArcGhost.
   Qed.
   Global Instance StrDowns_asfractional γ q Dt :
     AsFractional (StrDowns γ q Dt) (λ q, StrDowns γ q Dt) q.
-  Proof. split. done. apply _. Qed.
+  Proof. split; [done|apply _]. Qed.
   Global Instance WkUps_fractional γ Ut : Fractional (λ q, WkUps γ q Ut).
   Proof.
     rewrite /Fractional => p q. rewrite -embed_sep -own_op.
@@ -182,7 +182,7 @@ Section ArcGhost.
   Qed.
   Global Instance WkUps_asfractional γ q Ut :
     AsFractional (WkUps γ q Ut) (λ q, WkUps γ q Ut) q.
-  Proof. split. done. apply _. Qed.
+  Proof. split; [done|apply _]. Qed.
 
   (* move_self *)
   Local Notation moveSAuth Mt
@@ -369,7 +369,7 @@ Section ArcGhost.
     iDestruct (@own_valid _ arcUR with "WU")
       as %[_ [_ [[VAL _]%auth_frag_valid_1 _]]].
     iPureIntro. simpl in VAL.
-    have Lt: (1 < 1 + q)%Qp. apply Qp_lt_sum. by eexists.
+    have Lt: (1 < 1 + q)%Qp. { apply Qp_lt_sum. by eexists. }
     apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].
     eapply Qp_lt_le_trans; [apply Lt|done].
   Qed.
@@ -403,8 +403,9 @@ Section ArcGhost.
     inversion Eq1. subst q1. exists q', n. split; [done|].
     destruct Eq3 as [[Eq3 Eq4]|[[q'' Le1] Le2%pos_included]%prod_included].
     - inversion Eq3. inversion Eq4. simpl in *. by subst.
-    - simpl in *. rewrite decide_False. exists q''. by rewrite Le1 frac_op.
-      move => ?. by subst n.
+    - simpl in *. rewrite decide_False.
+      + exists q''. by rewrite Le1 frac_op.
+      + move => ?. by subst n.
   Qed.
 
   Lemma WeakTok_Auth_agree γ st q :
@@ -426,7 +427,8 @@ Section ArcGhost.
       subst qn. exists q', weak, st'. split; [done|]. inversion Eq2. subst.
       apply prod_included in INCL as [[q'' Eq] INCLs%pos_included]. simpl in *.
       rewrite decide_False.
-      exists q''. by rewrite Eq frac_op. move => ?. by subst weak.
+      + exists q''. by rewrite Eq frac_op.
+      + move => ?. by subst weak.
   Qed.
 
   Lemma StrongAuth_first_tok γ :
@@ -571,7 +573,7 @@ Section ArcGhost.
     iDestruct (@own_valid _ arcUR with "own") as %[[_ VAL] _]. simpl in VAL.
     iPureIntro. move : VAL. rewrite -auth_frag_op -pair_op -Some_op frac_op.
     move => /auth_frag_valid /= [/= ? _].
-    have Lt: (1 < 1 + q)%Qp. apply Qp_lt_sum. by eexists.
+    have Lt: (1 < 1 + q)%Qp. { apply Qp_lt_sum. by eexists. }
     apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].
     eapply Qp_lt_le_trans; [apply Lt|done].
   Qed.
@@ -584,7 +586,7 @@ Section ArcGhost.
     iDestruct (StrMoves_fractional with "[$SM $SM']") as "SM".
     iDestruct (@own_valid _ arcUR with "SM") as %[_ [[[[VAL _]%auth_frag_valid_1 _] _] _]].
     iPureIntro. simpl in VAL.
-    have Lt: (1 < 1 + q)%Qp. apply Qp_lt_sum. by eexists.
+    have Lt: (1 < 1 + q)%Qp. { apply Qp_lt_sum. by eexists. }
     apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].
     eapply Qp_lt_le_trans; [apply Lt|done].
   Qed.

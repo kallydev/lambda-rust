@@ -2,11 +2,13 @@ From lrust.lifetime Require Export primitive.
 From lrust.lifetime Require Import faking.
 From iris.algebra Require Import csum auth frac gmap agree gset numbers excl.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type*".
+From iris.prelude Require Import options.
 
 Section creation.
 Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
 Implicit Types κ : lft.
+
+Local Set Default Proof Using "Type*".
 
 Lemma lft_kill (I : gmap lft lft_names) (K K' : gset lft) (κ : lft) (Vs : lft → Lat) :
   (∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
@@ -114,7 +116,7 @@ Proof.
   { iExists (λ _, inhabitant). repeat (iSplit; [by auto|]). by rewrite !big_sepS_empty. }
   destruct (minimal_exists_L (⊂) K) as (κ & HκK & Hκmin); first done.
   rewrite big_sepS_delete //. iDestruct "HK" as "[Hinv HK]".
-  iDestruct (IH with "HK") as (Vs) "(Hhv0 & Hmono & HK)". set_solver +HκK.
+  iDestruct (IH with "HK") as (Vs) "(Hhv0 & Hmono & HK)". { set_solver +HκK. }
   iDestruct "Hmono" as %Hmono.
   rewrite /lft_inv. iDestruct "Hinv" as (Vκ) "[Hhv Hinv]".
   iDestruct "Hhv" as %Hhv. iDestruct "Hhv0" as %Hhv0.
@@ -198,8 +200,8 @@ Proof.
   assert (EQAΛ : A !! Λ ≡ Some (true, V'0)).
   { rewrite lookup_fmap in Eqs. revert Eqs.
     case: (A!!Λ)=>[[[]?]|]; (try by inversion 1); intros EQ%(inj Some).
-    by apply (inj Cinl), (inj2 pair) in EQ; do 2 f_equiv; naive_solver.
-    by inversion EQ. }
+    - by apply (inj Cinl), (inj2 pair) in EQ; do 2 f_equiv; naive_solver.
+    - by inversion EQ. }
   iDestruct (exists_Vs with "Hinv") as (Vs) "(>% & >% & Hinv)".
   iMod (own_update_2 with "HA HΛ") as "[HA HΛ]".
   { apply Some_equiv_eq in Eqs as (? & ? & ?).
@@ -213,7 +215,7 @@ Proof.
   { rewrite HI=>κ. rewrite elem_of_union elem_of_filter. split.
     - intros HκK. split; [by auto|]. destruct (decide (Λ ∈ κ)) as [|HΛκ]; [by auto|left].
       destruct (lft_alive_or_dead_in A κ) as [(Λ'&HΛ'&EQΛ')|[Hal|?]]=>//.
-      + exfalso. assert (κ ∈ dom (gset _) I). by set_solver+HI HκK.
+      + exfalso. assert (κ ∈ dom (gset _) I). { by set_solver+HI HκK. }
         assert (lft_has_view A κ (Vs κ)) as Hhv' by auto.
         specialize (Hhv' Λ' HΛ'). by rewrite EQΛ' in Hhv'.
       + edestruct HK=>//. set_solver + Hal HΛκ HκK HI.
@@ -256,6 +258,6 @@ Proof.
   - rewrite big_sepS_impl /lft_inv. iApply "HinvK".
     iIntros "!>" (κ [? HκK]%elem_of_K) "Hdead". iExists (Vs κ). iSplitR; [by auto|].
     iRight. iFrame. iPureIntro. destruct HκK.
-      by apply lft_dead_in_insert_false. by apply lft_dead_in_insert_false'.
+    + by apply lft_dead_in_insert_false. + by apply lft_dead_in_insert_false'.
 Qed.
 End creation.

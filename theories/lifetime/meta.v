@@ -1,7 +1,8 @@
 From iris.algebra Require Import dyn_reservation_map agree.
 From iris.proofmode Require Import tactics.
 From lrust.lifetime Require Export lifetime.
-Set Default Proof Using "Type".
+
+From iris.prelude Require Import options.
 
 (** This module provides support for attaching metadata (specifically, a
 [gname]) to a lifetime (as is required for types using branding). *)
@@ -11,7 +12,7 @@ Class lft_metaG Σ := LftMetaG {
 }.
 Definition lft_metaΣ : gFunctors :=
   #[GFunctor (dyn_reservation_mapR (agreeR gnameO))].
-Instance subG_lft_meta Σ :
+Global Instance subG_lft_meta Σ :
   subG (lft_metaΣ) Σ → lft_metaG Σ.
 Proof. solve_inG. Qed.
 

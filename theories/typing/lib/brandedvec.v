@@ -4,7 +4,7 @@ From lrust.lang Require Import notation new_delete.
 From lrust.lifetime Require Import meta at_borrow.
 From lrust.typing Require Import typing.
 From lrust.typing.lib Require Import option.
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Definition brandidx_stR := max_natUR.
 Class brandidxG Σ := BrandedIdxG {
@@ -14,7 +14,7 @@ Class brandidxG Σ := BrandedIdxG {
 
 Definition brandidxΣ : gFunctors
   := #[GFunctor (authR brandidx_stR); lft_metaΣ].
-Instance subG_brandidxΣ {Σ} : subG brandidxΣ Σ → brandidxG Σ.
+Global Instance subG_brandidxΣ {Σ} : subG brandidxΣ Σ → brandidxG Σ.
 Proof. solve_inG. Qed.
 
 Definition brandidxN := lrustN .@ "brandix".

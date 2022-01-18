@@ -5,8 +5,7 @@ From gpfsl.logic Require Import na_invariants.
 From lrust.lang Require Import notation.
 From lrust.lifetime Require Import lifetime frac_borrow.
 From lrust.typing Require Import typing.
-
-Set Default Proof Using "Type".
+From iris.prelude Require Import options.
 
 Class typePreG Σ := PreTypeG {
   type_preG_heapG :> noprolGpreS Σ;
@@ -17,7 +16,7 @@ Class typePreG Σ := PreTypeG {
 
 Definition typeΣ : gFunctors :=
   #[noprolΣ; lftΣ view_Lat; na_invΣ view_Lat; GFunctor (constRF fracR)].
-Instance subG_typePreG {Σ} : subG typeΣ Σ → typePreG Σ.
+Global Instance subG_typePreG {Σ} : subG typeΣ Σ → typePreG Σ.
 Proof. solve_inG. Qed.
 
 Section type_soundness.
@@ -45,10 +44,10 @@ Section type_soundness.
     iMod na_alloc as (tid2) "Htl". set (Htype := TypeG _ _ _ _ _).
     set (tid := {| tid_na_inv_pool := tid2; tid_tid := tid1 |}).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
-    iApply (Hmain Htype [] [] $! tid 1%Qp with "LFT [] Htl [] []").
-    { by rewrite /elctx_interp big_sepL_nil. }
-    { by rewrite /llctx_interp big_sepL_nil. }
-    { by rewrite tctx_interp_nil. }
+    { iApply (Hmain Htype [] [] $! tid 1%Qp with "LFT [] Htl [] []").
+      - by rewrite /elctx_interp big_sepL_nil.
+      - by rewrite /llctx_interp big_sepL_nil.
+      - by rewrite tctx_interp_nil. }
     clear Hrtc Hmain main. iIntros (main) "(Htl & _ & Hmain & _)".
     iDestruct "Hmain" as (?) "[EQ Hmain]".
     rewrite eval_path_of_val. iDestruct "EQ" as %[= <-].

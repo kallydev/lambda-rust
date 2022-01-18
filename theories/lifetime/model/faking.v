@@ -1,11 +1,14 @@
 From lrust.lifetime.model Require Export primitive.
 From iris.algebra Require Import csum auth excl frac gmap agree gset numbers.
 From iris.proofmode Require Import tactics.
-Set Default Proof Using "Type*".
+
+From iris.prelude Require Import options.
 
 Section faking.
 Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat bot}.
 Implicit Types κ : lft.
+
+Local Set Default Proof Using "Type*".
 
 Lemma ilft_create A I κ :
   own_alft_auth A -∗ own_ilft_auth I -∗ ▷ ([∗ set] κ ∈ dom _ I, lft_inv A κ)
@@ -38,8 +41,8 @@ Proof.
   { iSplit.
     - rewrite /lft_inv_dead. iExists True%I, bot. iFrame "Hcnt".
       iSplit; [done|]. iSplitL "Hbor"; last by iApply "Hinh". rewrite /lft_bor_dead.
-      iExists ∅, True%I. rewrite !fmap_empty.
-      iSplitL "Hbor". iExists γs. by iFrame. iApply box_alloc.
+      iExists ∅, True%I. rewrite !fmap_empty. iSplitL "Hbor".
+      + iExists γs. by iFrame. + iApply box_alloc.
     - rewrite lft_inv_alive_unfold. iExists True%I, True%I. iSplitL "Hbor".
       { rewrite /lft_bor_alive. iExists ∅.
         rewrite /to_borUR !fmap_empty big_sepM_empty monPred_at_emp (right_id ).
