@@ -16,7 +16,7 @@ Section join_handle.
     {| ty_size := 1;
        ty_own _ vl :=
          match vl return _ with
-         | [ #(LitLoc l) ] => ∃ γc γe, join_handle spawnN γc γe l (join_inv ty)
+         | [ #(LitLoc l) ] => ∃ γc, join_handle spawnN γc l (join_inv ty)
          | _ => False
          end%I;
        ty_shr κ _ l := True%I |}.
@@ -32,7 +32,7 @@ Section join_handle.
   Proof.
     iIntros "#Hincl". iSplit; first done. iSplit; iModIntro.
     - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
-      simpl. iDestruct "Hvl" as (γc γe) "Hvl". iExists γc, γe.
+      simpl. iDestruct "Hvl" as (γc) "Hvl". iExists γc.
       iApply (join_handle_impl with "[] Hvl"). iIntros "!> * Hown" (tid').
       iDestruct (box_type_incl with "Hincl") as "{Hincl} (_ & Hincl & _)".
       iApply "Hincl". done.
@@ -94,8 +94,8 @@ Section spawn.
       iApply (spawn_spec _ (join_inv retty) with "[-]");
         last first; last simpl_subst.
       { iIntros "!> *". rewrite tctx_interp_singleton tctx_hasty_val.
-        iIntros "?". iExists _,_. by iFrame. }
-      iIntros (γc γe c tid') "Hfin". iMod na_alloc as (tid2) "Htl". wp_let. wp_let. unlock.
+        iIntros "?". iExists _. by iFrame. }
+      iIntros (γc c tid') "Hfin". iMod na_alloc as (tid2) "Htl". wp_let. wp_let. unlock.
       iApply (type_call_iris _ [] () [_] _ (Build_thread_id tid2 tid') with "LFT HE Htl [] Hf' [Henv]");
       (* The `solve_typing` here shows that, because we assume that `fty` and `retty`
          outlive `static`, the implicit requirmeents made by `call_once` are satisifed. *)
@@ -126,7 +126,7 @@ Section spawn.
                              (λ r, [r ◁ box retty])); try solve_typing; [|].
     { iIntros (tid qmax) "#LFT _ $ $".
       rewrite tctx_interp_singleton tctx_hasty_val. iIntros "Hc".
-      destruct c' as [[|c'|]|]; try done. iDestruct "Hc" as (??) "Hc".
+      destruct c' as [[|c'|]|]; try done. iDestruct "Hc" as (?) "Hc".
       iApply (join_spec with "Hc"); [solve_ndisj..|]. iNext. iIntros "* Hret".
       rewrite tctx_interp_singleton tctx_hasty_val. done. }
     iIntros (r); simpl_subst. iApply type_delete; [solve_typing..|].
