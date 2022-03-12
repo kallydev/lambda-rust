@@ -20,6 +20,7 @@ Section smallvev_push.
         fn: ["self"; "v"] :=    
             let: "self'" := !"self" in delete [ #1; "self"];;
             let: "tag" := !"self'" in 
+            withcont: "push":
             if: "tag" then (* array mode *)
                 let: "len" := !("self'" +ₗ #2) in
                 if: ( "len" + #1)  ≤ #n then
@@ -28,14 +29,17 @@ Section smallvev_push.
                     let: "r" := new [ #0] in return: ["r"]
                 else (* ruh-roh gotta allocate a vector and copy everything over*) 
                     ("self'" +ₗ #1) <- ("self'" +ₗ #4);;
-                    "self'" <- #false;;
-                    let: "r" := new [ #0] in return: ["r"]
-            else (* vector mode *)
+                    "self'" <- #false;; "push" []
+            else 
+                "push" []
+            (* vector mode *)
+            cont: "push" [] := 
                 let: "vec_push" := vec_push ty in
                 let: "vec" := new [ #1] in
                 "vec" <- "self'" +ₗ #1;;
                 letcall: "r" := "vec_push" ["vec"; "v"]  in
                 return: ["r"]
+
            .
 
     Definition smallvec_push_type {𝔄} (ty: type 𝔄) (n : nat ) :
@@ -61,13 +65,72 @@ Section smallvev_push.
         move: Eq2. set ξ := PrVar _ ξi=> Eq2.
         iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
         iMod (bor_acc_cons with "LFT Bor α") as "[(%&%& #⧖u & Pc & ↦vec) ToBor]"; [done|].
+        set bor_body := (∃ (vπ'0 : proph (pv_ty ξ)) (d'0 : nat), ⧖(S d'0) ∗ .PC[ξ] vπ'0 d'0 ∗ (∃ vl : list val, v' ↦∗ vl ∗ ty_own (smallvec n ty) vπ'0 d'0 tid vl))%I.
         wp_seq. iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
 
         rewrite split_mt_smallvec. case du as [|du]=>//.
         iDestruct "↦vec" as (tag ? len ex aπl Eq1) "(↦ & ↦tys)".
         rewrite !heap_mapsto_vec_cons shift_loc_assoc. iDestruct "↦" as "(↦₀ & ? & ↦len & ↦v)".
 
-        wp_read. wp_let. wp_if. case tag.
+        wp_read. wp_let.
+        
+        set push := (rec: "push" _ := _)%E.
+
+        iAssert (
+            v' ↦ #false  -∗
+            (∃ wl' : list val,
+                           ⌜(n * ty_size ty)%nat =
+                            (len * ty_size ty + length wl')%nat⌝
+                           ∗ (v' +ₗ 4 +ₗ[ty] len) ↦∗ wl') -∗
+            (* (∃ vl : list val, (v' +ₗ 1) ↦∗ vl ∗ ty_own (vec_ty ty) vπ' (S du) tid vl) -∗ *)
+              (cctx_interp tid postπ _) -∗
+              na_own tid ⊤ -∗
+              (q'.[α] ={⊤}=∗ llctx_interp [_ ⊑ₗ []] 1)%I -∗
+              tctx_elt_interp tid (x ◁ box ty) aπ -∗
+              (∀ Q : iPropI Σ, ▷ (▷ Q ={↑lft_userN}=∗ ▷ bor_body) -∗ ▷ Q ={⊤}=∗ &{α} Q ∗ q'.[α]) -∗
+             WP push [] {{ _, cont_postcondition }})%I with "[]" as "push".
+        {   
+            iIntros "/= ↦₀ ↦tl C Na ToL Tx ToBor".
+        (* rewrite !heap_mapsto_vec_cons. iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)". *)
+        rewrite /push. wp_rec.
+          
+        iMod ("ToBor" $! (∃ (vπ' : proph _) d', ((v' +ₗ 1) ↦∗: (vec_ty ty).(ty_own) vπ' d' tid) ∗ .PC[ξ] vπ' d' ∗ ⧖ (S d'))%I 
+        with "[↦₀ ↦tl] []") as "[? tok]".
+        {   iIntros "!> Hvec". iDestruct "Hvec" as (vπ' d') "(Hvals & ? & ?)". rewrite /bor_body.
+            iExists vπ', d'. iFrame. iDestruct "Hvals" as (vl) "(>v1 & Hvec)".
+            case d' as [|d]=>//; [admit|]. (*trivial false in left case*)
+            iModIntro. iNext. (*provs wrong, forgot how to eliminate modalities *)
+            iDestruct "Hvec" as (l' len' ex' aπl') "([-> %] & ?)".
+            iCombine "↦₀ v1" as "v0".
+            rewrite -heap_mapsto_vec_cons.
+            (* iCombine "v0 ↦tl" as "v0".
+            rewrite -heap_mapsto_vec_app. *)
+            iExists _. iFrame. iExists false. simpl. 
+            iExists false, l', len', ex', _, aπl'.
+            simpl. iFrame. done.
+
+         } {admit. }
+        iMod ("ToL" with "tok") as "L".
+        (* with "[↦₀ ↦tl] [↦v ↦vec Pc ]") as "[o tok]". *)
+
+        iAssert (tctx_elt_interp tid (#v' +ₗ #1 ◁ &uniq{α} (vec_ty ty)) vπ ) with "[]" as "te".
+        { admit. }
+        iApply (type_val (ℭ := ()) (𝔅l := [(listₛ 𝔄 * listₛ 𝔄)%ST;𝔄]) _ _ 
+            (fn<α>(∅; &uniq{α} (vec_ty ty), ty) → ()) +[_; _] _ _ _ _ _ 
+            (λ p '(-[Φ; a; b]), Φ p -[a; b]) $! _  _ -[vπ;aπ]
+             with "LFT TIME PROPH UNIQ E Na L C [] [Obs]"). apply vec_push_type.
+            admit.
+            admit.
+        Unshelve.
+             [$] [Obs]").
+
+        
+        
+        rewrite /=. rewrite -shift_loc_assoc -!heap_mapsto_vec_cons.
+            iDestruct "↦tys" as (?) "(% & ↦tl & ↦vec)".
+
+        }
+        rewrite /push. wp_let. wp_if. case tag.
         {  iDestruct "↦tys" as "(Z & ↦vec)". iDestruct "↦vec" as (tl) "(% & ↦tl)".
             set vπ' := λ π, (lapply (vsnoc aπl aπ) π, π ξ).
             wp_op. wp_read. wp_let. wp_op. wp_op. wp_if. case_eq (bool_decide (len + 1 ≤ n)%Z) => ?.
@@ -103,14 +166,16 @@ Section smallvev_push.
                 move: (equal_f Eq1 π) (equal_f Eq2 π)=>/=. case (vπ π)=>/= ??->-> Imp Eq.
                 apply Imp. move: Eq. by rewrite vec_to_list_snoc lapply_app.
             }
-            {
+            { wp_op. wp_op. wp_write. wp_write.
+                iApply ( "push" with "[] ToBor"). admit.
 
             }
         
         
         
         }
-        { 
+        { iApply ("push" with "[] ToBor"). admit.
+        } 
             rewrite /=. rewrite -shift_loc_assoc -!heap_mapsto_vec_cons.
             iDestruct "↦tys" as (?) "(% & ↦tl & ↦vec)".
             iMod ("ToBor" $! (∃ (vπ' : proph _) d', ((v' +ₗ 1) ↦∗: (vec_ty ty).(ty_own) vπ' d' tid) ∗ .PC[ξ] vπ' d' ∗ ⧖ (S d'))%I with "[↦₀ ↦tl] [↦v ↦vec Pc ]") as "[o tok]".
