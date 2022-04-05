@@ -41,6 +41,7 @@ Section mutexguard.
       rewrite heap_mapsto_vec_singleton. iFrame "↦". iExists _, _. by iFrame.
   Qed.
 
+  (* Rust's sync::MutexGuard<'a, T> *)
   Program Definition mutexguard {𝔄} (κ: lft) (ty: type 𝔄) : type (predₛ 𝔄) := {|
     ty_size := 1;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
     (* One logical step is required for [ty_share] *)
@@ -193,6 +194,7 @@ Section mutexguard.
       letalloc: "g" <- "m" in
       delete [ #1; "bm"];; return: ["g"].
 
+  (* Rust's Mutex::lock *)
   Lemma mutex_lock_type {𝔄} (ty: type 𝔄) :
     typed_val mutex_lock (fn<α>(∅; &shr{α} (mutex ty)) → mutexguard α ty)
       (λ post '-[Φ], post Φ).
@@ -205,10 +207,10 @@ Section mutexguard.
     iDestruct "↦mtx" as (?) "(↦m &%&%&>->& ? & ? & #At)". wp_read. wp_let.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     wp_apply (acquire_spec with "[] α"). { by iApply (mutex_acc with "LFT At"). }
-    iIntros "[Bor α]". wp_seq. wp_bind (new _). iApply wp_new; [done..|].
-    iIntros "!>% [†g ↦g]". wp_let. rewrite heap_mapsto_vec_singleton. wp_write.
-    wp_bind (delete _). rewrite -heap_mapsto_vec_singleton freeable_sz_full.
-    iApply (wp_delete with "[$↦m $†m]"); [done|]. iIntros "!>_". do 3 wp_seq.
+    iIntros "[Bor α]". wp_seq. wp_apply wp_new; [done..|]. iIntros (?) "[†g ↦g]".
+    wp_let. rewrite heap_mapsto_vec_singleton. wp_write.
+    rewrite -heap_mapsto_vec_singleton freeable_sz_full.
+    wp_apply (wp_delete with "[$↦m $†m]"); [done|]. iIntros "_". do 3 wp_seq.
     iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[_] with "Na L [-] Obs").
     rewrite/= right_id (tctx_hasty_val #_). iExists _. iSplit; [done|].
@@ -222,6 +224,7 @@ Section mutexguard.
       letalloc: "r" <- "m" +ₗ #1 in
       delete [ #1; "g"];; return: ["r"].
 
+  (* Rust's MutexGuard::deref_mut *)
   Lemma mutexguard_deref_uniq_type {𝔄} Ψ (ty: type 𝔄) :
     typed_val mutexguard_deref
       (fn<(α, β)>(∅; &uniq{α} (mutexguard β ty)) → &uniq{α} (!{Ψ} ty))
@@ -256,7 +259,7 @@ Section mutexguard.
     iMod (bor_sep_persistent with "LFT Bor α") as "(#β⊑κ & Bor & α)"; [done|].
     do 2 (iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|]).
     iMod (bor_unnest with "LFT Bor") as "Bor"; [done|]. wp_let. iMod "Bor".
-    wp_bind (new _). iApply wp_new; [done..|]. iIntros "!>% [†r ↦r]".
+    wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]".
     set κ' := _ ⊓ α. iAssert (α ⊑ κ')%I as "#α⊑κ'".
     { iApply lft_incl_glb; [|iApply lft_incl_refl]. iApply lft_incl_trans; [|done].
       iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_l. }
@@ -286,6 +289,7 @@ Section mutexguard.
       iApply proph_obs_impl; [|done]=>/= ?[[[_[Eqv _]]_]?]. by apply Eqv.
   Qed.
 
+  (* Rust's MutexGuard::deref *)
   Lemma mutexguard_deref_shr_type {𝔄} (ty: type 𝔄) :
     typed_val mutexguard_deref
       (fn<(α, β)>(∅; &shr{α} (mutexguard β ty)) → &shr{α} ty)
@@ -328,6 +332,7 @@ Section mutexguard.
       release [!"g"];; delete [ #1; "g"];;
       return: [new [ #0]].
 
+  (* Rust's MutexGuard::drop *)
   Lemma mutexguard_drop_type {𝔄} (ty: type 𝔄) :
     typed_val mutexguard_drop (fn<α>(∅; mutexguard α ty) → ())
       (λ post '-[_], post ()).
@@ -343,7 +348,7 @@ Section mutexguard.
     iIntros "α". wp_seq. iMod ("ToL" with "α L") as "L". wp_bind (delete _).
     rewrite -heap_mapsto_vec_singleton freeable_sz_full.
     iApply (wp_delete with "[$↦g $†g]"); [done|]. iIntros "!>_". do 3 wp_seq.
-    wp_bind (new _). iApply wp_new; [done..|]. iIntros "!>% [†r ↦r]".
+    wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]".
     rewrite cctx_interp_singleton. iApply ("C" $! [# #_] -[_] with "Na L [-] Obs").
     rewrite/= right_id (tctx_hasty_val #_). iExists _. iSplit; [done|].
     rewrite -freeable_sz_full. iFrame "†r". iNext. iExists _. iFrame "↦r".

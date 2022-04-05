@@ -15,6 +15,7 @@ Section vec_index.
       delete [ #1; "v"];; delete [ #1; "i"];;
       return: ["r"].
 
+  (* Rust's Vec::index *)
   (* The precondition requires that the index is within bounds of the list *)
   Lemma vec_index_shr_type {𝔄} (ty: type 𝔄) :
     typed_val (vec_index ty) (fn<α>(∅; &shr{α} (vec_ty ty), int) → &shr{α} ty)
@@ -25,19 +26,19 @@ Section vec_index.
     rewrite !tctx_hasty_val.
     iDestruct "v" as ([|d]) "[⧖ v]"=>//. case v as [[|v|]|]=>//=.
     iDestruct "i" as ([|]) "[_ i]"=>//. case i as [[|i|]|]=>//=.
-    wp_bind (new _). iApply wp_new; [done..|]. iIntros "!>% [†r ↦r]".
+    wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]".
     iDestruct "v" as "[(%vl & ↦v & vec) †v]". move: d=> [|d]//=.
     case vl as [|[[]|][]]=>//=. move: d=> [|d]//=.
     iDestruct "vec" as (??? aπl ->) "[Bor tys]".
     iDestruct "i" as "[(%& ↦i & (%&->&->)) †i]"=>/=.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
-    iMod (frac_bor_acc with "LFT Bor α") as (?) "[(↦₀ & ↦₁ & ↦₂) Toα]"; [done|].
-    rewrite !heap_mapsto_vec_singleton. wp_let. do 3 wp_read. do 2 wp_op. wp_write.
+    iMod (frac_bor_acc with "LFT Bor α") as (?) "[>↦ Toα]"; [done|].
+    rewrite !heap_mapsto_vec_singleton !heap_mapsto_vec_cons !heap_mapsto_vec_nil.
+    iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)". wp_let. do 3 wp_read. do 2 wp_op. wp_write.
     iMod ("Toα" with "[$↦₀ $↦₁ $↦₂]") as "α". iMod ("ToL" with "α L") as "L".
     do 2 rewrite -heap_mapsto_vec_singleton freeable_sz_full.
-    wp_bind (delete _). iApply (wp_delete with "[$↦v $†v]"); [done|].
-    iIntros "!> _". wp_seq. wp_bind (delete _).
-    iApply (wp_delete with "[$↦i $†i]"); [done|]. iIntros "!> _". do 3 wp_seq.
+    wp_apply (wp_delete with "[$↦v $†v]"); [done|]. iIntros "_". wp_seq.
+    wp_apply (wp_delete with "[$↦i $†i]"); [done|]. iIntros "_". do 3 wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& inat &?&->& Lkup &_); [done|].
     move: Lkup. rewrite -vec_to_list_apply -vlookup_lookup'. move=> [In _].
     set ifin := nat_to_fin In. have Eqi: inat = ifin by rewrite fin_to_nat_to_fin.
@@ -52,6 +53,7 @@ Section vec_index.
       by rewrite Eqi -vlookup_lookup -vapply_lookup=> <-.
   Qed.
 
+  (* Rust's Vec::index_mut *)
   (* The precondition requires that the index is within bounds of the list *)
   Lemma vec_index_uniq_type {𝔄} (ty: type 𝔄) :
     typed_val (vec_index ty) (fn<α>(∅; &uniq{α} (vec_ty ty), int) → &uniq{α} ty)
@@ -63,7 +65,7 @@ Section vec_index.
     rewrite !tctx_hasty_val.
     iDestruct "v" as ([|d]) "[#⧖ v]"=>//. case v as [[|v|]|]=>//=.
     iDestruct "i" as ([|]) "[_ i]"=>//. case i as [[|i|]|]=>//=.
-    wp_bind (new _). iApply wp_new; [done..|]. iIntros "!>% [†r ↦r]".
+    wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]".
     iDestruct "v" as "[(%vl & ↦v & #In & uniq) †v]". case vl as [|[[]|][]]=>//=.
     iDestruct "i" as "[(%& ↦i & (%&->&->)) †i]". rewrite !heap_mapsto_vec_singleton.
     iDestruct "uniq" as (d' ξi [Le Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi.
@@ -72,12 +74,13 @@ Section vec_index.
     iMod (bor_acc_cons with "LFT Bor α") as "[(%&%&_& Pc & ↦vec) ToBor]"; [done|].
     wp_let. iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
     rewrite split_mt_vec. case d' as [|d']; [done|].
-    iDestruct "↦vec" as (??? aπl Eq1) "(↦₀ & ↦₁ & ↦₂ & ↦tys & ex & †)".
+    iDestruct "↦vec" as (??? aπl Eq1) "(↦ & ↦tys & ex†)".
+    rewrite !heap_mapsto_vec_cons shift_loc_assoc. iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)".
     have ->: vπ = λ π, (lapply aπl π: list _, π ξ).
     { rewrite [vπ]surjective_pairing_fun. by rewrite Eq1 Eq2. }
     do 3 wp_read. do 2 wp_op. wp_write. do 2 rewrite -{1}heap_mapsto_vec_singleton.
-    rewrite !freeable_sz_full. wp_bind (delete _).
-    iApply (wp_delete with "[$↦v $†v]"); [done|]. iIntros "!>_". wp_seq.
+    rewrite !freeable_sz_full.
+    wp_apply (wp_delete with "[$↦v $†v]"); [done|]. iIntros "_". wp_seq.
     wp_bind (delete _). iApply (wp_cumulative_time_receipt with "TIME"); [done|].
     iApply (wp_delete with "[$↦i $†i]"); [done|]. iIntros "!>_ ⧗". wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& Obs); [done|].
@@ -109,7 +112,7 @@ Section vec_index.
     iDestruct ("Toζξl" with "ζξl") as "[ζ ξl']". iSpecialize ("Pc'" with "ζ").
     iMod ("To↦tys" with "ξl") as "(↦tys & α₊)".
     iMod ("To↦tys'" with "ξl'") as "(↦tys' & α₊₊)".
-    iMod ("ToBor" with "[⧗ ↦₀ ↦₁ ↦₂ ex † ↦tys ↦tys' ToPc] [Pc' ↦ty]")
+    iMod ("ToBor" with "[⧗ ↦₀ ↦₁ ↦₂ ex† ↦tys ↦tys' ToPc] [Pc' ↦ty]")
       as "[Bor α]"; last first.
     - rewrite cctx_interp_singleton.
       iMod ("ToL" with "[$α $α₊ $α₊₊] L") as "L".
@@ -130,9 +133,10 @@ Section vec_index.
       { iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz".
         rewrite -vec_to_list_apply. iApply proph_eqz_constr.
         by iApply proph_eqz_vinsert. }
-      rewrite split_mt_vec. iExists _, _, _, _. iFrame "↦₀ ↦₁ ↦₂ ex †".
-      iSplit; [by rewrite vec_to_list_apply|]. iNext. iClear "#".
-      rewrite vinsert_backmid -big_sepL_vbackmid Eqi. iSplitL "↦tys".
+      rewrite split_mt_vec. iExists _, _, _, _.
+      rewrite !heap_mapsto_vec_cons heap_mapsto_vec_nil shift_loc_assoc.
+      iFrame "↦₀ ↦₁ ↦₂ ex†". iSplit; [by rewrite vec_to_list_apply|]. iNext.
+      iClear "#". rewrite vinsert_backmid -big_sepL_vbackmid Eqi. iSplitL "↦tys".
       { iStopProof. do 6 f_equiv. iApply ty_own_depth_mono. lia. }
       iSplitL "↦ty". { iStopProof. do 3 f_equiv. iApply ty_own_depth_mono. lia. }
       iStopProof. do 6 f_equiv; [|iApply ty_own_depth_mono; lia].

@@ -40,12 +40,12 @@ Section vec_basic.
     real E L ty f → real (𝔅:=listₛ _) E L (vec_ty ty) (map f).
   Proof.
     move=> Rl. split; iIntros (???[|]) "*% LFT E L vec //=".
-    - iDestruct "vec" as (????[->->]) "(↦tys & ex & †)". iIntros "!>!>!>".
+    - iDestruct "vec" as (????[->->]) "[↦tys ex†]". iIntros "!>!>!>".
       rewrite trans_big_sepL_mt_ty_own. iDestruct "↦tys" as (?) "[↦ tys]".
       iMod (real_big_sepL_ty_own with "LFT E L tys") as "Upd"; [done..|].
       iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%Eq &$&?) !>".
       iSplit; last first.
-      { iExists _, _, _, _. iFrame "ex †". iSplit; [done|]. iNext.
+      { iExists _, _, _, _. iFrame "ex†". iSplit; [done|]. iNext.
         rewrite trans_big_sepL_mt_ty_own. iExists _. iFrame. }
       iPureIntro. move: Eq=> [bl Eq]. exists bl. fun_ext=>/= π.
       move: (equal_f Eq π)=>/= <-. by rewrite -vec_to_list_apply vec_to_list_map.
@@ -76,6 +76,7 @@ Section vec_basic.
     eqtype E L ty ty' f g → eqtype E L (vec_ty ty) (vec_ty ty') (map f) (map g).
   Proof. move=> [??]. split; by apply vec_subtype. Qed.
 
+  (* Rust's Vec::new *)
   Definition vec_new: val :=
     fn: [] :=
       let: "r" := new [ #3] in
@@ -87,7 +88,7 @@ Section vec_basic.
   Proof.
     eapply type_fn; [apply _|]=> _ ???. simpl_subst.
     iIntros (???) "_ #TIME _ _ _ Na L C _ Obs".
-    wp_bind (new _). iApply wp_new; [done..|]. iIntros "!>" (r).
+    wp_apply wp_new; [done..|]. iIntros (r).
     rewrite !heap_mapsto_vec_cons shift_loc_assoc. iIntros "[† (↦₀ & ↦₁ & ↦₂ &_)]".
     wp_seq. iMod persistent_time_receipt_0 as "⧖". wp_bind (new _).
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
@@ -103,14 +104,16 @@ Section vec_basic.
     iSplit; [by iNext|]. iExists []. by rewrite heap_mapsto_vec_nil.
   Qed.
 
-  Definition vec_delete {𝔄} (ty: type 𝔄) : val :=
+  Definition vec_drop {𝔄} (ty: type 𝔄) : val :=
     fn: ["v"] :=
       delete [(!("v" +ₗ #1) + !("v" +ₗ #2)) * #ty.(ty_size); !"v"];;
       delete [ #3; "v"];;
       return: [new [ #0]].
 
-  Lemma vec_delete_type {𝔄} (ty: type 𝔄) :
-    typed_val (vec_delete ty) (fn(∅; vec_ty ty) → ()) (λ post _, post ()).
+  (* Rust's Vec::drop
+    For simplicity, we skip drop of the elements *)
+  Lemma vec_drop_type {𝔄} (ty: type 𝔄) :
+    typed_val (vec_drop ty) (fn(∅; vec_ty ty) → ()) (λ post _, post ()).
   Proof.
     eapply type_fn; [apply _|]=> _ ??[v[]]. simpl_subst.
     iIntros (?[?[]]?) "_ TIME _ _ _ Na L C [v _] Obs".
@@ -118,23 +121,21 @@ Section vec_basic.
     case v as [[]|]=>//=. rewrite split_mt_vec.
     case d; [by iDestruct "bvec" as "[>[] _]"|]=> ?.
     iDestruct "bvec" as "[(%&%&%& big) †]".
-    iMod (bi.later_exist_except_0 with "big") as (?) "(>-> & >↦₀ & >↦₁ & >↦₂ & big)".
+    iMod (bi.later_exist_except_0 with "big") as (?) "(>-> & >↦ & big)".
+    rewrite !heap_mapsto_vec_cons shift_loc_assoc. iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)".
     do 2 (wp_op; wp_read). do 2 wp_op. wp_read. rewrite trans_big_sepL_mt_ty_own.
     iDestruct "big" as "((%& ↦old & tys) & (%& %Eq & ↦ex) & †')".
     iDestruct (big_sepL_ty_own_length with "tys") as %Eq'.
-    wp_bind (delete _). iApply (wp_delete (_++_) with "[↦old ↦ex †']").
-    { rewrite app_length -Nat2Z.inj_add -Nat2Z.inj_mul Nat.mul_add_distr_r.
-      by do 2 f_equal. }
-    { rewrite heap_mapsto_vec_app /freeable_sz' app_length
-        -Nat2Z.inj_add -Nat2Z.inj_mul Nat.mul_add_distr_r Eq Eq'. iFrame. }
-    iIntros "!>_". wp_seq. wp_bind (delete _).
-    iApply (wp_delete [_;_;_] with "[↦₀ ↦₁ ↦₂ †]"); [done| |].
+    rewrite -Nat2Z.inj_add -Nat2Z.inj_mul !Nat.mul_add_distr_r -Eq -Eq' -app_length.
+    wp_apply (wp_delete (_++_) with "[↦old ↦ex †']"); [done|..].
+    { rewrite heap_mapsto_vec_app app_length. iFrame. }
+    iIntros "_". wp_seq. wp_apply (wp_delete [_;_;_] with "[↦₀ ↦₁ ↦₂ †]"); [done| |].
     { rewrite !heap_mapsto_vec_cons shift_loc_assoc heap_mapsto_vec_nil
         freeable_sz_full. iFrame. }
-    iIntros "!>_". wp_seq. iMod persistent_time_receipt_0 as "⧖".
+    iIntros "_". wp_seq. iMod persistent_time_receipt_0 as "⧖".
     wp_bind Skip. iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
-    wp_seq. iIntros "⧖". wp_seq. wp_bind (new _). iApply wp_new; [done..|].
-    iIntros "!>" (?) "[† ↦]". rewrite cctx_interp_singleton.
+    wp_seq. iIntros "⧖". wp_seq. wp_apply wp_new; [done..|].
+    iIntros (?) "[† ↦]". rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[const ()] with "Na L [-Obs] Obs"). iSplit; [|done].
     rewrite tctx_hasty_val. iExists _. iFrame "⧖". iSplit; [|done]. iNext.
     iExists _. iFrame "↦". by rewrite unit_ty_own.
@@ -146,6 +147,7 @@ Section vec_basic.
       letalloc: "r" <- !("v" +ₗ #1) in
       return: ["r"].
 
+  (* Rust's Vec::len *)
   Lemma vec_len_type {𝔄} (ty: type 𝔄) :
     typed_val vec_len (fn<α>(∅; &shr{α} (vec_ty ty)) → int)
       (λ post '-[v], post (length v)).
@@ -155,12 +157,14 @@ Section vec_basic.
     rewrite tctx_hasty_val. iDestruct "bv" as ([|d]) "[⧖ box]"=>//.
     case bv as [[]|]=>//=. rewrite split_mt_ptr.
     case d as [|d]; first by iDestruct "box" as "[>[] _]".
-    iDestruct "box" as "[(%& >↦bv  & vec) †bv]". wp_read. wp_let.
+    iDestruct "box" as "[(%& >↦bv & vec) †bv]". wp_read. wp_let.
     rewrite -heap_mapsto_vec_singleton freeable_sz_full.
     wp_apply (wp_delete with "[$↦bv $†bv]"); [done|]. iIntros "_". wp_seq.
     case d as [|]=>//. iDestruct "vec" as (????->) "[Bor _]".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
-    iMod (frac_bor_acc with "LFT Bor α") as (?) "[(↦₀ & ↦₁ & ↦₂) Toα]"; [done|].
+    iMod (frac_bor_acc with "LFT Bor α") as (?) "[↦ Toα]"; [done|].
+    rewrite !heap_mapsto_vec_cons !heap_mapsto_vec_nil.
+    iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)".
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let. wp_op. wp_read.
     rewrite heap_mapsto_vec_singleton. wp_write. do 2 wp_seq.
     iMod ("Toα" with "[$↦₀ $↦₁ $↦₂]") as "α". iMod ("ToL" with "α L") as "L".

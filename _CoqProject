@@ -78,6 +78,7 @@ theories/typing/lib/loop.v
 theories/typing/lib/option.v
 theories/typing/lib/list.v
 theories/typing/lib/maybe_uninit.v
+theories/typing/lib/vec_util.v
 theories/typing/lib/slice/uniq_slice.v
 theories/typing/lib/slice/slice_basic.v
 theories/typing/lib/slice/array_slice.v
@@ -88,6 +89,12 @@ theories/typing/lib/vec/vec_basic.v
 theories/typing/lib/vec/vec_slice.v
 theories/typing/lib/vec/vec_index.v
 theories/typing/lib/vec/vec_pushpop.v
+theories/typing/lib/smallvec/smallvec.v
+theories/typing/lib/smallvec/smallvec_basic.v
+theories/typing/lib/smallvec/smallvec_slice.v
+theories/typing/lib/smallvec/smallvec_index.v
+theories/typing/lib/smallvec/smallvec_push.v
+theories/typing/lib/smallvec/smallvec_pop.v
 # theories/typing/lib/fake_shared.v
 theories/typing/lib/cell.v
 theories/typing/lib/spawn.v

@@ -57,6 +57,7 @@ Section mutex.
       rewrite heap_mapsto_vec_cons. iFrame "↦b ↦". iExists _, _, _, _, _. by iFrame.
   Qed.
 
+  (* Rust's sync::Mutex<T> *)
   Program Definition mutex {𝔄} (ty: type 𝔄) : type (predₛ 𝔄) := {|
       ty_size := 1 + ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
       ty_own Φπ _ tid vl := ∃Φ (b: bool) vl' (vπ: proph 𝔄) d,
@@ -154,6 +155,7 @@ Section mutex.
     eqtype E L ty ty' f g → eqtype E L (mutex ty) (mutex ty') (.∘ g) (.∘ f).
   Proof. move=> [??]. split; by (eapply mutex_subtype; [split; apply _|]). Qed.
 
+  (* Rust's Mutex::new *)
   Definition mutex_new {𝔄} (ty: type 𝔄) : val :=
     fn: ["x"] :=
       let: "m" := new [ #(mutex ty).(ty_size)] in
@@ -169,15 +171,13 @@ Section mutex.
     iIntros (?[?[]]?) "_ _ _ _ _ Na L C /=[x _] #Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[#⧖ box]"=>//.
     case x as [[|x|]|]=>//=. iDestruct "box" as "[(%& >↦x & ty) †x]".
-    wp_bind (new _). iApply wp_new; [done..|]. iIntros "!> % [†m ↦m]".
+    wp_apply wp_new; [done..|]. iIntros (?) "[†m ↦m]".
     iDestruct (ty_size_eq with "ty") as %Szvl.
-    rewrite Nat2Z.id /= heap_mapsto_vec_cons. iDestruct "↦m" as "[↦b ↦m]".
-    wp_let. wp_op. wp_bind (_ <-{_} !_)%E.
-    iApply (wp_memcpy with "[$↦m $↦x]"); [by rewrite repeat_length|lia|].
-    iIntros "!> [↦m ↦x]". wp_seq. wp_op. rewrite shift_loc_0. wp_rec. wp_write.
-    wp_bind (delete _). iApply (wp_delete with "[$↦x †x]"); [lia| |].
-    { by rewrite freeable_sz_full Szvl. }
-    iIntros "!>_". do 3 wp_seq. rewrite cctx_interp_singleton.
+    rewrite Nat2Z.id /= heap_mapsto_vec_cons. iDestruct "↦m" as "[↦b ↦m]". wp_let.
+    wp_op. wp_apply (wp_memcpy with "[$↦m $↦x]"); [by rewrite repeat_length|lia|].
+    iIntros "[↦m ↦x]". wp_seq. wp_op. rewrite shift_loc_0. wp_rec. wp_write.
+    wp_apply (wp_delete with "[$↦x †x]"); [lia| |]. { by rewrite freeable_sz_full Szvl. }
+    iIntros "_". do 3 wp_seq. rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[const Φ] with "Na L [-] []"); last first.
     { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
     rewrite/= right_id (tctx_hasty_val #_). iExists _. iFrame "⧖".
@@ -187,6 +187,7 @@ Section mutex.
     by iApply proph_obs_impl; [|done]=>/= ?[? _].
   Qed.
 
+  (* Rust's Mutex::into_inner *)
   Definition mutex_into_inner {𝔄} (ty: type 𝔄) : val :=
     fn: ["m"] :=
       let: "x" := new [ #ty.(ty_size)] in
@@ -200,23 +201,22 @@ Section mutex.
     eapply type_fn; [apply _|]=>/= _ ??[m[]]. simpl_subst.
     iIntros (?[?[]]?) "_ _ _ _ _ Na L C /=[m _] Obs". rewrite tctx_hasty_val.
     iDestruct "m" as ([|]) "[_ box]"=>//. case m as [[|m|]|]=>//=.
-    rewrite split_mt_mutex. iDestruct "box" as "[↦mtx †m]". wp_bind (new _).
-    iApply wp_new; [lia|done|]. rewrite Nat2Z.id. iIntros "!>% [†x ↦x]". wp_let.
-    iDestruct "↦mtx" as (????->) "(↦b & Obs' & ⧖ &%& ↦m & ty)".
-    iCombine "Obs Obs'" as "#?". iDestruct (ty_size_eq with "ty") as %Szvl.
-    wp_op. wp_bind (_ <-{_} !_)%E.
-    iApply (wp_memcpy with "[$↦x $↦m]"); [|lia|]. { by rewrite repeat_length. }
-    iIntros "!> [↦x ↦m]". wp_seq. wp_bind (delete _).
-    iApply (wp_delete (_::_) with "[↦b ↦m †m]"); swap 1 2.
+    rewrite split_mt_mutex. iDestruct "box" as "[↦mtx †m]".
+    wp_apply wp_new; [lia|done|]. rewrite Nat2Z.id. iIntros (?) "[†x ↦x]".
+    wp_let. iDestruct "↦mtx" as (????->) "(↦b & Obs' & ⧖ &%& ↦m & ty)".
+    iCombine "Obs Obs'" as "#?". iDestruct (ty_size_eq with "ty") as %Szvl. wp_op.
+    wp_apply (wp_memcpy with "[$↦x $↦m]"); [|lia|]. { by rewrite repeat_length. }
+    iIntros "[↦x ↦m]". wp_seq. wp_apply (wp_delete (_::_) with "[↦b ↦m †m]"); swap 1 2.
     { rewrite heap_mapsto_vec_cons freeable_sz_full -Szvl. iFrame. } { simpl. lia. }
-    iIntros "!>_". do 3 wp_seq. rewrite cctx_interp_singleton.
+    iIntros "_". do 3 wp_seq. rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[_] with "Na L [-]"); last first.
     { iApply proph_obs_impl; [|done]=>/= ?[Imp ?]. by apply Imp. }
     rewrite/= right_id (tctx_hasty_val #_). iExists _. iFrame "⧖".
     rewrite/= freeable_sz_full. iFrame "†x". iNext. iExists _. iFrame.
   Qed.
 
-  Definition mutex_get_mut: val :=
+  (* Rust's Mutex::get_mut *)
+  Definition mutex_get_uniq: val :=
     fn: ["m"] :=
       let: "m'" := !"m" in
       "m" <- ("m'" +ₗ #1);;
@@ -224,8 +224,8 @@ Section mutex.
 
   (* The final invariant of [&uniq{α} (mutex ty)] should be trivial,
     because [&uniq{α} ty] does not restrict the target value *)
-  Lemma mutex_get_mut_type {𝔄} (ty: type 𝔄) :
-    typed_val mutex_get_mut (fn<α>(∅; &uniq{α} (mutex ty)) → &uniq{α} ty)
+  Lemma mutex_get_uniq_type {𝔄} (ty: type 𝔄) :
+    typed_val mutex_get_uniq (fn<α>(∅; &uniq{α} (mutex ty)) → &uniq{α} ty)
       (λ post '-[(Φ, Φ')], ∀a a': 𝔄, Φ a → Φ' = const True → post (a, a')).
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[m[]]. simpl_subst.

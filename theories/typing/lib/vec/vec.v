@@ -8,25 +8,20 @@ Implicit Type 𝔄 𝔅: syn_type.
 Section vec.
   Context `{!typeG Σ}.
 
-  Definition freeable_sz' (sz: nat) (l: loc) : iProp Σ :=
-    †{1}l…sz ∨ ⌜Z.of_nat sz = 0%Z⌝.
-
   Lemma split_mt_vec {𝔄} l' d alπ Φ :
     (l' ↦∗: (λ vl, [S(d') := d] ∃(l: loc) (len ex: nat) (aπl: vec (proph 𝔄) len),
-      ⌜vl = [ #l; #len; #ex] ∧ alπ = lapply aπl⌝ ∗ Φ d' len ex l aπl)) ⊣⊢
+      ⌜vl = [ #l; #len; #ex] ∧ alπ = lapply aπl⌝ ∗ Φ d' l len ex aπl)) ⊣⊢
     [S(d') := d] ∃(l: loc) (len ex: nat) (aπl: vec (proph 𝔄) len),
-      ⌜alπ = lapply aπl⌝ ∗
-      l' ↦ #l ∗ (l' +ₗ 1) ↦ #len ∗ (l' +ₗ 2) ↦ #ex ∗ Φ d' len ex l aπl.
+      ⌜alπ = lapply aπl⌝ ∗ l' ↦∗ [ #l; #len; #ex] ∗ Φ d' l len ex aπl.
   Proof.
     iSplit.
     - iIntros "(%& ↦ & big)". case d=>// ?. iDestruct "big" as (????[->->]) "Φ".
-      iExists _, _, _, _. iSplit; [done|]. iFrame "Φ".
-      rewrite !heap_mapsto_vec_cons shift_loc_assoc. iDestruct "↦" as "($&$&$&_)".
-    - iIntros "big". case d=>// ?. iDestruct "big" as (????->) "(↦₀ & ↦₁ & ↦₂ & ?)".
-      iExists [_;_;_]. rewrite !heap_mapsto_vec_cons shift_loc_assoc heap_mapsto_vec_nil.
-      iFrame "↦₀ ↦₁ ↦₂". iExists _, _, _, _. by iFrame.
+      iExists _, _, _, _. iSplit; [done|iFrame].
+    - iIntros "big". case d=>// ?. iDestruct "big" as (????->) "(↦ & ?)".
+      iExists [_;_;_]. iFrame "↦". iExists _, _, _, _. by iFrame.
   Qed.
 
+  (* Rust's Vec<T> *)
   Program Definition vec_ty {𝔄} (ty: type 𝔄) : type (listₛ 𝔄) := {|
     ty_size := 3;  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
     ty_own alπ d tid vl :=
@@ -36,9 +31,9 @@ Section vec.
         (l +ₗ[ty] len) ↦∗len (ex * ty.(ty_size)) ∗
         freeable_sz' ((len + ex) * ty.(ty_size)) l;
     ty_shr alπ d κ tid l' :=
-      [S(d') := d] ∃(len ex: nat) (l: loc) (aπl: vec (proph 𝔄) len),
+      [S(d') := d] ∃(l: loc) (len ex: nat) (aπl: vec (proph 𝔄) len),
         ⌜alπ = lapply aπl⌝ ∗
-        &frac{κ} (λ q, l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #len ∗ (l' +ₗ 2) ↦{q} #ex) ∗
+        &frac{κ} (λ q, l' ↦∗{q} [ #l; #len; #ex]) ∗
         ▷ [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d' κ tid (l +ₗ[ty] i);
   |}%I.
   Next Obligation.
@@ -63,9 +58,8 @@ Section vec.
     { by iMod (bor_persistent with "LFT Bor κ") as "[>[] _]". }
     move=> ?. do 4 (iMod (bor_exists_tok with "LFT Bor κ") as (?) "[Bor κ]"; [done|]).
     iMod (bor_sep_persistent with "LFT Bor κ") as "(>-> & Bor & κ)"; [done|].
-    do 2 rewrite assoc. iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
-    rewrite -assoc. iMod (bor_fracture (λ q', _ ↦{q'} _ ∗ _ ↦{q'} _ ∗ _ ↦{q'} _)%I
-      with "LFT Bor↦") as "Bor↦"; [done|].
+    iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
+    iMod (bor_fracture (λ q', _ ↦∗{q'} _)%I with "LFT Bor↦") as "Bor↦"; [done|].
     iMod (bor_sep with "LFT Bor") as "[Bor _]"; [done|].
     iMod (bor_later_tok with "LFT Bor κ") as "Borκ"; [done|].
     iIntros "/=!>!>!>". iMod "Borκ" as "[Bor κ]".
@@ -74,7 +68,7 @@ Section vec.
     iExists _, _, _, _. by iFrame.
   Qed.
   Next Obligation.
-    iIntros (????[|d]) "*% LFT In vec κ //=".
+    iIntros (????[|?]) "*% LFT In vec κ/="; [done|].
     iDestruct "vec" as (????[->->]) "(↦tys & ex & †)". iIntros "!>!>!>".
     iMod (ty_own_proph_big_sepL_mt with "LFT In ↦tys κ") as "Upd"; [done|].
     iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%&%&%& ξl & Totys) !>".
@@ -84,8 +78,8 @@ Section vec.
     iExists _, _, _, _. by iFrame.
   Qed.
   Next Obligation.
-    iIntros (????[|d]) "*% LFT In In' vec κ' //=".
-    iDestruct "vec" as (???? ->) "[? tys]". iIntros "!>!>!>".
+    iIntros (????[|?]) "*% LFT In In' vec κ'/="; [done|].
+    iDestruct "vec" as (????->) "[? tys]". iIntros "!>!>!>".
     iMod (ty_shr_proph_big_sepL with "LFT In In' tys κ'") as "Toκ'"; [done|].
     iIntros "!>!>". iApply (step_fupdN_wand with "Toκ'").
     iIntros ">(%&%&%& ξl & Toκ') !>". iExists _, _. iSplit.
