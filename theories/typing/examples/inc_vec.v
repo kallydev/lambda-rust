@@ -2,7 +2,7 @@ From iris.proofmode Require Import tactics.
 From lrust.typing Require Export type.
 From lrust.typing Require Import typing.
 From lrust.typing.lib.vec Require Import vec vec_slice.
-From lrust.typing.lib.slice Require Import uniq_slice iter.
+From lrust.typing.lib.slice Require Import slice iter.
 Set Default Proof Using "Type".
 
 Section code.
@@ -40,7 +40,7 @@ Section code.
       (λ post '-[(v, v')], v' = map (λ e, e + 5) v → post ()).
   Proof.
     eapply type_fn; [apply _|]=>/= α ϝ ret [v[]]. simpl_subst. via_tr_impl.
-    { iApply type_val; [apply (vec_as_slice_uniq_type int)|]. intro_subst.
+    { iApply type_val; [apply (vec_as_uniq_slice_type int)|]. intro_subst.
       iApply type_letcall; [solve_typing|solve_extract|solve_typing|..].
       iIntros (iter). simpl_subst.
       iApply (type_cont [] (λ _, +[iter ◁ _]) (λ (post : ()%ST → _) _, post ())).
