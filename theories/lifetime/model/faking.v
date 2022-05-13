@@ -11,9 +11,9 @@ Implicit Types κ : lft.
 Local Set Default Proof Using "Type*".
 
 Lemma ilft_create A I κ :
-  own_alft_auth A -∗ own_ilft_auth I -∗ ▷ ([∗ set] κ ∈ dom _ I, lft_inv A κ)
-    ==∗ ∃ A' I', ⌜κ ∈ dom (gset _) I'⌝ ∗
-      own_alft_auth A' ∗ own_ilft_auth I' ∗ ▷ ([∗ set] κ ∈ dom _ I', lft_inv A' κ).
+  own_alft_auth A -∗ own_ilft_auth I -∗ ▷ ([∗ set] κ ∈ dom I, lft_inv A κ)
+    ==∗ ∃ A' I', ⌜κ ∈ dom I'⌝ ∗
+      own_alft_auth A' ∗ own_ilft_auth I' ∗ ▷ ([∗ set] κ ∈ dom I', lft_inv A' κ).
 Proof.
   iIntros "HA HI Hinv".
   destruct (decide (is_Some (I !! κ))) as [?|HIκ%eq_None_not_Some].
@@ -49,27 +49,27 @@ Proof.
         iSplitR; [iApply box_alloc|]. rewrite /own_bor. iExists γs. by iFrame. }
       iSplitR "Hinh"; last by iApply "Hinh".
       rewrite lft_vs_unfold. iExists bot, 0. iSplit=>//. iFrame "Hcnt Hcnt'". auto. }
-  set (A' := union_with (λ x _, Some x) A (gset_to_gmap (false, bot) (dom _ κ))).
+  set (A' := union_with (λ x _, Some x) A (gset_to_gmap (false, bot) (dom κ))).
   iMod (own_update _ _ (● to_alftUR A' ⋅ _) with "HA") as "[HA _]".
   { apply auth_update_alloc.
     assert (to_alftUR A'
-      ≡ gset_to_gmap (Cinr (to_agree $ to_latT bot)) (dom _ κ ∖ dom _ A) ⋅ to_alftUR A) as ->.
+      ≡ gset_to_gmap (Cinr (to_agree $ to_latT bot)) (dom κ ∖ dom A) ⋅ to_alftUR A) as ->.
     { intros Λ. rewrite lookup_op lookup_gset_to_gmap !lookup_fmap lookup_union_with
         lookup_gset_to_gmap.
       destruct (A !! Λ) eqn:EQ.
-      - apply (elem_of_dom_2 (D:=gset atomic_lft)) in EQ.
+      - apply elem_of_dom_2 in EQ.
         rewrite [X in _ ≡ X ⋅ _]option_guard_False; last set_solver. by destruct mguard.
-      - apply (not_elem_of_dom (D:=gset atomic_lft)) in EQ.
-        destruct (decide (Λ ∈ dom (gset _) κ)).
+      - apply not_elem_of_dom in EQ.
+        destruct (decide (Λ ∈ dom κ)).
         + rewrite !option_guard_True; set_solver.
         + rewrite !option_guard_False; set_solver. }
     eapply op_local_update_discrete=>HA Λ. specialize (HA Λ).
     rewrite lookup_op lookup_gset_to_gmap !lookup_fmap.
     destruct (A !! Λ) eqn:EQ.
-    - apply (elem_of_dom_2 (D:=gset atomic_lft)) in EQ.
+    - apply elem_of_dom_2 in EQ.
       rewrite option_guard_False; [by destruct p as [[]?]|set_solver].
-    - apply (not_elem_of_dom (D:=gset atomic_lft)) in EQ.
-      destruct (decide (Λ ∈ dom (gset _) κ)).
+    - apply not_elem_of_dom in EQ.
+      destruct (decide (Λ ∈ dom κ)).
       + rewrite !option_guard_True; [done|set_solver].
       + rewrite !option_guard_False; [done|set_solver]. }
   iExists A', (<[κ:=γs]> I). iFrame "HA". iModIntro.

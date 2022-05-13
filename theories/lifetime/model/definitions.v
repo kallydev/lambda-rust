@@ -143,7 +143,7 @@ Section defs.
    Definition lft_vs_inv_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → Lat → iProp)
        (Vs : lft → Lat) (I : gmap lft lft_names) : iProp :=
      (own_ilft_auth I ∗
-       [∗ set] κ' ∈ dom _ I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ (Vs κ'))%I.
+       [∗ set] κ' ∈ dom I, ∀ Hκ : κ' ⊂ κ, lft_inv_alive κ' Hκ (Vs κ'))%I.
 
    Definition lft_vs_go (κ : lft) (lft_inv_alive : ∀ κ', κ' ⊂ κ → monPred)
               (Pb Pi : monPred) : monPred :=
@@ -151,7 +151,7 @@ Section defs.
         ⎡own_cnt κ (● n) ∗
          ∀ (I : gmap lft lft_names) (Vs : lft → Lat),
            ⌜Vκ ⊑ Vs κ⌝ -∗
-           ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
+           ⌜∀ κ', κ' ∈ dom I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
            lft_vs_inv_go κ lft_inv_alive Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V)
              ={userE ∪ ↑borN}=∗
            lft_vs_inv_go κ lft_inv_alive Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤)%I.
@@ -190,7 +190,7 @@ Section defs.
     (∃ (A : gmap atomic_lft (bool * Lat)) (I : gmap lft lft_names),
       own_alft_auth A ∗
       own_ilft_auth I ∗
-      [∗ set] κ ∈ dom _ I, lft_inv A κ)%I.
+      [∗ set] κ ∈ dom I, lft_inv A κ)%I.
 
   Definition lft_ctx : iProp := inv mgmtN lfts_inv.
 
@@ -281,7 +281,7 @@ Qed.
 Lemma lft_vs_inv_unfold κ (I : gmap lft lft_names) Vs :
   lft_vs_inv κ Vs I ⊣⊢
     own_ilft_auth I ∗
-    [∗ set] κ' ∈ dom _ I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' (Vs κ').
+    [∗ set] κ' ∈ dom I, ⌜κ' ⊂ κ⌝ → lft_inv_alive κ' (Vs κ').
 Proof.
   rewrite /lft_vs_inv /lft_vs_inv_go. by setoid_rewrite bi.pure_impl_forall.
 Qed.
@@ -290,7 +290,7 @@ Lemma lft_vs_unfold κ Pb Pi :
     ⎡own_cnt κ (● n) ∗
      ∀ (I : gmap lft lft_names) (Vs : lft → Lat),
        ⌜Vκ ⊑ Vs κ⌝ -∗
-       ⌜∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
+       ⌜∀ κ', κ' ∈ dom I → κ' ⊆ κ → Vs κ ⊑ Vs κ'⌝ -∗
        lft_vs_inv κ Vs I -∗ ▷ Pb (Vs κ) -∗ (∃ V, lft_dead κ V) ={userE ∪ ↑borN}=∗
        lft_vs_inv κ Vs I ∗ ▷ Pi (Vs κ) ∗ own_cnt κ (◯ n)⎤.
 Proof. done. Qed.

@@ -142,7 +142,7 @@ Proof.
   iMod ("Hvs" $! I Vs with "[%] [//] [HI Hinv Hvs' Hinh HB● Hbox HB]
                          [$HPb $Hi] Hκ†") as "($ & $ & Hcnt')"; [solve_lat| |].
   { rewrite lft_vs_inv_unfold. iFrame "HI".
-    iApply (big_sepS_delete _ (dom (gset lft) I) with "[- $Hinv]"); [done|].
+    iApply (big_sepS_delete _ (dom I) with "[- $Hinv]"); [done|].
     iIntros (_). rewrite lft_inv_alive_unfold.
     iExists Pb', Pi'. iFrame "Hvs' Hinh". rewrite /lft_bor_alive.
     iExists (<[i:=Bor_in VP]>B'). rewrite /to_borUR !fmap_insert. iFrame.
@@ -163,7 +163,7 @@ Proof.
   { rewrite /lft_inv_dead. iDestruct "Hinvκ" as (Pi V0) "(>% & Hbordead & H)".
     iMod (raw_bor_fake with "[Hbordead]") as "[Hbordead $]"; [solve_ndisj|by iNext|].
     iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
-    rewrite (big_sepS_delete _ (dom _ _) κ') //. iFrame.
+    rewrite (big_sepS_delete _ (dom _) κ') //. iFrame.
     rewrite /lft_inv /lft_inv_dead. iExists _. iFrame "%". iRight. iFrame "%".
     iExists _, _. iFrame "∗%". by iNext. }
   rewrite {1}/raw_bor. iDestruct "Hraw" as (i') "[Hbor H]".
@@ -176,7 +176,7 @@ Proof.
     as %[EQB%to_borUR_included _]%auth_both_valid_discrete.
   iMod (slice_empty _ _ true with "Hs' Hbox") as "[Hidx Hbox]".
   { solve_ndisj. } { by rewrite lookup_fmap EQB. }
-  iAssert (▷ ⌜κ ∈ dom (gset lft) I⌝)%I with "[#]" as ">%".
+  iAssert (▷ ⌜κ ∈ dom I⌝)%I with "[#]" as ">%".
   { iNext. iDestruct (monPred_in_elim with "HV' Hidx") as "Hidx".
     iDestruct "HP'" as "[HP' _]". rewrite /idx_bor_own.
     iDestruct ("HP'" with "Hidx") as (?) "[_ Hown]".
@@ -203,7 +203,7 @@ Proof.
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".
   iMod ("Hclose" with "[-Hb]"); last first.
   { iApply (monPred_in_elim with "HV"). by iFrame. }
-  iExists _, _. iFrame. rewrite (big_sepS_delete _ (dom _ _) κ') //.
+  iExists _, _. iFrame. rewrite (big_sepS_delete _ (dom _) κ') //.
   iDestruct ("Hclose'" with "Hinvκ") as "$".
   rewrite /lft_inv. iExists Vκ. iSplit; [done|].
   rewrite lft_inv_alive_unfold. iLeft. iSplit; [|done]. iExists _, _. iFrame.

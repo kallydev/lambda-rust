@@ -147,7 +147,7 @@ Lemma idx_bor_acc_internal E q κ s P Vbor Vtok :
 Proof.
   iIntros (HE1 HE2) "#LFT #Hs Hbor Htok".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
-  iAssert ⌜κ ∈ dom (gset _) I⌝%I as %Hκ'.
+  iAssert ⌜κ ∈ dom I⌝%I as %Hκ'.
   { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[% Hbor]".
     iApply (own_bor_auth with "HI Hbor"). }
   rewrite big_sepS_later big_sepS_elem_of_acc //. rewrite [lft_inv _ κ]/lft_inv.
@@ -184,7 +184,7 @@ Proof.
   { solve_ndisj. } { done. }
   iMod (extend_lft_view with "Htok HA") as (A') "($ & HA' & %)".
   iApply "Hclose". iExists _, _. iFrame.
-  rewrite big_sepS_later (big_sepS_delete _ (dom _ I)) //. iSplitR "Hclose'".
+  rewrite big_sepS_later (big_sepS_delete _ (dom I)) //. iSplitR "Hclose'".
   - unfold lft_inv. iExists (Vtok' ⊔ Vκ). iSplit; [by eauto using ame_hv_κ|]. iLeft. iSplit.
     + rewrite lft_inv_alive_unfold. iExists _, _. iFrame.
     + eauto using ame_lft_alive_in.
@@ -194,6 +194,9 @@ Qed.
 (** Indexed borrow *)
 Lemma idx_bor_acc E q κ i P Vtok Vbor:
   ↑lftN ⊆ E →
+  (*
+  ⎡lft_ctx⎤ -∗ &{κ,i}P -∗ @{Vbor} idx_bor_own i -∗ q.[κ] ={E}=∗
+    ∃ V, ⌜V ⊑ Vbor⌝ ∗ ⊔{V} ▷ P ∗ (⊔{V} ▷ P ={E}=∗ ⊔{V} idx_bor_own i ∗ q.[κ]). *)
   lft_ctx -∗ &{κ,i}P Vtok -∗ idx_bor_own i Vbor -∗ q.[κ] Vtok ={E}=∗
     ∃ V, ⌜V ⊑ Vbor ⊔ Vtok⌝ ∗ ▷ P V ∗
           (∀ Vtok', ⌜Vtok ⊑ Vtok'⌝ -∗ ▷ P (Vtok' ⊔ V)
@@ -245,7 +248,7 @@ Proof.
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iMod (lft_incl_acc with "Hle Htok") as (q') "[Htok Hclose]". { solve_ndisj. }
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-  iAssert (⌜κ'' ∈ dom (gset _) I⌝)%I as %Hκ'.
+  iAssert (⌜κ'' ∈ dom I⌝)%I as %Hκ'.
   { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[#HVb Hbor]".
     rewrite -embed_pure. iApply (own_bor_auth with "HI Hbor"). }
   rewrite big_sepS_later big_sepS_elem_of_acc //. rewrite [lft_inv _ κ'']/lft_inv.
@@ -309,7 +312,7 @@ Proof.
   iMod (extend_lft_view with "Htok HA") as (A') "(Htok & HA' & %)".
   iMod ("Hclose'" with "[-Hbor Htok Hclose]") as "_".
   { iModIntro. iModIntro. iExists _, _. iFrame.
-    rewrite (big_sepS_delete _ (dom _ I)) //. iSplitR "Hclose''".
+    rewrite (big_sepS_delete _ (dom I)) //. iSplitR "Hclose''".
     - unfold lft_inv. iExists (V' ⊔ Vκ). iSplit; [by eauto using ame_hv_κ|]. iLeft. iSplit.
       + rewrite lft_inv_alive_unfold /lft_bor_alive. iExists _, _.
         iFrame "Hinh". iSplitL "Halive"; [iDestruct "Halive" as (?) "?"; by iExists _|].
@@ -339,7 +342,7 @@ Proof.
   iDestruct "Hbor" as (i) "((#Hle & #Hs) & Hbor)".
   iDestruct "Hs" as (P') "[#HPP' Hs]".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
-  iAssert (⌜i.1 ∈ dom (gset _) I⌝)%I as %Hκ'.
+  iAssert (⌜i.1 ∈ dom I⌝)%I as %Hκ'.
   { unfold idx_bor_own. iDestruct "Hbor" as (Vb) "[#HVb Hbor]".
     by iDestruct (own_bor_auth with "HI Hbor") as "%". }
   rewrite big_sepS_later big_sepS_elem_of_acc //. rewrite [lft_inv _ (i.1)]/lft_inv.

@@ -32,7 +32,7 @@ Qed.
 (** Ownership *)
 Lemma own_ilft_auth_agree (I : gmap lft lft_names) κ γs :
   own_ilft_auth I -∗
-    own ilft_name (◯ {[κ := to_agree γs]}) -∗ ⌜κ ∈ dom (gset _) I⌝.
+    own ilft_name (◯ {[κ := to_agree γs]}) -∗ ⌜κ ∈ dom I⌝.
 Proof.
   iIntros "HI Hκ". iDestruct (own_valid_2 with "HI Hκ")
     as %[[? [Hl ?]]%singleton_included_l _]%auth_both_valid_discrete.
@@ -40,7 +40,7 @@ Proof.
   destruct (fmap_Some_equiv_1 _ _ _ Hl) as (?&?&?). eauto.
 Qed.
 
-Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * Lat)) Λ bV :
+Lemma own_alft_auth_agree (A : gmap atomic_lft (bool * Lat)) Λ (bV : (bool * Lat)) :
   own_alft_auth A -∗
     own alft_name (◯ {[Λ := to_lft_stateR bV]}) -∗ ⌜A !! Λ ≡ Some bV⌝.
 Proof.
@@ -57,7 +57,7 @@ Proof.
     + move:Hincl=>/to_agree_included /(inj to_latT)=>HJ. by repeat f_equiv.
 Qed.
 
-Lemma own_bor_auth I κ x : own_ilft_auth I -∗ own_bor κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
+Lemma own_bor_auth I κ x : own_ilft_auth I -∗ own_bor κ x -∗ ⌜κ ∈ dom I⌝.
 Proof.
   iIntros "HI"; iDestruct 1 as (γs) "[? _]".
   by iApply (own_ilft_auth_agree with "HI").
@@ -90,7 +90,7 @@ Proof.
   intros. apply bi.wand_intro_r. rewrite -own_bor_op. by apply own_bor_update.
 Qed.
 
-Lemma own_cnt_auth I κ x : own_ilft_auth I -∗ own_cnt κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
+Lemma own_cnt_auth I κ x : own_ilft_auth I -∗ own_cnt κ x -∗ ⌜κ ∈ dom I⌝.
 Proof.
   iIntros "HI"; iDestruct 1 as (γs) "[? _]".
   by iApply (own_ilft_auth_agree with "HI").
@@ -124,7 +124,7 @@ Proof.
   intros. apply bi.wand_intro_r. rewrite -own_cnt_op. by apply own_cnt_update.
 Qed.
 
-Lemma own_inh_auth I κ x : own_ilft_auth I -∗ own_inh κ x -∗ ⌜κ ∈ dom (gset _) I⌝.
+Lemma own_inh_auth I κ x : own_ilft_auth I -∗ own_inh κ x -∗ ⌜κ ∈ dom I⌝.
 Proof.
   iIntros "HI"; iDestruct 1 as (γs) "[? _]".
   by iApply (own_ilft_auth_agree with "HI").
@@ -165,14 +165,14 @@ Context (A : gmap atomic_lft (bool * Lat)).
 Global Instance lft_alive_in_dec κ : Decision (lft_alive_in A κ).
 Proof.
   refine (cast_if (decide (set_Forall (λ Λ, fst <$> A !! Λ = Some true)
-                  (dom (gset atomic_lft) κ))));
+                  (dom κ))));
     rewrite /lft_alive_in;
  by setoid_rewrite <-gmultiset_elem_of_dom.
 Qed.
 Global Instance lft_dead_in_dec κ : Decision (lft_dead_in A κ).
 Proof.
   refine (cast_if (decide (set_Exists (λ Λ, fst <$> A !! Λ = Some false)
-                  (dom (gset atomic_lft) κ))));
+                  (dom κ))));
       rewrite /lft_dead_in; by setoid_rewrite <-gmultiset_elem_of_dom.
 Qed.
 
@@ -180,9 +180,9 @@ Lemma lft_alive_or_dead_in κ :
   (∃ Λ, Λ ∈ κ ∧ A !! Λ = None) ∨ (lft_alive_in A κ ∨ lft_dead_in A κ).
 Proof.
   rewrite /lft_alive_in /lft_dead_in.
-  destruct (decide (set_Exists (λ Λ, A !! Λ = None) (dom (gset _) κ)))
+  destruct (decide (set_Exists (λ Λ, A !! Λ = None) (dom κ)))
     as [(Λ & ?%gmultiset_elem_of_dom & HAΛ)|HA%(not_set_Exists_Forall _)]; first eauto.
-  destruct (decide (set_Exists (λ Λ, fst <$> A !! Λ = Some false) (dom (gset _) κ)))
+  destruct (decide (set_Exists (λ Λ, fst <$> A !! Λ = Some false) (dom κ)))
     as [(Λ & HΛ%gmultiset_elem_of_dom & ?)|HA'%(not_set_Exists_Forall _)]; first eauto.
   right; left. intros Λ HΛ%gmultiset_elem_of_dom.
   move: (HA _ HΛ) (HA' _ HΛ)=> /=. case: (A !! Λ)=>[[[]]|]; naive_solver.
@@ -434,7 +434,7 @@ Proof.
 Qed.
 
 Lemma raw_bor_inI I κ P :
-  ⎡own_ilft_auth I⎤ -∗ raw_bor κ P -∗ ⌜κ ∈ dom (gset _) I⌝.
+  ⎡own_ilft_auth I⎤ -∗ raw_bor κ P -∗ ⌜κ ∈ dom I⌝.
 Proof.
   iIntros "HI Hbor". rewrite /raw_bor /idx_bor_own /=.
   iDestruct "Hbor" as (?) "[Hbor _]". iDestruct "Hbor" as (V) "[_ Hbor]".
@@ -448,7 +448,7 @@ Lemma lft_inh_extend E κ P Q :
      (* This states that κ will henceforth always be allocated.
         That's not at all related to extending the inheritance,
         but it's useful to have it here. *)
-     (∀ I, own_ilft_auth I -∗ ⌜κ ∈ dom (gset _) I⌝) ∗
+     (∀ I, own_ilft_auth I -∗ ⌜κ ∈ dom I⌝) ∗
      (* (* This is the extraction: Always in the future, we can get *)
      (*    ▷ P from whatever lft_inh is at the time. *) *)
      (∀ V Q', ▷ lft_inh κ (Some V) Q' ={E}=∗ ∃ Q'',

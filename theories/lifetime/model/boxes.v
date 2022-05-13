@@ -127,7 +127,7 @@ Lemma slice_insert_empty E q f Q P :
 Proof.
   iDestruct 1 as (Φ) "[#HeqP Hf]".
   iMod (own_alloc_cofinite (●E None ⋅ ◯E None,
-    Some (to_agree (Next (Q : _ -d> _)))) (dom _ f))
+    Some (to_agree (Next (Q : _ -d> _)))) (dom f))
     as (γ) "[Hdom Hγ]". { split; [by apply excl_auth_valid|done]. }
   rewrite pair_split. iDestruct "Hγ" as "[[Hγ Hγ'] #HγQ]".
   iDestruct "Hdom" as % ?%not_elem_of_dom.

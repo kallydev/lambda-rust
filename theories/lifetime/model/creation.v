@@ -11,13 +11,13 @@ Implicit Types κ : lft.
 Local Set Default Proof Using "Type*".
 
 Lemma lft_kill (I : gmap lft lft_names) (K K' : gset lft) (κ : lft) (Vs : lft → Lat) :
-  (∀ κ', κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
+  (∀ κ', κ' ∈ dom I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
   let Iinv := (
     own_ilft_auth I ∗
     ([∗ set] κ' ∈ K, lft_inv_dead κ' (Vs κ')) ∗
     ([∗ set] κ' ∈ K', lft_inv_alive κ' (Vs κ')))%I in
-  (∀ κ', κ' ∈ dom (gset _) I → κ ⊂ κ' → κ' ∈ K) →
-  (∀ κ', κ' ∈ dom (gset _) I → κ' ⊂ κ → κ' ∈ K') →
+  (∀ κ', κ' ∈ dom I → κ ⊂ κ' → κ' ∈ K) →
+  (∀ κ', κ' ∈ dom I → κ' ⊂ κ → κ' ∈ K') →
   Iinv -∗ lft_inv_alive κ (Vs κ) -∗ (∃ V, [†κ] V)
   ={userE ∪ ↑borN ∪ ↑inhN}=∗ Iinv ∗ lft_inv_dead κ (Vs κ).
 Proof.
@@ -39,7 +39,7 @@ Proof.
   iMod (box_empty with "Hbox") as "[HP Hbox]"=>//; first set_solver+.
   { intros i s. by rewrite lookup_fmap fmap_Some=>-[? [/HB [?[-> ?]] ->]] /=. }
   rewrite lft_vs_unfold; iDestruct "Hvs" as (Vκ n) "(% & Hcnt & Hvs)".
-  iDestruct (big_sepS_filter_acc (.⊂ κ) _ _ (dom _ I) with "Halive")
+  iDestruct (big_sepS_filter_acc (.⊂ κ) _ _ (dom I) with "Halive")
     as "[Halive Halive']"; [by eauto|].
   iApply fupd_trans. iApply (fupd_mask_mono (userE ∪ ↑borN)); [set_solver+|].
   iMod ("Hvs" $! I Vs with "[//] [//] [HI Halive] HP Hκ") as "(Hinv & HQ & Hcnt')".
@@ -59,9 +59,9 @@ Qed.
 
 Lemma lfts_kill A (I : gmap lft lft_names) (K K' : gset lft) (Vs : lft → Lat) :
   let Iinv K' := (own_ilft_auth I ∗ [∗ set] κ' ∈ K', lft_inv_alive κ' (Vs κ'))%I in
-  (∀ κ κ', κ ∈ K → κ' ∈ dom (gset _) I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
-  K ## K' → dom (gset _) I = K' ∪ K  →
-  (∀ κ κ', κ ∈ K → κ' ∈ dom (gset _) I → κ ⊆ κ' → κ' ∈ K) →
+  (∀ κ κ', κ ∈ K → κ' ∈ dom I → κ' ⊆ κ → Vs κ ⊑ Vs κ') →
+  K ## K' → dom I = K' ∪ K  →
+  (∀ κ κ', κ ∈ K → κ' ∈ dom I → κ ⊆ κ' → κ' ∈ K) →
   Iinv K' -∗ ([∗ set] κ ∈ K,
      (∃ V, [†κ] V) ∗ lft_inv_alive κ (Vs κ) ∗ ⌜@lft_alive_in Lat A κ⌝ ∨
      lft_inv_dead κ (Vs κ) ∗ ⌜lft_dead_in A κ⌝)
@@ -162,7 +162,7 @@ Proof.
   assert (userE_lftN_disj:=userE_lftN_disj). iIntros (HP ?) "#LFT".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
   rewrite ->pred_infinite_set in HP.
-  destruct (HP (dom (gset _) A)) as [Λ [HPx HΛ%not_elem_of_dom]].
+  destruct (HP (dom A)) as [Λ [HPx HΛ%not_elem_of_dom]].
   iMod (own_update with "HA") as "[HA HΛ]".
   { apply auth_update_alloc, (alloc_singleton_local_update _ Λ
            (Cinl (1%Qp, to_latT bot)))=>//. by rewrite lookup_fmap HΛ. }
@@ -208,14 +208,14 @@ Proof.
     by eapply auth_update, singleton_local_update,
        (exclusive_local_update _ (Cinr (to_agree (to_latT (Vs {[Λ]}))))). }
   iDestruct "HΛ" as "#HΛ". iModIntro; iNext.
-  pose (K' := filter (λ κ, lft_alive_in A κ ∧ Λ ∉ κ) (dom (gset lft) I)).
-  destruct (proj1 (subseteq_disjoint_union_L K' (dom (gset lft) I))) as (K&HI&HK).
+  pose (K' := filter (λ κ, lft_alive_in A κ ∧ Λ ∉ κ) (dom I)).
+  destruct (proj1 (subseteq_disjoint_union_L K' (dom I))) as (K&HI&HK).
   { set_solver+. }
-  assert (elem_of_K : ∀ κ, κ ∈ K ↔ κ ∈ dom (gset _) I ∧ (lft_dead_in A κ ∨ Λ ∈ κ)).
+  assert (elem_of_K : ∀ κ, κ ∈ K ↔ κ ∈ dom I ∧ (lft_dead_in A κ ∨ Λ ∈ κ)).
   { rewrite HI=>κ. rewrite elem_of_union elem_of_filter. split.
     - intros HκK. split; [by auto|]. destruct (decide (Λ ∈ κ)) as [|HΛκ]; [by auto|left].
       destruct (lft_alive_or_dead_in A κ) as [(Λ'&HΛ'&EQΛ')|[Hal|?]]=>//.
-      + exfalso. assert (κ ∈ dom (gset _) I). { by set_solver+HI HκK. }
+      + exfalso. assert (κ ∈ dom I). { by set_solver+HI HκK. }
         assert (lft_has_view A κ (Vs κ)) as Hhv' by auto.
         specialize (Hhv' Λ' HΛ'). by rewrite EQΛ' in Hhv'.
       + edestruct HK=>//. set_solver + Hal HΛκ HκK HI.
@@ -223,7 +223,7 @@ Proof.
   rewrite HI !big_sepS_union //. iDestruct "Hinv" as "[HinvD HinvK]".
   iApply fupd_trans. iApply (fupd_mask_mono (userE ∪ ↑borN ∪ ↑inhN)); first solve_ndisj.
   iMod (lfts_kill A I K K' Vs with "[$HI HinvD] [HinvK]") as "[[HI HinvD] HinvK]"=>//.
-  { intros κ κ' Hκ Hκ' Hκκ'. assert (κ ∈ dom (gset _) I) by set_solver +HI Hκ. auto. }
+  { intros κ κ' Hκ Hκ' Hκκ'. assert (κ ∈ dom I) by set_solver +HI Hκ. auto. }
   { move=> κ κ'. rewrite !elem_of_K=>-[?[Hd|?]] ??; split=>//.
     - left. destruct Hd as (Λ'&?&?). exists Λ'. split; [|done].
       by eapply gmultiset_elem_of_subseteq.
@@ -243,7 +243,7 @@ Proof.
     case: (A!!Λ)=>[[??]|]; [|intros EQ; by inversion EQ]. simpl.
     intros [_ ->]%(inj Some)%(inj2 pair)=>/(_ eq_refl) <- //. }
   set (A' := <[Λ:=(false, Vs {[+ Λ +]})]>A).
-  assert (Hhv : ∀ κ, κ ∈ dom (gset _) I → lft_has_view A' κ (Vs κ)).
+  assert (Hhv : ∀ κ, κ ∈ dom I → lft_has_view A' κ (Vs κ)).
   { intros κ Hκ Λ' HΛ'. assert (Hhv : lft_has_view A κ (Vs κ)) by auto.
     specialize (Hhv Λ' HΛ').
     destruct (decide (Λ =  Λ')) as [<-|]; rewrite ?lookup_insert ?lookup_insert_ne //=.
