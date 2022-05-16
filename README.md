@@ -6,7 +6,7 @@ This is the Coq development accompanying RBrlx.
 
 This version is known to compile with:
 
- - Coq 8.13.2
+ - Coq 8.15.1
  - A development version of [GPFSL].
 
 ## Building from source
