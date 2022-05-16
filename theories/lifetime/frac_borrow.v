@@ -196,4 +196,4 @@ Section frac_bor.
   Qed.
 End frac_bor.
 
-Typeclasses Opaque frac_bor.
+Global Typeclasses Opaque frac_bor.

@@ -269,7 +269,7 @@ Section ArcInv.
 
 End ArcInv.
 
-Typeclasses Opaque StrongTok WeakTok StrMoves StrDowns WkUps.
+Global Typeclasses Opaque StrongTok WeakTok StrMoves StrDowns WkUps.
 
 Section arc.
   (* P1 is the thing that is shared by strong reference owners (in practice,
@@ -2756,5 +2756,5 @@ Section arc.
   Qed.
 End arc.
 
-Typeclasses Opaque StrMoveCertS StrDownCertS WkUpCertS.
-Typeclasses Opaque is_arc strong_arc weak_arc.
+Global Typeclasses Opaque StrMoveCertS StrDownCertS WkUpCertS.
+Global Typeclasses Opaque is_arc strong_arc weak_arc.

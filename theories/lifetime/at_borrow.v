@@ -72,4 +72,4 @@ Section atomic_bors.
   Qed.
 End atomic_bors.
 
-Typeclasses Opaque at_bor.
+Global Typeclasses Opaque at_bor.
