@@ -86,41 +86,10 @@ Section typing.
     reflexivity.
   Qed.
 
-  (* TODO: move away *)
-  Lemma hasty_ptr_lookup_off p ptr ty off :
-    forall n i,
-      (i < n)%nat ->
-      (p +ₗ #(i * ty.(ty_size) + off)%nat ◁ ptr ty)
-        ∈ hasty_ptr_offsets p ptr (repeat ty n) off.
-  Proof.
-    intros. revert off i H. induction n; intros.
-    - lia.
-    - destruct i.
-      + constructor.
-      + cbn -[mult]. constructor.
-        replace (S i * ty.(ty_size) + off)%nat
-          with (i * ty.(ty_size) + (off + ty.(ty_size)))%nat
-          by lia.
-        eapply IHn.
-        lia.
-  Qed.
-
-  Lemma hasty_ptr_lookup p ptr ty :
-    forall n i,
-      (i < n)%nat ->
-      (p +ₗ #(i * ty.(ty_size))%nat ◁ ptr ty)
-        ∈ hasty_ptr_offsets p ptr (repeat ty n) 0.
-  Proof.
-    intros.
-    pose proof  (hasty_ptr_lookup_off p ptr ty 0 _ _ H).
-    rewrite Nat.add_0_r in H0.
-    trivial.
-  Qed.
-
   Lemma tctx_access_own_array E L n m ty i p :
     (i < m)%nat ->
     tctx_incl E L [p ◁ own_ptr n $ array m ty]
-      [p +ₗ #(i * ty.(ty_size))%nat ◁ own_ptr n ty].
+      [p +ₗ #(i * ty.(ty_size)) ◁ own_ptr n ty].
   Proof.
     intros. etransitivity.
     - apply tctx_split_own_prod.
@@ -133,7 +102,7 @@ Section typing.
   Lemma tctx_access_uniq_array E L m ty i p κ :
     (i < m)%nat ->
     tctx_incl E L [p ◁ &uniq{ κ } (array m ty)]
-      [p +ₗ #(i * ty.(ty_size))%nat ◁ &uniq{ κ } ty].
+      [p +ₗ #(i * ty.(ty_size)) ◁ &uniq{ κ } ty].
   Proof.
     intros. etransitivity.
     - apply tctx_split_uniq_prod.
@@ -146,7 +115,7 @@ Section typing.
   Lemma tctx_access_shr_array E L m ty i p κ :
     (i < m)%nat ->
     tctx_incl E L [p ◁ &shr{ κ } (array m ty)]
-      [p +ₗ #(i * ty.(ty_size))%nat ◁ &shr{ κ } ty].
+      [p +ₗ #(i * ty.(ty_size)) ◁ &shr{ κ } ty].
   Proof.
     intros. etransitivity.
     - apply tctx_split_shr_prod.

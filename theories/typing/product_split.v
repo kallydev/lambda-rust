@@ -16,6 +16,36 @@ Section product_split.
       (p +ₗ #off ◁ ptr ty) :: hasty_ptr_offsets p ptr tyl (off + ty.(ty_size))
     end.
 
+  Lemma hasty_ptr_lookup_off p ptr ty (off : nat) :
+    forall n i,
+      (i < n)%nat ->
+      (p +ₗ #(i * ty.(ty_size) + off) ◁ ptr ty)
+        ∈ hasty_ptr_offsets p ptr (repeat ty n) off.
+  Proof.
+    intros. revert off i H. induction n; intros.
+    - lia.
+    - destruct i.
+      + constructor.
+      + cbn -[mult]. constructor.
+        replace (S i * ty.(ty_size) + off)
+          with (i * ty.(ty_size) + (off + ty.(ty_size))%nat)
+          by lia.
+        apply IHn.
+        lia.
+  Qed.
+
+  Lemma hasty_ptr_lookup p ptr ty :
+    forall n i,
+      (i < n)%nat ->
+      (p +ₗ #(i * ty.(ty_size)) ◁ ptr ty)
+        ∈ hasty_ptr_offsets p ptr (repeat ty n) 0.
+  Proof.
+    intros.
+    pose proof  (hasty_ptr_lookup_off p ptr ty 0 _ _ H).
+    rewrite Z.add_0_r in H0.
+    trivial.
+  Qed.
+
   Lemma hasty_ptr_offsets_offset (l : loc) p (off1 off2 : nat) ptr tyl tid :
     eval_path p = Some #l →
     tctx_interp tid $ hasty_ptr_offsets (p +ₗ #off1) ptr tyl off2 ≡
