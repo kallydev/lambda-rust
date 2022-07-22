@@ -68,6 +68,22 @@ Section typing.
     typed_body E L C T (let: x := p1 - p2 in e).
   Proof. iIntros. iApply type_let; [apply type_minus_instr|solve_typing|done]. Qed.
 
+  Lemma type_mul_instr E L p1 p2 :
+    ⊢ typed_instruction_ty E L [p1 ◁ int; p2 ◁ int] (p1 * p2) int.
+  Proof.
+    iIntros (tid ?) "_ _ $ $ [Hp1 [Hp2 _]]".
+    wp_apply (wp_hasty with "Hp1"). iIntros ([[]|]) "_ H1"; try done.
+    wp_apply (wp_hasty with "Hp2"). iIntros ([[]|]) "_ H2"; try done.
+    wp_op. by rewrite tctx_interp_singleton tctx_hasty_val' //.
+  Qed.
+
+  Lemma type_mul E L C T T' p1 p2 x e :
+    Closed (x :b: []) e →
+    tctx_extract_ctx E L [p1 ◁ int; p2 ◁ int] T T' →
+    (∀ (v : val), typed_body E L C ((v ◁ int) :: T') (subst' x v e)) -∗
+    typed_body E L C T (let: x := p1 * p2 in e).
+  Proof. iIntros. iApply type_let; [apply type_mul_instr|solve_typing|done]. Qed.
+
   Lemma type_le_instr E L p1 p2 :
     ⊢ typed_instruction_ty E L [p1 ◁ int; p2 ◁ int] (p1 ≤ p2) bool.
   Proof.

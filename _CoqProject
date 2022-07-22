@@ -46,6 +46,7 @@ theories/typing/uniq_bor.v
 theories/typing/shr_bor.v
 theories/typing/product.v
 theories/typing/product_split.v
+theories/typing/array.v
 theories/typing/sum.v
 theories/typing/bool.v
 theories/typing/int.v
