@@ -50,6 +50,7 @@ theories/typing/array.v
 theories/typing/sum.v
 theories/typing/bool.v
 theories/typing/int.v
+theories/typing/unsigned.v
 theories/typing/function.v
 theories/typing/programs.v
 theories/typing/borrow.v
@@ -58,6 +59,7 @@ theories/typing/fixpoint.v
 theories/typing/type_sum.v
 theories/typing/typing.v
 theories/typing/soundness.v
+theories/typing/lib/array.v
 theories/typing/lib/panic.v
 theories/typing/lib/option.v
 theories/typing/lib/fake_shared.v
