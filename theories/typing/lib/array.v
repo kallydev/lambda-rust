@@ -3,6 +3,57 @@ From lrust.typing Require Import typing array option.
 From iris.prelude Require Import options.
 From lrust.typing.lib Require Import panic.
 
+Definition idx (n sz : nat) : val :=
+  λ: ["arr"; "i"],
+    let: "off" := "i" * #sz in
+    "arr" +ₗ  "off".
+
+Section idx.
+  Context `{!lrustGS Σ}.
+
+  Lemma array_extract `{!lrustGS Σ} (n sz i : nat) vls (arr : loc):
+      Forall (fun vl => List.length vl = sz) vls ->
+      i < n ->
+      List.length vls = n ->
+      (arr ↦∗ concat vls ⊢ ∃ vl, ⌜ nth_error vls i = Some vl ⌝ ∗ shift_loc arr (i * sz) ↦∗ vl)%I.
+  Proof.
+    intro H. revert arr n i.
+    induction H; simpl;
+      iIntros (arr n i Hlt <-) "Harr"; first lia.
+    rewrite heap_mapsto_vec_app.
+    iDestruct "Harr" as "[Harr Harrp]".
+    destruct i; simpl in *.
+    - rewrite !Z.mul_0_l shift_loc_0.
+      eauto.
+    - iPoseProof (IHForall _ _ i with "Harrp") as (vl) "[%Hlkup Hm]";
+        [ | reflexivity |]; first lia.
+      iExists _; iSplit; first eauto.
+      rewrite shift_loc_assoc H.
+      replace (sz + i * sz) with (S i * sz) by lia.
+      iFrame.
+  Qed.
+
+  Lemma idx_spec (n sz : nat) vls (i : nat) arr :
+    Forall (fun vl => List.length vl = sz) vls ->
+    i < n ->
+    List.length vls = n ->
+    {{{ arr ↦∗ concat vls }}}
+      idx n sz [ #arr; #i ]
+      {{{ v, RET v; ∃ (l : loc) vl, ⌜ v = #l ⌝ ∗ ⌜ l = arr +ₗ i * sz ⌝ ∗ ⌜ nth_error vls i = Some vl ⌝ ∗ l ↦∗ vl}}}.
+  Proof.
+    iIntros (HForall Hlt Heq P) "Harr HP".
+    wp_lam.
+    wp_op.
+    wp_let.
+    wp_op.
+    iApply "HP".
+    iPoseProof (array_extract with "[Harr]") as (vl) "(%Hnth & Hoff)"; try eassumption; eauto.
+    repeat iExists _.
+    auto.
+  Qed.
+
+End idx.
+
 Section array.
   Context `{!typeGS Σ}.
 
