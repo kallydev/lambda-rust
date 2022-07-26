@@ -51,6 +51,7 @@ theories/typing/sum.v
 theories/typing/bool.v
 theories/typing/int.v
 theories/typing/unsigned.v
+theories/typing/signed.v
 theories/typing/function.v
 theories/typing/programs.v
 theories/typing/borrow.v
