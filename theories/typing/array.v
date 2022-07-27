@@ -125,6 +125,39 @@ Section typing.
     apply tctx_split_shr_prod.
   Qed.
 
+  Lemma tctx_merge_own_array E L (n m : nat) ty :
+    not (m = 0%nat) ->
+    ∀ p, tctx_incl E L (map (fun (i : nat) => p +ₗ #(i * ty.(ty_size))%nat ◁ own_ptr n ty) (seq 0 m))
+           [p ◁ own_ptr n (array m ty)].
+  Proof.
+    intros Hneq ?.
+    rewrite -hasty_ptr_offsets_eq_map_seq.
+    apply tctx_merge_own_prod.
+    destruct m; auto.
+  Qed.
+
+  Lemma tctx_merge_uniq_array E L (m : nat) ty κ :
+    not (m = 0%nat) ->
+    ∀ p, tctx_incl E L (map (fun (i : nat) => p +ₗ #(i * ty.(ty_size))%nat ◁ &uniq{ κ } ty) (seq 0 m))
+           [p ◁ &uniq{ κ } (array m ty)].
+  Proof.
+    intros Hneq ?.
+    rewrite -hasty_ptr_offsets_eq_map_seq.
+    apply tctx_merge_uniq_prod.
+    destruct m; auto.
+  Qed.
+
+  Lemma tctx_merge_shr_array E L (m : nat) ty κ :
+    not (m = 0%nat) ->
+    ∀ p, tctx_incl E L (map (fun (i : nat) => p +ₗ #(i * ty.(ty_size))%nat ◁ &shr{ κ } ty) (seq 0 m))
+           [p ◁ &shr{ κ } (array m ty)].
+  Proof.
+    intros Hneq ?.
+    rewrite -hasty_ptr_offsets_eq_map_seq.
+    apply tctx_merge_shr_prod.
+    destruct m; auto.
+  Qed.
+
   Lemma tctx_access_own_array E L n m ty i p :
     (i < m)%nat ->
     tctx_incl E L [p ◁ own_ptr n $ array m ty]
