@@ -63,6 +63,18 @@ Section typing.
                          llctx_interp qmax L ∗ tctx_interp tid (T2 v) }})%I.
   Global Arguments typed_instruction _ _ _ _%E _.
 
+  Lemma typed_instruction_tctx_incl E L T1 T1' e T2 :
+    tctx_incl E L T1 T1' →
+    (⊢ typed_instruction E L T1' e T2) →
+    ⊢ typed_instruction E L T1 e T2.
+  Proof.
+    iIntros (Hincl Hinstr tid qmax) "#LFT #HE Hna HL HT".
+    iDestruct (llctx_interp_acc_noend with "HL") as "[HL HLclose]".
+    iMod (Hincl with "LFT HE HL HT") as "(HL & HT)".
+    iDestruct ("HLclose" with "HL") as "HL".
+    iApply (Hinstr with "LFT HE [Hna] [HL]"); auto.
+  Qed.
+
   (** Writing and Reading **)
   Definition typed_write_def (E : elctx) (L : llctx) (ty1 ty ty2 : type) : iProp Σ :=
     (□ ∀ v tid F qmax qL, ⌜↑lftN ∪ (↑lrustN) ⊆ F⌝ →

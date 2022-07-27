@@ -1,9 +1,9 @@
 From iris.proofmode Require Import proofmode.
-From lrust.typing Require Import typing array option.
+From lrust.typing Require Import typing array own.
 From iris.prelude Require Import options.
 From lrust.typing.lib Require Import panic.
 
-Definition idx (n sz : nat) : val :=
+Definition idx (sz : nat) : val :=
   λ: ["arr"; "i"],
     let: "off" := "i" * #sz in
     "arr" +ₗ  "off".
@@ -38,7 +38,7 @@ Section idx.
     i < n ->
     List.length vls = n ->
     {{{ arr ↦∗ concat vls }}}
-      idx n sz [ #arr; #i ]
+      idx sz [ #arr; #i ]
       {{{ v, RET v; ∃ (l : loc) vl, ⌜ v = #l ⌝ ∗ ⌜ l = arr +ₗ i * sz ⌝ ∗ ⌜ nth_error vls i = Some vl ⌝ ∗ l ↦∗ vl}}}.
   Proof.
     iIntros (HForall Hlt Heq P) "Harr HP".
@@ -56,6 +56,72 @@ End idx.
 
 Section array.
   Context `{!typeGS Σ}.
+
+  Lemma type_idx_instr_own {E L} p m ty (i n : nat) :
+    (i < n)%nat →
+    ⊢ typed_instruction_ty E L [ p ◁ own_ptr m (array n ty) ] (idx ty.(ty_size) [ p ; #i ]%E) (own_ptr m ty).
+  Proof.
+    iIntros (Hlt tid qmax) "#LFT #HE Hna HL [Hp _]".
+    wp_apply (wp_hasty with "Hp").
+    iIntros (v Heq) "Hp".
+    destruct v as [[ | l | ] |]; try done.
+    wp_lam.
+    wp_op.
+    wp_let.
+    iAssert (tctx_interp tid [ #l ◁ own_ptr m (array n ty)]) with "[Hp]" as "HT".
+    - rewrite !tctx_interp_singleton tctx_hasty_val' //.
+      simpl. auto.
+    - iDestruct (llctx_interp_acc_noend with "HL") as "[HL HLclose]".
+      iMod (tctx_access_own_array E L _ _ _ _ _ Hlt with "LFT HE HL HT") as "(HL & HT)".
+      iDestruct ("HLclose" with "HL") as "HL".
+      wp_op.
+      iFrame.
+      rewrite !tctx_interp_singleton //.
+  Qed.
+
+  Lemma type_idx_instr_uniq {E L} p ty (i n : nat) κ :
+    (i < n)%nat →
+    ⊢ typed_instruction_ty E L [ p ◁ &uniq{ κ } (array n ty) ] (idx ty.(ty_size) [ p ; #i ]%E) (&uniq{ κ } ty).
+  Proof.
+    iIntros (Hlt tid qmax) "#LFT #HE Hna HL [Hp _]".
+    wp_apply (wp_hasty with "Hp").
+    iIntros (v Heq) "Hp".
+    destruct v as [[ | l | ] |]; try done.
+    wp_lam.
+    wp_op.
+    wp_let.
+    iAssert (tctx_interp tid [ #l ◁ &uniq{ κ } (array n ty)]) with "[Hp]" as "HT".
+    - rewrite !tctx_interp_singleton tctx_hasty_val' //.
+      simpl. auto.
+    - iDestruct (llctx_interp_acc_noend with "HL") as "[HL HLclose]".
+      iMod (tctx_access_uniq_array E L _ _ _ _ _ Hlt with "LFT HE HL HT") as "(HL & HT)".
+      iDestruct ("HLclose" with "HL") as "HL".
+      wp_op.
+      iFrame.
+      rewrite !tctx_interp_singleton //.
+  Qed.
+
+  Lemma type_idx_instr_shr {E L} p ty (i n : nat) κ :
+    (i < n)%nat →
+    ⊢ typed_instruction_ty E L [ p ◁ &shr{ κ } (array n ty) ] (idx ty.(ty_size) [ p ; #i ]%E) (&shr{ κ } ty).
+  Proof.
+    iIntros (Hlt tid qmax) "#LFT #HE Hna HL [Hp _]".
+    wp_apply (wp_hasty with "Hp").
+    iIntros (v Heq) "Hp".
+    destruct v as [[ | l | ] |]; try done.
+    wp_lam.
+    wp_op.
+    wp_let.
+    iAssert (tctx_interp tid [ #l ◁ &shr{ κ } (array n ty)]) with "[Hp]" as "HT".
+    - rewrite !tctx_interp_singleton tctx_hasty_val' //.
+      simpl. auto.
+    - iDestruct (llctx_interp_acc_noend with "HL") as "[HL HLclose]".
+      iMod (tctx_access_shr_array E L _ _ _ _ _ Hlt with "LFT HE HL HT") as "(HL & HT)".
+      iDestruct ("HLclose" with "HL") as "HL".
+      wp_op.
+      iFrame.
+      rewrite !tctx_interp_singleton //.
+  Qed.
 
   Definition idx_unwrap (n : nat) (ty : type) : val :=
     fn: ["arr"; "i"] :=
