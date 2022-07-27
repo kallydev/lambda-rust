@@ -50,6 +50,7 @@ theories/typing/array.v
 theories/typing/sum.v
 theories/typing/bool.v
 theories/typing/int.v
+theories/typing/bounded_int.v
 theories/typing/unsigned.v
 theories/typing/signed.v
 theories/typing/function.v

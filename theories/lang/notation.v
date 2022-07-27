@@ -39,6 +39,10 @@ Notation "e1 ≤ e2" := (BinOp LeOp e1%E e2%E)
   (at level 70) : expr_scope.
 Notation "e1 < e2" := (e1+#1 ≤ e2)%E
   (at level 70) : expr_scope.
+Notation "e1 ≥ e2" := (e2 ≤ e1)%E
+  (at level 70) : expr_scope.
+Notation "e1 > e2" := (e2 < e1)%E
+  (at level 70) : expr_scope.
 Notation "e1 = e2" := (BinOp EqOp e1%E e2%E)
   (at level 70) : expr_scope.
 (* The unicode ← is already part of the notation "_ ← _; _" for bind. *)

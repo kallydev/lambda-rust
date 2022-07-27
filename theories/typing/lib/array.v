@@ -147,28 +147,6 @@ Section array.
     iApply type_case_own; solve_typing.
   Qed.
 
-  Lemma array_extract `{!lrustGS Σ} (n sz i : nat) vls (arr : loc):
-      Forall (fun vl => List.length vl = sz) vls ->
-      i < n ->
-      List.length vls = n ->
-      (arr ↦∗ concat vls ⊢ ∃ vl, ⌜ nth_error vls i = Some vl ⌝ ∗ shift_loc arr (i * sz) ↦∗ vl)%I.
-  Proof.
-    intro H. revert arr n i.
-    induction H; simpl;
-      iIntros (arr n i Hlt <-) "Harr"; first lia.
-    rewrite heap_mapsto_vec_app.
-    iDestruct "Harr" as "[Harr Harrp]".
-    destruct i; simpl in *.
-    - rewrite !Z.mul_0_l shift_loc_0.
-      eauto.
-    - iPoseProof (IHForall _ _ i with "Harrp") as (vl) "[%Hlkup Hm]";
-        [ | reflexivity |]; first lia.
-      iExists _; iSplit; first eauto.
-      rewrite shift_loc_assoc H.
-      replace (sz + i * sz) with (S i * sz) by lia.
-      iFrame.
-  Qed.
-
   Lemma idx_unwrap_spec `{!lrustGS Σ} (n : nat) ty (i : nat) (arr larr li : loc) (vls : list (list val)) E  P (ret : val):
       Forall (fun vl => List.length vl = ty.(ty_size)) vls ->
       i < n ->
