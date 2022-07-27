@@ -86,6 +86,45 @@ Section typing.
     reflexivity.
   Qed.
 
+  Lemma hasty_ptr_offsets_eq_map_seq p ptr n ty i :
+    hasty_ptr_offsets p ptr (repeat ty n) (i * ty.(ty_size))
+    = map (fun (i : nat) => p +ₗ #(i * ty.(ty_size)) ◁ ptr ty) (seq i n).
+  Proof.
+    revert p ptr ty i.
+    induction n; intros; simpl; auto.
+    f_equal.
+    - by rewrite Nat2Z.inj_mul.
+    - specialize (IHn p ptr ty (S i)).
+      simpl in IHn.
+      etransitivity; last exact IHn.
+      f_equal.
+      lia.
+  Qed.
+
+  Lemma tctx_access_own_array_all E L n m ty p :
+    tctx_incl E L [p ◁ own_ptr n $ array m ty]
+      (map (fun (i : nat) => p +ₗ #(i * ty.(ty_size)) ◁ own_ptr n ty) (seq 0 m)).
+  Proof.
+    rewrite <- hasty_ptr_offsets_eq_map_seq. simpl.
+    apply tctx_split_own_prod.
+  Qed.
+
+  Lemma tctx_access_uniq_array_all E L m ty p κ :
+    tctx_incl E L [p ◁ &uniq{ κ } (array m ty)]
+      (map (fun (i : nat) => p +ₗ #(i * ty.(ty_size)) ◁ &uniq{ κ } ty) (seq 0 m)).
+  Proof.
+    rewrite <- hasty_ptr_offsets_eq_map_seq. simpl.
+    apply tctx_split_uniq_prod.
+  Qed.
+
+  Lemma tctx_access_shr_array_all E L m ty p κ :
+    tctx_incl E L [p ◁ &shr{ κ } (array m ty)]
+      (map (fun (i : nat) => p +ₗ #(i * ty.(ty_size)) ◁ &shr{ κ } ty) (seq 0 m)).
+  Proof.
+    rewrite <- hasty_ptr_offsets_eq_map_seq. simpl.
+    apply tctx_split_shr_prod.
+  Qed.
+
   Lemma tctx_access_own_array E L n m ty i p :
     (i < m)%nat ->
     tctx_incl E L [p ◁ own_ptr n $ array m ty]
