@@ -75,6 +75,17 @@ Section typing.
     iApply (Hinstr with "LFT HE [Hna] [HL]"); auto.
   Qed.
 
+  Lemma typed_instruction_typed_body E L T1 e T2 C :
+      typed_instruction E L T1 e T2 -∗
+      typed_body E L C T1 e.
+  Proof.
+    iIntros "Hins".
+    iIntros (tid qmax) "#LFT #HE Hna HL HC HT".
+    iSpecialize ("Hins" $! tid qmax with "LFT HE Hna HL HT").
+    iApply (wp_wand with "[$Hins]").
+    auto.
+  Qed.
+
   (** Writing and Reading **)
   Definition typed_write_def (E : elctx) (L : llctx) (ty1 ty ty2 : type) : iProp Σ :=
     (□ ∀ v tid F qmax qL, ⌜↑lftN ∪ (↑lrustN) ⊆ F⌝ →
