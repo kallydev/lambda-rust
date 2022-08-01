@@ -89,7 +89,7 @@ Section own.
   Qed.
 
   Lemma own_ptr_inversion n t tid vl :
-    (own_ptr n t).(ty_own) tid vl -∗ ∃ (l : loc), ▷ ⌜ vl = [ #l ] ⌝ ∗ ▷ (l ↦∗: t.(ty_own) tid ∗ freeable_sz n t.(ty_size) l).
+    (own_ptr n t).(ty_own) tid vl -∗ ∃ (l : loc), ⌜ vl = [ #l ] ⌝ ∗ ▷ (l ↦∗: t.(ty_own) tid ∗ freeable_sz n t.(ty_size) l).
   Proof.
     destruct vl as [ | [ [ | | ] | ] []]; simpl; trivial;
       iIntros "H"; auto.
