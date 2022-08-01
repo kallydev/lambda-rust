@@ -15,6 +15,15 @@ Section bounded_int.
   Next Obligation. iIntros (lb incr _ [| [[]|] [|]]); auto. Qed.
   Next Obligation. intros ? ? _ [|[[]|] [|]]; apply _. Qed.
 
+  Lemma bounded_int_inversion lb incr tid vl :
+    (bounded_int lb incr).(ty_own) tid vl ⊣⊢ ∃ (z : Z), ⌜ vl = [ # z ] ⌝ ∗ ⌜ lb <= z <= lb + incr ⌝.
+  Proof.
+    iSplit; iIntros "H".
+    - destruct vl as [ | [ [ | | ] | ] [] ]; simpl; auto.
+    - iDestruct "H" as "(%z & -> & %Hz)".
+      auto.
+  Qed.
+
   Definition bounded_int_wf lb incr : TyWf (bounded_int lb incr) :=
     {| ty_lfts := []; ty_wf_E := [] |}.
 
