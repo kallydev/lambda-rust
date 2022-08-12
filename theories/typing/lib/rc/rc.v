@@ -148,7 +148,7 @@ Section rc.
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
       { rewrite bor_unfold_idx. iExists _. by iFrame. }
       iClear "H↦ Hinv Hpb".
-      rewrite -(Qp_div_2 q'). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
+      rewrite -(Qp.div_2 q'). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       remember ((∃ _ _ _, rc_persist _ _ _ _ _ ∗ _)%I) as X.
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; [solve_ndisj|].
@@ -167,7 +167,7 @@ Section rc.
         iMod (na_inv_alloc tid _ _ (rc_inv tid ν γ l' ty)
               with "[Ha Hν2 Hl'1 Hl'2 H† HPend]") as "#?".
         { rewrite /rc_inv. iExists (Some $ Cinl (_, _), _). iFrame "Ha". iExists _.
-          iFrame "H† Hl'1 Hl'2 Hν2 HPend". rewrite Qp_div_2; auto. }
+          iFrame "H† Hl'1 Hl'2 Hν2 HPend". rewrite Qp.div_2; auto. }
         iMod (ty_share with "LFT HP Hν1") as "[??]"; first solve_ndisj.
         subst X. iExists _, _, _. iFrame. iExists ty. iFrame "#". iSplitR; last by auto.
           by iApply type_incl_refl. }
@@ -180,7 +180,7 @@ Section rc.
         iMod (bor_sep with "LFT HX") as "[Hrc Hlft]"; first solve_ndisj.
         iDestruct (frac_bor_lft_incl with "LFT [> Hlft]") as "$".
         { iApply (bor_fracture with "LFT Hlft");
-            [split; [by rewrite Qp_mul_1_r|apply _]|solve_ndisj]. }
+            [split; [by rewrite Qp.mul_1_r|apply _]|solve_ndisj]. }
         iApply (bor_na with "Hrc"); solve_ndisj. }
       iApply ("Hclose1" with "[]"). by auto.
     - iMod ("Hclose1" with "[]") as "_"; first by iRight.
@@ -600,12 +600,12 @@ Section code.
     { apply auth_update_alloc, prod_local_update_1,
       (op_local_update_discrete _ _ (Some (Cinl ((qb/2)%Qp, 1%positive))))=>-[/= Hqa _].
       split; simpl; last done. apply frac_valid. rewrite /= -H comm_L.
-      by apply Qp_add_le_mono_l, Qp_div_le. }
+      by apply Qp.add_le_mono_l, Qp.div_le. }
     rewrite right_id -Some_op -Cinl_op -pair_op. iDestruct "Hνtok" as "[Hνtok1 Hνtok2]".
     iMod ("Hclose3" with "[$Hrctok] Hna") as "[Hα1 Hna]".
     iMod ("Hclose2" with "[Hrc● Hl'1 Hl'2 Hl'† Hνtok2 Hν† $Hna]") as "Hna".
     { iExists _. iFrame "Hrc●". iExists _. rewrite Z.add_comm. iFrame.
-      rewrite [_ ⋅ _]comm frac_op -[(_ + _)%Qp]assoc Qp_div_2. auto. }
+      rewrite [_ ⋅ _]comm frac_op -[(_ + _)%Qp]assoc Qp.div_2. auto. }
     iMod ("Hclose1" with "[$Hα1 $Hα2] HL") as "HL".
     (* Finish up the proof. *)
     iApply (type_type _ _ _ [ x ◁ box (&shr{α}(rc ty)); #lr ◁ box (rc ty)]
@@ -1090,7 +1090,7 @@ Section code.
         iSplitR; first by iApply type_incl_refl.
         iMod (ty_share with "LFT Hb Hν1") as "[Hty Hν]"=>//.
         iSplitR "Hty"; last by auto. iApply na_inv_alloc. iExists _. do 2 iFrame.
-        iExists _. iFrame. by rewrite Qp_div_2. }
+        iExists _. iFrame. by rewrite Qp.div_2. }
       iDestruct "Hty" as (ty') "#(Hty'ty & Hinv & Hs & Hν†)".
       iDestruct "Hs" as "[Hs|Hν']"; last by iDestruct (lft_tok_dead with "Hν Hν'") as "[]".
       wp_bind (of_val clone). iApply (wp_wand with "[Hna]").

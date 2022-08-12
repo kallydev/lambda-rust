@@ -179,7 +179,7 @@ Section arc.
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
       { rewrite bor_unfold_idx. iExists _. by iFrame. }
       iClear "H↦ Hinv Hpb".
-      rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
+      rewrite -(Qp.div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       remember ((full_arc_own _ _ _ ∨ shared_arc_own _ _ _)%I) as X.
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; first solve_ndisj.
@@ -200,7 +200,7 @@ Section arc.
         iMod (bor_sep with "LFT HX") as "[Hrc Hlft]"; first solve_ndisj.
         iDestruct (frac_bor_lft_incl with "LFT [> Hlft]") as "$".
         { iApply (bor_fracture with "LFT Hlft"); [|solve_ndisj].
-          constructor; [by rewrite Qp_mul_1_r|apply _]. }
+          constructor; [by rewrite Qp.mul_1_r|apply _]. }
         iExists _,_,_. iFrame "lc". iApply (bor_share with "Hrc"); solve_ndisj. }
       iMod ("Hclose1" with "[]"); [|done]. by auto.
     - iMod ("Hclose1" with "[]") as "_"; first by iRight; iNext.
@@ -318,7 +318,7 @@ Section arc.
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
       { rewrite bor_unfold_idx. iExists _. by iFrame. }
       iClear "H↦ Hinv Hpb".
-      rewrite -(Qp_div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
+      rewrite -(Qp.div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; first solve_ndisj.
       iDestruct "HP" as (γi γs γw γsw ν tw q') "[#Hpersist H]".

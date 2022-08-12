@@ -24,7 +24,7 @@ Section own.
     destruct n as [|n].
     - iSplit; iIntros "H /="; auto.
     - assert (Z.of_nat (S n) = 0 ↔ False) as -> by done. rewrite right_id.
-      by rewrite /freeable_sz Qp_div_diag.
+      by rewrite /freeable_sz Qp.div_diag.
   Qed.
 
   Lemma freeable_sz_full_S n l : ⎡freeable_sz (S n) (S n) l⎤%I ≡@{vProp _} ⎡†{1}l…(S n)⎤%I.
@@ -39,7 +39,7 @@ Section own.
     - by rewrite right_id Nat.add_0_r.
     - iSplit. + by iIntros "[[]?]". + by iIntros "[]".
     - rewrite hist_freeable_op_eq. f_equiv; [|done..].
-      by rewrite -Qp_div_add_distr pos_to_Qp_add -Nat2Pos.inj_add.
+      by rewrite -Qp.div_add_distr pos_to_Qp_add -Nat2Pos.inj_add.
   Qed.
 
   (* Make sure 'simpl' doesn't unfold. *)

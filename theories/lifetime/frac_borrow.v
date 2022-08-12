@@ -112,7 +112,7 @@ Section frac_bor.
     iIntros (?) "#LFT Hfrac Hκ".
     iDestruct "Hfrac" as (γ κ' V0 φ') "#(Hκκ' & HV0 & Hφ' & Hfrac & Hshr)".
     iMod (lft_incl_acc with "Hκκ' Hκ") as (qκ') "[Hκ Hclose]". { done. }
-    rewrite -{1}(Qp_div_2 qκ'). rewrite lft_tok_split_obj.
+    rewrite -{1}(Qp.div_2 qκ'). rewrite lft_tok_split_obj.
     iDestruct "Hκ" as "[Hκ1 Hκ2]".
     iMod (in_at_bor_acc with "LFT Hshr Hκ1") as (Vb) "[H Hclose']"; try done.
     iCombine "H HV0" as "HH".
@@ -120,23 +120,23 @@ Section frac_bor.
     iAssert ⎡monPred_in Vb (Vb ⊔ V)⎤%I as "HVVb"; [solve_lat|].
     iDestruct ("H" with "HVVb")
       as (qφ0 qtok qφ1) "(>% & Hφ0 & >Htok' & Hφ1 & >Hown)".
-    destruct (Qp_lower_bound (qκ'/2) (qφ0/2)) as (qq & qκ'0 & qφ0' & Hqκ' & Hqφ).
+    destruct (Qp.lower_bound (qκ'/2) (qφ0/2)) as (qq & qκ'0 & qφ0' & Hqκ' & Hqφ).
     iExists qq.
     iAssert (▷ φ qq ∗ ⎡▷ φ' (qφ0' + qφ0 / 2) V0⎤)%Qp%I with "[Hφ0]" as "[$ Hqφ]".
-    { rewrite -{1}(Qp_div_2 qφ0) {1}Hqφ -assoc_L !embed_later -bi.later_sep. iNext.
+    { rewrite -{1}(Qp.div_2 qφ0) {1}Hqφ -assoc_L !embed_later -bi.later_sep. iNext.
       iDestruct ("Hfrac" with "Hφ0") as "[Hφ0 $]". iApply "Hφ'".
       by iApply (monPred_in_elim with "HV0"). }
     iAssert (▷ ⎡own γ qq⎤ ∗
              ▷ ⎡own γ (qφ0' + qφ0 / 2 ⋅? qφ1)%Qp⎤)%I with "[Hown]" as "[>Hown1 Hown2]".
     { rewrite -bi.later_sep -embed_sep -own_op. iNext.
-      by rewrite -!frac_op -!cmra_op_opM_assoc_L assoc_L !frac_op -Hqφ Qp_div_2. }
+      by rewrite -!frac_op -!cmra_op_opM_assoc_L assoc_L !frac_op -Hqφ Qp.div_2. }
     rewrite monPred_objectively_unfold Hqκ'. iDestruct ("Hκ2" $! V0) as "[Hκ2 Hκ2']".
     iMod ("Hclose'" with "[-Hown1 Hclose Hκ2']") as "Hκ1".
     { iIntros "#HVb". iExists (qφ0' + qφ0 / 2)%Qp, (qtok ⋅ Some qq)%Qp, qφ1.
       iNext. iFrame. iSplit; [|iSplitR "Hφ1"].
       - iPureIntro.
         rewrite (comm_L _ qtok) cmra_opM_opM_assoc_L -assoc_L Some_op_opM /=.
-        rewrite -cmra_op_opM_assoc_L frac_op -(comm_L _ qq) assoc_L -Hqφ Qp_div_2.
+        rewrite -cmra_op_opM_assoc_L frac_op -(comm_L _ qq) assoc_L -Hqφ Qp.div_2.
         by rewrite -cmra_opM_opM_assoc_L.
       - rewrite comm_L Some_op_opM. destruct qtok as [qtok|]; simpl; [|done].
         by iSplitL "Hκ2".
@@ -151,14 +151,14 @@ Section frac_bor.
     iAssert ⎡monPred_in Vb (Vb ⊔ V)⎤%I as "HVVb"; [solve_lat|].
     iDestruct ("H" with "HVVb")
       as (qφ0 qtok qφ1) "(>% & Hφ0 & >Htok' & Hφ1 & >Hown)".
-    iEval (rewrite -(Qp_div_2 qκ') {1}Hqκ').
+    iEval (rewrite -(Qp.div_2 qκ') {1}Hqκ').
     iClear "Hshr".
     iCombine "Hown1" "Hown" as "Hown". iDestruct (own_valid with "Hown") as %Hval.
     destruct qtok as [qtok|]; simplify_eq/=; last first.
-    { destruct (Qp_not_add_le_r qq 1). by rewrite {1}(_ : 1 = qφ0 ⋅? qφ1)%Qp. }
+    { destruct (Qp.not_add_le_r qq 1). by rewrite {1}(_ : 1 = qφ0 ⋅? qφ1)%Qp. }
     assert (∃ qm, qtok = qq ⋅? qm)%Qp as [qm ->].
-    { assert (qq ≤ qtok)%Qp as [[qm ->]%Qp_lt_sum| ->]%Qp_le_lteq.
-      - rewrite (Qp_add_le_mono_r _ _ (qφ0 ⋅? qφ1)). trans 1%Qp; [done|].
+    { assert (qq ≤ qtok)%Qp as [[qm ->]%Qp.lt_sum| ->]%Qp.le_lteq.
+      - rewrite (Qp.add_le_mono_r _ _ (qφ0 ⋅? qφ1)). trans 1%Qp; [done|].
         apply reflexive_eq. by rewrite -frac_op -cmra_op_opM_assoc_L comm_L.
       - by exists (Some qm).
       - by exists None. }

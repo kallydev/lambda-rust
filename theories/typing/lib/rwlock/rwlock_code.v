@@ -178,7 +178,7 @@ Section rwlock_functions.
       [solve_typing..|].
     iMod (lft_incl_acc with "Hαβ Hα") as (qβ) "[Hβtok Hclose']". { done. }
     iDestruct (lft_tok_split_obj (qβ/2) (qβ/2) β with "[Hβtok]")
-      as "[Hβtok1 Hβtok2]". { by rewrite Qp_div_2. }
+      as "[Hβtok1 Hβtok2]". { by rewrite Qp.div_2. }
     iDestruct "Hinv" as (γ γs tyO tyS) "(EqO & EqS & R)".
     iDestruct "R" as (tR vR) "R".
     wp_bind (!ʳˡˣ(LitV lx))%E.
@@ -257,7 +257,7 @@ Section rwlock_functions.
             by iFrame "Htok2 Hshr rst H† R1".
           + iExists (Some (inr (ν, (q + q' / 2)%Qp, (n + 1)%positive))).
             iSplitL ""; [done|]. iFrame "Share g W'". iExists _.
-            iFrame "H† Hh Hshr Htok1 R2". by rewrite -Qp_add_assoc Qp_div_2.
+            iFrame "H† Hh Hshr Htok1 R2". by rewrite -Qp.add_assoc Qp.div_2.
         - rewrite Eqst2. iDestruct "INT" as "(Hown & $ & R)".
           iExists (). iSplitL ""; [done|]. iIntros (t2 Ext2) "W' !>". iSplitL "".
           { rewrite /Q1 Eqst2. by iIntros "!> $". } iIntros "!> !>".
@@ -277,7 +277,7 @@ Section rwlock_functions.
             by iFrame "Htok2 Hshr rst H† R1".
           + iExists (Some (inr (ν, (1 / 2)%Qp, 1%positive))). iSplitL ""; [done|].
             iFrame "Share g W'". iExists _. iFrame "H† Hshr Htok1 R2".
-            rewrite Qp_div_2. iSplitR ""; [|done].
+            rewrite Qp.div_2. iSplitR ""; [|done].
             iIntros "!> Hν". iApply "Hh". rewrite -lft_dead_or. auto. }
 
       iNext. simpl.

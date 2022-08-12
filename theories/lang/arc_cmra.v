@@ -369,9 +369,9 @@ Section ArcGhost.
     iDestruct (@own_valid _ arcUR with "WU")
       as %[_ [_ [[VAL _]%auth_frag_valid_1 _]]].
     iPureIntro. simpl in VAL.
-    have Lt: (1 < 1 + q)%Qp. { apply Qp_lt_sum. by eexists. }
-    apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].
-    eapply Qp_lt_le_trans; [apply Lt|done].
+    have Lt: (1 < 1 + q)%Qp. { apply Qp.lt_sum. by eexists. }
+    apply (irreflexive_eq (R:= Qp.lt) 1%Qp 1%Qp); [done|].
+    eapply Qp.lt_le_trans; [apply Lt|done].
   Qed.
 
   Lemma WkUps_update γ Ut1 Ut2 Ut' q :
@@ -451,11 +451,11 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [|done]. apply auth_update_alloc.
-    rewrite Pos.add_comm Qp_add_comm -pos_op_add /= -frac_op pair_op Some_op.
+    rewrite Pos.add_comm Qp.add_comm -pos_op_add /= -frac_op pair_op Some_op.
     rewrite -{2}(right_id None op (Some ((q' /2)%Qp, _))).
     apply op_local_update_discrete => _ /=. split; simpl; [|done].
-    apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q').
-    apply Qp_add_le_mono_l. apply Qp_le_add_r.
+    apply frac_valid. rewrite -Hqq' comm -{2}(Qp.div_2 q').
+    apply Qp.add_le_mono_l. apply Qp.le_add_r.
   Qed.
 
   Lemma WeakAuth_first_tok γ iS :
@@ -480,12 +480,12 @@ Section ArcGhost.
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [done|]. apply auth_update_alloc.
     apply prod_local_update; simpl; [done|].
-    rewrite Pos.add_comm Qp_add_comm -pos_op_add /=
+    rewrite Pos.add_comm Qp.add_comm -pos_op_add /=
             -frac_op pair_op Cinl_op Some_op.
     rewrite -{2}(right_id None op (Some $ Cinl ((q' /2)%Qp, _))).
     apply op_local_update_discrete => _ /=. split; simpl; [|done].
-    apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q').
-    apply Qp_add_le_mono_l. apply Qp_le_add_r.
+    apply frac_valid. rewrite -Hqq' comm -{2}(Qp.div_2 q').
+    apply Qp.add_le_mono_l. apply Qp.le_add_r.
   Qed.
 
   Lemma StrongAuth_drop_last γ q:
@@ -573,9 +573,9 @@ Section ArcGhost.
     iDestruct (@own_valid _ arcUR with "own") as %[[_ VAL] _]. simpl in VAL.
     iPureIntro. move : VAL. rewrite -auth_frag_op -pair_op -Some_op frac_op.
     move => /auth_frag_valid /= [/= ? _].
-    have Lt: (1 < 1 + q)%Qp. { apply Qp_lt_sum. by eexists. }
-    apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].
-    eapply Qp_lt_le_trans; [apply Lt|done].
+    have Lt: (1 < 1 + q)%Qp. { apply Qp.lt_sum. by eexists. }
+    apply (irreflexive_eq (R:= Qp.lt) 1%Qp 1%Qp); [done|].
+    eapply Qp.lt_le_trans; [apply Lt|done].
   Qed.
 
   Lemma StrMoves_full_exclusive γ q Mt' :
@@ -586,9 +586,9 @@ Section ArcGhost.
     iDestruct (StrMoves_fractional with "[$SM $SM']") as "SM".
     iDestruct (@own_valid _ arcUR with "SM") as %[_ [[[[VAL _]%auth_frag_valid_1 _] _] _]].
     iPureIntro. simpl in VAL.
-    have Lt: (1 < 1 + q)%Qp. { apply Qp_lt_sum. by eexists. }
-    apply (irreflexive_eq (R:= Qp_lt) 1%Qp 1%Qp); [done|].
-    eapply Qp_lt_le_trans; [apply Lt|done].
+    have Lt: (1 < 1 + q)%Qp. { apply Qp.lt_sum. by eexists. }
+    apply (irreflexive_eq (R:= Qp.lt) 1%Qp 1%Qp); [done|].
+    eapply Qp.lt_le_trans; [apply Lt|done].
   Qed.
 
   Lemma WeakAuth_new_lock γ iS q:

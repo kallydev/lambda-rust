@@ -71,14 +71,14 @@ Section rwlock_inv.
   Proof.
     iIntros (st') "g". rewrite -embed_sep -own_op.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
-    rewrite Pos.add_comm Qp_add_comm -pos_op_add /=
+    rewrite Pos.add_comm Qp.add_comm -pos_op_add /=
             -{2}(agree_idemp (to_agree _)) -frac_op
             2!pair_op Cinr_op Some_op.
     rewrite -{2}(right_id None op (Some (Cinr (_, (q' /2)%Qp, _)))).
     apply op_local_update_discrete =>-[Hagv _]. split; [split|done].
     - by rewrite /= agree_idemp.
-    - apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q') /=.
-      apply Qp_add_le_mono_l. apply Qp_le_add_r.
+    - apply frac_valid. rewrite -Hqq' comm -{2}(Qp.div_2 q') /=.
+      apply Qp.add_le_mono_l. apply Qp.le_add_r.
   Qed.
 
   Lemma rwown_update_write γs :
@@ -311,7 +311,7 @@ Section rwlock_inv.
           iIntros "!> !> !%". destruct st as [[|[[]]]|]; simpl; lia.
         + iExists _. iFrame "Hn". iExists (Some $ inr (ν, (1/2)%Qp, n)).
           iSplitL ""; [done|]. iFrame "Hst". iExists _.
-          iFrame "Hshr Htok2 Hhν". iSplitR ""; [|by rewrite Qp_div_2].
+          iFrame "Hshr Htok2 Hhν". iSplitR ""; [|by rewrite Qp.div_2].
           iIntros "!> Hν". iDestruct (lft_tok_dead with "Htok Hν") as "[]".
       - iMod (own_alloc (st_global (Some $ inl ()))) as (γs) "Hst".
         { by apply auth_auth_valid. }

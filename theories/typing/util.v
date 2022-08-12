@@ -38,7 +38,7 @@ Section util.
     iIntros "!> !> * % Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
-    - rewrite -(Qp_div_2 q).
+    - rewrite -(Qp.div_2 q).
       iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       rewrite monPred_objectively_unfold. iSpecialize ("Htok" $! V).
       iApply (monPred_in_elim with "Hin"). iModIntro.
@@ -69,7 +69,7 @@ Section util.
     iIntros "!> !> * % Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
-    - rewrite -(Qp_div_2 q).
+    - rewrite -(Qp.div_2 q).
       iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
       rewrite monPred_objectively_unfold. iSpecialize ("Htok" $! V).
       iApply (monPred_in_elim with "Hin"). iModIntro.
