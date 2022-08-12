@@ -451,7 +451,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [|done]. apply auth_update_alloc.
-    rewrite Pos.add_comm Qp_add_comm -pos_op_plus /= -frac_op pair_op Some_op.
+    rewrite Pos.add_comm Qp_add_comm -pos_op_add /= -frac_op pair_op Some_op.
     rewrite -{2}(right_id None op (Some ((q' /2)%Qp, _))).
     apply op_local_update_discrete => _ /=. split; simpl; [|done].
     apply frac_valid. rewrite -Hqq' comm -{2}(Qp_div_2 q').
@@ -480,7 +480,7 @@ Section ArcGhost.
     apply prod_update; simpl; [|by rewrite right_id].
     apply prod_update; simpl; [done|]. apply auth_update_alloc.
     apply prod_local_update; simpl; [done|].
-    rewrite Pos.add_comm Qp_add_comm -pos_op_plus /=
+    rewrite Pos.add_comm Qp_add_comm -pos_op_add /=
             -frac_op pair_op Cinl_op Some_op.
     rewrite -{2}(right_id None op (Some $ Cinl ((q' /2)%Qp, _))).
     apply op_local_update_discrete => _ /=. split; simpl; [|done].
@@ -508,7 +508,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [|done].
     apply auth_update_dealloc.
-    rewrite -frac_op -pos_op_plus /= (cmra_comm_L q) pair_op Some_op.
+    rewrite -frac_op -pos_op_add /= (cmra_comm_L q) pair_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
 
@@ -532,7 +532,7 @@ Section ArcGhost.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
     apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [done|].
     apply auth_update_dealloc. apply prod_local_update; [done|].
-    rewrite -frac_op -pos_op_plus /= (cmra_comm_L q) pair_op Cinl_op Some_op.
+    rewrite -frac_op -pos_op_add /= (cmra_comm_L q) pair_op Cinl_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
 

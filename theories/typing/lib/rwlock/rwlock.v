@@ -71,7 +71,7 @@ Section rwlock_inv.
   Proof.
     iIntros (st') "g". rewrite -embed_sep -own_op.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
-    rewrite Pos.add_comm Qp_add_comm -pos_op_plus /=
+    rewrite Pos.add_comm Qp_add_comm -pos_op_add /=
             -{2}(agree_idemp (to_agree _)) -frac_op
             2!pair_op Cinr_op Some_op.
     rewrite -{2}(right_id None op (Some (Cinr (_, (q' /2)%Qp, _)))).
@@ -144,7 +144,7 @@ Section rwlock_inv.
     iIntros "m r". iCombine "m" "r" as "mr".
     iMod (own_update with "mr") as "$"; [|done].
     apply auth_update_dealloc.
-    rewrite -frac_op -pos_op_plus /= (cmra_comm_L q)
+    rewrite -frac_op -pos_op_add /= (cmra_comm_L q)
             -{1}(agree_idemp (to_agree _)) 2!pair_op Cinr_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
   Qed.
