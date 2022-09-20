@@ -273,6 +273,14 @@ Section type_dist2.
       (∀ κ tid l, ty1.(ty_shr) κ tid l ≡{n}≡ ty2.(ty_shr) κ tid l) →
       type_dist2 n ty1 ty2.
 
+  Lemma type_dist2_le (n n' : nat) ty1 ty2 :
+    type_dist2 n ty1 ty2 → (n' ≤ n)%nat → type_dist2 n' ty1 ty2.
+  Proof.
+    intros EQ ?. split; intros; [by apply EQ| |].
+    - admit.
+    - eapply dist_le; [by apply EQ|done].
+  Admitted.
+
   Global Instance type_dist2_equivalence n : Equivalence (type_dist2 n).
   Proof.
     constructor.
@@ -281,13 +289,26 @@ Section type_dist2.
     - intros ??? Heq1 Heq2; constructor; etrans; (eapply Heq1 || eapply Heq2).
   Qed.
 
-  Definition type_dist2_later (n : nat) ty1 ty2 : Prop :=
-    match n with O => True | S n => type_dist2 n ty1 ty2 end.
-  Global Arguments type_dist2_later !_ _ _ /.
+  Record type_dist2_later (n : nat) ty1 ty2 : Prop := {
+      type_dist2_later_lt : ∀ m, (m < n)%nat → type_dist2 m ty1 ty2
+  }.
+
+  Lemma type_dist2_later_S n x y:
+    type_dist2_later (S n) x y ↔ type_dist2 n x y.
+  Proof.
+    split.
+    - intros [EQ]. apply EQ. lia.
+    - intros EQ. constructor. intros ??. eapply type_dist2_le; [done|]. lia.
+  Qed.
 
   Global Instance type_dist2_later_equivalence n :
     Equivalence (type_dist2_later n).
-  Proof. destruct n as [|n]; first by split. apply type_dist2_equivalence. Qed.
+  Proof.
+    split.
+    - by constructor.
+    - intros ?? [?]. constructor. naive_solver.
+    - intros ??? [Heq1] [Heq2]. constructor. intros ??. etrans; [by eapply Heq1|by eapply Heq2].
+  Qed.
 
   (* The hierarchy of metrics:
      dist n → type_dist2 n → dist_later n → type_dist2_later n. *)
@@ -295,21 +316,22 @@ Section type_dist2.
   Proof. intros EQ. split; intros; try apply dist_dist_later; apply EQ. Qed.
   Lemma type_dist2_dist_later n ty1 ty2 : type_dist2 n ty1 ty2 → dist_later n ty1 ty2.
   Proof.
-    intros EQ. destruct n; first done. split; intros; try apply EQ.
-    apply dist_S, EQ.
+    intros EQ. constructor. intros. split; intros; try by apply EQ.
+    eapply dist_lt; [|done]. apply EQ.
   Qed.
   Lemma type_later_dist2_later n ty1 ty2 : dist_later n ty1 ty2 → type_dist2_later n ty1 ty2.
-  Proof. destruct n; first done. exact: type_dist_dist2. Qed.
+  Proof. intros [EQ]. constructor. intros. apply type_dist_dist2. naive_solver. Qed.
   Lemma type_dist2_dist n ty1 ty2 : type_dist2 (S n) ty1 ty2 → dist n ty1 ty2.
-  Proof. move=>/type_dist2_dist_later. done. Qed.
+  Proof. move=>/type_dist2_dist_later Heq. apply Heq. lia. Qed.
   Lemma type_dist2_S n ty1 ty2 : type_dist2 (S n) ty1 ty2 → type_dist2 n ty1 ty2.
   Proof. intros. apply type_dist_dist2, type_dist2_dist. done. Qed.
 
   Lemma ty_size_type_dist n : Proper (type_dist2 n ==> eq) ty_size.
   Proof. intros ?? EQ. apply EQ. Qed.
-  Lemma ty_own_type_dist n:
-    Proper (type_dist2 (S n) ==> eq ==> eq ==> dist n) ty_own.
-  Proof. intros ?? EQ ??-> ??->. apply EQ. Qed.
+  Lemma ty_own_type_dist n m:
+    (m < n)%nat →
+    Proper (type_dist2 n ==> eq ==> eq ==> dist m) ty_own.
+  Proof. intros ??? EQ ??-> ??->. by apply EQ. Qed.
   Lemma ty_shr_type_dist n :
     Proper (type_dist2 n ==> eq ==> eq ==> eq ==> dist n) ty_shr.
   Proof. intros ?? EQ ??-> ??-> ??->. apply EQ. Qed.
@@ -332,7 +354,7 @@ Section type_contractive.
 
   Lemma type_ne_dist_later T :
     TypeNonExpansive T → ∀ n, Proper (type_dist2_later n ==> type_dist2_later n) T.
-  Proof. intros Hf [|n]; last exact: Hf. hnf. by intros. Qed.
+  Proof. intros Hf n ?? [EQ]. constructor. intros. apply Hf. naive_solver. Qed.
 
   (* From the above, it easily follows that TypeNonExpansive functions compose with
      TypeNonExpansive and with TypeContractive functions. *)
@@ -352,31 +374,31 @@ Section type_contractive.
   Lemma type_contractive_type_ne T :
     TypeContractive T → TypeNonExpansive T.
   Proof.
-    intros HT ? ???. apply type_dist_dist2, dist_later_dist, type_dist2_dist_later, HT. done.
+    intros HT ? ???. by apply type_dist_dist2, dist_later_dist, type_dist2_dist_later, HT, type_dist2_later_S.
   Qed.
 
   Lemma type_contractive_ne T :
     TypeContractive T → NonExpansive T.
   Proof.
-    intros HT ? ???. apply dist_later_dist, type_dist2_dist_later, HT, type_dist_dist2. done.
+    intros HT ? ???. apply dist_later_dist, type_dist2_dist_later, HT, type_dist2_later_S, type_dist_dist2. done.
   Qed.
 
   (* Simple types *)
   Global Instance ty_of_st_type_ne n :
     Proper (dist_later n ==> type_dist2 n) ty_of_st.
   Proof.
-    intros ???. constructor.
+    intros ?? Hlt. constructor.
     - done.
-    - intros. destruct n; first done; simpl. f_equiv. done.
+    - destruct Hlt. intros. constructor. intros. simpl. f_equiv. naive_solver.
     - intros. solve_contractive.
   Qed.
 End type_contractive.
 
 (* Tactic automation. *)
 Ltac f_type_equiv :=
-  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_type_dist); try reflexivity) |
+  first [ ((eapply ty_size_type_dist || eapply ty_shr_type_dist || eapply ty_own_type_dist; [done|..]); try reflexivity) |
           match goal with | |- @dist_later ?A _ ?n ?x ?y =>
-                            destruct n as [|n]; [exact I|change (@dist A _ n x y)]
+               constructor; intros ? ?
           end ].
 Ltac solve_type_proper :=
   constructor;

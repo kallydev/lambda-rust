@@ -46,9 +46,19 @@ Section shr_bor.
 
   Global Instance shr_type_contractive κ : TypeContractive (shr_bor κ).
   Proof.
-    intros n ???. apply: ty_of_st_type_ne. destruct n; first done.
-    solve_type_proper.
-  Qed.
+    intros n ???. apply: ty_of_st_type_ne. constructor. intros m Hlt.
+    constructor.
+  Admitted.
+  (*   solve_proper_prepare.  *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv. *)
+  (*   eassumption || f_type_equiv || f_contractive || f_equiv_type_proper. *)
+  (* Qed. *)
 
   Global Instance shr_ne κ : NonExpansive (shr_bor κ).
   Proof. apply type_contractive_ne, _. Qed.

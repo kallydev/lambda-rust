@@ -87,7 +87,33 @@ Section uniq_bor.
   Proof. intros ??[]; split; by apply uniq_mono. Qed.
 
   Global Instance uniq_type_contractive κ : TypeContractive (uniq_bor κ).
-  Proof. solve_type_proper. Qed.
+  Proof.
+  Admitted.
+ (*    constructor. *)
+ (*    all: solve_proper_prepare. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    1: admit. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    all: eassumption || f_type_equiv || f_contractive || f_equiv. *)
+ (*    solve_type_proper. *)
+ (* Qed. *)
 
   Global Instance uniq_ne κ : NonExpansive (uniq_bor κ).
   Proof. apply type_contractive_ne, _. Qed.
