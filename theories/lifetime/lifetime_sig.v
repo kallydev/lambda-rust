@@ -173,7 +173,7 @@ Module Type lifetime_sig.
   Parameter lft_incl_dead : ∀ E κ κ', ↑lftN ⊆ E → κ ⊑ κ' -∗ [†κ'] ={E}=∗ [†κ].
   Parameter lft_incl_intro : ∀ κ κ',
     □ ((∀ q, q.[κ] ={↑lftN}=∗ ∃ q', q'.[κ'] ∗ (q'.[κ'] ={↑lftN}=∗ q.[κ])) ∗
-        ([†κ'] ={↑lftN}=∗ [†κ])) -∗ κ ⊑ κ'.
+        ([†κ'] ={↑lftN}=∗ [†κ])) ⊢ κ ⊑ κ'.
 
   End properties.
 

@@ -49,7 +49,7 @@ Section arc.
   Qed.
 
   Lemma arc_persist_send tid tid' ν γ l ty `{!Send ty,!Sync ty} :
-    arc_persist tid ν γ l ty -∗ arc_persist tid' ν γ l ty.
+    arc_persist tid ν γ l ty ⊢ arc_persist tid' ν γ l ty.
   Proof.
     iIntros "#($ & ? & Hvs)". rewrite sync_change_tid. iFrame "#".
     iIntros "!> Hν". iMod ("Hvs" with "Hν") as "H". iModIntro. iNext.
@@ -174,7 +174,7 @@ Section arc.
   Proof. apply type_contractive_ne, _. Qed.
 
   Lemma arc_subtype ty1 ty2 :
-    type_incl ty1 ty2 -∗ type_incl (arc ty1) (arc ty2).
+    type_incl ty1 ty2 ⊢ type_incl (arc ty1) (arc ty2).
   Proof.
     iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hsincl)".
     iSplit; first done. iSplit; iModIntro.
