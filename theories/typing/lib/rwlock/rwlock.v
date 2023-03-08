@@ -218,7 +218,7 @@ Section rwlock_inv.
   Proof.
     move => ???.
     apply bi.sep_ne; [|apply bi.sep_ne]; [..|done];
-      f_contractive;
+      f_contractive_fin;
       apply bi.intuitionistically_ne.
     - apply bi.iff_ne; [done|]. apply bi.exist_ne => ?.
       apply bi.sep_ne; [done|by apply ty_own_type_dist].

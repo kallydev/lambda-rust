@@ -315,7 +315,7 @@ Section arc.
   Proof.
     repeat intro. subst. constructor => ?.
     rewrite /is_arc. apply view_inv_contractive.
-    destruct n; [done|by apply arc_inv_ne].
+    dist_later_intro; by apply arc_inv_ne.
   Qed.
 
   Global Instance is_arc_proper :
@@ -2211,7 +2211,7 @@ Section arc.
     iDestruct "VI" as (Vb) "[VI Hclose1]".
     iMod (arc_inv_split with "VI") as "((SMA & SDA & WUA) & IS & IW)".
 
-    iMod (GPS_SWRaw_SharedWriter_revert (strong_interp P1 (l >> 1) γi γw γsw) 
+    iMod (GPS_SWRaw_SharedWriter_revert (strong_interp P1 (l >> 1) γi γw γsw)
             with "SW SR IS") as "[SW IS]".
     iMod ("Hclose1" with "tok [SMA SDA WUA IW IS]") as "tok".
     { by iApply (arc_inv_join with "SMA SDA WUA IS IW"). }
