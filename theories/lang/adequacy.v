@@ -5,9 +5,9 @@ From lrust.lang Require Import proofmode notation.
 From iris.prelude Require Import options.
 
 Class lrustGpreS Σ := HeapGpreS {
-  lrustGpreS_irig :> invGpreS Σ;
-  lrustGpreS_heap :> inG Σ (authR heapUR);
-  lrustGpreS_heap_freeable :> inG Σ (authR heap_freeableUR)
+  lrustGpreS_irig :: invGpreS Σ;
+  lrustGpreS_heap :: inG Σ (authR heapUR);
+  lrustGpreS_heap_freeable :: inG Σ (authR heap_freeableUR)
 }.
 
 Definition lrustΣ : gFunctors :=

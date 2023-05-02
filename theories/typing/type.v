@@ -7,10 +7,10 @@ From lrust.typing Require Import lft_contexts.
 From iris.prelude Require Import options.
 
 Class typeGS Σ := TypeG {
-  type_lrustGS :> lrustGS Σ;
-  type_lftGS :> lftGS Σ lft_userE;
-  type_na_invG :> na_invG Σ;
-  type_frac_borrowG :> frac_borG Σ
+  type_lrustGS :: lrustGS Σ;
+  type_lftGS :: lftGS Σ lft_userE;
+  type_na_invG :: na_invG Σ;
+  type_frac_borrowG :: frac_borG Σ
 }.
 
 Definition lrustN := nroot .@ "lrust".

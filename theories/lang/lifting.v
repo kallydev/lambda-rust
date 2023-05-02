@@ -8,7 +8,7 @@ Import uPred.
 
 Class lrustGS Σ := LRustGS {
   lrustGS_invGS : invGS Σ;
-  lrustGS_heapGS :> heapGS Σ
+  lrustGS_heapGS :: heapGS Σ
 }.
 
 Global Instance lrustGS_irisGS `{!lrustGS Σ} : irisGS lrust_lang Σ := {

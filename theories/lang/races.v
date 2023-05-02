@@ -144,7 +144,7 @@ Proof.
     - subst. by rewrite /shift_loc Z.add_0_r -surjective_pairing lookup_delete.
     - replace i with (1+(i-1)) by lia.
       rewrite lookup_delete_ne -shift_loc_assoc ?IH //; first lia.
-      destruct l; intros [=?]. lia. }
+      destruct l; intros [= ?]. lia. }
   assert (FREE' : σ' !! l = None).
   { inversion Ha1; clear Ha1; inv_head_step. auto. }
   destruct Hred2 as (κ'&e2'&σ''&ef&?).

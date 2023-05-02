@@ -11,7 +11,7 @@ Definition refcell_stR :=
              fracR)
              positiveR).
 Class refcellG Σ :=
-  RefCellG :> inG Σ (authR refcell_stR).
+  RefCellG :: inG Σ (authR refcell_stR).
 Definition refcellΣ : gFunctors := #[GFunctor (authR refcell_stR)].
 Global Instance subG_refcellΣ {Σ} : subG refcellΣ Σ → refcellG Σ.
 Proof. solve_inG. Qed.

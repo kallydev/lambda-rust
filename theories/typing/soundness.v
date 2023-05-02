@@ -8,10 +8,10 @@ From iris.prelude Require Import options.
 
 
 Class typeGpreS Σ := PreTypeG {
-  type_preG_lrustGS :> lrustGpreS Σ;
-  type_preG_lftGS :> lftGpreS Σ;
-  type_preG_na_invG :> na_invG Σ;
-  type_preG_frac_borG :> frac_borG Σ
+  type_preG_lrustGS :: lrustGpreS Σ;
+  type_preG_lftGS :: lftGpreS Σ;
+  type_preG_na_invG :: na_invG Σ;
+  type_preG_frac_borG :: frac_borG Σ
 }.
 
 Definition typeΣ : gFunctors :=

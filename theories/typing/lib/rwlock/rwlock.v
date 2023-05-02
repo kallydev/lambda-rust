@@ -8,7 +8,7 @@ From iris.prelude Require Import options.
 Definition rwlock_stR :=
   optionUR (csumR (exclR unitO) (prodR (prodR (agreeR lftO) fracR) positiveR)).
 Class rwlockG Σ :=
-  RwLockG :> inG Σ (authR rwlock_stR).
+  RwLockG :: inG Σ (authR rwlock_stR).
 Definition rwlockΣ : gFunctors := #[GFunctor (authR rwlock_stR)].
 Global Instance subG_rwlockΣ {Σ} : subG rwlockΣ Σ → rwlockG Σ.
 Proof. solve_inG. Qed.

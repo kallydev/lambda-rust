@@ -69,8 +69,8 @@ Definition ghosttoken_stR :=
   (csumR (exclR unitO) ((prodR (agreeR lftO) fracR))).
 
 Class ghostcellG Σ := GhostcellG {
-  ghostcell_inG :> inG Σ (ghosttoken_stR);
-  ghostcell_gsingletonG :> lft_metaG Σ;
+  ghostcell_inG :: inG Σ (ghosttoken_stR);
+  ghostcell_gsingletonG :: lft_metaG Σ;
 }.
 
 Definition ghostcellΣ : gFunctors
