@@ -239,10 +239,10 @@ Section ArcGhost.
   Proof.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
-    apply prod_update; [done|].
-    apply prod_update; [|rewrite /= left_id right_id //].
+    apply prod_update; simpl; [done|].
+    apply prod_update; simpl; [|done].
     setoid_rewrite <-pair_op. rewrite /=.
-    apply prod_update; [|rewrite /= left_id right_id //].
+    apply prod_update; simpl; [|done].
     rewrite /= -2!pair_op /= 2!right_id left_id.
     apply prod_update; simpl.
     - by apply auth_update, option_local_update, exclusive_local_update.
@@ -339,10 +339,10 @@ Section ArcGhost.
   Proof.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
-    apply prod_update; [done|]. simpl.
-    apply prod_update; [|rewrite /= !right_id //].
+    apply prod_update; simpl; [done|].
+    apply prod_update; simpl; [|done].
     setoid_rewrite <-pair_op. rewrite /=.
-    apply prod_update; [rewrite /= !right_id //|].
+    apply prod_update; simpl; [done|].
     rewrite /= -2!pair_op /= 2!right_id left_id. rewrite -2!lat_op_join'.
     apply prod_update; simpl.
     - apply auth_update, option_local_update, prod_local_update_2.
@@ -358,7 +358,7 @@ Section ArcGhost.
     (WkUps γ q Ut ∗ WkUps γ q' Ut')%I.
   Proof.
     rewrite -embed_sep -own_op. apply embed_proper, own.own_proper.
-    by do 3 (apply pair_proper; [done|]).
+    by do 3 (apply pair_proper; simpl; [done|]).
   Qed.
 
   Lemma WkUps_full_exclusive γ q Ut' :
@@ -380,8 +380,8 @@ Section ArcGhost.
   Proof.
     rewrite -3!embed_sep -3!own_op. iIntros "own".
     iMod (own_update with "own") as "$"; [|done].
-    apply prod_update; [done|]. simpl.
-    apply prod_update; [rewrite /= !right_id //|].
+    apply prod_update; simpl; [done|].
+    apply prod_update; simpl; [done|].
     apply prod_update; rewrite /=.
     - apply auth_update, option_local_update, prod_local_update_2.
       rewrite -2!lat_op_join' (cmra_comm_L (to_latT Ut1)) (cmra_comm_L (to_latT Ut2)).
@@ -437,7 +437,7 @@ Section ArcGhost.
   Proof.
     iIntros "own". rewrite -embed_sep -own_op.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; simpl; [|by rewrite right_id].
+    apply prod_update; simpl; [|done].
     apply prod_update; simpl; [|done]. apply auth_update_alloc.
     rewrite /= -(right_id None op (Some _)). by apply: op_local_update_discrete.
   Qed.
@@ -449,7 +449,7 @@ Section ArcGhost.
   Proof.
     iIntros "own". rewrite -embed_sep -own_op.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; simpl; [|by rewrite right_id].
+    apply prod_update; simpl; [|done].
     apply prod_update; simpl; [|done]. apply auth_update_alloc.
     rewrite Pos.add_comm Qp.add_comm -pos_op_add /= -frac_op pair_op Some_op.
     rewrite -{2}(right_id None op (Some ((q' /2)%Qp, _))).
@@ -464,7 +464,7 @@ Section ArcGhost.
   Proof.
     iIntros "own". rewrite -embed_sep -own_op.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; simpl; [|by rewrite right_id].
+    apply prod_update; simpl; [|done].
     apply prod_update; simpl; [done|]. apply auth_update_alloc.
     apply prod_local_update; simpl; [done|].
     rewrite /= -(right_id None op (Some _)). by apply op_local_update_discrete.
@@ -506,7 +506,8 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [|done].
+    apply prod_update; [|simpl; by rewrite right_id].
+    apply prod_update; simpl; [|done].
     apply auth_update_dealloc.
     rewrite -frac_op -pos_op_add /= (cmra_comm_L q) pair_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
@@ -518,7 +519,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; [|by rewrite /= right_id]. apply prod_update; [done|].
+    apply prod_update; [|by rewrite /= right_id]. apply prod_update; simpl; [done|].
     apply auth_update_dealloc. apply prod_local_update; [done|].
     rewrite /= -(right_id None op (Some _)). apply: cancel_local_update_unit.
   Qed.
@@ -530,7 +531,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; [done|].
+    apply prod_update; [|simpl; by rewrite right_id]. apply prod_update; simpl; [done|].
     apply auth_update_dealloc. apply prod_local_update; [done|].
     rewrite -frac_op -pos_op_add /= (cmra_comm_L q) pair_op Cinl_op Some_op.
     by apply (cancel_local_update_unit (Some _)), _.
@@ -560,7 +561,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; [|by rewrite /= right_id]. apply prod_update; [done|].
+    apply prod_update; [|by rewrite /= right_id]. apply prod_update; simpl; [done|].
     apply auth_update_dealloc. apply prod_local_update; [|done].
     rewrite /= -{1}(right_id None op (Some _)).
     by apply (cancel_local_update_unit (Some _)), _.
@@ -597,7 +598,7 @@ Section ArcGhost.
   Proof.
     rewrite -embed_sep -own_op. iIntros "own".
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; [|by rewrite /= right_id]. apply prod_update; [done|]. simpl.
+    apply prod_update; [|by rewrite /= right_id]. apply prod_update; simpl; [done|].
     apply auth_update_alloc. apply prod_local_update; simpl; [done|].
     rewrite -(right_id None op (Some _)).
     by apply op_local_update_discrete.
@@ -627,7 +628,7 @@ Section ArcGhost.
     iIntros "own". iDestruct (WeakAuth_lock_agree with "own") as %Eq.
     rewrite -embed_sep -own_op.
     iMod (@own_update _ arcUR with "own") as "$"; [|done].
-    apply prod_update; [|by rewrite /= right_id]. apply prod_update; [done|]. simpl.
+    apply prod_update; [|by rewrite /= right_id]. apply prod_update; simpl; [done|].
     rewrite Eq. apply auth_update_dealloc. apply prod_local_update; [done|].
     rewrite /= -{1}(right_id None op (Some _)).
     apply (cancel_local_update_unit (Some _)), _.

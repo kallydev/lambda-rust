@@ -597,14 +597,17 @@ Section arc.
                        ⎡ own γ ((ε, ◯ ((Some 1%Qp, ε)), ε) : arcUR) ⎤)%I as ">Own".
     { do 9 setoid_rewrite <- embed_sep. do 9 setoid_rewrite <- own_op.
       iMod (own_alloc (A:=arcUR)) as (γ) "Own"; last by iExists γ.
-      rewrite -5!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
-                          (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
-      rewrite /= -2!pair_op /= !left_id /=. split.
-      { by split; apply auth_both_valid_discrete. }
-      do 2 setoid_rewrite <-pair_op. rewrite /= !left_id !right_id.
-      split; split; [..|by apply auth_both_valid_discrete|by apply auth_auth_valid];
-        (split; [by apply auth_both_valid_discrete|rewrite /= right_id]);
-        [|rewrite left_id]; by apply auth_auth_valid. }
+      split; split; simpl.
+      - rewrite !right_id. by apply auth_both_valid_discrete.
+      - rewrite !left_id. by apply auth_both_valid_discrete.
+      - split; split; simpl; rewrite !left_id !right_id.
+        + by apply auth_both_valid_discrete.
+        + by apply auth_auth_valid.
+        + by apply auth_both_valid_discrete.
+        + by apply auth_auth_valid.
+      - split; simpl; rewrite !left_id !right_id.
+        + by apply auth_both_valid_discrete.
+        + by apply auth_auth_valid. }
     iDestruct "Own" as (γsw)
       "(SA & St & WA & SMA & [SM1 SM2] & SDA & [SD1 SD2] & WUA & WU & [S1 S2])".
     iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
@@ -654,14 +657,17 @@ Section arc.
                        WeakUpAuth γ ∅ ∗ WkUps γ 1%Qp ∅)%I as ">Own".
     { do 8 setoid_rewrite <- embed_sep. do 8 setoid_rewrite <- own_op.
       iMod (own_alloc (A:=arcUR)) as (γ) "?"; last by iExists γ.
-      rewrite -4!(@pair_op (prodUR (authUR strong_stUR) (authUR weak_stUR))
-                          (prodUR (prodUR move_selfUR move_otherUR) move_otherUR)).
-      rewrite /= -2!pair_op /= !left_id /=. split.
-      { by split; apply auth_both_valid_discrete. }
-      do 2 setoid_rewrite <-pair_op. rewrite /= !left_id !right_id.
-      split; split; [..|by apply auth_both_valid_discrete|by apply auth_auth_valid];
-        (split; [by apply auth_both_valid_discrete|rewrite /= right_id]);
-        [|rewrite left_id]; by apply auth_auth_valid. }
+      split; split; simpl.
+      - rewrite !right_id. by apply auth_auth_valid.
+      - rewrite !left_id !right_id. by apply auth_both_valid_discrete.
+      - split; split; simpl; rewrite !left_id !right_id.
+        + by apply auth_both_valid_discrete.
+        + by apply auth_auth_valid.
+        + by apply auth_both_valid_discrete.
+        + by apply auth_auth_valid.
+      - split; simpl; rewrite !left_id ?right_id.
+        + by apply auth_both_valid_discrete.
+        + by apply auth_auth_valid. }
     iDestruct "Own" as (γsw) "(SA & WA & Wt & SMA & SM & SDA & SD & WUA & [WU1 WU2])".
     iMod (view_inv_alloc_frac N _ (1/2 + 1/2/2) (1/2/2)) as (γi) "[[tok2 tok1] VI]";
       first by rewrite -Qp.add_assoc 2!Qp.div_2.
@@ -982,10 +988,8 @@ Section arc.
         with "[St] tok [SR]  [SM] [] [SD] [] oW") as "HP";
         [by iExact "St"|by iExists _|..|by rewrite right_id_L|done|].
       { rewrite /Mt'. case decide => _; [done|by rewrite right_id_L]. }
-      { case (decide (Z.to_pos _ = _)) => ?; [|done].
-        rewrite decide_False; [|by apply non_empty_singleton_L].
+      { destruct (decide (Z.to_pos _ = _)); [|done].
         iExists _,_. iFrame "RR'". iPureIntro. move => ? /elem_of_singleton -> //. }
-
       iModIntro. iMod "Hclose1" as "_". iModIntro.
       wp_case. iApply ("HΦ" with "[- $HP]"). iFrame "HP1".
       iExists _,_,∅. rewrite /StrongTok. iFrame "St'' tok'' R''".
@@ -1178,8 +1182,7 @@ Section arc.
 
       iMod ("Hclose2" $! ∅ Dt' with "St tok SR [SM] [] SD [] oW") as "HP";
         [by rewrite right_id_L|done|..].
-      { rewrite /Dt'. case decide; [|done].
-        rewrite decide_False; [done|by apply non_empty_singleton_L]. }
+      { rewrite /Dt'. by case_decide. }
       iModIntro. iMod "Hclose1" as "_". iModIntro.
       wp_case. iApply ("HΦ" with "[- $HP]").
       iExists _, ∅. iFrame "Wt' WRs".
@@ -1519,8 +1522,7 @@ Section arc.
       { iApply (arc_inv_join with "SMA SDA [WUA] IS IW"). by iExists _. }
       iMod (fupd_mask_mono with "Hclose1") as "[tok Hclose1]"; [set_solver|].
       iMod ("Hclose2" with "Wt tok WRq [WU] []") as "HP"; [by iExact "WU"|..].
-      { rewrite /Ut'. case decide; [|done].
-        rewrite decide_False; [done|by apply non_empty_singleton_L]. }
+      { rewrite /Ut'. by case_decide. }
       iModIntro. iMod "Hclose1" as "_". iModIntro.
 
       wp_case. iApply ("HΦ" with "[- $HP]").
