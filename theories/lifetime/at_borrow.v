@@ -101,6 +101,10 @@ Lemma at_bor_acc_lftN `{!invGS Σ, !lftGS Σ userE} (P : iProp Σ) E κ :
   ↑lftN ⊆ E →
   lft_ctx -∗ &at{κ,lftN}P ={E,E∖↑lftN}=∗ ▷P ∗ (▷P ={E∖↑lftN,E}=∗ True) ∨
              [†κ] ∗ |={E∖↑lftN,E}=> True.
-Proof. intros. by rewrite (at_bor_acc _ lftN) // difference_twice_L. Qed.
+Proof.
+  iIntros (?) "H".
+  iDestruct (at_bor_acc _ lftN with "H") as "H"; [done..|].
+  by rewrite difference_twice_L.
+Qed.
 
 Global Typeclasses Opaque at_bor.

@@ -116,7 +116,7 @@ Section typing_rules.
   (* This lemma is helpful when switching from proving unsafe code in Iris
      back to proving it in the type system. *)
   Lemma type_type E L C T e :
-    typed_body E L C T e -∗ typed_body E L C T e.
+    typed_body E L C T e ⊢ typed_body E L C T e.
   Proof. done. Qed.
 
   (** This lemma can replace [κ1] by [κ2] and vice versa in positions that

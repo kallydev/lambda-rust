@@ -105,7 +105,7 @@ Lemma tac_wp_alloc K Δ Δ' E j1 j2 n Φ :
   envs_entails Δ (WP fill K (Alloc (Lit $ LitInt n)) @ E {{ Φ }}).
 Proof.
   rewrite envs_entails_unseal=> ?? HΔ. rewrite -wp_bind.
-  eapply wand_apply; first exact:wp_alloc.
+  eapply wand_apply; first by apply wand_entails, wp_alloc.
   rewrite -persistent_and_sep. apply and_intro; first by auto.
   rewrite into_laterN_env_sound; apply later_mono, forall_intro=> l.
   apply forall_intro=>sz. apply wand_intro_l. rewrite -assoc.
@@ -126,7 +126,7 @@ Lemma tac_wp_free K Δ Δ' Δ'' Δ''' E i1 i2 vl (n : Z) (n' : nat) l Φ :
   envs_entails Δ (WP fill K (Free (Lit $ LitInt n) (Lit $ LitLoc l)) @ E {{ Φ }}).
 Proof.
   rewrite envs_entails_unseal; intros -> ?? <- ? <- -> HΔ. rewrite -wp_bind.
-  eapply wand_apply; first exact:wp_free; simpl.
+  eapply wand_apply; first by apply wand_entails, wp_free; simpl.
   rewrite into_laterN_env_sound -!later_sep; apply later_mono.
   do 2 (rewrite envs_lookup_sound //). by rewrite HΔ True_emp emp_wand -assoc.
 Qed.
@@ -139,10 +139,10 @@ Lemma tac_wp_read K Δ Δ' E i l q v o Φ :
   envs_entails Δ (WP fill K (Read o (Lit $ LitLoc l)) @ E {{ Φ }}).
 Proof.
   rewrite envs_entails_unseal; intros [->| ->] ???.
-  - rewrite -wp_bind. eapply wand_apply; first exact:wp_read_na.
+  - rewrite -wp_bind. eapply wand_apply; first by apply wand_entails, wp_read_na.
     rewrite into_laterN_env_sound -later_sep envs_lookup_split //; simpl.
     by apply later_mono, sep_mono_r, wand_mono.
-  - rewrite -wp_bind. eapply wand_apply; first exact:wp_read_sc.
+  - rewrite -wp_bind. eapply wand_apply; first by apply wand_entails, wp_read_sc.
     rewrite into_laterN_env_sound -later_sep envs_lookup_split //; simpl.
     by apply later_mono, sep_mono_r, wand_mono.
 Qed.
@@ -157,10 +157,10 @@ Lemma tac_wp_write K Δ Δ' Δ'' E i l v e v' o Φ :
   envs_entails Δ (WP fill K (Write o (Lit $ LitLoc l) e) @ E {{ Φ }}).
 Proof.
   rewrite envs_entails_unseal; intros ? [->| ->] ????.
-  - rewrite -wp_bind. eapply wand_apply; first by apply wp_write_na.
+  - rewrite -wp_bind. eapply wand_apply; first by apply wand_entails, wp_write_na.
     rewrite into_laterN_env_sound -later_sep envs_simple_replace_sound //; simpl.
     rewrite right_id. by apply later_mono, sep_mono_r, wand_mono.
-  - rewrite -wp_bind. eapply wand_apply; first by apply wp_write_sc.
+  - rewrite -wp_bind. eapply wand_apply; first by apply wand_entails, wp_write_sc.
     rewrite into_laterN_env_sound -later_sep envs_simple_replace_sound //; simpl.
     rewrite right_id. by apply later_mono, sep_mono_r, wand_mono.
 Qed.

@@ -13,7 +13,7 @@ the type system, and safety proof for some Rust libraries.
 """
 
 depends: [
-  "coq-iris" { (= "dev.2023-05-02.4.943e9b74") | (= "dev") }
+  "coq-iris" { (= "dev.2023-05-03.3.85295b18") | (= "dev") }
 ]
 
 build: [make "-j%{jobs}%"]
