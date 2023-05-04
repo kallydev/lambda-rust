@@ -2124,7 +2124,8 @@ Section arc.
       iIntros "!>".
       iDestruct (GPS_SWSharedReaders_join with "R' SR'") as "R'".
       iDestruct (StrDowns_join with "[$SD $SD']") as "SD".
-      iCombine "oW" "oW'" as "oW". iCombine "HP1" "HP2" as "HP". rewrite HPn.
+      iCombine "oW" "oW'" as "oW". iCombine "HP1" "HP2" as "HP".
+      rewrite (bi.wand_entails _ _ (HPn _ _)).
       iCombine "SeenD" "SeenD'" as "SeenD'".
       iDestruct (SeenActs_join with "SeenD'") as "SeenD'".
       case (decide (n = 1%positive)) => nEq.
@@ -2294,7 +2295,8 @@ Section arc.
       iApply step_fupd_intro; [solve_ndisj|]. iIntros "!>".
       iDestruct (GPS_SWSharedReaders_join with "R' SR'") as "R'".
       iDestruct (StrDowns_join with "[$SD $SD']") as "SD".
-      iCombine "oW" "oW'" as "oW". iCombine "HP1" "HP2" as "HP". rewrite HPn.
+      iCombine "oW" "oW'" as "oW". iCombine "HP1" "HP2" as "HP".
+      rewrite (bi.wand_entails _ _ (HPn _ _)).
       iCombine "SeenD" "SeenD'" as "SeenD'".
       iDestruct (SeenActs_join with "SeenD'") as "SeenD'".
       iSplitR "SA"; last first. { iExists None. by iFrame "SA". }
@@ -2482,7 +2484,8 @@ Section arc.
         iDestruct (GPS_SWSharedReaders_join with "SR' SR") as "SR'".
         iDestruct (StrMoves_agree with "[$SM $SM']") as %?. subst Mt2.
         iCombine "SM" "SM'" as "SM". iCombine "HP1" "HP2" as "HP".
-        iCombine "tok" "tok'" as "tok". rewrite HPn Qp.add_comm -Qp.div_add_distr Eq''.
+        iCombine "tok" "tok'" as "tok".
+        rewrite (bi.wand_entails _ _ (HPn _ _)) Qp.add_comm -Qp.div_add_distr Eq''.
         iCombine "tok" "tokW" as "tok". iDestruct ("FR" with "tok VR") as "#$".
         by iFrame "SR' SMA WUA SM HP tok VR".
       - (* it's impossible to read 1 with only F_read *)
@@ -2680,7 +2683,7 @@ Section arc.
     iDestruct (StrDowns_join with "[$SD $SD']") as "SD".
     iCombine "SeenD" "SeenD'" as "SeenD'". iClear "SeenD".
     iDestruct (SeenActs_join with "SeenD'") as "SeenD".
-    rewrite HPn Eq.
+    rewrite (bi.wand_entails _ _ (HPn _ _)) Eq.
     iAssert (SeenActs γs l (Mt ∪ {[t']}))%I with "[SW MAX]" as "#SeenM".
     { iExists _, _. iDestruct (GPS_SWWriter_Reader with "SW") as "$".
       by iFrame "MAX". } iClear "rTrue R MAX". clear Vb MAX t2 v2 t v.

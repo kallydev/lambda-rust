@@ -7,6 +7,7 @@ From iris.prelude Require Import options.
 Lemma and_extract_ownM {M} σ (P : uPred M) :
   uPred_ownM σ ∧ P -∗ uPred_ownM σ ∗ (uPred_ownM σ -∗ P).
 Proof.
+  apply bi.entails_wand.
   uPred.unseal. split=>?? Hv[[σ' Hσ']]. revert Hv. move:Hσ'=>->. exists σ, σ'.
   split; [done|split].
   - exists ε. by rewrite right_id.
@@ -21,8 +22,9 @@ Proof. rewrite own.own_eq. apply and_extract_ownM. Qed.
 Lemma and_extract_own_bor `{lftG Σ Lat userE} κ σ (P : iProp Σ) :
   own_bor κ σ ∧ P -∗ own_bor κ σ ∗ (own_bor κ σ -∗ P).
 Proof.
+  apply bi.entails_wand.
   rewrite /own_bor bi.and_exist_r bi.exist_elim=>// γ.
-  rewrite bi.sep_and -(assoc bi_and) (and_extract_own _ _ P).
+  rewrite bi.sep_and -(assoc bi_and) (bi.wand_entails _ _ (and_extract_own _ _ P)).
   iIntros "(#Hag & Hσ & Hclose)". iSplitL "Hσ"; [by auto|]. iIntros "H".
   iApply "Hclose". iDestruct "H" as (γ') "[#Hag' H]".
   iDestruct (own_valid_2 with "Hag Hag'") as %Hγs. move : Hγs.
@@ -58,7 +60,7 @@ Proof.
     iApply "HQ"; auto. }
   rewrite {2}/idx_bor_own monPred_at_exist /= bi.and_exist_r.
   iDestruct "Hi" as (V0) "Hi". rewrite monPred_at_sep monPred_at_embed monPred_at_in.
-  rewrite (bi.sep_and ⌜V0 ⊑ V⌝%I) -(assoc bi_and) and_extract_own_bor.
+  rewrite (bi.sep_and ⌜V0 ⊑ V⌝%I) -(assoc bi_and) (bi.wand_entails _ _ (and_extract_own_bor _ _ _)).
   iDestruct "Hi" as "(% & Hi & HcloseQ)".
   iDestruct (own_bor_auth with "HI Hi") as %?.
   assert (κ ⊆ κ') by (by apply strict_include).

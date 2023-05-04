@@ -150,7 +150,7 @@ Section type_context.
 
   (** Send typing contexts *)
   Class SendC (T : tctx) :=
-    sendc_change_tid tid1 tid2 : tctx_interp tid1 T -∗ tctx_interp tid2 T.
+    sendc_change_tid tid1 tid2 : tctx_interp tid1 T ⊢ tctx_interp tid2 T.
 
   Global Instance tctx_nil_send : SendC [].
   Proof. done. Qed.

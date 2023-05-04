@@ -55,7 +55,7 @@ Section rwlock_inv.
   Lemma rwown_update_write_read ν γs :
     let st' : rwlock_st := Some (inr (ν, (1/2)%Qp, 1%positive)) in
     rwown γs (st_global None)
-    ==∗ rwown γs (st_global st') ∗ rwown γs (reading_st (1/2)%Qp ν).
+    ⊢ |==> rwown γs (st_global st') ∗ rwown γs (reading_st (1/2)%Qp ν).
   Proof.
     iIntros (st') "g". rewrite -embed_sep -own_op.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
@@ -67,10 +67,11 @@ Section rwlock_inv.
     let st : rwlock_st := (Some (inr (ν, q, n))) in
     let st': rwlock_st := Some (inr (ν, (q + (q'/2)%Qp)%Qp, (n + 1)%positive)) in
     rwown γs (st_global st)
-    ==∗ rwown γs (st_global st') ∗ rwown γs (reading_st (q'/2)%Qp ν).
+    ⊢ |==> rwown γs (st_global st') ∗ rwown γs (reading_st (q'/2)%Qp ν).
   Proof.
-    iIntros (st') "g". rewrite -embed_sep -own_op.
+    iIntros (st st') "g". rewrite -embed_sep -own_op.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
+    subst st st'.
     rewrite Pos.add_comm Qp.add_comm -pos_op_add /=
             -{2}(agree_idemp (to_agree _)) -frac_op
             2!pair_op Cinr_op Some_op.
@@ -83,7 +84,7 @@ Section rwlock_inv.
 
   Lemma rwown_update_write γs :
     let st' : rwlock_st := Some (inl ()) in
-    rwown γs (st_global None) ==∗ rwown γs (st_global st') ∗ rwown γs writing_st.
+    rwown γs (st_global None) ⊢ |==> rwown γs (st_global st') ∗ rwown γs writing_st.
   Proof.
     iIntros (st') "g". rewrite -embed_sep -own_op.
     iMod (own_update with "g") as "$"; [|done]. apply auth_update_alloc.
@@ -92,7 +93,7 @@ Section rwlock_inv.
 
   Lemma rwown_update_write_dealloc γs :
     let st : rwlock_st := Some (inl ()) in
-    rwown γs (st_global st) -∗ rwown γs writing_st ==∗ rwown γs (st_global None).
+    rwown γs (st_global st) ⊢ rwown γs writing_st ==∗ rwown γs (st_global None).
   Proof.
     iIntros (st) "g w". iCombine "g" "w" as "gw".
     iMod (own_update with "gw") as "$"; [|done]. apply auth_update_dealloc.

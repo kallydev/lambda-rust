@@ -7,6 +7,7 @@ From iris.prelude Require Import options.
 Lemma uPred_and_split {M} (P Q1 Q2 : uPred M) :
   P ∧ (Q1 ∗ Q2) -∗ ∃ P1 P2, bi_persistently (P1 ∗ P2 → P) ∗ (Q1 ∧ P1) ∗ (Q2 ∧ P2).
 Proof.
+  apply bi.entails_wand.
   uPred.unseal. split. intros ? x ?[HP(a1&a2&Hx&HQ1&HQ2)].
   exists (uPred_ownM a1), (uPred_ownM a2). uPred.unseal.
   eexists ε, _. rewrite left_id. split; [done|]. split.
@@ -22,7 +23,7 @@ Lemma monPred_and_split {M I} (P Q1 Q2 : monPred I (uPredI M)) :
   P ∧ (Q1 ∗ Q2) -∗
   ∃ P1 P2, bi_persistently (⎡P1 ∗ P2⎤ → P) ∗ (Q1 ∧ ⎡P1⎤) ∗ (Q2 ∧ ⎡P2⎤).
 Proof.
-  iStartProof (uPred _). iIntros (i). rewrite uPred_and_split.
+  iStartProof (uPred _). iIntros (i). rewrite (bi.wand_entails _ _ (uPred_and_split _ _ _)).
   iDestruct 1 as (P1 P2) "(#? & H1 & H2)". iExists P1, P2.
   iSplit; [by iIntros (? ->) "!>"|iFrame].
 Qed.
@@ -65,7 +66,8 @@ Proof.
   { rewrite lookup_fmap EQB //. }
   iAssert (▷ (⎡P' V'⎤ ∧ (P ∗ Q)))%I with "[HP']" as "HP'".
   { iNext. iSplit; [done|]. iApply "HPP'". by iApply monPred_in_elim. }
-  rewrite monPred_and_split. iDestruct "HP'" as (P0 Q0) "(#HP' & HP & HQ)".
+  rewrite (bi.wand_entails _ _ (monPred_and_split _ _ _)).
+  iDestruct "HP'" as (P0 Q0) "(#HP' & HP & HQ)".
   iCombine "HP HQ HV' HPP'" as "HH". iClear "HPP'".
   iDestruct (monPred_in_intro with "HH") as (V) "(#HV & HP & HQ & % & #HPP')".
   set (P1 := (((monPred_in V) ∨ ⎡P0⎤) ∧ (monPred_in V → P))%I).

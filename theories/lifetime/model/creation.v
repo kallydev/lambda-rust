@@ -169,8 +169,11 @@ Proof.
   iMod ("Hclose" with "[HA HI Hinv]") as "_".
   { iNext. rewrite /lfts_inv /own_alft_auth.
     iExists (<[Λ:=(true, bot)]>A), I. rewrite /to_alftUR fmap_insert; iFrame.
-    rewrite big_sepS_impl. iApply "Hinv".
-    rewrite /lft_inv. iIntros (κ ?) "!> !> H". iDestruct "H" as (Vκ) "[Hhv H]".
+    iCombine "LFT Hinv" as "Hinv".
+    iApply (embed_mono with "Hinv").
+    iIntros "[#LFT Hinv]".
+    iApply (big_sepS_impl with "Hinv").
+    rewrite /lft_inv. iIntros "!#" (κ ?) "H". iDestruct "H" as (Vκ) "[Hhv H]".
     iDestruct "Hhv" as %Hhv. iExists Vκ. iSplit.
     - iPureIntro. intros Λ' HΛ'. specialize (Hhv Λ' HΛ').
       rewrite lookup_insert_ne //. intros <-. by rewrite HΛ in Hhv.
@@ -228,11 +231,13 @@ Proof.
     - left. destruct Hd as (Λ'&?&?). exists Λ'. split; [|done].
       by eapply gmultiset_elem_of_subseteq.
     - right. by eapply gmultiset_elem_of_subseteq. }
-  { rewrite big_sepS_impl. iApply "HinvD".
-    iIntros "!> !>" (κ [[? _]_]%elem_of_filter) "[[$ _]|[_ %]]".
+  { iApply (embed_mono with "HinvD"). iApply big_sepS_mono.
+    iIntros (κ [[? _]_]%elem_of_filter) "[[$ _]|[_ %]]".
     by edestruct @lft_alive_and_dead_in. }
-  { rewrite big_sepS_impl. iApply "HinvK".
-    iIntros "!> !>" (κ [_ Hκ]%elem_of_K) "[[H %]|H]"; [iLeft|iRight]; iFrame "H %".
+  { iCombine "HΛ HinvK" as "H".
+    iApply (embed_mono with "H"). iIntros "[#HΛ HinvK]".
+    iApply (big_sepS_impl with "HinvK").
+    iIntros "!>" (κ [_ Hκ]%elem_of_K) "[[H %]|H]"; [iLeft|iRight]; iFrame "H %".
     rewrite /lft_dead /=. iExists _, _, _. iIntros "{$HΛ} !%". split; [|done].
     case Hκ=>// Hd. by destruct (lft_alive_and_dead_in A κ). }
   iModIntro. iMod ("Hclose" with "[-]") as "_"; last first.
@@ -251,11 +256,11 @@ Proof.
   iModIntro. iModIntro. iExists A', I.
   rewrite /own_alft_auth /to_alftUR fmap_insert. iFrame "HA HI".
   rewrite HI !big_sepS_union //. iSplitL "HinvD".
-  - rewrite big_sepS_impl. iApply "HinvD".
+  - iApply (big_sepS_impl with "HinvD").
     iIntros "!>" (κ [[??]?]%elem_of_filter) "Halive".
     rewrite /lft_inv. iExists (Vs κ). iSplitR; [by auto|].
     iLeft. iFrame "Halive". iPureIntro. by apply lft_alive_in_insert_false.
-  - rewrite big_sepS_impl /lft_inv. iApply "HinvK".
+  - iApply (big_sepS_impl with "HinvK").
     iIntros "!>" (κ [? HκK]%elem_of_K) "Hdead". iExists (Vs κ). iSplitR; [by auto|].
     iRight. iFrame. iPureIntro. destruct HκK.
     + by apply lft_dead_in_insert_false. + by apply lft_dead_in_insert_false'.

@@ -62,7 +62,7 @@ Section arc.
   Qed.
 
   Lemma arc_persist_send tid tid' ν γi γs γw γsw l ty `{!Send ty,!Sync ty} :
-    arc_persist tid ν γi γs γw γsw l ty -∗ arc_persist tid' ν γi γs γw γsw l ty.
+    arc_persist tid ν γi γs γw γsw l ty ⊢ arc_persist tid' ν γi γs γw γsw l ty.
   Proof.
     iIntros "#($ & ? & Hvs)". rewrite sync_change_tid. iFrame "#".
     iIntros "!> Hν". iMod ("Hvs" with "Hν") as "H". iModIntro. iNext.
@@ -359,7 +359,7 @@ Section arc.
   Proof. apply type_contractive_ne, _. Qed.
 
   Lemma weak_subtype ty1 ty2 :
-    type_incl ty1 ty2 -∗ type_incl (weak ty1) (weak ty2).
+    type_incl ty1 ty2 ⊢ type_incl (weak ty1) (weak ty2).
   Proof.
     iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hsincl)".
     iSplit; first done. iSplit; iModIntro.
@@ -859,7 +859,7 @@ Section arc.
     iDestruct "Hrc'" as (γi γs γw γsw ν t q) "(#Hpersist & Htok & Hν)".
     wp_bind (drop_arc _). iApply (drop_arc_spec with "[] [Htok Hν]");
       [| |by iDestruct "Hpersist" as "[$?]"| |];
-      [move => ??; by rewrite fractional| solve_ndisj|
+      [move => ??; rewrite fractional; auto| solve_ndisj|
       iSplitL "Htok"; [by iExists _|done]|].
     iNext. iIntros (b) "Hdrop". wp_bind (if: _ then _ else _)%E.
     iApply (wp_wand _ _ _ (λ _, ty_own (box (option ty)) tid [r])%I with "[Hdrop Hr]").
@@ -969,7 +969,7 @@ Section arc.
     iDestruct "Hrc'" as (γi γs γw γsw ν t q) "(#Hpersist & Htok & Hν)".
     wp_apply (try_unwrap_spec with "[] [Hν Htok]");
       [| |by iDestruct "Hpersist" as "[$?]"|iFrame; by iExists _|];
-      [move => ??; by rewrite fractional|solve_ndisj|..].
+      [move => ??; rewrite fractional; auto|solve_ndisj|..].
     iIntros ([]) "H"; wp_if.
     - iDestruct "H" as "[Hν Hend]". rewrite -(lock [r]). destruct r as [[|r|]|]=>//=.
       iDestruct "Hr" as "[Hr >Hfree]". iDestruct "Hr" as (vl0) "[>Hr Hown]".
@@ -1054,7 +1054,7 @@ Section arc.
     { iDestruct "Hrc" as "[Hrc|$]"=>//. by iApply arc_own_share. }
     iDestruct "Hrc" as (γi γs γw γsw ν t q') "[#(Hi & Hs & #Hc) [Htok1 Htok2]]".
     wp_apply (is_unique_spec with "Hi [Htok1 $Htok2]");
-      [move => ??; by rewrite fractional|solve_ndisj|by iExists _|].
+      [move => ??; rewrite fractional; auto|solve_ndisj|by iExists _|].
     iIntros ([]) "H"; wp_if.
     - iDestruct "H" as "(Hrc & Hrc1 & Hν)". iSpecialize ("Hc" with "Hν"). wp_bind Skip.
       iApply wp_mask_mono; last iApply (wp_step_fupd with "Hc"); [done..|set_solver|].
@@ -1141,7 +1141,7 @@ Section arc.
     { iDestruct "Hrc" as "[Hrc|$]"=>//. by iApply arc_own_share. }
     iDestruct "Hrc" as (γi γs γw γsw ν t q') "[#(Hi & Hs & #Hc) [Htok1 Htok2]]". wp_let.
     wp_apply (try_unwrap_full_spec with "Hi [Htok1 $Htok2]");
-      [move =>??; by rewrite fractional|solve_ndisj|by iExists _|..]. iIntros (x).
+      [move =>??; rewrite fractional; auto|solve_ndisj|by iExists _|..]. iIntros (x).
     pose proof (fin_to_nat_lt x). destruct (fin_to_nat x) as [|[|[]]]; last lia.
     - iIntros "(Hrc0 & Hrc1 & HP1)". wp_case. wp_bind (_ +ₗ _)%E.
       iSpecialize ("Hc" with "HP1").

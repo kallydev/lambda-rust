@@ -75,7 +75,7 @@ Section lft_contexts.
   Qed.
 
   Lemma llctx_elt_interp_acc_noend qmax x :
-    llctx_elt_interp qmax x -∗
+    llctx_elt_interp qmax x ⊢
     llctx_elt_interp_noend qmax x 1 ∗ (llctx_elt_interp_noend qmax x 1 -∗ llctx_elt_interp qmax x).
   Proof.
     destruct x as [κ κs].
@@ -145,7 +145,7 @@ Section lft_contexts.
   Context (E : elctx) (L : llctx).
 
   Definition lctx_lft_incl κ κ' : Prop :=
-    ∀ qmax qL, llctx_interp_noend qmax L qL -∗ □ (elctx_interp E -∗ ⌜κ ⊑ˢʸⁿ κ'⌝)%I.
+    ∀ qmax qL, llctx_interp_noend qmax L qL ⊢ □ (elctx_interp E -∗ ⌜κ ⊑ˢʸⁿ κ'⌝)%I.
 
   Definition lctx_lft_eq κ κ' : Prop :=
     lctx_lft_incl κ κ' ∧ lctx_lft_incl κ' κ.

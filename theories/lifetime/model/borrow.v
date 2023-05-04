@@ -44,7 +44,9 @@ Proof.
   iSpecialize ("Hclose'" with "[Hvs Hinh HboxB HB● HB]").
   { iNext. iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold /lft_inv.
     iExists (P' ∗ Pb)%I, (P' ∗ Pi)%I.
-    iFrame "Hinh". rewrite -lft_vs_frame /lft_bor_alive. iFrame. iExists _.
+    iFrame "Hinh".
+    rewrite -(bi.wand_entails _ _ (lft_vs_frame _ _ _ _)) /lft_bor_alive.
+    iFrame. iExists _.
     iFrame "HboxB HB●". rewrite big_sepM_insert /=; [|by destruct (B !! γB)].
     iFrame. auto with lat. }
   iMod ("Hclose" with "[HA HI Hclose']") as "_".

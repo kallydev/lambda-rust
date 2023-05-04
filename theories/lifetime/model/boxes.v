@@ -103,7 +103,7 @@ Lemma box_own_auth_update γ o1 o2 o3 :
   ==∗ box_own_auth γ (●E o3) ∗ box_own_auth γ (◯E o3).
 Proof.
   rewrite /box_own_auth -!own_op -pair_op left_id.
-  apply own_update, prod_update; last done.
+  apply bi.entails_wand, own_update, prod_update; last done.
   by apply excl_auth_update.
 Qed.
 
