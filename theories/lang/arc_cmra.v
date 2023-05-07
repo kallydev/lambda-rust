@@ -70,11 +70,13 @@ Definition arcUR :=
          (prodUR (prodUR move_selfUR move_otherUR) move_otherUR).
 
 Class arcG Σ := {
-  ArcStG :> inG Σ arcUR;
-  ArcPrt_gpsG :> gpsG Σ unitProtocol;
-  Arc_atomG :> atomicG Σ;
-  Arc_viewInv :> view_invG Σ;
+  ArcStG : inG Σ arcUR;
+  ArcPrt_gpsG : gpsG Σ unitProtocol;
+  Arc_atomG : atomicG Σ;
+  Arc_viewInvG : view_invG Σ;
 }.
+#[global] Existing Instances ArcStG ArcPrt_gpsG Arc_atomG Arc_viewInvG.
+
 Definition arcΣ : gFunctors := #[GFunctor arcUR; gpsΣ unitProtocol; atomicΣ; view_invΣ].
 Global Instance subG_arcΣ {Σ} : subG arcΣ Σ → arcG Σ.
 Proof. solve_inG. Qed.

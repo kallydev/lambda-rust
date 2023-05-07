@@ -17,9 +17,10 @@ Definition acquire : val :=
 Definition release : val := λ: ["l"], "l" <-ʳᵉˡ #false.
 
 Class lockG Σ := LockG {
-  lock_gpsG :> gpsG Σ unitProtocol;
-  lock_atomG :> atomicG Σ;
+  lock_gpsG : gpsG Σ unitProtocol;
+  lock_atomG : atomicG Σ;
 }.
+#[global] Existing Instances lock_gpsG lock_atomG.
 
 Definition lockΣ : gFunctors := #[gpsΣ unitProtocol; atomicΣ].
 

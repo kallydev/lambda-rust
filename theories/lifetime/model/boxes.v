@@ -11,9 +11,10 @@ Implicit Types Lat : latticeT.
 
 (** The CMRAs we need. *)
 Class boxG Lat Σ :=
-  boxG_inG :> inG Σ (prodR
+  boxG_inG : inG Σ (prodR
     (excl_authR (optionO (latO Lat)))
     (optionR (agreeR (laterO (Lat -d> iPropO Σ))))).
+#[local] Existing Instance boxG_inG.
 
 Definition boxΣ Lat : gFunctors := #[
    GFunctor (excl_authR (optionO (latO Lat)) *

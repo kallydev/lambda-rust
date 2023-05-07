@@ -8,9 +8,10 @@ From iris.prelude Require Import options.
 
 Definition brandidx_stR := max_natUR.
 Class brandidxG Σ := BrandedIdxG {
-  brandidx_inG :> inG Σ (authR brandidx_stR);
-  brandidx_gsingletonG :> lft_metaG Σ;
+  brandidx_inG : inG Σ (authR brandidx_stR);
+  brandidx_gsingletonG : lft_metaG Σ;
 }.
+#[global] Existing Instances brandidx_inG brandidx_gsingletonG.
 
 Definition brandidxΣ : gFunctors
   := #[GFunctor (authR brandidx_stR); lft_metaΣ].

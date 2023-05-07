@@ -28,8 +28,9 @@ Definition join : val :=
 
 (** The CMRA & functor we need. *)
 Class spawnG Σ := SpawnG {
-  spawn_atomG :> atomicG Σ;
-  spawn_viewG :> view_invG Σ }.
+  spawn_atomG : atomicG Σ;
+  spawn_viewG : view_invG Σ }.
+#[global] Existing Instances spawn_atomG spawn_viewG.
 
 Definition spawnΣ : gFunctors := #[atomicΣ; view_invΣ].
 

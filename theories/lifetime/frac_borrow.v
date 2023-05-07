@@ -4,7 +4,8 @@ From iris.algebra Require Import frac.
 From lrust.lifetime Require Export lifetime.
 From iris.prelude Require Import options.
 
-Class frac_borG Σ := frac_borG_inG :> inG Σ fracR.
+Class frac_borG Σ := frac_borG_inG : inG Σ fracR.
+#[global] Existing Instance frac_borG_inG.
 
 Local Definition frac_bor_inv `{!invGS Σ, !lftG Σ Lat userE, !frac_borG Σ}
                               (φ : Qp → monPred _ _) (V0 : Lat ) γ κ : monPred _ _:=

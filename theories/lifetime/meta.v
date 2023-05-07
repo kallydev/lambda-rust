@@ -8,8 +8,9 @@ From iris.prelude Require Import options.
 [gname]) to a lifetime (as is required for types using branding). *)
 
 Class lft_metaG Σ := LftMetaG {
-  lft_meta_inG :> inG Σ (dyn_reservation_mapR (agreeR gnameO));
+  lft_meta_inG : inG Σ (dyn_reservation_mapR (agreeR gnameO));
 }.
+#[global] Existing Instance lft_meta_inG.
 Definition lft_metaΣ : gFunctors :=
   #[GFunctor (dyn_reservation_mapR (agreeR gnameO))].
 Global Instance subG_lft_meta Σ :

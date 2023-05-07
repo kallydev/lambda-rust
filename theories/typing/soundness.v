@@ -8,11 +8,13 @@ From lrust.typing Require Import typing.
 From iris.prelude Require Import options.
 
 Class typePreG Σ := PreTypeG {
-  type_preG_heapG :> noprolGpreS Σ;
-  type_preG_lftG :> lftPreG Σ view_Lat;
-  type_preG_na_invG :> na_invG view_Lat Σ;
-  type_preG_frac_borG :> frac_borG Σ
+  type_preG_heapG : noprolGpreS Σ;
+  type_preG_lftG : lftPreG Σ view_Lat;
+  type_preG_na_invG : na_invG view_Lat Σ;
+  type_preG_frac_borG : frac_borG Σ
 }.
+#[global] Existing Instances
+  type_preG_heapG type_preG_lftG type_preG_na_invG type_preG_frac_borG.
 
 Definition typeΣ : gFunctors :=
   #[noprolΣ; lftΣ view_Lat; na_invΣ view_Lat; GFunctor (constRF fracR)].

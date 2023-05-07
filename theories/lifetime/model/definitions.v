@@ -44,26 +44,31 @@ Definition borUR Lat := gmapUR slice_name (exclR (bor_stateO Lat)).
 Definition inhUR := gset_disjUR slice_name.
 
 Class lftG Σ Lat (userE : coPset) := LftG {
-  lft_box :> boxG Lat Σ;
-  alft_inG :> inG Σ (authR (alftUR Lat));
+  lft_box : boxG Lat Σ;
+  alft_inG : inG Σ (authR (alftUR Lat));
   alft_name : gname;
-  ilft_inG :> inG Σ (authR ilftUR);
+  ilft_inG : inG Σ (authR ilftUR);
   ilft_name : gname;
-  lft_bor_inG :> inG Σ (authR (borUR Lat));
-  lft_cnt_inG :> inG Σ (authR natUR);
-  lft_inh_inG :> inG Σ (authR inhUR);
+  lft_bor_inG : inG Σ (authR (borUR Lat));
+  lft_cnt_inG : inG Σ (authR natUR);
+  lft_inh_inG : inG Σ (authR inhUR);
   userE_lftN_disj : ↑lftN ## userE;
 }.
+#[global] Existing Instances
+  lft_box alft_inG ilft_inG lft_bor_inG lft_cnt_inG lft_inh_inG.
 Definition lftG' := lftG.
 
 Class lftPreG Σ Lat := LftPreG {
-  lft_preG_box :> boxG Lat Σ;
-  alft_preG_inG :> inG Σ (authR (alftUR Lat));
-  ilft_preG_inG :> inG Σ (authR ilftUR);
-  lft_preG_bor_inG :> inG Σ (authR (borUR Lat));
-  lft_preG_cnt_inG :> inG Σ (authR natUR);
-  lft_preG_inh_inG :> inG Σ (authR inhUR);
+  lft_preG_box : boxG Lat Σ;
+  alft_preG_inG : inG Σ (authR (alftUR Lat));
+  ilft_preG_inG : inG Σ (authR ilftUR);
+  lft_preG_bor_inG : inG Σ (authR (borUR Lat));
+  lft_preG_cnt_inG : inG Σ (authR natUR);
+  lft_preG_inh_inG : inG Σ (authR inhUR);
 }.
+#[global] Existing Instances
+  lft_preG_box alft_preG_inG ilft_preG_inG
+  lft_preG_bor_inG lft_preG_cnt_inG lft_preG_inh_inG.
 Definition lftPreG' := lftPreG.
 
 Definition lftΣ Lat : gFunctors :=

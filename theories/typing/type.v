@@ -8,11 +8,12 @@ From lrust.typing Require Import lft_contexts.
 From iris.prelude Require Import options.
 
 Class typeG Σ := TypeG {
-  type_noprolG :> noprolG Σ;
-  type_lftG :> lftG Σ view_Lat lft_userE;
-  type_na_invG :> na_invG view_Lat Σ;
-  type_frac_borrowG :> frac_borG Σ
+  type_noprolG : noprolG Σ;
+  type_lftG : lftG Σ view_Lat lft_userE;
+  type_na_invG : na_invG view_Lat Σ;
+  type_frac_borrowG : frac_borG Σ
 }.
+#[global] Existing Instances type_noprolG type_lftG type_na_invG type_frac_borrowG.
 
 Definition lrustN := nroot .@ "lrust".
 Definition shrN  := lrustN .@ "shr".
