@@ -173,14 +173,14 @@ Section arc.
                 ∃ q' ts tw, shared_arc_local _ _ _ _ _ ∗ &at{_,_} _)%I).
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ C V)%I
           with "[Hpbown]") as "#Hinv"; [by iLeft; iFrame|].
-    iIntros "!> !> * % Htok".
+    iIntros "!> !>" (F q0 ?) "Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose1]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
       { rewrite bor_unfold_idx. iExists _. by iFrame. }
       iClear "H↦ Hinv Hpb".
       rewrite -(Qp.div_2 q0). iDestruct (lft_tok_split_obj with "Htok") as "[$ Htok]".
-      remember ((full_arc_own _ _ _ ∨ shared_arc_own _ _ _)%I) as X.
+      remember ((full_arc_own _ _ _ ∨ shared_arc_own _ _ _)%I) as X eqn:HeqX.
       iApply (monPred_in_elim with "Hin"). iModIntro. iSpecialize ("Htok" $! V V).
       iMod (bor_acc_cons with "LFT Hb Htok") as "[HP Hclose2]"; first solve_ndisj.
       iModIntro. iNext. iAssert (shared_arc_own l' ty tid V)%I with "[>HP]" as "HX".
@@ -238,7 +238,7 @@ Section arc.
   Proof.
     iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hsincl)".
     iSplit; first done. iSplit; iModIntro.
-    - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
+    - iIntros (tid vl) "Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
       iDestruct "Hvl" as "[(Hl1 & Hl2 & H† & Hc) | Hvl]".
       { iLeft. iFrame. iDestruct "Hsz" as %->.
         iFrame. iApply (heap_mapsto_pred_wand with "Hc"). iApply "Hoincl". }
@@ -312,7 +312,7 @@ Section arc.
                 ∃ q' ts tw, shared_arc_local _ _ _ _ _ ∗ &at{_,_} _)%I).
     iMod (inv_alloc shrN _ (idx_bor_own i V ∨ C V)%I
           with "[Hpbown]") as "#Hinv"; first by iLeft; iFrame.
-    iIntros "!> !> * % Htok".
+    iIntros "!> !>" (F q0 ?) "Htok".
     iMod (inv_acc with "Hinv") as "[INV Hclose1]"; first solve_ndisj.
     iDestruct "INV" as "[>Hbtok|#Hshr]".
     - iAssert (⎡(&{κ} _) V⎤)%I with "[Hbtok]" as "Hb".
@@ -363,7 +363,7 @@ Section arc.
   Proof.
     iIntros "#Hincl". iPoseProof "Hincl" as "(#Hsz & #Hoincl & #Hsincl)".
     iSplit; first done. iSplit; iModIntro.
-    - iIntros "* Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
+    - iIntros (tid vl) "Hvl". destruct vl as [|[[|vl|]|] [|]]; try done.
       iDestruct "Hvl" as (???? ν ? ?) "(#Hpersist & Htk)".
       iExists _, _, _, _, _, _, _. iFrame "#∗". by iApply arc_persist_type_incl.
     - iIntros "* #Hshr". iDestruct "Hshr" as (l') "[Hfrac Hshr]". iExists l'.
@@ -922,7 +922,7 @@ Section arc.
     iDestruct "Hrc'" as (γi γs γw γsw ν t q) "[#Hpersist Htok]". wp_bind (drop_weak _).
     iApply (drop_weak_spec with "[] [Htok]");
       [|by iDestruct "Hpersist" as "[$?]"|by iExists _|]. { solve_ndisj. }
-    iIntros "!> * Hdrop". wp_bind (if: _ then _ else _)%E.
+    iIntros "!>" (b) "Hdrop". wp_bind (if: _ then _ else _)%E.
     iApply (wp_wand _ _ _ (λ _, True)%I with "[Hdrop]").
     { destruct b; wp_if=>//. iDestruct "Hdrop" as "((? & H↦) & ? & ?)".
       iDestruct "H↦" as (vl) "[? Heq]". iDestruct "Heq" as %<-.
@@ -989,7 +989,7 @@ Section arc.
       iIntros "[Hr1 Hrc']". wp_seq. wp_bind (drop_weak _).
       wp_apply (drop_fake_spec with "[//] [$Hend Hrc' H†] "); [solve_ndisj|..].
       { unfold P2. auto with iFrame. }
-      iIntros "* Hdrop". wp_bind (if: _ then _ else _)%E.
+      iIntros (b) "Hdrop". wp_bind (if: _ then _ else _)%E.
       iApply (wp_wand _ _ _ (λ _, True)%I with "[Hdrop]").
       { destruct b; wp_if=>//. iDestruct "Hdrop" as "((? & H↦) & ? & ?)".
         iDestruct "H↦" as (vl') "[? Heq]". iDestruct "Heq" as %<-.

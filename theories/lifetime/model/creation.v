@@ -5,7 +5,7 @@ From iris.proofmode Require Import tactics.
 From iris.prelude Require Import options.
 
 Section creation.
-Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
+Context `{!invGS Σ, !lftG Σ Lat userE, !@LatBottom Lat bot}.
 Implicit Types κ : lft.
 
 Local Set Default Proof Using "Type*".
@@ -27,7 +27,7 @@ Proof.
   rewrite /lft_bor_alive; iDestruct "Hbor" as (B) "[[Hbox Hbor] HB]".
   iAssert ⌜∀ i s, B !! i = Some s → ∃ V, s = Bor_in V ∧ V ⊑ (Vs κ)⌝%I with "[#]" as %HB.
   { iIntros (i s HBI). rewrite (big_sepM_lookup _ B) //.
-    destruct s as [V|q|κ']; rewrite /bor_cnt; [iExists _; by iSplit| |].
+    destruct s as [V|q Vtok V|κ']; rewrite /bor_cnt; [iExists _; by iSplit| |].
     { iDestruct "HB" as "[_ HB]". iDestruct "Hκ" as (Vκ) "Hκ".
       set (V' := Vtok ⊔ Vκ).
       iDestruct (lft_tok_dead $! V' with "HB Hκ") as "[]". }

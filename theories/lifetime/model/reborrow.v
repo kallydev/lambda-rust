@@ -32,7 +32,7 @@ Proof.
 Qed.
 
 Section reborrow.
-Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
+Context `{!invGS Σ, !lftG Σ Lat userE, !@LatBottom Lat bot}.
 Implicit Types κ : lft.
 
 Local Set Default Proof Using "Type*".

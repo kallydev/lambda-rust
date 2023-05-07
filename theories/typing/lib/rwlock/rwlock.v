@@ -442,11 +442,11 @@ Section rwlock.
     iDestruct (EQ' with "HL") as "#EQ'".
     iDestruct (rwlock_proto_proper with "HL") as "#Hty1ty2"; first done.
     iIntros "!> #HE". iDestruct ("EQ'" with "HE") as "(% & #Hown & #Hshr)".
-    iSplit; [|iSplit; iIntros "!> * H"].
+    iSplit; [|iSplit; iIntros "!>" (tid vl)].
     - iPureIntro. simpl. congruence.
-    - destruct vl as [|[[]|]]; try done. iDestruct "H" as "[$ [$ H]]".
+    - iIntros "H". destruct vl as [|[[]|]]; try done. iDestruct "H" as "[$ [$ H]]".
       by iApply "Hown".
-    - iDestruct "H" as (α) "[Ha H]". iExists α. iFrame "Ha".
+    - iIntros (l) "H". iDestruct "H" as (α) "[Ha H]". iExists α. iFrame "Ha".
       iDestruct "H" as (????) "lc". iExists _,_,_,_.
       by iApply ("Hty1ty2" with "HE lc").
   Qed.

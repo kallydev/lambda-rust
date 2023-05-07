@@ -111,7 +111,7 @@ Proof.
           by setoid_subst.
         + apply (inj Some) in HA'. inversion HA'.
         + inversion HA'.
-      - rewrite lookup_fmap in HA'. destruct (A'!!Λ) as [[]|]; [|by inversion HA'].
+      - rewrite lookup_fmap in HA'. destruct (A'!!Λ) as [[b l]|]; [|by inversion HA'].
         apply (inj Some) in HA'. setoid_subst. apply csum_included in Hs.
         destruct b, Hs as [[=]|[(?&?&[=]&[=]&[_ Hincl%latT_included]%prod_included)|
           (?&?&[=]&?)]]. auto with subst. }

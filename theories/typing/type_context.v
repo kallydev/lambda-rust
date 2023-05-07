@@ -43,12 +43,16 @@ Section type_context.
   Proof.
     revert v; induction p; intros v; cbn -[to_val];
       try (intros <-%of_to_val; by iApply wp_value).
-    destruct op; try discriminate; [].
-    destruct p2; try (intros ?; by iApply wp_value); [].
-    destruct l; try (intros ?; by iApply wp_value); [].
-    destruct (eval_path p1); try done.
-    destruct v0; try discriminate; [].
-    destruct l; try discriminate; [].
+    match goal with H : bin_op |- _ => destruct H; try discriminate; [] end.
+    case_match; try (intros ?; by iApply wp_value); [].
+    case_match; try (intros ?; by iApply wp_value); [].
+    case_match; try done.
+    case_match; try discriminate; [].
+    case_match; try discriminate; [].
+    match goal with H : eval_path ?p = Some _ |- _ => rename p into p1 end.
+    match goal with H : (∀ _, _ -> ⊢ WP p1 @ tid; E {{ λ _, _ }}) |- _ =>
+      rename H into IHp1
+    end.
     intros [=<-]. wp_bind p1. iApply (wp_wand with "[]").
     { iApply IHp1. done. }
     iIntros (v) "%". subst v. wp_op. done.

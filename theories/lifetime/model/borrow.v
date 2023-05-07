@@ -5,7 +5,7 @@ From iris.proofmode Require Import tactics.
 From iris.prelude Require Import options.
 
 Section borrow.
-Context `{!invGS Σ, !lftG Σ Lat userE, LatBottom Lat}.
+Context `{!invGS Σ, !lftG Σ Lat userE, !@LatBottom Lat bot}.
 Implicit Types κ : lft.
 
 Local Set Default Proof Using "Type*".

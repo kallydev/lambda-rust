@@ -65,7 +65,7 @@ Proof.
         + rewrite !option_guard_False; set_solver. }
     eapply op_local_update_discrete=>HA Λ. specialize (HA Λ).
     rewrite lookup_op lookup_gset_to_gmap !lookup_fmap.
-    destruct (A !! Λ) eqn:EQ.
+    destruct (A !! Λ) as [p|] eqn:EQ.
     - apply elem_of_dom_2 in EQ.
       rewrite option_guard_False; [by destruct p as [[]?]|set_solver].
     - apply not_elem_of_dom in EQ.
