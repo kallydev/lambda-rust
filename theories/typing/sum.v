@@ -48,7 +48,7 @@ Section sum.
       iDestruct (ty_size_eq with "Hown") as "#EQ". iDestruct "EQ" as %Hvl'.
       iExists (#i::vl'++vl'').
       rewrite heap_pointsto_vec_cons heap_pointsto_vec_app (shift_loc_assoc_nat _ 1) Hvl'.
-      iFrame. iExists i, vl', vl''. iSplit; first done. iFrame. iPureIntro.
+      iFrame. iExists vl''. iSplit; first done. iPureIntro.
       simpl. f_equal. by rewrite app_length Hvl'.
   Qed.
 

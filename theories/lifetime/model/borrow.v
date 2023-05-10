@@ -42,8 +42,8 @@ Proof.
       simpl. iFrame. }
     iMod ("Hclose" with "[HA HI Hclose']") as "_"; [by iNext; iExists _, _; iFrame|].
     iSplitL "HB◯ HsliceB".
-    + rewrite /bor /raw_bor /idx_bor_own. iModIntro. iExists γB. iFrame.
-      iExists P. rewrite -(bi.iff_refl emp). auto.
+    + rewrite /bor /raw_bor /idx_bor_own. iModIntro. iFrame.
+      rewrite -(bi.iff_refl emp). auto.
     + clear -HE. iIntros "!> H†".
       iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
       iDestruct ("HIlookup" with "HI") as %Hκ.

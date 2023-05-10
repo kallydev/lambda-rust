@@ -130,12 +130,11 @@ Section brandedvec.
     iMod (frac_bor_acc with "LFT Hmem Hlft") as (q') "[>Hmt Hclose]"; first solve_ndisj.
     iDestruct "Hmt" as "[Hmt1 Hmt2]".
     iModIntro. iExists _.
-    iSplitL "Hmt1".
-    { iExists [_]. iNext. iFrame. iExists _. eauto with iFrame. }
+    iSplitL "Hmt1"; first by simpl; iFrame "∗#".
     iIntros "Htok2 Hmt1". iDestruct "Hmt1" as (vl') "[>Hmt1 #Hown']".
     iDestruct ("Htok" with "Htok2") as "$".
     iAssert (▷ ⌜1 = length vl'⌝)%I as ">%".
-    { iNext. iDestruct (ty_size_eq with "Hown'") as %->. done. }
+    { iNext. by iDestruct ("Hown'") as "[%x [Hown' ->]]". }
     destruct vl' as [|v' vl']; first done.
     destruct vl' as [|]; last first. { simpl in *. lia. }
     rewrite !heap_pointsto_vec_singleton.
