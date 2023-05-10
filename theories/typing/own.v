@@ -196,8 +196,7 @@ Section util.
     - iIntros "Hown". destruct v as [[|l|]|]; try done.
       iExists l. iDestruct "Hown" as "[Hown $]". rewrite heap_pointsto_ty_own.
       iDestruct "Hown" as (vl) "[??]". eauto with iFrame.
-    - iIntros "Hown". iDestruct "Hown" as (l vl) "(% & ? & ? & ?)". subst v.
-      iFrame. iExists _. iFrame.
+    - iIntros "Hown". iDestruct "Hown" as (l vl) "(% & ? & ? & ?)". subst v. iFrame.
   Qed.
 
   Lemma ownptr_uninit_own n m tid v :
@@ -225,7 +224,7 @@ Section typing.
     rewrite typed_write_eq. iIntros (Hsz) "!>".
     iIntros ([[]|] tid F qmax qL ?) "_ _ $ Hown"; try done.
     rewrite /= Hsz. iDestruct "Hown" as "[H↦ $]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
-    iDestruct (ty_size_eq with "Hown") as "#>%". iExists _, _. iFrame "H↦". auto.
+    iDestruct (ty_size_eq with "Hown") as "#>%". iFrame. auto.
   Qed.
 
   Lemma read_own_copy E L ty n :
@@ -233,9 +232,9 @@ Section typing.
   Proof.
     rewrite typed_read_eq. iIntros (Hsz) "!>".
     iIntros ([[|l|]|] tid F qmax qL ?) "_ _ $ $ Hown"; try done.
-    iDestruct "Hown" as "[H↦ H†]". iDestruct "H↦" as (vl) "[>H↦ #Hown]".
-    iExists l, _, _. iFrame "∗#". iSplitR; first done. iIntros "!> Hl !>".
-    iExists _. auto.
+    iDestruct "Hown" as "[H↦ $]". iDestruct "H↦" as (vl) "[>H↦ #Hown]".
+    iExists l, _, _. iSplitR; first done. 
+    unfold heap_pointsto_vec at 1. iSplitL; iFrame "∗#"; auto.
   Qed.
 
   Lemma read_own_move E L ty n :
@@ -243,10 +242,11 @@ Section typing.
   Proof.
     rewrite typed_read_eq. iModIntro.
     iIntros ([[|l|]|] tid F qmax qL ?) "_ _ $ $ Hown"; try done.
-    iDestruct "Hown" as "[H↦ H†]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
+    iDestruct "Hown" as "[H↦ $]". iDestruct "H↦" as (vl) "[>H↦ Hown]".
     iDestruct (ty_size_eq with "Hown") as "#>%".
-    iExists l, vl, _. iFrame "∗#". iSplitR; first done. iIntros "!> Hl !> !>".
-    iExists _. iFrame. done.
+    iExists l, vl, _. iSplitR; first done. 
+    unfold heap_pointsto_vec. iSplitL "H↦"; iFrame "∗#"; auto.
+    by iIntros "!> $".
   Qed.
 
   Lemma type_new_instr {E L} (n : Z) :
@@ -257,8 +257,7 @@ Section typing.
     iIntros (? tid qmax) "#LFT #HE $ $ _".
     iApply wp_new; try done. iModIntro.
     iIntros (l) "(H† & Hlft)". rewrite tctx_interp_singleton tctx_hasty_val.
-    iNext. rewrite freeable_sz_full Z2Nat.id //. iFrame.
-    iExists (repeat #☠ (Z.to_nat n)). iFrame. by rewrite /= repeat_length.
+    iNext. rewrite freeable_sz_full Z2Nat.id //. iFrame. by rewrite /= repeat_length.
   Qed.
 
   Lemma type_new {E L C T} (n' : nat) x (n : Z) e :

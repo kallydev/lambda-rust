@@ -44,7 +44,7 @@ Section product.
     - iDestruct "H" as "[H1 H2]". iDestruct "H1" as (vl1) "[H↦1 H1]".
       iDestruct "H2" as (vl2) "[H↦2 H2]". iExists (vl1 ++ vl2).
       rewrite heap_pointsto_vec_app. iDestruct (ty_size_eq with "H1") as %->.
-      iFrame. iExists _, _. by iFrame.
+      by iFrame.
   Qed.
 
   Program Definition product2 (ty1 ty2 : type) :=
