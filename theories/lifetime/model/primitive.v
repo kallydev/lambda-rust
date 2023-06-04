@@ -322,8 +322,8 @@ Global Instance lft_tok_as_fractional κ q :
   AsFractional q.[κ] (λ q, q.[κ])%I q.
 Proof. split; first done. apply _. Qed.
 Global Instance frame_lft_tok p κ q1 q2 q :
-    FrameFractionalQp q1 q2 q →
-    Frame p q1.[κ] q2.[κ] q.[κ] | 5.
+  FrameFractionalQp q1 q2 q →
+  Frame p q1.[κ] q2.[κ] q.[κ] | 5.
 (* FIXME: somehow Φ gets inferred wrong here. *)
 Proof. apply: (frame_fractional _ _ _ (λ q, q.[κ])%I). Qed.
 
@@ -336,8 +336,8 @@ Global Instance idx_bor_own_as_fractional i q :
   AsFractional (idx_bor_own q i) (λ q, idx_bor_own q i)%I q.
 Proof. split; first done. apply _. Qed.
 Global Instance frame_idx_bor_own p i q1 q2 q :
-    FrameFractionalQp q1 q2 q →
-    Frame p (idx_bor_own q1 i) (idx_bor_own q2 i) (idx_bor_own q i) | 5.
+  FrameFractionalQp q1 q2 q →
+  Frame p (idx_bor_own q1 i) (idx_bor_own q2 i) (idx_bor_own q i) | 5.
 (* FIXME: somehow Φ gets inferred wrong here. *)
 Proof. apply: (frame_fractional _ _ _ (λ q, idx_bor_own q i)%I). Qed.
 
