@@ -46,7 +46,8 @@ Section brandedvec.
     iMod (bor_share brandvecN with "Hghost") as "Hghost"; first solve_ndisj.
     iMod (bor_persistent with "LFT Hown Hκ") as "[> % $]"; first solve_ndisj.
     subst. iExists n. iFrame.
-    by iApply (bor_fracture with "LFT"); first solve_ndisj.
+    by iApply (bor_fracture with "LFT");
+      [apply fractional.fractional_as_fractional, _|solve_ndisj|].
   Qed.
   Next Obligation.
     iIntros (ty ?? tid l) "#H⊑ H".
@@ -93,7 +94,8 @@ Section brandedvec.
     iMod (bor_persistent with "LFT Hghost Hκ") as "[>Hghost $]"; first solve_ndisj.
     iDestruct "Hghost" as (m) "[Hghost %]". subst vl.
     iExists m. iFrame.
-    by iApply (bor_fracture with "LFT"); first solve_ndisj.
+    by iApply (bor_fracture with "LFT");
+      [apply fractional.fractional_as_fractional, _|solve_ndisj|].
   Qed.
   Next Obligation.
     iIntros (ty ?? tid l) "#H⊑ H".

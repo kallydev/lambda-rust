@@ -103,7 +103,9 @@ Section frac_bor.
     ↑lftN ⊆ E → ⎡lft_ctx⎤ -∗ &{κ}P ={E}=∗ &frac{κ}φ.
   Proof.
     iIntros (?) "#? ?". rewrite [P]as_fractional. iApply bor_fracture'=>//.
-    iIntros "!> !> %%". by rewrite fractional -(bi.iff_refl True%I).
+    iIntros "!> !> %%".
+    assert (Fractional φ). { by apply : as_fractional_fractional. }
+    by rewrite fractional -(bi.iff_refl True%I).
   Qed.
 
   Lemma frac_bor_acc `{LatBottom Lat} φ E q κ :

@@ -1,4 +1,5 @@
 From orc11 Require Export base.
+Require Import iris.bi.lib.fractional.
 From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
      borrow_sep reborrow creation in_at_borrow.
@@ -31,6 +32,10 @@ Infix "⊑ˢʸⁿ" := lft_incl_syntactic (at level 40) : stdpp_scope.
 Section derived.
 Context `{!invGS Σ, !lftG Σ Lat userE}.
 Implicit Types κ : lft.
+
+(* TODO: upstream *)
+Global Instance lft_mul_fractional q κ : Fractional (λ q', (q * q').[κ])%I.
+Proof. intros ??. by rewrite Qp.mul_add_distr_l lft_tok_fractional. Qed.
 
 Lemma lft_create E `{LatBottom Lat} :
   ↑lftN ⊆ E →
