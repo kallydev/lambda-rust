@@ -63,7 +63,7 @@ Section ref_functions.
     iMod (frac_bor_acc with "LFT Hfrac Hα1") as (qlx') "[H↦ Hcloseα1]"; first done.
     iMod (na_bor_acc with "LFT Hinv Hδ Hna") as "(INV & Hna & Hcloseδ)"; [done..|].
     iMod (na_bor_acc with "LFT H◯inv Hα2 Hna") as "(H◯ & Hna & Hcloseα2)"; [solve_ndisj..|].
-    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+    rewrite {1}heap_pointsto_vec_cons heap_pointsto_vec_singleton.
     iMod "H↦" as "[H↦1 H↦2]". wp_read. wp_let.
     iDestruct (refcell_inv_reading_inv with "INV H◯")
       as (q' n) "(H↦lrc & _ & [H● H◯] & H† & Hq' & Hshr')".
@@ -77,7 +77,7 @@ Section ref_functions.
         by apply Qp.add_le_mono_l, Qp.div_le. }
     wp_apply wp_new; [done..|]. iIntros (lr) "(?&Hlr)".
     iAssert (lx' ↦∗{qlx'} [ #lv; #lrc])%I  with "[H↦1 H↦2]" as "H↦".
-    { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
+    { rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton. iFrame. }
     wp_let. wp_apply (wp_memcpy with "[$Hlr $H↦]"); [done..|].
     iIntros "[Hlr H↦]". wp_seq. iMod ("Hcloseα2" with "[$H◯] Hna") as "[Hα1 Hna]".
     iMod ("Hcloseδ" with "[H↦lrc H● Hν1 Hshr' H†] Hna") as "[Hδ Hna]".
@@ -117,7 +117,7 @@ Section ref_functions.
     iDestruct "Hx'" as (ν q γ δ ty' lv lrc) "#(Hαν & Hfrac & Hshr & Hx')".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hfrac Hα") as (qlx') "[H↦ Hcloseα]"; first done.
-    rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+    rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton.
     iMod "H↦" as "[H↦1 H↦2]". wp_read. wp_let.
     iMod ("Hcloseα" with "[$H↦1 $H↦2]") as "Hα". iMod ("Hclose" with "Hα HL") as "HL".
     iDestruct (lctx_lft_incl_incl α β with "HL HE") as %?; [solve_typing..|].
@@ -151,7 +151,7 @@ Section ref_functions.
     destruct x as [[|lx|]|]; try done. iDestruct "Hx" as "[Hx Hx†]".
     iDestruct "Hx" as ([|[[|lv|]|][|[[|lrc|]|][]]]) "Hx"; simpl;
       try iDestruct "Hx" as "[_ >[]]".
-    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+    rewrite {1}heap_pointsto_vec_cons heap_pointsto_vec_singleton.
     iDestruct "Hx" as "[[Hx↦1 Hx↦2] Hx]". wp_op. wp_read. wp_let.
     iDestruct "Hx" as (ν q γ β ty') "(_ & #Hαβ & #Hinv & Hν & H◯)".
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
@@ -188,7 +188,7 @@ Section ref_functions.
     iApply (type_type _ _ _ [ #lx ◁ box (uninit 2)] with "[] LFT HE Hna HL Hk");
       first last.
     { rewrite tctx_interp_singleton tctx_hasty_val' //. iFrame. iExists [ #lv;#lrc].
-      rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton uninit_own. iFrame. auto. }
+      rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton uninit_own. iFrame. auto. }
     iApply type_delete; [solve_typing..|].
     iApply type_new; [solve_typing..|]. iIntros (r). simpl_subst.
     iApply type_jump; solve_typing.
@@ -219,11 +219,11 @@ Section ref_functions.
     iDestruct "Href" as "[Href Href†]".
     iDestruct "Href" as ([|[[|lv|]|][|[[|lrc|]|][]]]) "Href"; simpl;
       try iDestruct "Href" as "[_ >[]]".
-    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+    rewrite {1}heap_pointsto_vec_cons heap_pointsto_vec_singleton.
     iDestruct "Href" as "[[Href↦1 Href↦2] Href]".
     iDestruct "Href" as (ν qν γ β ty') "(#Hshr & #Hαβ & #Hinv & >Hν & Hγ)".
     wp_read. wp_let. wp_apply wp_new; try done.
-    iIntros (lx) "(H† & Hlx)". rewrite heap_mapsto_vec_singleton.
+    iIntros (lx) "(H† & Hlx)". rewrite heap_pointsto_vec_singleton.
     wp_let. wp_write. wp_let. rewrite tctx_hasty_val.
     iMod (lctx_lft_alive_tok α with "HE HL") as (?) "(Hα & HL & Hclose1)";[solve_typing..|].
     iMod (lctx_lft_alive_tok_noend ϝ with "HE HL") as (?) "(Hϝ & HL & Hclose2)";[solve_typing..|].
@@ -233,7 +233,7 @@ Section ref_functions.
     iApply (type_call_iris _ [α ⊓ ν; ϝ] (α ⊓ ν) [_; _]
        with "LFT HE Hna [Hανϝ] Hf' [$Henv Hlx H†]"); [solve_typing|done| |].
     { rewrite big_sepL_singleton tctx_hasty_val' //. rewrite /= freeable_sz_full.
-      iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. by iFrame. }
+      iFrame. iExists [_]. rewrite heap_pointsto_vec_singleton. by iFrame. }
     iIntros ([[|r|]|]) "Hna Hανϝ Hr //".
     iDestruct ("Hclose4" with "Hανϝ") as "[Hαν Hϝ]".
     iDestruct ("Hclose3" with "Hαν") as "[Hα Hν]".
@@ -241,14 +241,14 @@ Section ref_functions.
     wp_rec. iDestruct "Hr" as "[Hr Hr†]".
     iDestruct "Hr" as ([|r'[]]) "[Hr #Hr']";
       try by iDestruct (ty_size_eq with "Hr'") as "%".
-    rewrite heap_mapsto_vec_singleton. wp_read. wp_let.
+    rewrite heap_pointsto_vec_singleton. wp_read. wp_let.
     wp_apply (wp_delete _ _ _ [_] with "[Hr Hr†]")=>//.
-    { rewrite heap_mapsto_vec_singleton freeable_sz_full. iFrame. } iIntros "_".
+    { rewrite heap_pointsto_vec_singleton freeable_sz_full. iFrame. } iIntros "_".
     wp_seq. wp_write.
     iApply (type_type _ [_] _ [ #lref ◁ box (ref α ty2) ]
        with "[] LFT HE Hna HL Hk"); first last.
     { rewrite tctx_interp_singleton tctx_hasty_val' //. simpl. iFrame.
-      iExists [_;_]. rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+      iExists [_;_]. rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton.
       iFrame. destruct r' as [[]|]=>//=. auto 10 with iFrame. }
     iApply type_jump; solve_typing.
   Qed.
@@ -298,11 +298,11 @@ Section ref_functions.
     iDestruct "Href" as "[Href Href†]".
     iDestruct "Href" as ([|[[|lv|]|][|[[|lrc|]|][]]]) "Href"; simpl;
       try iDestruct "Href" as "[_ >[]]".
-    rewrite {1}heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+    rewrite {1}heap_pointsto_vec_cons heap_pointsto_vec_singleton.
     iDestruct "Href" as "[[Href↦1 Href↦2] Href]".
     iDestruct "Href" as (ν qν γ β ty') "(#Hshr & #Hαβ & #Hinv & >Hν & Hγ)".
     wp_read. wp_let. wp_apply wp_new; [done..|].
-    iIntros (lx) "(H† & Hlx)". rewrite heap_mapsto_vec_singleton.
+    iIntros (lx) "(H† & Hlx)". rewrite heap_pointsto_vec_singleton.
     wp_let. wp_write. wp_let. rewrite tctx_hasty_val.
     iMod (lctx_lft_alive_tok α with "HE HL") as (?) "(Hα & HL & Hclose1)";[solve_typing..|].
     iMod (lctx_lft_alive_tok_noend ϝ with "HE HL") as (?) "(Hϝ & HL & Hclose2)";[solve_typing..|].
@@ -312,7 +312,7 @@ Section ref_functions.
     iApply (type_call_iris _ [α ⊓ ν; ϝ] (α ⊓ ν) [_; _]
        with "LFT HE Hna [Hανϝ] Hf' [$Henv Hlx H†]"); [solve_typing|done| |].
     { rewrite big_sepL_singleton tctx_hasty_val' //. rewrite /= freeable_sz_full.
-      iFrame. iExists [_]. rewrite heap_mapsto_vec_singleton. by iFrame. }
+      iFrame. iExists [_]. rewrite heap_pointsto_vec_singleton. by iFrame. }
     iIntros ([[|r|]|]) "Hna Hανϝ Hr //".
     iDestruct ("Hclose4" with "Hανϝ") as "[Hαν Hϝ]".
     iDestruct ("Hclose3" with "Hαν") as "[Hα Hν]".
@@ -321,10 +321,10 @@ Section ref_functions.
     iDestruct "Hr" as (?) "[Hr H]". iDestruct "H" as (vl1 vl1' ->) "[#Hr1' H]".
     iDestruct "H" as (vl2 vl2' ->) "[#Hr2' ->]".
     destruct vl1 as [|[[|lr1|]|] []], vl2 as [|[[|lr2|]|] []]=>//=.
-    rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton.
+    rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton.
     iDestruct "Hr" as "[Hr1 Hr2]". wp_read. wp_let. wp_op. wp_read. wp_let.
     wp_apply (wp_delete _ _ _ [_; _] with "[Hr1 Hr2 Hr†]")=>//.
-    { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton /= freeable_sz_full.
+    { rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton /= freeable_sz_full.
       iFrame. }
     iIntros "_".
     iMod (lft_incl_acc  with "Hαβ Hα") as (?) "[Hβ Hβclose]"; first done.
@@ -342,10 +342,10 @@ Section ref_functions.
         by apply Qp.add_le_mono_l, Qp.div_le. }
     wp_let. wp_read. wp_let. wp_op. wp_write.
     wp_apply (wp_delete _ _ _ [_; _] with "[Href↦1 Href↦2 Href†]")=>//.
-    { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton /= freeable_sz_full.
+    { rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton /= freeable_sz_full.
       iFrame. }
     iIntros "_". wp_seq. wp_apply wp_new; [done..|]. iIntros (lrefs) "[Hrefs† Hrefs]".
-    rewrite 3!heap_mapsto_vec_cons heap_mapsto_vec_singleton. wp_let.
+    rewrite 3!heap_pointsto_vec_cons heap_pointsto_vec_singleton. wp_let.
     iDestruct "Hrefs" as "(Hrefs1 & Hrefs2 & Hrefs3 & Hrefs4)".
     rewrite !shift_loc_assoc. wp_write. do 3 (wp_op; wp_write).
     iMod ("Hclosena" with "[H↦lrc H● Hν1 Hshr' H†] Hna") as "[Hβ Hna]".
@@ -357,7 +357,7 @@ Section ref_functions.
        with "[] LFT HE Hna HL Hk"); first last.
     { rewrite tctx_interp_singleton tctx_hasty_val' //= -freeable_sz_full.
       simpl. iFrame. iExists [_;_;_;_].
-      rewrite 3!heap_mapsto_vec_cons heap_mapsto_vec_singleton !shift_loc_assoc.
+      rewrite 3!heap_pointsto_vec_cons heap_pointsto_vec_singleton !shift_loc_assoc.
       iFrame. iExists [_;_], [_;_]. iSplit=>//=.
       iSplitL "Hν H◯"; [by auto 10 with iFrame|]. iExists [_;_], [].
       iSplitR=>//=. rewrite right_id. auto 20 with iFrame. }

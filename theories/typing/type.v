@@ -497,7 +497,7 @@ Section type.
     iAssert (▷ ⌜length vl = length vl'⌝)%I as ">%".
     { iNext. iDestruct (st_size_eq with "Hown") as %->.
       iDestruct (st_size_eq with "Hown'") as %->. done. }
-    iCombine "Hmt1" "Hmt2" as "Hmt". rewrite heap_mapsto_vec_op // Qp.div_2.
+    iCombine "Hmt1" "Hmt2" as "Hmt". rewrite heap_pointsto_vec_op // Qp.div_2.
     iDestruct "Hmt" as "[>% Hmt]". subst. by iApply "Hclose".
   Qed.
 
@@ -793,7 +793,7 @@ End subtyping.
 Section type_util.
   Context `{!typeGS Σ}.
 
-  Lemma heap_mapsto_ty_own l ty tid :
+  Lemma heap_pointsto_ty_own l ty tid :
     l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
   Proof.
     iSplit.

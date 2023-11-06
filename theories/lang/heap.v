@@ -36,19 +36,19 @@ Definition heap_freeable_rel (σ : state) (hF : heap_freeableUR) : Prop :=
 Section definitions.
   Context `{!heapGS Σ}.
 
-  Definition heap_mapsto_st (st : lock_state)
+  Definition heap_pointsto_st (st : lock_state)
              (l : loc) (q : Qp) (v: val) : iProp Σ :=
     own heap_name (◯ {[ l := (q, to_lock_stateR st, to_agree v) ]}).
 
-  Definition heap_mapsto_def (l : loc) (q : Qp) (v: val) : iProp Σ :=
-    heap_mapsto_st (RSt 0) l q v.
-  Definition heap_mapsto_aux : seal (@heap_mapsto_def). Proof. by eexists. Qed.
-  Definition heap_mapsto := unseal heap_mapsto_aux.
-  Definition heap_mapsto_eq : @heap_mapsto = @heap_mapsto_def :=
-    seal_eq heap_mapsto_aux.
+  Definition heap_pointsto_def (l : loc) (q : Qp) (v: val) : iProp Σ :=
+    heap_pointsto_st (RSt 0) l q v.
+  Definition heap_pointsto_aux : seal (@heap_pointsto_def). Proof. by eexists. Qed.
+  Definition heap_pointsto := unseal heap_pointsto_aux.
+  Definition heap_pointsto_eq : @heap_pointsto = @heap_pointsto_def :=
+    seal_eq heap_pointsto_aux.
 
-  Definition heap_mapsto_vec (l : loc) (q : Qp) (vl : list val) : iProp Σ :=
-    ([∗ list] i ↦ v ∈ vl, heap_mapsto (l +ₗ i) q v)%I.
+  Definition heap_pointsto_vec (l : loc) (q : Qp) (vl : list val) : iProp Σ :=
+    ([∗ list] i ↦ v ∈ vl, heap_pointsto (l +ₗ i) q v)%I.
 
   Fixpoint inter (i0 : Z) (n : nat) : gmapR Z (exclR unitO) :=
     match n with O => ∅ | S n => <[i0 := Excl ()]>(inter (i0+1) n) end.
@@ -66,17 +66,17 @@ Section definitions.
          ∗ ⌜heap_freeable_rel σ hF⌝)%I.
 End definitions.
 
-Global Typeclasses Opaque heap_mapsto_vec.
-Global Instance: Params (@heap_mapsto) 4 := {}.
+Global Typeclasses Opaque heap_pointsto_vec.
+Global Instance: Params (@heap_pointsto) 4 := {}.
 Global Instance: Params (@heap_freeable) 5 := {}.
 
-Notation "l ↦{ q } v" := (heap_mapsto l q v)
+Notation "l ↦{ q } v" := (heap_pointsto l q v)
   (at level 20, q at level 50, format "l  ↦{ q }  v") : bi_scope.
-Notation "l ↦ v" := (heap_mapsto l 1 v) (at level 20) : bi_scope.
+Notation "l ↦ v" := (heap_pointsto l 1 v) (at level 20) : bi_scope.
 
-Notation "l ↦∗{ q } vl" := (heap_mapsto_vec l q vl)
+Notation "l ↦∗{ q } vl" := (heap_pointsto_vec l q vl)
   (at level 20, q at level 50, format "l  ↦∗{ q }  vl") : bi_scope.
-Notation "l ↦∗ vl" := (heap_mapsto_vec l 1 vl) (at level 20) : bi_scope.
+Notation "l ↦∗ vl" := (heap_pointsto_vec l 1 vl) (at level 20) : bi_scope.
 
 Notation "l ↦∗{ q }: P" := (∃ vl, l ↦∗{ q } vl ∗ P vl)%I
   (at level 20, q at level 50, format "l  ↦∗{ q }:  P") : bi_scope.
@@ -111,81 +111,81 @@ Section heap.
   Implicit Types σ : state.
   Implicit Types E : coPset.
 
-  (** General properties of mapsto and freeable *)
-  Global Instance heap_mapsto_timeless l q v : Timeless (l↦{q}v).
-  Proof. rewrite heap_mapsto_eq /heap_mapsto_def. apply _. Qed.
+  (** General properties of pointsto and freeable *)
+  Global Instance heap_pointsto_timeless l q v : Timeless (l↦{q}v).
+  Proof. rewrite heap_pointsto_eq /heap_pointsto_def. apply _. Qed.
 
-  Global Instance heap_mapsto_fractional l v: Fractional (λ q, l ↦{q} v)%I.
+  Global Instance heap_pointsto_fractional l v: Fractional (λ q, l ↦{q} v)%I.
   Proof.
     intros p q.
-    by rewrite heap_mapsto_eq -own_op -auth_frag_op singleton_op -pair_op agree_idemp.
+    by rewrite heap_pointsto_eq -own_op -auth_frag_op singleton_op -pair_op agree_idemp.
   Qed.
-  Global Instance heap_mapsto_as_fractional l q v:
+  Global Instance heap_pointsto_as_fractional l q v:
     AsFractional (l ↦{q} v) (λ q, l ↦{q} v)%I q.
   Proof. split; first done. apply _. Qed.
 
-  Global Instance frame_mapsto p l v q1 q2 q :
+  Global Instance frame_pointsto p l v q1 q2 q :
     FrameFractionalQp q1 q2 q →
     Frame p (l ↦{q1} v) (l ↦{q2} v) (l ↦{q} v) | 5.
   Proof. apply: frame_fractional. Qed.
 
-  Global Instance heap_mapsto_vec_timeless l q vl : Timeless (l ↦∗{q} vl).
-  Proof. rewrite /heap_mapsto_vec. apply _. Qed.
+  Global Instance heap_pointsto_vec_timeless l q vl : Timeless (l ↦∗{q} vl).
+  Proof. rewrite /heap_pointsto_vec. apply _. Qed.
 
-  Global Instance heap_mapsto_vec_fractional l vl: Fractional (λ q, l ↦∗{q} vl)%I.
+  Global Instance heap_pointsto_vec_fractional l vl: Fractional (λ q, l ↦∗{q} vl)%I.
   Proof.
-    intros p q. rewrite /heap_mapsto_vec -big_sepL_sep.
+    intros p q. rewrite /heap_pointsto_vec -big_sepL_sep.
     by setoid_rewrite (fractional (Φ := λ q, _ ↦{q} _)%I).
   Qed.
-  Global Instance heap_mapsto_vec_as_fractional l q vl:
+  Global Instance heap_pointsto_vec_as_fractional l q vl:
     AsFractional (l ↦∗{q} vl) (λ q, l ↦∗{q} vl)%I q.
   Proof. split; first done. apply _. Qed.
 
   Global Instance heap_freeable_timeless q l n : Timeless (†{q}l…n).
   Proof. rewrite heap_freeable_eq /heap_freeable_def. apply _. Qed.
 
-  Lemma heap_mapsto_agree l q1 q2 v1 v2 : l ↦{q1} v1 ∗ l ↦{q2} v2 ⊢ ⌜v1 = v2⌝.
+  Lemma heap_pointsto_agree l q1 q2 v1 v2 : l ↦{q1} v1 ∗ l ↦{q2} v2 ⊢ ⌜v1 = v2⌝.
   Proof.
-    rewrite heap_mapsto_eq -own_op -auth_frag_op own_valid discrete_valid.
+    rewrite heap_pointsto_eq -own_op -auth_frag_op own_valid discrete_valid.
     eapply pure_elim; [done|]=> /auth_frag_valid /=.
     rewrite singleton_op -pair_op singleton_valid=> -[? /to_agree_op_inv_L->]; eauto.
   Qed.
 
-  Lemma heap_mapsto_vec_nil l q : l ↦∗{q} [] ⊣⊢ True.
-  Proof. by rewrite /heap_mapsto_vec. Qed.
+  Lemma heap_pointsto_vec_nil l q : l ↦∗{q} [] ⊣⊢ True.
+  Proof. by rewrite /heap_pointsto_vec. Qed.
 
-  Lemma heap_mapsto_vec_app l q vl1 vl2 :
+  Lemma heap_pointsto_vec_app l q vl1 vl2 :
     l ↦∗{q} (vl1 ++ vl2) ⊣⊢ l ↦∗{q} vl1 ∗ (l +ₗ length vl1) ↦∗{q} vl2.
   Proof.
-    rewrite /heap_mapsto_vec big_sepL_app.
+    rewrite /heap_pointsto_vec big_sepL_app.
     do 2 f_equiv. intros k v. by rewrite shift_loc_assoc_nat.
   Qed.
 
-  Lemma heap_mapsto_vec_singleton l q v : l ↦∗{q} [v] ⊣⊢ l ↦{q} v.
-  Proof. by rewrite /heap_mapsto_vec /= shift_loc_0 right_id. Qed.
+  Lemma heap_pointsto_vec_singleton l q v : l ↦∗{q} [v] ⊣⊢ l ↦{q} v.
+  Proof. by rewrite /heap_pointsto_vec /= shift_loc_0 right_id. Qed.
 
-  Lemma heap_mapsto_vec_cons l q v vl:
+  Lemma heap_pointsto_vec_cons l q v vl:
     l ↦∗{q} (v :: vl) ⊣⊢ l ↦{q} v ∗ (l +ₗ 1) ↦∗{q} vl.
   Proof.
-    by rewrite (heap_mapsto_vec_app l q [v] vl) heap_mapsto_vec_singleton.
+    by rewrite (heap_pointsto_vec_app l q [v] vl) heap_pointsto_vec_singleton.
   Qed.
 
-  Lemma heap_mapsto_vec_op l q1 q2 vl1 vl2 :
+  Lemma heap_pointsto_vec_op l q1 q2 vl1 vl2 :
     length vl1 = length vl2 →
     l ↦∗{q1} vl1 ∗ l ↦∗{q2} vl2 ⊣⊢ ⌜vl1 = vl2⌝ ∧ l ↦∗{q1+q2} vl1.
   Proof.
     intros Hlen%Forall2_same_length. apply (anti_symm (⊢)).
     - revert l. induction Hlen as [|v1 v2 vl1 vl2 _ _ IH]=> l.
-      { rewrite !heap_mapsto_vec_nil. iIntros "_"; auto. }
-      rewrite !heap_mapsto_vec_cons. iIntros "[[Hv1 Hvl1] [Hv2 Hvl2]]".
+      { rewrite !heap_pointsto_vec_nil. iIntros "_"; auto. }
+      rewrite !heap_pointsto_vec_cons. iIntros "[[Hv1 Hvl1] [Hv2 Hvl2]]".
       iDestruct (IH (l +ₗ 1) with "[$Hvl1 $Hvl2]") as "[% $]"; subst.
       rewrite (inj_iff (.:: vl2)).
-      iDestruct (heap_mapsto_agree with "[$Hv1 $Hv2]") as %<-.
+      iDestruct (heap_pointsto_agree with "[$Hv1 $Hv2]") as %<-.
       iSplit; first done. iFrame.
     - by iIntros "[% [$ Hl2]]"; subst.
   Qed.
 
-  Lemma heap_mapsto_pred_op l q1 q2 n (Φ : list val → iProp Σ) :
+  Lemma heap_pointsto_pred_op l q1 q2 n (Φ : list val → iProp Σ) :
     (∀ vl, Φ vl -∗ ⌜length vl = n⌝) →
     l ↦∗{q1}: Φ ∗ l ↦∗{q2}: (λ vl, ⌜length vl = n⌝) ⊣⊢ l ↦∗{q1+q2}: Φ.
   Proof.
@@ -193,37 +193,37 @@ Section heap.
     - iIntros "[Hmt1 Hmt2]".
       iDestruct "Hmt1" as (vl) "[Hmt1 Hown]". iDestruct "Hmt2" as (vl') "[Hmt2 %]".
       iDestruct (Hlen with "Hown") as %?.
-      iCombine "Hmt1" "Hmt2" as "Hmt". rewrite heap_mapsto_vec_op; last congruence.
+      iCombine "Hmt1" "Hmt2" as "Hmt". rewrite heap_pointsto_vec_op; last congruence.
       iDestruct "Hmt" as "[_ Hmt]". iExists vl. by iFrame.
     - iIntros "Hmt". iDestruct "Hmt" as (vl) "[[Hmt1 Hmt2] Hown]".
       iDestruct (Hlen with "Hown") as %?.
       iSplitL "Hmt1 Hown"; iExists _; by iFrame.
   Qed.
 
-  Lemma heap_mapsto_pred_wand l q Φ1 Φ2 :
+  Lemma heap_pointsto_pred_wand l q Φ1 Φ2 :
     l ↦∗{q}: Φ1 -∗ (∀ vl, Φ1 vl -∗ Φ2 vl) -∗ l ↦∗{q}: Φ2.
   Proof.
     iIntros "Hm Hwand". iDestruct "Hm" as (vl) "[Hm HΦ]". iExists vl.
     iFrame "Hm". by iApply "Hwand".
   Qed.
 
-  Lemma heap_mapsto_pred_iff_proper l q Φ1 Φ2 :
+  Lemma heap_pointsto_pred_iff_proper l q Φ1 Φ2 :
     □ (∀ vl, Φ1 vl ↔ Φ2 vl) -∗ □ (l ↦∗{q}: Φ1 ↔ l ↦∗{q}: Φ2).
   Proof.
-    iIntros "#HΦ !>". iSplit; iIntros; iApply (heap_mapsto_pred_wand with "[-]"); try done; [|];
+    iIntros "#HΦ !>". iSplit; iIntros; iApply (heap_pointsto_pred_wand with "[-]"); try done; [|];
     iIntros; by iApply "HΦ".
   Qed.
 
-  Lemma heap_mapsto_vec_combine l q vl :
+  Lemma heap_pointsto_vec_combine l q vl :
     vl ≠ [] →
     l ↦∗{q} vl ⊣⊢ own heap_name (◯ [^op list] i ↦ v ∈ vl,
       {[l +ₗ i := (q, Cinr 0%nat, to_agree v)]}).
   Proof.
-    rewrite /heap_mapsto_vec heap_mapsto_eq /heap_mapsto_def /heap_mapsto_st=>?.
+    rewrite /heap_pointsto_vec heap_pointsto_eq /heap_pointsto_def /heap_pointsto_st=>?.
     rewrite (big_opL_commute auth_frag) big_opL_commute1 //.
   Qed.
 
-  Global Instance heap_mapsto_pred_fractional l (P : list val → iProp Σ):
+  Global Instance heap_pointsto_pred_fractional l (P : list val → iProp Σ):
     (∀ vl, Persistent (P vl)) → Fractional (λ q, l ↦∗{q}: P)%I.
   Proof.
     intros p q q'. iSplit.
@@ -232,9 +232,9 @@ Section heap.
     - iIntros "[H1 H2]". iDestruct "H1" as (vl1) "[Hown1 #HP1]".
       iDestruct "H2" as (vl2) "[Hown2 #HP2]".
       set (ll := min (length vl1) (length vl2)).
-      rewrite -[vl1](firstn_skipn ll) -[vl2](firstn_skipn ll) 2!heap_mapsto_vec_app.
+      rewrite -[vl1](firstn_skipn ll) -[vl2](firstn_skipn ll) 2!heap_pointsto_vec_app.
       iDestruct "Hown1" as "[Hown1 _]". iDestruct "Hown2" as "[Hown2 _]".
-      iCombine "Hown1" "Hown2" as "Hown". rewrite heap_mapsto_vec_op; last first.
+      iCombine "Hown1" "Hown2" as "Hown". rewrite heap_pointsto_vec_op; last first.
       { rewrite !firstn_length. subst ll.
         rewrite -!Nat.min_assoc Nat.min_idempotent Nat.min_comm -Nat.min_assoc Nat.min_idempotent Nat.min_comm. done. }
       iDestruct "Hown" as "[H Hown]". iDestruct "H" as %Hl. iExists (take ll vl1). iFrame.
@@ -246,7 +246,7 @@ Section heap.
         { rewrite -Heq /ll. done. }
         rewrite drop_ge; first by rewrite app_nil_r. by rewrite -Heq.
   Qed.
-  Global Instance heap_mapsto_pred_as_fractional l q (P : list val → iProp Σ):
+  Global Instance heap_pointsto_pred_as_fractional l q (P : list val → iProp Σ):
     (∀ vl, Persistent (P vl)) → AsFractional (l ↦∗{q}: P) (λ q, l ↦∗{q}: P)%I q.
   Proof. split; first done. apply _. Qed.
 
@@ -379,7 +379,7 @@ Section heap.
     iModIntro. iSplitL "Hvalσ HhF".
     { iExists _. iFrame. iPureIntro.
       auto using heap_freeable_rel_init_mem. }
-    rewrite heap_freeable_eq /heap_freeable_def heap_mapsto_vec_combine //; last first.
+    rewrite heap_freeable_eq /heap_freeable_def heap_pointsto_vec_combine //; last first.
     { destruct (Z.to_nat n); done. }
     iFrame. 
   Qed.
@@ -420,7 +420,7 @@ Section heap.
     { intros ->. by destruct (REL (l.1) (1%Qp, ∅)) as [[] ?]. }
     assert (0 < n) by (subst n; by destruct vl).
     iMod (heap_free_vs with "[Hmt Hvalσ]") as "Hvalσ".
-    { rewrite heap_mapsto_vec_combine //. iFrame. }
+    { rewrite heap_pointsto_vec_combine //. iFrame. }
     iMod (own_update_2 with "HhF Hf") as "HhF".
     { apply auth_update_dealloc, (delete_singleton_local_update _ _ _). }
     iModIntro; subst. repeat iSplit;  eauto using heap_freeable_is_Some.
@@ -428,7 +428,7 @@ Section heap.
     eauto using heap_freeable_rel_free_mem.
   Qed.
 
-  Lemma heap_mapsto_lookup σ l ls q v :
+  Lemma heap_pointsto_lookup σ l ls q v :
     own heap_name (● to_heap σ) -∗
     own heap_name (◯ {[ l := (q, to_lock_stateR ls, to_agree v) ]}) -∗
     ⌜∃ n' : nat,
@@ -448,7 +448,7 @@ Section heap.
     - exists O. by rewrite Nat.add_0_r.
   Qed.
 
-  Lemma heap_mapsto_lookup_1 σ l ls v :
+  Lemma heap_pointsto_lookup_1 σ l ls v :
     own heap_name (● to_heap σ) -∗
     own heap_name (◯ {[ l := (1%Qp, to_lock_stateR ls, to_agree v) ]}) -∗
     ⌜σ !! l = Some (ls, v)⌝.
@@ -465,9 +465,9 @@ Section heap.
 
   Lemma heap_read_vs σ n1 n2 nf l q v:
     σ !! l = Some (RSt (n1 + nf), v) →
-    own heap_name (● to_heap σ) -∗ heap_mapsto_st (RSt n1) l q v
+    own heap_name (● to_heap σ) -∗ heap_pointsto_st (RSt n1) l q v
     ==∗ own heap_name (● to_heap (<[l:=(RSt (n2 + nf), v)]> σ))
-        ∗ heap_mapsto_st (RSt n2) l q v.
+        ∗ heap_pointsto_st (RSt n2) l q v.
   Proof.
     intros Hσv. apply entails_wand, wand_intro_r. rewrite -!own_op to_heap_insert.
     iApply own_update. eapply auth_update, singleton_local_update.
@@ -480,16 +480,16 @@ Section heap.
     heap_ctx σ -∗ l ↦{q} v -∗ ∃ n, ⌜σ !! l = Some (RSt n, v)⌝.
   Proof.
     iDestruct 1 as (hF) "(Hσ & HhF & REL)". iIntros "Hmt".
-    rewrite heap_mapsto_eq.
-    iDestruct (heap_mapsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
+    rewrite heap_pointsto_eq.
+    iDestruct (heap_pointsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
   Qed.
 
   Lemma heap_read_1 σ l v :
     heap_ctx σ -∗ l ↦ v -∗ ⌜σ !! l = Some (RSt 0, v)⌝.
   Proof.
     iDestruct 1 as (hF) "(Hσ & HhF & REL)". iIntros "Hmt".
-    rewrite heap_mapsto_eq.
-    iDestruct (heap_mapsto_lookup_1 with "Hσ Hmt") as %?; auto.
+    rewrite heap_pointsto_eq.
+    iDestruct (heap_pointsto_lookup_1 with "Hσ Hmt") as %?; auto.
   Qed.
 
   Lemma heap_read_na σ l q v :
@@ -500,13 +500,13 @@ Section heap.
         heap_ctx (<[l:=(RSt n2, v)]> σ2) ∗ l ↦{q} v.
   Proof.
     iDestruct 1 as (hF) "(Hσ & HhF & %)"; iIntros "Hmt".
-    rewrite heap_mapsto_eq.
-    iDestruct (heap_mapsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
+    rewrite heap_pointsto_eq.
+    iDestruct (heap_pointsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
     iMod (heap_read_vs _ 0 1 with "Hσ Hmt") as "[Hσ Hmt]"; first done.
     iModIntro. iExists n; iSplit; [done|]. iSplitL "HhF Hσ".
     { iExists hF. iFrame. eauto using heap_freeable_rel_stable. }
     clear dependent n σ hF. iIntros (σ2). iDestruct 1 as (hF) "(Hσ & HhF & %)".
-    iDestruct (heap_mapsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
+    iDestruct (heap_pointsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
     iMod (heap_read_vs _ 1 0 with "Hσ Hmt") as "[Hσ Hmt]"; first done.
     iExists n; iModIntro; iSplit; [done|]. iFrame "Hmt".
     iExists hF. iFrame. eauto using heap_freeable_rel_stable.
@@ -514,9 +514,9 @@ Section heap.
 
   Lemma heap_write_vs σ st1 st2 l v v':
     σ !! l = Some (st1, v) →
-    own heap_name (● to_heap σ) -∗ heap_mapsto_st st1 l 1%Qp v
+    own heap_name (● to_heap σ) -∗ heap_pointsto_st st1 l 1%Qp v
     ==∗ own heap_name (● to_heap (<[l:=(st2, v')]> σ))
-        ∗ heap_mapsto_st st2 l 1%Qp v'.
+        ∗ heap_pointsto_st st2 l 1%Qp v'.
   Proof.
     intros Hσv. apply entails_wand, wand_intro_r. rewrite -!own_op to_heap_insert.
     iApply own_update. eapply auth_update, singleton_local_update.
@@ -528,8 +528,8 @@ Section heap.
     heap_ctx σ -∗ l ↦ v ==∗ heap_ctx (<[l:=(RSt 0, v')]> σ) ∗ l ↦ v'.
   Proof.
     iDestruct 1 as (hF) "(Hσ & HhF & %)". iIntros "Hmt".
-    rewrite heap_mapsto_eq.
-    iDestruct (heap_mapsto_lookup_1 with "Hσ Hmt") as %?; auto.
+    rewrite heap_pointsto_eq.
+    iDestruct (heap_pointsto_lookup_1 with "Hσ Hmt") as %?; auto.
     iMod (heap_write_vs with "Hσ Hmt") as "[Hσ $]"; first done.
     iModIntro. iExists _. iFrame. eauto using heap_freeable_rel_stable.
   Qed.
@@ -542,13 +542,13 @@ Section heap.
         heap_ctx (<[l:=(RSt 0, v')]> σ2) ∗ l ↦ v'.
   Proof.
     iDestruct 1 as (hF) "(Hσ & HhF & %)"; iIntros "Hmt".
-    rewrite heap_mapsto_eq.
-    iDestruct (heap_mapsto_lookup_1 with "Hσ Hmt") as %?; eauto.
+    rewrite heap_pointsto_eq.
+    iDestruct (heap_pointsto_lookup_1 with "Hσ Hmt") as %?; eauto.
     iMod (heap_write_vs with "Hσ Hmt") as "[Hσ Hmt]"; first done.
     iModIntro. iSplit; [done|]. iSplitL "HhF Hσ".
     { iExists hF. iFrame. eauto using heap_freeable_rel_stable. }
     clear dependent σ hF. iIntros (σ2). iDestruct 1 as (hF) "(Hσ & HhF & %)".
-    iDestruct (heap_mapsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
+    iDestruct (heap_pointsto_lookup with "Hσ Hmt") as %[n Hσl]; eauto.
     iMod (heap_write_vs with "Hσ Hmt") as "[Hσ Hmt]"; first done.
     iModIntro; iSplit; [done|]. iFrame "Hmt".
     iExists hF. iFrame. eauto using heap_freeable_rel_stable.

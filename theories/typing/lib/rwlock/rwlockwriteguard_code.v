@@ -31,7 +31,7 @@ Section rwlockwriteguard_functions.
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "([Hα1 Hα2] & HL & Hclose)";
       [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hfrac Hα1") as (qlx') "[H↦ Hcloseα1]"; first done.
-    rewrite heap_mapsto_vec_singleton.
+    rewrite heap_pointsto_vec_singleton.
     iMod (lctx_lft_alive_tok_noend β with "HE HL") as (qβ) "(Hβ & HL & Hclose')";
       [solve_typing..|].
     iDestruct (lft_intersect_acc with "Hβ Hα2") as (qβα) "[Hα2β Hcloseβα2]".
@@ -77,7 +77,7 @@ Section rwlockwriteguard_functions.
     iMod (lctx_lft_alive_tok α with "HE HL") as (qα) "(Hα & HL & Hclose)"; [solve_typing..|].
     destruct vl as [|[[|l|]|][]];
       try by iMod (bor_persistent with "LFT H Hα") as "[>[] _]".
-    rewrite heap_mapsto_vec_singleton.
+    rewrite heap_pointsto_vec_singleton.
     iMod (bor_exists with "LFT H") as (γ) "H"; first done.
     iMod (bor_exists with "LFT H") as (δ) "H"; first done.
     iMod (bor_exists with "LFT H") as (tid_shr) "H"; first done.
