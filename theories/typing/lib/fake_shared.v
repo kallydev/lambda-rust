@@ -23,7 +23,7 @@ Section fake_shared.
       iExists _. iFrame. iDestruct "H" as (vl) "[#Hf H]".
       iNext. destruct vl as [|[[|l'|]|][]]; try done. iExists l'. iSplit.
       { iApply frac_bor_iff; last done. iIntros "!>!> *".
-        rewrite heap_mapsto_vec_singleton. iSplit; auto. }
+        rewrite heap_pointsto_vec_singleton. iSplit; auto. }
       iDestruct "H" as "#H". iIntros "!> * % $".
       iApply step_fupd_intro. { set_solver. }
       simpl. iApply ty_shr_mono; last done.
@@ -55,7 +55,7 @@ Section fake_shared.
       iExists _. iFrame. iDestruct "H" as (vl) "[#Hf H]".
       iNext. destruct vl as [|[[|l'|]|][]]; try done. iExists l'. iSplit.
       { iApply frac_bor_iff; last done. iIntros "!>!> *".
-        rewrite heap_mapsto_vec_singleton. iSplit; auto. }
+        rewrite heap_pointsto_vec_singleton. iSplit; auto. }
       iDestruct "H" as "#H". iIntros "!> * % $".
       iApply step_fupd_intro. { set_solver. }
       simpl. iApply ty_shr_mono; last done.

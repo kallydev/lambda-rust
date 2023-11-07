@@ -141,8 +141,8 @@ Section brandedvec.
     { iNext. iDestruct (ty_size_eq with "Hown'") as %->. done. }
     destruct vl' as [|v' vl']; first done.
     destruct vl' as [|]; last first. { simpl in *. lia. }
-    rewrite !heap_mapsto_vec_singleton.
-    iDestruct (heap_mapsto_agree with "Hmt1 Hmt2") as %->.
+    rewrite !heap_pointsto_vec_singleton.
+    iDestruct (heap_pointsto_agree with "Hmt1 Hmt2") as %->.
     iCombine "Hmt1" "Hmt2" as "Hmt".
     iApply "Hclose". done.
   Qed.
@@ -187,7 +187,7 @@ Section typing.
     wp_case.
     wp_alloc n as "Hm" "Hn" "Hdead".
     wp_let.
-    rewrite !heap_mapsto_vec_singleton.
+    rewrite !heap_pointsto_vec_singleton.
     wp_write.
     iAssert (∀ E : coPset, ⌜↑lftN ⊆ E⌝ →
       |={E}=> ∃ α, tctx_elt_interp tid ((LitV n : expr) ◁ box (brandvec α)) ∗ 1.[α])%I
@@ -198,7 +198,7 @@ Section typing.
       iExists α.
       rewrite !tctx_hasty_val.
       rewrite ownptr_own.
-      rewrite -heap_mapsto_vec_singleton.
+      rewrite -heap_pointsto_vec_singleton.
       iFrame "Htok".
       iExists n, (Vector.cons (LitV 0) Vector.nil).
       iSplitR; first done.
@@ -277,7 +277,7 @@ Section typing.
     iDestruct "Hv'" as (m) "#[Hghost Hmem]".
     iMod (lctx_lft_alive_tok β with "HE HL") as (qβ) "(Hβ & HL & Hclose)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hmem Hβ") as (qβ') "[>Hn'↦ Hcloseβ]"; first done.
-    rewrite !heap_mapsto_vec_singleton.
+    rewrite !heap_pointsto_vec_singleton.
     wp_read.
     iMod ("Hcloseβ" with "Hn'↦") as "Hβ".
     wp_op.
@@ -342,7 +342,7 @@ Section typing.
     iMod (lctx_lft_alive_tok β with "HE HL") as (qβ) "((Hβ1 & Hβ2 & Hβ3) & HL & Hclose)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Hn Hβ1") as (qβn) "[>Hn↦ Hcloseβ1]"; first solve_ndisj.
     iMod (frac_bor_acc with "LFT Hm Hβ2") as (qβm) "[>Hm↦ Hcloseβ2]"; first solve_ndisj.
-    rewrite !heap_mapsto_vec_singleton.
+    rewrite !heap_pointsto_vec_singleton.
     wp_read.
     wp_op.
     wp_read.
@@ -390,7 +390,7 @@ Section typing.
     iMod (bor_acc with "LFT Hn Hβ") as "[H↦ Hclose']"; first solve_ndisj.
     iDestruct "H↦" as (vl) "[> H↦ Hn]".
     iDestruct "Hn" as (n) "[Hn > %]". simplify_eq.
-    rewrite !heap_mapsto_vec_singleton.
+    rewrite !heap_pointsto_vec_singleton.
     wp_read.
     wp_let.
     wp_op.
@@ -404,7 +404,7 @@ Section typing.
     iDestruct "Hlb" as "#Hlb".
     iMod ("Hclose'" with "[H↦ Hidx Hown]") as "[Hn Hβ]".
     { iExists (#(n+1)::nil).
-      rewrite heap_mapsto_vec_singleton.
+      rewrite heap_pointsto_vec_singleton.
       iFrame "∗".
       iIntros "!>".
       iExists (n + 1)%nat.

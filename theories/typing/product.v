@@ -25,7 +25,7 @@ Section product.
     split. { by apply _. } iIntros (????????) "_ _ Htok $".
     iDestruct (na_own_acc with "Htok") as "[$ Htok]"; first solve_ndisj.
     iExists 1%Qp. iModIntro. iSplitR.
-    { iExists []. iSplitL; last by auto. rewrite heap_mapsto_vec_nil. auto. }
+    { iExists []. iSplitL; last by auto. rewrite heap_pointsto_vec_nil. auto. }
     iIntros "Htok2 _". iApply "Htok". done.
   Qed.
 
@@ -42,12 +42,12 @@ Section product.
   Proof.
     iSplit; iIntros "H".
     - iDestruct "H" as (vl) "[H↦ H]". iDestruct "H" as (vl1 vl2) "(% & H1 & H2)".
-      subst. rewrite heap_mapsto_vec_app. iDestruct "H↦" as "[H↦1 H↦2]".
+      subst. rewrite heap_pointsto_vec_app. iDestruct "H↦" as "[H↦1 H↦2]".
       iDestruct (ty_size_eq with "H1") as %->.
       iSplitL "H1 H↦1"; iExists _; iFrame.
     - iDestruct "H" as "[H1 H2]". iDestruct "H1" as (vl1) "[H↦1 H1]".
       iDestruct "H2" as (vl2) "[H↦2 H2]". iExists (vl1 ++ vl2).
-      rewrite heap_mapsto_vec_app. iDestruct (ty_size_eq with "H1") as %->.
+      rewrite heap_pointsto_vec_app. iDestruct (ty_size_eq with "H1") as %->.
       iFrame. iExists _, _. by iFrame.
   Qed.
 
@@ -134,8 +134,8 @@ Section product.
       iDestruct "H1" as (vl1') "[H↦1 H1]". iDestruct "H2" as (vl2') "[H↦2 H2]".
       iDestruct (ty_size_eq with "H1") as "#>%".
       iDestruct (ty_size_eq with "H2") as "#>%".
-      iDestruct (heap_mapsto_vec_combine with "H↦1 H↦1f") as "H↦1"; [congruence|].
-      iDestruct (heap_mapsto_vec_combine with "H↦2 H↦2f") as "H↦2"; [congruence|].
+      iDestruct (heap_pointsto_vec_combine with "H↦1 H↦1f") as "H↦1"; [congruence|].
+      iDestruct (heap_pointsto_vec_combine with "H↦2 H↦2f") as "H↦2"; [congruence|].
       iMod ("Hclose2" with "Htl [H2 H↦2]") as "[Htl $]".
       { by iExists _; iFrame. }
       iMod ("Hclose1" with "Htl [H1 H↦1]") as "[$$]".

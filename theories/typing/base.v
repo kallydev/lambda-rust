@@ -59,15 +59,15 @@ Notation shift_loc_0 := shift_0.
 Notation shift_loc_assoc := shift_lblock_assoc.
 Notation shift_loc_assoc_nat := shift_nat_assoc.
 
-Notation heap_mapsto_agree := own_loc_na_agree.
+Notation heap_pointsto_agree := own_loc_na_agree.
 
-Notation heap_mapsto_vec := own_loc_na_vec.
-Notation heap_mapsto_vec_nil := own_loc_na_vec_nil.
-Notation heap_mapsto_vec_cons := own_loc_na_vec_cons.
-Notation heap_mapsto_vec_singleton := own_loc_na_vec_singleton.
-Notation heap_mapsto_vec_app := own_loc_na_vec_app.
-Notation heap_mapsto_vec_combine := own_loc_na_vec_combine.
+Notation heap_pointsto_vec := own_loc_na_vec.
+Notation heap_pointsto_vec_nil := own_loc_na_vec_nil.
+Notation heap_pointsto_vec_cons := own_loc_na_vec_cons.
+Notation heap_pointsto_vec_singleton := own_loc_na_vec_singleton.
+Notation heap_pointsto_vec_app := own_loc_na_vec_app.
+Notation heap_pointsto_vec_combine := own_loc_na_vec_combine.
 
-Notation heap_mapsto_pred_wand := own_loc_na_pred_wand.
-Notation heap_mapsto_pred_combine := own_loc_na_pred_combine.
-Notation heap_mapsto_pred_iff_proper := own_loc_na_pred_iff_proper.
+Notation heap_pointsto_pred_wand := own_loc_na_pred_wand.
+Notation heap_pointsto_pred_combine := own_loc_na_pred_combine.
+Notation heap_pointsto_pred_iff_proper := own_loc_na_pred_iff_proper.

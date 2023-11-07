@@ -504,7 +504,7 @@ Section type.
     { iNext. iDestruct (st_size_eq with "Hown") as %->.
       iDestruct (st_size_eq with "Hown'") as %->. done. }
     iApply "Hclose".
-    by iDestruct (heap_mapsto_vec_combine with "Hmt2 Hmt1") as "[$$]".
+    by iDestruct (heap_pointsto_vec_combine with "Hmt2 Hmt1") as "[$$]".
   Qed.
 
   (** Send and Sync types *)
@@ -751,7 +751,7 @@ End subtyping.
 Section type_util.
   Context `{!typeG Σ}.
 
-  Lemma heap_mapsto_ty_own l ty tid :
+  Lemma heap_pointsto_ty_own l ty tid :
     l ↦∗: ty_own ty tid ⊣⊢ ∃ (vl : vec val ty.(ty_size)), l ↦∗ vl ∗ ty_own ty tid vl.
   Proof.
     iSplit.
