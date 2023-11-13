@@ -407,7 +407,7 @@ Section arc.
             split; last by rewrite /= left_id; apply Hv. split=>[|//].
             apply frac_valid. rewrite /= -Heq comm_L.
             by apply Qp.add_le_mono_l, Qp.div_le. }
-          iFrame. iApply "Hclose1". iExists _. iFrame. iExists _. iFrame.
+          iFrame. iApply "Hclose1". iExists _. iFrame.
           rewrite /= [xH ⋅ _]comm_L frac_op [(_ + q')%Qp]comm -[(_ + _)%Qp]assoc
                   Qp.div_2 left_id_L. auto with iFrame.
         + iIntros "Hl". iFrame. iApply ("Hclose1" with "[-]"). iExists _. iFrame.
