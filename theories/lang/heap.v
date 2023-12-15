@@ -12,6 +12,7 @@ Import uPred.
 Definition lock_stateR : cmra :=
   csumR (exclR unitO) natR.
 
+(* These days this could use gmap_view, but this code predates that. *)
 Definition heapUR : ucmra :=
   gmapUR loc (prodR (prodR fracR lock_stateR) (agreeR valO)).
 
