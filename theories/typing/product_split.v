@@ -78,8 +78,7 @@ Section product_split.
       rewrite Nat.add_comm -hasty_ptr_offsets_offset //. }
     iClear "IH". iMod (Hmerge with "LFT HE HL [Hty Htyl]") as "($ & ?)";
                    last by rewrite tctx_interp_singleton.
-    rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton. iFrame.
-    iExists #l. iSplit; done.
+    rewrite tctx_interp_singleton tctx_interp_cons tctx_interp_singleton. by iFrame.
   Qed.
 
   (** Owned pointers *)
@@ -96,9 +95,9 @@ Section product_split.
     iDestruct "H†" as "[H†1 H†2]". iDestruct "H↦" as "[H↦1 H↦2]".
     iDestruct (ty_size_eq with "H1") as "#>EQ".
     iDestruct "EQ" as %->. iSplitL "H↦1 H†1 H1".
-    + iExists _. iFrame "#∗". iExists _. by iFrame.
+    + iExists _. by iFrame "#∗".
     + iExists _. iSplitR; first (by simpl; iDestruct "Hp" as %->).
-      iFrame. iExists _. by iFrame.
+      by iFrame.
   Qed.
 
   Lemma tctx_merge_own_prod2 E L p n ty1 ty2 :
@@ -113,9 +112,8 @@ Section product_split.
     rewrite Hρ1. iDestruct "Hp2" as %[=<-]. iDestruct "H2" as "[H↦2 H†2]".
     iExists #l. iSplitR; first done. rewrite /= -freeable_sz_split. iFrame.
     iDestruct "H↦1" as (vl1) "[H↦1 H1]". iDestruct "H↦2" as (vl2) "[H↦2 H2]".
-    iExists (vl1 ++ vl2). rewrite heap_pointsto_vec_app. iFrame.
-    iDestruct (ty_size_eq with "H1") as "#>EQ". iDestruct "EQ" as %->.
-    rewrite {3}/ty_own /=. auto 10 with iFrame.
+    iExists (vl1 ++ vl2). rewrite heap_pointsto_vec_app.
+    iDestruct (ty_size_eq with "H1") as "#>->". by iFrame.
   Qed.
 
   Lemma tctx_split_own_prod E L n tyl p :

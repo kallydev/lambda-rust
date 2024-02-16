@@ -143,9 +143,8 @@ Section ghostcell.
     iIntros (?????) "#Hκ H".
     iDestruct "H" as (γ) "[#? H]".
     iDestruct "H" as (κ'') "[? ?]".
-    iExists _. iFrame "#".
-    iExists κ''.
-    by iSplit; first iApply lft_incl_trans.
+    iFrame "∗#".
+    by iApply lft_incl_trans.
   Qed.
  
   Global Instance ghosttoken_wf α : TyWf (ghosttoken α) :=
@@ -431,10 +430,8 @@ Section ghostcell.
       iExists l, vl.
       iSplit; first done.
       simpl_subst.
-      iFrame.
-      iSplit; first by refine (match vl with Vector.nil => _ end).
-      iExists γ.
-      by iFrame "Hidx Hown".
+      iFrame "∗#".
+      by refine (match vl with Vector.nil => _ end).
     + iIntros (r) "Hna Hf Hown".
       simpl_subst.
       iDestruct ("Hcloseα" with "[Hf]") as "[Htok Hf]"; [by rewrite (right_id static)|].

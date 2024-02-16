@@ -130,12 +130,11 @@ Section brandedvec.
     iMod (frac_bor_acc with "LFT Hmem Hlft") as (q') "[>Hmt Hclose]"; first solve_ndisj.
     iDestruct "Hmt" as "[Hmt1 Hmt2]".
     iModIntro. iExists _.
-    iSplitL "Hmt1".
-    { iExists [_]. iNext. iFrame. iExists _. eauto with iFrame. }
+    iSplitL "Hmt1"; first by simpl; iFrame "∗#".
     iIntros "Htok2 Hmt1". iDestruct "Hmt1" as (vl') "[>Hmt1 #Hown']".
     iDestruct ("Htok" with "Htok2") as "$".
     iAssert (▷ ⌜1 = length vl'⌝)%I as ">%".
-    { iNext. iDestruct (ty_size_eq with "Hown'") as %->. done. }
+    { iNext. by iDestruct ("Hown'") as "[%x [Hown' ->]]". }
     destruct vl' as [|v' vl']; first done.
     destruct vl' as [|]; last first. { simpl in *. lia. }
     rewrite !heap_pointsto_vec_singleton.
@@ -201,10 +200,7 @@ Section typing.
       iSplitR; first done.
       simpl.
       rewrite freeable_sz_full.
-      iFrame.
-      iExists 0%nat.
-      iSplitL; last done.
-      iExists γ; iSplitR; by eauto. }
+      by iFrame "#∗". }
     iMod ("Hn'" with "[%]") as (α) "[Hn Htok]"; [solve_typing..|].
     wp_let.
     iMod (lctx_lft_alive_tok ϝ with "HE HL")
@@ -399,11 +395,7 @@ Section typing.
     iMod ("Hclose'" with "[H↦ Hidx Hown]") as "[Hn Hβ]".
     { iExists (#(n+1)::nil).
       rewrite heap_pointsto_vec_singleton.
-      iFrame "∗".
-      iIntros "!>".
-      iExists (n + 1)%nat.
-      iSplitL; last by (iPureIntro; do 3 f_equal; lia).
-      iExists γ. eauto with iFrame.
+      iFrame "#∗". iPureIntro; do 3 f_equal; lia.
     }
     iMod ("Hclose" with "Hβ HL") as "HL".
     iApply (type_type _ _ _ [ r ◁ box (uninit 1); #n ◁ brandidx _]
