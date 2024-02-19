@@ -132,7 +132,7 @@ Proof.
   { by iNext. }
   iFrame. iMod ("Hclose" with "[-]"); [|done]. iExists A', I'. iFrame. iNext.
   iApply "Hclose'". rewrite /lft_inv /lft_inv_dead. iExists Vκ.
-  iFrame "%". iRight. iFrame "∗%". iExists _, _. by iSplit.
+  iFrame "%". iRight. iFrame "∗%".
 Qed.
 
 Lemma bor_fake E κ P :

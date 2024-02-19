@@ -23,7 +23,7 @@ Proof.
     iMod (raw_bor_fake with "[Hdead]") as "[Hdead Hbor]"; [solve_ndisj|by iNext|].
     iFrame. iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
     rewrite big_sepS_later /lft_inv. iApply "Hclose'". iNext. iExists _.
-    iFrame "%". iRight. rewrite /lft_inv_dead. iFrame "∗%". iExists _, _. by iFrame. }
+    iFrame "%". iRight. rewrite /lft_inv_dead. iFrame "∗%". }
   rewrite {1}lft_inv_alive_unfold;
     iDestruct "Hinv" as (Pb Pi) "(Halive & Hvs & Hinh)".
   rewrite /lft_bor_alive; iDestruct "Halive" as (B) "[[HboxB  >HownB] HB]".
@@ -46,7 +46,7 @@ Proof.
     iExists (P' ∗ Pb)%I, (P' ∗ Pi)%I.
     iFrame "Hinh".
     rewrite -(bi.wand_entails _ _ (lft_vs_frame _ _ _ _)) /lft_bor_alive.
-    iFrame. iExists _.
+    iFrame "Hvs". iExists _.
     iFrame "HboxB HB●". rewrite big_sepM_insert /=; [|by destruct (B !! γB)].
     iFrame. auto with lat. }
   iMod ("Hclose" with "[HA HI Hclose']") as "_".

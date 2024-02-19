@@ -27,7 +27,7 @@ Proof.
   { apply auth_update. eapply singleton_local_update.
     - by rewrite lookup_fmap EQB.
     - by apply (exclusive_local_update _ (Excl (Bor_open q Vtok V'))). }
-  iExists V'. rewrite -fmap_insert. iFrame "∗%". iExists _. iFrame.
+  iExists V'. rewrite -fmap_insert. iFrame "∗%".
   rewrite -insert_delete_insert big_sepM_insert ?lookup_delete // big_sepM_delete //=.
   iIntros "/= !>". iNext. iDestruct "HB" as "[?$]". iFrame.
 Qed.
@@ -270,7 +270,7 @@ Proof.
   iMod ("Hclose'" with "[-Hbor Hclose]") as "_".
   { iExists _, _. iFrame. rewrite big_sepS_later. iApply "Hclose''".
     iExists _. iFrame "%". iLeft. rewrite lft_inv_alive_unfold. iExists _, _. iFrame. }
-  iExists κ''. iFrame "#". iModIntro. iIntros (Q) "HvsQ HQ". clear -HE HVV0.
+  iExists κ''. iFrame "Hle". iModIntro. iIntros (Q) "HvsQ HQ". clear -HE HVV0.
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose'".
   iDestruct (own_bor_auth with "HI Hbor") as %Hκ'.
   rewrite big_sepS_later big_sepS_delete //.
@@ -302,7 +302,7 @@ Proof.
   { iNext. iIntros "HQ H†". iApply "HPP'". iApply ("HvsQ" with "HQ H†"). }
   iCombine "HV HQ HvsQ" as "HH".
   iDestruct (monPred_in_intro with "HH") as (V') "(#HV' & % & HQ & HvsQ)".
-  iMod (bor_close_internal with "Hs' [Hbox Hown HB] Hbor [HQ]")
+  iMod (bor_close_internal _ _  with "Hs' [Hbox Hown HB] Hbor [HQ]")
     as "(Halive & Hbor & Htok)". { solve_ndisj. } { done. }
   { rewrite -!fmap_delete -fmap_insert -(fmap_insert _ _ _ (Bor_open q' V V0))
             /lft_bor_alive. iExists _. iFrame "Hbox Hown".
@@ -322,7 +322,7 @@ Proof.
         by iApply ame_lft_inv. }
   iDestruct (monPred_in_elim with "HV' Htok") as "Htok".
   iMod ("Hclose" with "Htok") as "$". iExists κ''. iModIntro.
-  iSplit; first by iApply lft_incl_refl. iExists j.
+  iSplit; first by iApply lft_incl_refl.
   iDestruct (monPred_in_elim with "[] Hbor") as "$".
   { rewrite (_ : V' ⊔ V0 ⊑ V') //. solve_lat. }
   iExists _. iFrame "Hs'". by rewrite -bi.iff_refl.

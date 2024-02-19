@@ -1338,11 +1338,12 @@ Section arc.
           as "[tok1 tok2]"; first by rewrite Qp.div_2.
         iModIntro. iSplitR "WA W' tok1 R1 WU1 HP2 tokM SW SM SD".
         + rewrite /Q Pos2Z.id /WeakTok. iFrame "SDA Wt".
-          iExists _. iFrame "Wt' tok2 R2 WU2".
-        + iExists (None, Some $ Cinl ((q' + q'' / 2)%Qp, (n + 1)%positive)).
-          iSplitL ""; [done|]. iFrame "WA W' HP2 tokM SW SM".
-          iSplitR "SD"; [|by iExists _].
-          iExists (q''/2)%Qp, Ut'. iFrame "tok1 R1 WU1 SeenU".
+          iFrame "Wt' tok2 R2 WU2".
+        + iIntros "!>".
+          iExists (None, Some $ Cinl ((q' + q'' / 2)%Qp, (n + 1)%positive)).
+          iSplitL ""; [done|]. iFrame "WA W' HP2 SW SM".
+          iSplitR "SD tokM"; [|iFrame].
+          iExists (q'' / 2)%Qp, Ut'. iFrame "tok1 R1 WU1 SeenU".
           iPureIntro. by rewrite -Qp.add_assoc Qp.div_2. }
 
     (* finally done with the CAS *)
@@ -1704,16 +1705,15 @@ Section arc.
           { iExists (None,None). by iFrame "WA". }
           iSplitL "SDA";  [by iExists _|]. simpl. rewrite Eq''.
           iDestruct (GPS_SWSharedReader_Reader with "R'") as "#RR".
-          iFrame "W' R' HP tokS SW SM".
-          iSplitL "tok'". { iExists _. by iFrame "tok'". }
-          iSplitR "SD"; [iExists _; iFrame "WU SeenU'"|]. by iExists _.
+          iFrame "W' R' HP SW SM".
+          iSplitL "tok'"; by iFrame.
         + iSplitL "SDA". { rewrite /Q Pos2Z.id decide_False; [|done].
                            iSplitR ""; [by iExists _|done]. }
           rewrite decide_False; last first. { by destruct n; try lia. }
           iDestruct "WA" as (q2 Eq2) "WA".
           iExists (None, Some $ Cinl (q2, Pos.pred n)). iSplitL "".
           { iPureIntro. f_equal. by rewrite Z.sub_1_r -Pos2Z.inj_pred. }
-          iFrame "WA W' HP tokS SW SM". subst q'. iSplitR "SD"; [|by iExists _].
+          iFrame "WA W' HP SW SM". subst q'. iSplitR "SD tokS"; [|by iFrame].
           iExists (q + q'')%Qp, _.
           iCombine "tok" "tok'" as "tok". rewrite -Qp.div_add_distr.
           iFrame "R' tok WU SeenU'". by rewrite assoc_L (comm_L _ q2). }
@@ -1912,9 +1912,9 @@ Section arc.
         iDestruct "WR'" as "(tok'' & R'' & WR')".
         iDestruct (GPS_SWSharedWriter_Reader_update with "W' R''") as "[W' R'']".
         rewrite decide_False; last by (simpl; lia).
-        iFrame "WA W' HP2 tok SW".
+        iFrame "WA W' HP2 SW".
         iSplitL "tok'' R'' WR'". { iExists q'',_. iFrame (Eq'') "tok'' R'' WR'". }
-        iSplitL "SM"; by iExists _.
+        iFrame.
       - (* no weak arcs left, take out everything *)
         simpl. iDestruct "WI" as "(Eqs & $ & WI)". iDestruct "Eqs" as %?. subst qs.
         iModIntro. iExists (). iSplitL""; [done|]. iIntros (t'' Lt'') "W'".

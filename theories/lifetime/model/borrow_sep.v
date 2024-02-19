@@ -147,7 +147,7 @@ Proof.
     iMod (raw_bor_fake with "[Hdead]") as "[Hdead Hbor]"; [solve_ndisj|by iNext|].
     iMod ("Hclose" with "[-Hbor]") as "_".
     { iExists A, I. iFrame. rewrite big_sepS_later. iApply "Hclose'".
-      iExists _. iFrame "%". iRight. iFrame "%". iExists _, _. iNext. by iFrame. }
+      iFrame "%". iRight. iFrame "%". iNext. by iFrame. }
     unfold bor. iExists _. iFrame. iApply (lft_incl_glb with "Hκ1 Hκ2"). }
   rewrite ->lft_inv_alive_unfold. unfold lft_bor_alive.
   iDestruct "Hinv" as (Pb Pi) "(H & Hvs & Hinh)".
@@ -188,7 +188,7 @@ Proof.
       by iSplit; iIntros "[HP HQ]"; iSplitL "HP"; (iApply "HPP'" || iApply "HQQ'"). }
   iMod ("Hclose" with "[-]"); [|done]. iExists A, I. iFrame. rewrite big_sepS_later.
   iApply "Hclose'". iExists _. iSplit; [done|]. iLeft. iSplit; [|done].
-  rewrite lft_inv_alive_unfold /lft_bor_alive. iExists Pb, Pi. iFrame. iExists _.
+  rewrite lft_inv_alive_unfold /lft_bor_alive. iExists Pb, Pi. iFrame "Hvs Hinh".
   rewrite -!fmap_delete -!fmap_insert. iFrame "H●".
   rewrite !fmap_insert !fmap_delete /=. iFrame "Hbox".
   rewrite !big_sepM_insert /=; last first.

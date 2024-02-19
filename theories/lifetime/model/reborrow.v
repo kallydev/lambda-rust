@@ -166,8 +166,8 @@ Proof.
     iMod (raw_bor_fake with "[Hbordead]") as "[Hbordead $]"; [solve_ndisj|by iNext|].
     iMod ("Hclose" with "[-]"); [|done]. iExists _, _. iFrame.
     rewrite (big_sepS_delete _ (dom _) κ') //. iFrame.
-    rewrite /lft_inv /lft_inv_dead. iExists _. iFrame "%". iRight. iFrame "%".
-    iExists _, _. iFrame "∗%". by iNext. }
+    rewrite /lft_inv /lft_inv_dead. iExists _. iFrame "%". iRight.
+    iFrame "∗%". by iNext. }
   rewrite {1}/raw_bor. iDestruct "Hraw" as (i') "[Hbor H]".
   iDestruct "H" as (P') "[#HP' #Hs']".
   rewrite lft_inv_alive_unfold /lft_bor_alive.
