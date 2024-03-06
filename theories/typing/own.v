@@ -88,6 +88,13 @@ Section own.
     by iApply (ty.(ty_shr_mono) with "Hκ").
   Qed.
 
+  Lemma own_ptr_inversion n t tid vl :
+    (own_ptr n t).(ty_own) tid vl -∗ ∃ (l : loc), ⌜ vl = [ #l ] ⌝ ∗ ▷ (l ↦∗: t.(ty_own) tid ∗ freeable_sz n t.(ty_size) l).
+  Proof.
+    destruct vl as [ | [ [ | | ] | ] []]; simpl; trivial;
+      iIntros "H"; auto.
+  Qed.
+
   Global Instance own_ptr_wf n ty `{!TyWf ty} : TyWf (own_ptr n ty) :=
     { ty_lfts := ty_lfts ty; ty_wf_E := ty_wf_E ty }.
 

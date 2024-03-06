@@ -185,6 +185,11 @@ Section type_context.
     rewrite /tctx_incl. iIntros (Hc ???) "_ _ $ H". by iApply big_sepL_submseteq.
   Qed.
 
+  Lemma tctx_incl_emp E L T : tctx_incl E L T [].
+  Proof.
+    apply contains_tctx_incl, submseteq_nil_l.
+  Qed.
+
   Global Instance tctx_incl_app E L :
     Proper (tctx_incl E L ==> tctx_incl E L ==> tctx_incl E L) app.
   Proof.

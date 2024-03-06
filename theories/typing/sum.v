@@ -84,6 +84,18 @@ Section sum.
     - iApply ((nth i tyl emp0).(ty_shr_mono) with "Hord"); done.
   Qed.
 
+  Lemma sum_scrutinee_bound i tyl tid vl:
+    ty_own (nth i tyl emp0) tid vl -∗
+    ⌜ i < length tyl ⌝.
+  Proof.
+    intros. iInduction i as [| i] "IH" forall (tyl);
+    iIntros "Hown";
+    destruct tyl; simpl; auto.
+
+    iDestruct ("IH" $! tyl with "Hown") as "%Hlt".
+    iPureIntro. lia.
+  Qed.
+
   Global Instance sum_wf tyl `{!ListTyWf tyl} : TyWf (sum tyl) :=
     { ty_lfts := tyl_lfts tyl; ty_wf_E := tyl_wf_E tyl }.
 
