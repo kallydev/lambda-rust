@@ -15,5 +15,5 @@ depends: [
   "coq-iris" { (= "dev.2024-03-05.0.d71f4877") | (= "dev") }
 ]
 
-build: ["./make-package" "lambda-rust" "-j%{jobs}%"]
-install: ["./make-package" "lambda-rust" "install"]
+build: ["./make-package" "lifetime" "-j%{jobs}%"]
+install: ["./make-package" "lifetime" "install"]
