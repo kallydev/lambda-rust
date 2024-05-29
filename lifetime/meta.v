@@ -44,6 +44,7 @@ Section lft_meta.
       as (? [Etok [Hinf ->]]) "Hown".
     iMod (lft_create_strong (.∈ Etok) with "LFT") as (p HEtok) "Hκ"; [done..|].
     iExists (positive_to_lft p). iFrame "Hκ".
+    iDestruct (lft_kill_atomic with "LFT") as "$".
     iMod (own_update with "Hown") as "Hown".
     { eapply (dyn_reservation_map_alloc _ p (to_agree γ)); done. }
     iModIntro. iExists p. eauto.
@@ -55,7 +56,7 @@ Section lft_meta.
     iIntros "Hidx1 Hidx2".
     iDestruct "Hidx1" as (p1) "(% & Hidx1)". subst κ.
     iDestruct "Hidx2" as (p2) "(Hlft & Hidx2)".
-    iDestruct "Hlft" as %<-%(inj positive_to_lft).
+    iDestruct "Hlft" as %<-%(inj atomic_lft_to_lft)%(inj positive_to_atomic_lft).
     iCombine "Hidx1 Hidx2" as "Hidx".
     iDestruct (own_valid with "Hidx") as %Hval.
     rewrite ->(dyn_reservation_map_data_valid (A:=agreeR gnameO)) in Hval.

@@ -121,13 +121,12 @@ Proof.
   - rewrite lookup_union_r !lookup_gset_to_gmap !option_guard_False //= He1 //.
 Qed.
 
-Lemma lft_kill_atomics :
+Lemma lft_kill_atomics (Λs : gset atomic_lft) :
   lft_ctx -∗
-  ∀ (Λs : gset atomic_lft),
-    □(([∗ set] Λ∈Λs, 1.[positive_to_lft Λ]) ={↑lftN ∪ userE}[userE]▷=∗
-      ([∗ set] Λ∈Λs, [†positive_to_lft Λ])).
+    □(([∗ set] Λ∈Λs, 1.[@Λ]) ={↑lftN ∪ userE}[userE]▷=∗
+      ([∗ set] Λ∈Λs, [†@Λ])).
 Proof.
-  assert (userE_lftN_disj:=userE_lftN_disj). iIntros "#LFT" (Λs) "!> HΛs".
+  assert (userE_lftN_disj:=userE_lftN_disj). iIntros "#LFT !> HΛs".
   destruct (decide (Λs = ∅)) as [->|Hne].
   { rewrite !big_sepS_empty.
     iApply fupd_mask_intro; [set_solver|iIntros "$"].
@@ -198,21 +197,19 @@ Proof.
     + iRight. iFrame. iPureIntro. by apply lft_dead_in_union_false.
 Qed.
 
-Lemma lft_kill_atomic :
-  lft_ctx -∗
-  ∀ (Λ : atomic_lft), □(1.[positive_to_lft Λ] ={↑lftN ∪ userE}[userE]▷=∗ [†positive_to_lft Λ]).
+Lemma lft_kill_atomic (Λ : atomic_lft) :
+  lft_ctx -∗ □(1.[@Λ] ={↑lftN ∪ userE}[userE]▷=∗ [†@Λ]).
 Proof.
-  iIntros "#LFT" (?).
-  rewrite -(big_sepS_singleton (λ x, 1.[positive_to_lft x])%I)
-          -(big_sepS_singleton (λ x, [†positive_to_lft x])%I).
+  iIntros "#LFT".
+  rewrite -(big_sepS_singleton (λ x, 1.[@x])%I)
+          -(big_sepS_singleton (λ x, [†@x])%I).
   by iApply (lft_kill_atomics with "LFT").
 Qed.
 
 Lemma lft_create_strong P E :
   pred_infinite P → ↑lftN ⊆ E →
   lft_ctx ={E}=∗
-  ∃ p : positive, let κ := positive_to_lft p in ⌜P p⌝ ∗
-       (1).[κ] ∗ □ ((1).[κ] ={↑lftN ∪ userE}[userE]▷=∗ [†κ]).
+  ∃ p : positive, let Λ := positive_to_atomic_lft p in ⌜P p⌝ ∗ (1).[@Λ].
 Proof.
   assert (userE_lftN_disj:=userE_lftN_disj). iIntros (HP ?) "#LFT".
   iInv mgmtN as (A I) "(>HA & >HI & Hinv)" "Hclose".
@@ -230,12 +227,10 @@ Proof.
     - iRight. iFrame "Hκ". iPureIntro. by apply lft_dead_in_insert. }
   iModIntro; iExists Λ.
   rewrite {1}/lft_tok big_sepMS_singleton. iSplit; first done. iFrame "HΛ".
-  clear I A HΛ.
-  iApply (lft_kill_atomic with "LFT").
 Qed.
 
 Lemma lft_fresh κ κ' :
-  ∃ i : positive, ∀ m : positive, (i < m)%positive → (positive_to_lft m) ⊓ κ' ≠ κ.
+  ∃ i : positive, ∀ m : positive, (i < m)%positive → (atomic_lft_to_lft (positive_to_atomic_lft m)) ⊓ κ' ≠ κ.
 Proof.
   unfold meet, lft_intersect.
   destruct (minimal_exists (flip Pos.le) (dom κ)) as (i & Ha).

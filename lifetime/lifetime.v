@@ -34,9 +34,9 @@ Lemma lft_create E :
   lft_ctx ={E}=∗ ∃ κ, 1.[κ] ∗ □ (1.[κ] ={↑lftN ∪ userE}[userE]▷=∗ [†κ]).
 Proof.
   iIntros (?) "#LFT".
-  iMod (lft_create_strong (λ _, True) with "LFT") as (κ _) "H"=>//;
+  iMod (lft_create_strong (λ _, True) with "LFT") as (κ _) "$"=>//;
     [by apply pred_infinite_True|].
-  by auto.
+  by iApply lft_kill_atomic.
 Qed.
 
 (* Deriving this just to prove that it can be derived.
