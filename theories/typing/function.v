@@ -183,8 +183,8 @@ Section typing.
       iDestruct (box_type_incl with "[$Hty]") as "(_ & #Hincl & _)".
       by iApply "Hincl".
     - iClear "Hf". rewrite /tctx_interp
-         -{2}(fst_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?vec_to_list_length //
-         -{2}(snd_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?vec_to_list_length //
+         -{2}(fst_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?length_vec_to_list //
+         -{2}(snd_zip (fp x).(fp_tys) (fp' x).(fp_tys)) ?length_vec_to_list //
          !zip_with_fmap_r !(zip_with_zip (λ _ _, (_ ∘ _) _ _)) !big_sepL_fmap.
       iApply (big_sepL_impl with "HT"). iIntros "!>".
       iIntros (i [p [ty1' ty2']]) "#Hzip H /=".
