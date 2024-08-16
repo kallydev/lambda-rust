@@ -357,7 +357,7 @@ Section arc.
     (* All right, we are done preparing our context. Let's get going. *)
     wp_op. rewrite shift_loc_0. wp_write. wp_op. wp_write.
     wp_op. iDestruct (ty.(ty_size_eq) with "Hx") as %Hsz.
-    wp_apply (wp_memcpy with "[$Hrcbox↦2 $Hx↦]"); [by auto using vec_to_list_length..|].
+    wp_apply (wp_memcpy with "[$Hrcbox↦2 $Hx↦]"); [by auto using length_vec_to_list..|].
     iIntros "[Hrcbox↦2 Hx↦]". wp_seq. wp_write.
     (* Finish up the proof. *)
     iApply (type_type _ _ _ [ #lx ◁ box (uninit (ty_size ty)); #lrc ◁ box (arc ty)]
@@ -405,7 +405,7 @@ Section arc.
       iMod (create_weak (P1 ν) (P2 lrcbox ty.(ty_size))
             with "Hrcbox↦0 Hrcbox↦1 [-]") as (γ) "[Ha Htok]".
       { rewrite freeable_sz_full_S. iFrame.
-        by rewrite vec_to_list_length. }
+        by rewrite length_vec_to_list. }
       iExists γ, ν. iFrame. iSplitL; first by auto. iIntros "!>!>!> Hν".
       iDestruct (lft_tok_dead with "Hν H†") as "[]". }
     iApply type_jump; solve_typing.
@@ -895,7 +895,7 @@ Section arc.
         rewrite -[in _ +ₗ ty.(ty_size)]Hlen -heap_pointsto_vec_app
                 -heap_pointsto_vec_cons tctx_hasty_val' //. iFrame.
         iExists O, _, _. iSplit; first by auto. iFrame. iIntros "!> !% /=".
-        rewrite app_length drop_length. lia. }
+        rewrite length_app length_drop. lia. }
       iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing.
     - iApply (type_type _ _ _ [ rcx ◁ box (uninit 1); #rc' ◁ arc ty;

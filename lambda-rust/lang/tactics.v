@@ -210,7 +210,7 @@ Proof.
     + inversion Hskip. simpl. rewrite decide_True_pi. eauto.
     + inversion Hskip. rename select ([Lit _] = _) into Hargs.
       assert (length [Lit LitPoison] = 1%nat) as Hlen by done. move:Hlen.
-      rewrite Hargs. rewrite app_length fmap_length /=.
+      rewrite Hargs. rewrite length_app length_fmap /=.
       rename select (list val) into vl. rename select (list expr) into el.
       destruct vl; last first.
       { simpl. intros. exfalso. lia. }

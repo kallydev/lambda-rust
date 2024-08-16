@@ -209,7 +209,7 @@ Section util.
     - iIntros "H". iDestruct "H" as (vl) "(% & Hl & _ & $)". subst v.
       iExists vl. iSplit; done.
     - iIntros "H". iDestruct "H" as (vl) "(% & Hl & $)". subst v.
-      iExists vl. rewrite /= vec_to_list_length.
+      iExists vl. rewrite /= length_vec_to_list.
       eauto with iFrame.
   Qed.
 End util.

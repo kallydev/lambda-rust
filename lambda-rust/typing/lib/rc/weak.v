@@ -473,7 +473,7 @@ Section code.
       iExists ty. iFrame "Hν†". iSplitR; first by iApply type_incl_refl.
       iSplitL; last by iRight. iMod (na_inv_alloc with "[-]") as "$"; last done.
       iExists _. iFrame. rewrite freeable_sz_full_S shift_loc_assoc. iFrame.
-      rewrite vec_to_list_length. auto. }
+      rewrite length_vec_to_list. auto. }
     iApply type_jump; solve_typing.
   Qed.
 End code.
