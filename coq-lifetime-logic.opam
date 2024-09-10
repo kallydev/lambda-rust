@@ -12,7 +12,7 @@ The lifetime logic extends Iris with a notion of "borrowing".
 """
 
 depends: [
-  "coq-iris" { (= "dev.2024-09-05.0.f6ed0921") | (= "dev") }
+  "coq-iris" { (= "dev.2024-09-10.0.f14ebfde") | (= "dev") }
 ]
 
 build: ["./make-package" "lifetime" "-j%{jobs}%"]
