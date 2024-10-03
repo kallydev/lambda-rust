@@ -6,7 +6,7 @@ This is the Coq development accompanying RBrlx.
 
 This version is known to compile with:
 
- - Coq 8.18.0
+ - Coq 8.19.1
  - A development version of [GPFSL].
 
 ## Building from source
@@ -216,4 +216,4 @@ The verification of Full Arc is split into 2 parts:
   mismatches.
 
   [GPFSL]: https://gitlab.mpi-sws.org/iris/gpfsl/
-  [ORC11]: https://gitlab.mpi-sws.org/iris/orc11/
+  [ORC11]: https://gitlab.mpi-sws.org/iris/gpfsl/-/tree/master/orc11
