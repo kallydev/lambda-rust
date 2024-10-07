@@ -1,4 +1,4 @@
-From orc11 Require Export base.
+From gpfsl.orc11 Require Export base.
 Require Import iris.bi.lib.fractional.
 From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
