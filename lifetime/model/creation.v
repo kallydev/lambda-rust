@@ -197,15 +197,6 @@ Proof.
     + iRight. iFrame. iPureIntro. by apply lft_dead_in_union_false.
 Qed.
 
-Lemma lft_kill_atomic (Λ : atomic_lft) :
-  lft_ctx -∗ □(1.[@Λ] ={↑lftN ∪ userE}[userE]▷=∗ [†@Λ]).
-Proof.
-  iIntros "#LFT".
-  rewrite -(big_sepS_singleton (λ x, 1.[@x])%I)
-          -(big_sepS_singleton (λ x, [†@x])%I).
-  by iApply (lft_kill_atomics with "LFT").
-Qed.
-
 Lemma lft_create_strong P E :
   pred_infinite P → ↑lftN ⊆ E →
   lft_ctx ={E}=∗
