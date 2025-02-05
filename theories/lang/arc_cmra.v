@@ -549,7 +549,7 @@ Section ArcGhost.
   Qed.
 
   Lemma WeakAuth_valid γ iS st :
-    WeakAuth γ (iS, st) -∗ ⌜st ≠ Some CsumBot⌝.
+    WeakAuth γ (iS, st) -∗ ⌜st ≠ Some CsumInvalid⌝.
   Proof.
     iIntros "own".
     iDestruct (@own_valid _ arcUR with "own") as %[[_ Hvl] _].
