@@ -476,7 +476,7 @@ Section type.
   Qed.
 
   Lemma shr_locsE_split_tok l n m tid :
-    na_own tid (shr_locsE l (n + m)) ⊣⊢
+    na_own tid (shr_locsE l (n + m)) ⊣⊢@{vPropI _}
       na_own tid (shr_locsE l n) ∗ na_own tid (shr_locsE (l +ₗ n) m).
   Proof.
     rewrite shr_locsE_shift na_own_union //. apply shr_locsE_disj.
