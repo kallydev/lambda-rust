@@ -300,7 +300,8 @@ Section code.
         * iExists _. iFrame "Hl2". destruct weak.
           -- iLeft. iSplit; first done. rewrite Hincls. iFrame "Hl†".
              iMod (own_update_2 with "Hst Htok") as "Hst".
-             { apply auth_update_dealloc. rewrite -{1}(right_id (None, 0%nat) _ (_, _)).
+             { apply auth_update_dealloc.
+               rewrite -{1}(right_id ((None, 0%nat) : prodUR _ _) _ (_, _)).
                apply cancel_local_update_unit, _. }
              rewrite -[in (1).[ν]%I]Hqq' -[(|={lft_userE,⊤}=>_)%I]fupd_trans.
              iApply step_fupd_mask_mono;
@@ -362,7 +363,8 @@ Section code.
           -- iLeft. iFrame. iSplitR; first done.
              iApply ("Hclose" with "[>- $Hna]"). iExists (None, 0%nat).
              iMod (own_update_2 with "Hst Htok") as "$"; last done.
-             apply auth_update_dealloc. rewrite -{1}(right_id (None, 0%nat) _ (_, _)).
+             apply auth_update_dealloc.
+             rewrite -{1}(right_id ((None, 0%nat) : prodUR _ _) _ (_, _)).
              apply cancel_local_update_unit, _.
           -- iRight. iSplitR; first by auto with lia. iIntros "!> Hl† Hl2 Hvl".
              iApply ("Hclose" with "[>- $Hna]"). iExists (None, S weak).
@@ -381,7 +383,7 @@ Section code.
           iFrame. iExists _. iFrame. auto with iFrame.
         * iMod (own_update_2 with "Hst Htok") as "Hst".
           { apply auth_update_dealloc.
-            rewrite pair_op Cinl_op Some_op -{1}(left_id 0%nat _ weak) pair_op.
+            rewrite pair_op Cinl_op Some_op -{1}(left_id (0%nat : natUR) _ weak) pair_op.
             apply (cancel_local_update_unit _ (_, _)). }
           iApply "Hclose". iFrame "Hna Hst". iExists (q+q'')%Qp. iFrame.
           iSplitL; first last.
