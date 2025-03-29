@@ -271,4 +271,4 @@ End array_idx.
 
 Global Hint Resolve tctx_extract_split_own_array
   tctx_extract_idx_shr_array tctx_extract_split_uniq_array | 5 : lrust_typing.
-Global Hint Resolve tctx_extract_merge_own_array | 40 : lrust_typing_merge.
+Global Hint Resolve tctx_extract_merge_own_array | 60 : lrust_typing_merge.

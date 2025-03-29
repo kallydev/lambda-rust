@@ -102,8 +102,8 @@ Section typing.
     - move=> > ? Hl * /=. f_equiv.
       + apply equiv_dist. iDestruct Hl as "#[??]".
         iSplit; iIntros "#H"; (iApply lft_incl_trans; [iApply "H"|done]).
-      + rewrite /uniq_body. do 18 (f_contractive || f_equiv). by simpl in *.
-    - move=> */=. do 10 (f_contractive || f_equiv). by simpl in *.
+      + rewrite /uniq_body. do 18 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=> */=. do 10 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance uniq_send {𝔄} κ (ty: type 𝔄) : Send ty → Send (&uniq{κ} ty).

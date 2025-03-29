@@ -85,7 +85,7 @@ Section smallvec_pop.
         iFrame "↦₀ ↦₁ ↦₂ ↦₃ ↦tys". iSplit; [done|]. iExists (_++_).
         rewrite heap_mapsto_vec_app shift_loc_assoc -Z.add_assoc -Nat2Z.inj_add
           -Lvl Nat.add_comm.
-        iFrame "↦last ↦tl". iPureIntro. rewrite app_length. lia. }
+        iFrame "↦last ↦tl". iPureIntro. rewrite length_app. lia. }
       iMod ("ToL" with "α L") as "L".
       iApply (type_type +[#v' ◁ &uniq{α} (smallvec n ty); #r ◁ box (option_ty ty)]
         -[pπ'; Some ∘ _] with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
@@ -119,7 +119,7 @@ Section smallvec_pop.
         rewrite !heap_mapsto_vec_cons heap_mapsto_vec_nil !shift_loc_assoc.
         iFrame "↦₀ ↦₁ ↦₂ ↦₃ ↦tl ↦tys". have ->: len + S ex = S (len + ex) by lia.
         iFrame "†". iSplit; [done|]. iExists (_++_). rewrite heap_mapsto_vec_app.
-        iFrame "↦last". rewrite shift_loc_assoc_nat app_length Nat.add_comm Lvl.
+        iFrame "↦last". rewrite shift_loc_assoc_nat length_app Nat.add_comm Lvl.
         iFrame. iPureIntro=>/=. lia. }
       iMod ("ToL" with "α L") as "L".
       iApply (type_type +[#v' ◁ &uniq{α} (smallvec n ty); #r ◁ box (option_ty ty)]

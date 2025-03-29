@@ -70,9 +70,9 @@ End hlist.
 Ltac inv_hlist xl := let A := type of xl in
   match eval hnf in A with hlist _ ?Xl =>
     match eval hnf in Xl with
-    | [] => revert dependent xl;
+    | [] => generalize dependent xl;
         match goal with |- ∀xl, @?P xl => apply (hlist_nil_inv P) end
-    | _ :: _ => revert dependent xl;
+    | _ :: _ => generalize dependent xl;
         match goal with |- ∀xl, @?P xl => apply (hlist_cons_inv P) end;
         (* Try going on recursively. *)
         try (let x := fresh "x" in intros x xl; inv_hlist xl; revert x)
@@ -371,7 +371,7 @@ Fixpoint pinj {Xl: list A} : ∀i, F (Xl !!ₗ i) → psum Xl :=
   end.
 
 Lemma pinj_inj {Xl} i j (x: F (Xl !!ₗ i)) y :
-  pinj i x = pinj j y → i = j ∧ x ~= y.
+  pinj i x = pinj j y → i = j ∧ JMeq x y.
 Proof.
   move: Xl i j x y. elim; [move=> i; by inv_fin i|]=>/= ?? IH i j.
   inv_fin i; inv_fin j=>//=. { by move=> ??[=->]. }
@@ -381,7 +381,7 @@ Qed.
 Global Instance pinj_Inj {Xl} i : Inj eq eq (@pinj Xl i).
 Proof.
   move: i. elim Xl; [move=> i; by inv_fin i|]=>/= ?? IH i.
-  inv_fin i. { by move=>/= ??[=?]. } by move=>/= ???[=/IH ?].
+  inv_fin i. { by move=>/= ?? [=]. } by move=>/= ???[=/IH ?].
 Qed.
 
 Fixpoint psum_map {Xl Yl} :
@@ -570,7 +570,7 @@ Proof.
   - rewrite /equiv /hlist_equiv HForallTwo_forall.
     split=> H; induction H; constructor=>//; by apply equiv_dist.
   - apply _.
-  - rewrite /dist /hlist_dist. apply HForallTwo_impl=> >. apply dist_S.
+  - rewrite /dist /hlist_dist=>??. eapply HForallTwo_impl; [|done]=>/= ????. by eapply dist_lt.
 Qed.
 
 Canonical Structure hlistO := Ofe (hlist F Xl) hlist_ofe_mixin.
@@ -671,6 +671,10 @@ Global Instance from_sep_big_sepHL_app {F: A → Type} {Xl Yl}
   (xl: hlist F Xl) (xl': hlist F Yl) (Φ: ∀C, F C → PROP) :
   FromSep (big_sepHL Φ (xl h++ xl')) (big_sepHL Φ xl) (big_sepHL Φ xl').
 Proof. by rewrite /FromSep big_sepHL_app. Qed.
+Global Instance combine_sep_as_big_sepHL_app {F: A → Type} {Xl Yl}
+  (xl: hlist F Xl) (xl': hlist F Yl) (Φ: ∀C, F C → PROP) :
+  CombineSepAs (big_sepHL Φ xl) (big_sepHL Φ xl') (big_sepHL Φ (xl h++ xl')).
+Proof. by rewrite /CombineSepAs big_sepHL_app. Qed.
 
 Global Instance into_sep_big_sepHL_1_app {F: A → Type} {G Xl Yl}
     (xl: hlist F Xl) (xl': hlist F Yl) (yl: plist G Xl) (yl': plist G Yl)
@@ -684,6 +688,13 @@ Global Instance from_sep_big_sepHL_1_app {F: A → Type} {G Xl Yl}
   FromSep (big_sepHL_1 Φ (xl h++ xl') (yl -++ yl'))
     (big_sepHL_1 Φ xl yl) (big_sepHL_1 Φ xl' yl').
 Proof. by rewrite /FromSep big_sepHL_1_app. Qed.
+Global Instance combine_sep_as_big_sepHL_1_app {F: A → Type} {G Xl Yl}
+    (xl: hlist F Xl) (xl': hlist F Yl) (yl: plist G Xl) (yl': plist G Yl)
+    (Φ: ∀C, F C → G C → PROP) :
+  CombineSepAs (big_sepHL_1 Φ xl yl) (big_sepHL_1 Φ xl' yl')
+    (big_sepHL_1 Φ (xl h++ xl') (yl -++ yl')).
+Proof. by rewrite /CombineSepAs big_sepHL_1_app. Qed.
+
 
 Global Instance frame_big_sepHL_app {F G: A → Type} {Xl Yl}
     p R Q (xl: hlist F Xl) (xl': hlist F Yl) (Φ: ∀C, F C → PROP) :
@@ -709,7 +720,7 @@ Qed.
 
 Lemma big_sepHL_2_lookup {F G H: A → Type} {Xl}
     i (Φ: ∀X, F X → G X → H X → PROP) (xl: hlist F Xl) yl zl :
-  big_sepHL_2 Φ xl yl zl -∗ Φ _ (xl +!! i) (yl -!! i) (zl -!! i).
+  big_sepHL_2 Φ xl yl zl ⊢ Φ _ (xl +!! i) (yl -!! i) (zl -!! i).
 Proof.
   iIntros "All". iInduction xl as [|] "IH" forall (i); [by inv_fin i|].
   move: yl zl=> [??][??]/=. iDestruct "All" as "[Φ All]".

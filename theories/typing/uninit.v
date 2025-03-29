@@ -28,7 +28,7 @@ Section uninit.
   Lemma uninit_shr_add κ l m n :
     uninit_shr κ l (m + n) 0 ⊣⊢ uninit_shr κ l m 0 ∗ uninit_shr κ (l +ₗ m) n 0.
   Proof.
-    move: l. elim m. { move=> ?. by rewrite shift_loc_0 left_id. }
+    move: l. elim m. { move=> ?. by rewrite shift_loc_0 /= left_id. }
     move=> ? IH ? /=. rewrite uninit_shr_off IH -assoc.
     f_equiv. f_equiv; [by rewrite -uninit_shr_off|].
     by rewrite shift_loc_assoc -Nat2Z.inj_add.
@@ -69,7 +69,7 @@ Section uninit.
     iDestruct "shr" as "[(%& Bor) shr]". iDestruct "κ" as "[κ κ₊]".
     iMod (frac_bor_acc with "LFT Bor κ") as (q1) "[>↦ Toκ]"; [solve_ndisj|].
     rewrite uninit_shr_off. iMod ("IH" with "shr κ₊") as (q2 vl Eq) "[↦s Toκ₊]".
-    iModIntro. case (Qp_lower_bound q1 q2) as (q0 &?&?&->&->).
+    iModIntro. case (Qp.lower_bound q1 q2) as (q0 &?&?&->&->).
     iExists q0, (_ :: vl)=>/=. iSplit; [by rewrite Eq|].
     rewrite heap_mapsto_vec_cons shift_loc_0. iDestruct "↦" as "[$ ↦r]".
     iDestruct "↦s" as "[$ ↦sr]". iIntros "[↦ ↦s]".
@@ -150,8 +150,8 @@ Section typing.
     iIntros (?) "_!>_". iSplit; [done|]. iSplit; [iApply lft_equiv_refl|].
     iSplit; iModIntro=>/=.
     - iIntros (??? vl). iSplit; last first.
-      { iIntros ((?&?&->&?&?)) "!%". rewrite app_length. by f_equal. }
-      iIntros (?) "!%". by apply app_length_ex.
+      { iIntros ((?&?&->&?&?)) "!%". rewrite length_app. by f_equal. }
+      iIntros (?) "!%". by apply length_app_ex.
     - iIntros. rewrite -uninit_shr_add. iSplit; by iIntros.
   Qed.
   Lemma uninit_plus_prod_1 E L m n :

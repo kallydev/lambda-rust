@@ -12,8 +12,8 @@ Section vec_basic.
   Global Instance vec_type_contractive 𝔄 : TypeContractive (vec_ty (𝔄:=𝔄)).
   Proof.
     split; [by apply type_lft_morphism_id_like|done| |].
-    - move=>/= > ->*. do 19 (f_contractive || f_equiv). by simpl in *.
-    - move=>/= > ->*. do 16 (f_contractive || f_equiv). by simpl in *.
+    - move=>/= > ->*. do 19 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=>/= > ->*. do 16 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance vec_send {𝔄} (ty: type 𝔄) : Send ty → Send (vec_ty ty).
@@ -124,9 +124,9 @@ Section vec_basic.
     do 2 (wp_op; wp_read). do 2 wp_op. wp_read. rewrite trans_big_sepL_mt_ty_own.
     iDestruct "big" as "((%& ↦old & tys) & (%& %Eq & ↦ex) & †')".
     iDestruct (big_sepL_ty_own_length with "tys") as %Eq'.
-    rewrite -Nat2Z.inj_add -Nat2Z.inj_mul !Nat.mul_add_distr_r -Eq -Eq' -app_length.
+    rewrite -Nat2Z.inj_add -Nat2Z.inj_mul !Nat.mul_add_distr_r -Eq -Eq' -length_app.
     wp_apply (wp_delete (_++_) with "[↦old ↦ex †']"); [done|..].
-    { rewrite heap_mapsto_vec_app app_length. iFrame. }
+    { rewrite heap_mapsto_vec_app length_app. iFrame. }
     iIntros "_". wp_seq. wp_apply (wp_delete [_;_;_] with "[↦₀ ↦₁ ↦₂ †]"); [done| |].
     { rewrite !heap_mapsto_vec_cons shift_loc_assoc heap_mapsto_vec_nil
         freeable_sz_full. iFrame. }
@@ -171,7 +171,7 @@ Section vec_basic.
       iFrame "⧖ †r". iNext. iExists [_]. rewrite heap_mapsto_vec_singleton.
       iFrame "↦r". by iExists _.
     - iApply proph_obs_eq; [|done]=>/= ?. f_equal.
-      by rewrite -vec_to_list_apply vec_to_list_length.
+      by rewrite -vec_to_list_apply length_vec_to_list.
   Qed.
 End vec_basic.
 

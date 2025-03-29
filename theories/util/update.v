@@ -41,6 +41,9 @@ Global Instance step_fupdN_from_sep n P Q E :
 Proof.
   rewrite /FromSep. iIntros "[P Q]". iApply (step_fupdN_sep with "P Q").
 Qed.
+Global Instance step_fupdN_combine_sep_as n P Q E :
+  CombineSepAs (|={E}▷=>^n P) (|={E}▷=>^n Q) (|={E}▷=>^n (P ∗ Q)).
+Proof. apply step_fupdN_from_sep. Qed.
 
 Global Instance frame_step_fupdN p R E n P Q :
   Frame p R P Q → Frame p R (|={E}▷=>^n P) (|={E}▷=>^n Q).
@@ -52,8 +55,8 @@ Qed.
 Lemma step_fupdN_sep_max m n P Q E :
   (|={E}▷=>^m P) -∗ (|={E}▷=>^n Q) -∗ (|={E}▷=>^(m `max` n) (P ∗ Q)).
 Proof.
-  set l := m `max` n. rewrite !(step_fupdN_nmono _ l _); [|lia|lia].
-  apply step_fupdN_sep.
+  set l := m `max` n. iIntros "HP HQ".
+  iApply (step_fupdN_sep with "[HP] [HQ]"); iApply (step_fupdN_nmono with "[$]"); lia.
 Qed.
 
 Global Instance step_fupdN_from_sep_max m n P Q E :
@@ -61,6 +64,9 @@ Global Instance step_fupdN_from_sep_max m n P Q E :
 Proof.
   rewrite /FromSep. iIntros "[P Q]". iApply (step_fupdN_sep_max with "P Q").
 Qed.
+Global Instance step_fupdN_combine_sep_as_max m n P Q E :
+  CombineSepAs (|={E}▷=>^m P) (|={E}▷=>^n Q) (|={E}▷=>^(m `max` n) (P ∗ Q)) | 10.
+Proof. apply step_fupdN_from_sep_max. Qed.
 
 Lemma step_fupdN_with_emp n P E F :
   (|={E, F}=> |={F}▷=>^n |={F, E}=> P) -∗ (|={E, ∅}=> |={∅}▷=>^n |={∅, E}=> P).

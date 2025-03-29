@@ -48,7 +48,7 @@ Section vec_util.
     wp_rec. wp_read. wp_let. do 2 (wp_op; wp_read; wp_let). do 2 wp_op.
     wp_write. wp_op. wp_case. have ->: (len + 1)%Z = S len by lia.
     move: Lvl. case ex as [|ex]=>/= Lvl; last first.
-    { move: {Lvl}(app_length_ex vl _ _ Lvl)=> [vl'[?[->[Lvl ?]]]].
+    { move: {Lvl}(length_app_ex vl _ _ Lvl)=> [vl'[?[->[Lvl ?]]]].
       rewrite heap_mapsto_vec_app Lvl shift_loc_assoc_nat Nat.add_comm.
       iDestruct "↦ex" as "[↦new ↦ex]". have ->: len + S ex = S len + ex by lia.
       do 2 wp_op. have ->: (S ex - 1)%Z = ex by lia. wp_write. do 2 wp_op.
@@ -60,9 +60,9 @@ Section vec_util.
       rewrite vec_to_list_snoc big_sepL_app. iSplitL "↦l tys".
       - rewrite trans_big_sepL_mt_ty_own. iExists _. iFrame "↦l".
         iStopProof. do 3 f_equiv. apply ty_own_depth_mono. lia.
-      - rewrite big_sepL_singleton. iExists _. rewrite Nat.add_0_r vec_to_list_length.
+      - rewrite big_sepL_singleton. iExists _. rewrite Nat.add_0_r length_vec_to_list.
         iFrame "↦new". iApply ty_own_depth_mono; [|done]. lia. }
-    rewrite plus_0_r. wp_op. wp_write. do 3 wp_op.
+    replace (len + 0) with len by lia. wp_op. wp_write. do 3 wp_op.
     wp_apply wp_new; [lia|done|]. iIntros (?) "[†' ↦l']". wp_let.
     have ->: ∀sz: nat, ((2 * len + 1) * sz)%Z = len * sz + (sz + len * sz) by lia.
     rewrite Nat2Z.id !repeat_app !heap_mapsto_vec_app !repeat_length shift_loc_assoc_nat.
@@ -81,7 +81,7 @@ Section vec_util.
     rewrite vec_to_list_snoc big_sepL_app. iSplitL "↦l' tys".
     - rewrite trans_big_sepL_mt_ty_own. iExists _. iFrame "↦l'".
       iStopProof. do 3 f_equiv. apply ty_own_depth_mono. lia.
-    - rewrite big_sepL_singleton. iExists _. rewrite Nat.add_0_r vec_to_list_length.
+    - rewrite big_sepL_singleton. iExists _. rewrite Nat.add_0_r length_vec_to_list.
       iFrame "↦new". iApply ty_own_depth_mono; [|done]. lia.
   Qed.
 End vec_util.

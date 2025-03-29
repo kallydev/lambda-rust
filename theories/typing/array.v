@@ -82,8 +82,8 @@ Section typing.
     setoid_rewrite <-shift_loc_assoc_nat.
     iMod ("IH" with "[%] tys Na κ₊") as (q'' ?) "(Na & ↦' & (%&>->& #tys) & Toκ₊)".
     { apply subseteq_difference_r. { symmetry. apply shr_locsE_disj. }
-      move: HF. rewrite -plus_assoc shr_locsE_shift. set_solver. }
-    case (Qp_lower_bound q' q'')=> [q'''[?[?[->->]]]]. iExists q''', (_ ++ _).
+      move: HF. rewrite -assoc shr_locsE_shift. set_solver. }
+    case (Qp.lower_bound q' q'')=> [q'''[?[?[->->]]]]. iExists q''', (_ ++ _).
     rewrite heap_mapsto_vec_app. iDestruct (ty_size_eq with "ty") as ">->".
     iDestruct "↦" as "[$ ↦r]". iDestruct "↦'" as "[$ ↦r']".
     iDestruct (na_own_acc with "Na") as "[$ ToNa]".
@@ -174,7 +174,7 @@ Section typing.
       rewrite vzip_with_app !vec_to_list_app concat_app. iExists _, _. iSplit; [done|].
       iDestruct "tys" as "[tys tys']". iSplitL "tys"; iExists _; by iFrame.
     - iApply bi.equiv_iff.
-      rewrite vec_to_list_app big_sepL_app vec_to_list_length. do 5 f_equiv.
+      rewrite vec_to_list_app big_sepL_app length_vec_to_list. do 5 f_equiv.
       by rewrite shift_loc_assoc_nat -Nat.mul_add_distr_r.
   Qed.
 

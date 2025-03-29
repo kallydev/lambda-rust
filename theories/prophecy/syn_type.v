@@ -53,14 +53,15 @@ Fixpoint syn_type_beq 𝔄 𝔅 : bool :=
 
 Lemma syn_type_eq_correct 𝔄 𝔅 : syn_type_beq 𝔄 𝔅 ↔ 𝔄 = 𝔅.
 Proof.
-  move: 𝔄 𝔅. fix FIX 1.
-  have FIXl: ∀𝔄l 𝔅l, forall2b syn_type_beq 𝔄l 𝔅l ↔ 𝔄l = 𝔅l.
-  { elim=> [|?? IH][|??]//. rewrite andb_True FIX IH.
-    split; by [move=> [->->]|move=> [=]]. }
-  move=> 𝔄 𝔅. case 𝔄; case 𝔅=>//= *;
-  rewrite ?andb_True ?FIX ?FIXl ?bool_decide_spec;
-  try (by split; [move=> ->|move=> [=]]);
-  by split; [move=> [->->]|move=> [=]].
+  move: 𝔄 𝔅. fix FIX 1=> 𝔄 𝔅.
+  destruct 𝔄 as [| | | | | | | | | |𝔄l|𝔄l], 𝔅 as [| | | | | | | | | |𝔅l|𝔅l]=>//=;
+  try by rewrite ?andb_True !FIX ?bool_decide_spec; intuition congruence.
+  - assert (forall2b syn_type_beq 𝔄l 𝔅l ↔ 𝔄l = 𝔅l) as ->.
+    { revert 𝔅l; induction 𝔄l as [|𝔄 𝔄l IH]; move=>[|𝔅 𝔅l] //=. rewrite ?andb_True FIX IH. intuition congruence. }
+    intuition congruence.
+  - assert (forall2b syn_type_beq 𝔄l 𝔅l ↔ 𝔄l = 𝔅l) as ->.
+    { revert 𝔅l; induction 𝔄l as [|𝔄 𝔄l IH]; move=>[|𝔅 𝔅l] //=. rewrite ?andb_True FIX IH. intuition congruence. }
+    intuition congruence.
 Qed.
 Global Instance syn_type_beq_dec: EqDecision syn_type.
 Proof.

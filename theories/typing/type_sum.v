@@ -449,7 +449,7 @@ Section type_sum.
     move: (max_hlist_with_ge (λ _, ty_size) tyl i).
     set tyisz := tyi.(ty_size). set maxsz := max_hlist_with _ _=> ?.
     have LenvlAdd: length vl = tyisz + (maxsz - tyisz) by lia.
-    move: LenvlAdd=> /app_length_ex[wl[wl'[->[Lenwl ?]]]].
+    move: LenvlAdd=> /length_app_ex[wl[wl'[->[Lenwl ?]]]].
     rewrite heap_mapsto_vec_app Lenwl. iDestruct "↦" as "[↦ ↦p]". iApply wp_fupd.
     iApply (wp_persistent_time_receipt with "TIME ⧖'"); [done|].
     iApply (wp_memcpy with "[$↦ $↦']"); [lia..|]. iIntros "!> [↦ ↦'] #⧖'S".
@@ -457,7 +457,7 @@ Section type_sum.
     iMod ("Totyw'" with "[↦i ↦ ↦p tyi] ⧖'S") as "($& tyw')".
     { iNext. iExists (_::_++_). rewrite heap_mapsto_vec_cons heap_mapsto_vec_app.
       rewrite /tyisz -Lenvl'. iFrame "↦i ↦ ↦p". iExists _, _, _, _. iFrame "tyi".
-      iPureIntro. do 2 (split; [done|]). rewrite/= app_length. lia. }
+      iPureIntro. do 2 (split; [done|]). rewrite/= length_app. lia. }
     iModIntro. iExists -[λ π, _;λ π, _]. rewrite right_id. iSplit; last first.
     { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
     iSplitL "tyw'"; iExists _, _; (iSplit; [done|]); by iFrame.

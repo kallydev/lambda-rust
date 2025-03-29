@@ -42,7 +42,7 @@ Section typing.
   Proof.
     split; [by apply (type_lft_morphism_add_one κ)|done| |].
     - move=>/= *. by do 4 f_equiv.
-    - move=>/= *. do 8 (f_contractive || f_equiv). by simpl in *.
+    - move=>/= *. do 8 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance shr_send {𝔄} κ (ty: type 𝔄) : Sync ty → Send (&shr{κ} ty).

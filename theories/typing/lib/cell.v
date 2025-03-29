@@ -52,7 +52,7 @@ Section cell.
   Proof.
     split; [by apply type_lft_morphism_id_like|done| |].
     - move=> */=. by do 9 f_equiv.
-    - move=> */=. do 13 (f_contractive || f_equiv). by simpl in *.
+    - move=> */=. do 13 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance cell_copy {𝔄} (ty: type 𝔄) : Copy ty → Copy (cell ty).
@@ -265,8 +265,7 @@ Section cell.
       { iApply proph_obs_impl; [|done]=>/= π. by case (vπ π)=> ? _[_ ?]. }
       iSplit; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ †".
       iNext. rewrite split_mt_uniq_bor. iFrame "In". iExists _, _, _. by iFrame.
-    - iNext. iExists _, _. iFrame "⧖' Pc'". iExists _. iFrame "↦'".
-      iExists _, _, _. iSplit; [done|]. iFrame "ty ⧖'".
+    - iNext. iFrame "⧖' Pc' ↦' ty". iExists _. iSplit; [done|].
       iApply proph_obs_impl; [|done]=>/= π. by case (vπ π)=>/= ??[? _].
     - iIntros "!> (%&%&_&_&%&?&%&%&%&>->&_& ⧖'' &?)". iExists _, _.
       iFrame "⧖''". iSplitL "Vo Pc"; last first. { iExists _. by iFrame. }
@@ -309,9 +308,8 @@ Section cell.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame "↦' ty".
       iApply proph_obs_impl; [|done]=>/= π. case (vπ π)=>/= ??[->[Imp ?]].
       apply Imp=>//. apply (aπ π).
-    - iIntros "!> (%&%&(#⧖' & Pc' &%& ↦ & Obs' & ty)) !>!>". iExists _, _.
-      iFrame "⧖'". iSplitL "ToPc". { iApply "ToPc". by iApply proph_eqz_refl. }
-      iExists _. iFrame "↦". iExists _, _, _. iSplit; [done|]. by iFrame.
+    - iIntros "!> (%&%&(#⧖' & Pc' &%& ↦ & Obs' & ty)) !>!>".
+      iFrame "⧖' ↦ ty Obs'". iExists _. iSplitL; [|done]. iApply "ToPc". iApply proph_eqz_refl.
   Qed.
 
   (** Updating the Invariant *)
@@ -348,8 +346,7 @@ Section cell.
     iMod (uniq_resolve _ [] 1%Qp with "PROPH Vo Pc []") as "(Obs'' & Pc &_)"; [done..|].
     iCombine "Obs Obs'" as "Obs". iCombine "Obs'' Obs" as "#?".
     iMod ("Toα" with "[↦ ty Pc]") as "[_ α]".
-    { iNext. iExists _, _. iFrame "⧖ Pc". iExists _. iFrame "↦". iExists _, _, _.
-      iSplit; [done|]. iFrame "⧖ ty". iApply proph_obs_impl; [|done]=>/= π.
+    { iNext. iFrame "⧖ Pc ↦ ty". iExists _. iSplitR; [done|]. iApply proph_obs_impl; [|done]=>/= π.
       move: (equal_f Eq π)=>/=. case (vπ π)=>/= ??->[_[[Imp _]?]]. by apply Imp. }
     iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[_] with "Na L [↦r †r] []").

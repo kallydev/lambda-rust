@@ -15,7 +15,7 @@ Section slice_basic.
   Proof.
     split; [by apply (type_lft_morphism_add_one κ)|done| |].
     - move=> > EqSz */=. rewrite EqSz. by do 12 f_equiv.
-    - move=> > EqSz */=. rewrite EqSz. do 16 (f_contractive || f_equiv). by simpl in *.
+    - move=> > EqSz */=. rewrite EqSz. do 16 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance shr_slice_send {𝔄} κ (ty: type 𝔄) : Sync ty → Send (shr_slice κ ty).
@@ -68,8 +68,8 @@ Section slice_basic.
     - move=> > EqSz EqLft */=. f_equiv.
       + apply equiv_dist. iDestruct EqLft as "#[??]".
         iSplit; iIntros "#In"; (iApply lft_incl_trans; [iApply "In"|done]).
-      + rewrite EqSz /uniq_body. do 23 (f_contractive || f_equiv). by simpl in *.
-    - move=> > EqSz */=. rewrite EqSz. do 17 (f_contractive || f_equiv). by simpl in *.
+      + rewrite EqSz /uniq_body. do 23 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=> > EqSz */=. rewrite EqSz. do 17 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance uniq_slice_send {𝔄} κ (ty: type 𝔄) : Send ty → Send (uniq_slice κ ty).
@@ -162,7 +162,7 @@ Section slice_basic.
     - iSplit; [|done]. rewrite (tctx_hasty_val #n)/=. iExists _.
       iFrame "⧖". by iExists n.
     - iApply proph_obs_eq; [|done]=>/= π. f_equal.
-      by rewrite -vec_to_list_apply vec_to_list_length.
+      by rewrite -vec_to_list_apply length_vec_to_list.
   Qed.
 End slice_basic.
 

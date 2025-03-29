@@ -130,7 +130,10 @@ Section typing.
       - apply (type_lft_morphism_const _ static [])=>//= ?. apply lft_equiv_refl.
       - move=> *. by apply Eq.
       - move=>/= n *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
-        apply uPred_primitive.later_contractive. destruct n=>/=; [done|by apply Eq]. }
+        apply uPred_primitive.later_contractive. destruct n; [by apply dist_later_0|].
+        apply dist_later_S, Eq; try done.
+        * intros. destruct n; [by apply dist_later_0|]. by apply dist_later_S.
+        * intros. eapply dist_later_dist_lt; [|done]. lia. }
     move=>/= n ty ty' *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
     do 5 apply bi.exist_ne=> ?. f_equiv. f_contractive. (do 2 f_equiv)=> x.
     (do 5 f_equiv)=> wl. rewrite /typed_body. (do 3 f_equiv)=> aπl. do 2 f_equiv.
@@ -140,8 +143,9 @@ Section typing.
       - by apply Ne.
       - by iApply type_lft_morphism_lft_equiv_proper.
       - apply type_lft_morphism_elctx_interp_proper=>//. apply _.
-      - apply dist_dist_later. by apply Ne.
-      - apply dist_S. by apply Ne. }
+      - destruct n; [apply dist_later_0|apply dist_later_S]. apply Ne; try done.
+        intros. eapply dist_later_dist_lt; [|done]; lia.
+      - by apply Ne. }
     move: (NeIT x)=> [?[->NeITl]]. do 5 f_equiv; [|do 3 f_equiv; [|f_equiv]].
     - apply equiv_dist. rewrite /fp_E /= !elctx_interp_app.
       do 2 f_equiv; [|f_equiv; [|f_equiv]].
@@ -154,9 +158,9 @@ Section typing.
       + rewrite !elctx_interp_ty_outlives_E. apply lft_incl_equiv_proper_r.
         by iApply type_lft_morphism_lft_equiv_proper.
     - rewrite !cctx_interp_singleton /cctx_elt_interp. do 3 f_equiv. case=>/= ??.
-      do 4 f_equiv. rewrite /tctx_elt_interp. do 6 f_equiv. by apply EqBox.
-    - clear -NeITl EqBox. induction NeITl, wl, aπl; [done|]=>/=.
-      f_equiv; [|done]. rewrite /tctx_elt_interp. do 6 f_equiv. by apply EqBox.
+      do 4 f_equiv. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
+    - clear -NeITl EqBox Hlt. induction NeITl, wl, aπl; [done|]=>/=.
+      f_equiv; [|done]. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
   Qed.
 
   Global Instance fn_send {A 𝔄l 𝔅} (fp: A → fn_params 𝔄l 𝔅) : Send (fn fp).
@@ -206,7 +210,7 @@ Section typing.
     rewrite subst_plv_renew. set wl := plistc_renew _ wl'.
     iDestruct ("Big" with "[$E $Efp']") as "(Efp & InIl & InO)".
     iApply ("fn" $! _ _ _ _ _
-      (plist_map_with (λ _ _, (∘)) fl aπl') (λ π b, postπ' π (g b))
+      (plist_map_with (λ _ _ f g x, f (g x)) fl aπl') (λ π b, postπ' π (g b))
       with "LFT TIME PROPH UNIQ Efp Na L [C] [T] [Obs]").
     - rewrite !cctx_interp_singleton. iRevert "InO C". iClear "#".
       iIntros "#(_&_& InO &_) C". iIntros (?[??]) "Na L /=[(%&%&%& ⧖ & oty) _] Obs".
@@ -270,7 +274,7 @@ Section typing.
     iMod (lft_create with "LFT") as (ϝ) "[ϝ #To†ϝ]"; [done|].
     iMod (bor_create _ ϝ with "LFT κl") as "[Borκl Toκl]"; [done|].
     iDestruct (frac_bor_lft_incl with "LFT [>Borκl]") as "#?".
-    { iApply (bor_fracture with "LFT"); [done|]. by rewrite Qp_mul_1_r. }
+    { iApply (bor_fracture with "LFT"); [done|]. by rewrite Qp.mul_1_r. }
     iDestruct (ToEfp ϝ with "L [$E]") as "#Efp".
     { clear ToEfp. iInduction κl as [|κ κl] "IH"; [done|]=>/=.
       iSplit. { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_l. }

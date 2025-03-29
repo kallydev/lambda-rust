@@ -125,7 +125,7 @@ Section vec_pushpop.
       have ->: (ex + 1)%Z = S ex by lia. iExists _, _, _, _.
       rewrite !heap_mapsto_vec_cons heap_mapsto_vec_nil shift_loc_assoc.
       iFrame "↦₀ ↦₁ ↦₂ ↦tys †". iSplit; [done|]. iExists (vl ++ wl).
-      rewrite app_length heap_mapsto_vec_app shift_loc_assoc_nat plus_comm Eqvl.
+      rewrite length_app heap_mapsto_vec_app shift_loc_assoc_nat (comm plus) Eqvl.
       iSplit; [iPureIntro; lia|]. iFrame. }
     iMod ("ToL" with "α L") as "L".
     iApply (type_type +[#v' ◁ &uniq{α} (vec_ty ty); #r ◁ box (option_ty ty)]

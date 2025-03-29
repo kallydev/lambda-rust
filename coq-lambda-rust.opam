@@ -13,7 +13,7 @@ it possible to easily prove the functionnal correctness of well-typed program.
 """
 
 depends: [
-  "coq-iris" { (= "dev.2022-04-12.0.a3bed7ea") | (= "dev") }
+  "coq-iris" { (= "dev.2025-03-25.0.79d33e24") | (= "dev") }
 ]
 
 build: [make "-j%{jobs}%"]

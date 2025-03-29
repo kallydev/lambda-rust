@@ -70,7 +70,7 @@ Section type_context.
     eval_path p = Some v → ⊢ WP p @ E {{ v', ⌜v' = v⌝ }}.
   Proof.
     move: v. elim: p=>//.
-    - move=> > [=?]. by iApply wp_value.
+    - move=> > [=] ?. by iApply wp_value.
     - move=> > ?? /of_to_val ?. by iApply wp_value.
     - case=>// e Wp. case=>//. case=>//= ?. move: Wp.
       case (eval_path e)=>//. case=>//. case=>// ? Wp _ ?[=<-].
@@ -205,11 +205,10 @@ Section lemmas.
     iIntros ([Rl _] Rl' ??[??]) "#LFT #E [L L₊] /=[(%&%&%& ⧖ & ty) T]".
     iMod (Rl with "LFT E L ty") as "Upd"; [done|].
     iMod (Rl' with "LFT E L₊ T") as (?) "[⧖' Upd']". iCombine "⧖ ⧖'" as "#⧖".
-    iCombine "Upd Upd'" as "Upd". iExists _. iFrame "⧖".
+    iCombine "Upd Upd'" as "Upd". iFrame "⧖".
     iApply (step_fupdN_wand with "Upd").
     iIntros "!> [>(%Eq &$& ty) >(%Eq' &$&$)] !>". iSplit; last first.
-    { iExists _, _. iFrame "ty". iSplit; [done|].
-      iApply persistent_time_receipt_mono; [|done]. lia. }
+    { iDestruct (ty_own_depth_mono with "ty") as "ty"; [|by iFrame]. lia. }
     iPureIntro. move: Eq=> [b Eq]. move: Eq'=> [bl Eq']. exists (b -:: bl).
     fun_ext=> π. by move: (equal_f Eq π) (equal_f Eq' π)=>/= <-<-.
   Qed.

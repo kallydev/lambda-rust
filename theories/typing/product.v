@@ -76,7 +76,7 @@ Section product.
       ty'.(ty_shr) (snd ∘ vπ) d κ tid (l +ₗ ty.(ty_size))
   |}%I.
   Next Obligation.
-    iIntros "* (%&%&->& H)". rewrite app_length !ty_size_eq. by iDestruct "H" as "[->->]".
+    iIntros "* (%&%&->& H)". rewrite length_app !ty_size_eq. by iDestruct "H" as "[->->]".
   Qed.
   Next Obligation. move=>/= *. do 6 f_equiv; by apply ty_own_depth_mono. Qed.
   Next Obligation. move=>/= *. f_equiv; by apply ty_shr_depth_mono. Qed.
@@ -121,7 +121,7 @@ Section product.
     iDestruct (ty_shr_proph with "LFT In [] ty' κ₊") as "> Toκ₊"; first done.
     { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
       iApply lft_intersect_incl_r. }
-    iIntros "!>!>". iCombine "Toκ Toκ₊" as ">Toκ2".
+    iIntros "!>!>". iMod "Toκ". iMod "Toκ₊". iCombine "Toκ Toκ₊" as "Toκ2".
     iApply (step_fupdN_wand with "Toκ2"). iIntros "!> [Toκ Toκ₊]".
     iMod "Toκ" as (ξl q ?) "[ξl Toκ]". iMod "Toκ₊" as (ξl' q' ?) "[ξl' Toκ₊]".
     iDestruct (proph_tok_combine with "ξl ξl'") as (q0) "[ξl Toξl]".
@@ -244,10 +244,10 @@ Section typing.
     iMod (copy_shr_acc with "LFT ty' Na κ₊") as (q' wl') "(Na & ↦' & #ty' & Toκ₊)";
       first done.
     { apply subseteq_difference_r. { symmetry. apply shr_locsE_disj. }
-      move: HF. rewrite -plus_assoc shr_locsE_shift. set_solver. }
+      move: HF. rewrite -assoc shr_locsE_shift. set_solver. }
     iDestruct (na_own_acc with "Na") as "[$ ToNa]".
     { rewrite shr_locsE_shift. set_solver. }
-    case (Qp_lower_bound q q')=> [q''[?[?[->->]]]]. iExists q'', (wl ++ wl').
+    case (Qp.lower_bound q q')=> [q''[?[?[->->]]]]. iExists q'', (wl ++ wl').
     rewrite heap_mapsto_vec_app. iDestruct (ty_size_eq with "ty") as ">->".
     iDestruct "↦" as "[$ ↦r]". iDestruct "↦'" as "[$ ↦r']". iSplitR.
     { iIntros "!>!>". iExists wl, wl'. iSplit; by [|iSplit]. }
@@ -318,8 +318,8 @@ Section typing.
     - iIntros (?? vπ) "*% #LFT #E [L L₊] [ty ty']".
       iMod (Rls with "LFT E L ty") as "Upd"; [done|].
       iMod (Rls' with "LFT E L₊ ty'") as "Upd'"; [done|]. iIntros "!>!>".
-      iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand with "Upd").
-      iIntros "[>(%Eq &$&$) >(%Eq' &$&$)] !%".
+      iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand with "Upd").
+      iIntros "!> [>(%Eq &$&$) >(%Eq' &$&$)] !%".
       move: Eq=> [a Eq]. move: Eq'=> [b Eq']. exists (a, b).
       fun_ext=>/= π. move: (equal_f Eq π) (equal_f Eq' π)=>/=.
       by case (vπ π)=>/= ??<-<-.

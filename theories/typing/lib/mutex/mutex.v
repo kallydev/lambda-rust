@@ -114,7 +114,7 @@ Section mutex.
     split; [by apply type_lft_morphism_id_like|by move=>/= ??->|..].
     - move=>/= *. by do 13 f_equiv.
     - move=>/= *. do 7 f_equiv. { by apply equiv_dist, lft_incl_equiv_proper_r. }
-      rewrite /mutex_body. do 12 (f_contractive || f_equiv). simpl in *. by apply dist_S.
+      rewrite /mutex_body. do 12 (f_contractive || f_equiv). eapply dist_later_dist_lt; [|done]. lia.
   Qed.
 
   Global Instance mutex_send {𝔄} (ty: type 𝔄) : Send ty → Send (mutex ty).
@@ -180,7 +180,7 @@ Section mutex.
     iIntros "_". do 3 wp_seq. rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[const Φ] with "Na L [-] []"); last first.
     { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
-    rewrite/= right_id (tctx_hasty_val #_). iExists _. iFrame "⧖".
+    rewrite/= right_id (tctx_hasty_val #_). iExists _. iSplitR; [by iApply "⧖"|].
     rewrite/= freeable_sz_full. iFrame "†m". iNext. rewrite split_mt_mutex.
     iExists _, _, _, _. iSplit; [done|]. iFrame "↦b ⧖".
     iSplit; last first. { iExists _. iFrame. }
@@ -255,11 +255,9 @@ Section mutex.
       rewrite/= freeable_sz_full. iFrame "†m". iNext. rewrite split_mt_uniq_bor.
       iFrame "In". iExists _, _, _. by iFrame.
     - iNext. iExists _, _. by iFrame.
-    - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' &_& ↦ty)".
-      iExists _, _. iFrame "⧖".
-      iSplitL "ToPc". { iApply "ToPc". iApply proph_eqz_refl. }
-      iExists _, _, _, _. iSplit; [done|]. iFrame "↦b ⧖' ↦ty".
-      by iApply proph_obs_true.
+    - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' &_& $)". iFrame "⧖ ⧖' ↦b".
+      iExists _. iSplitL. { iApply "ToPc". iApply proph_eqz_refl. }
+      iExists _. iSplit; [done|]. by iApply proph_obs_true.
   Qed.
 End mutex.
 

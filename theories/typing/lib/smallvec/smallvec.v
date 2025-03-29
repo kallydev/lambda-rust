@@ -55,7 +55,7 @@ Section smallvec.
       iDestruct (big_sepL_ty_own_length with "tys") as %<-.
       rewrite heap_mapsto_vec_app trans_big_sepL_mt_ty_own shift_loc_assoc.
       iDestruct "↦" as "[? ↦ex]". iSplitR "↦ex"; iExists _; iFrame.
-      by rewrite -app_length.
+      by rewrite -length_app.
     - iDestruct 1 as (b ?????) "(↦hd & big)". case b=>/=.
       + rewrite trans_big_sepL_mt_ty_own.
         iDestruct "big" as "[(%wll & ↦ar & tys) (%wl' &->& ↦ex)]".
@@ -63,7 +63,7 @@ Section smallvec.
         iExists ([_;_;_;_]++_++_).
         rewrite !heap_mapsto_vec_cons heap_mapsto_vec_app !shift_loc_assoc -Eqsz.
         iDestruct "↦hd" as "($&$&$&$&_)". iFrame "↦ar ↦ex".
-        iExists true, _, _, _, _, _. iSplit; [by rewrite -app_length|].
+        iExists true, _, _, _, _, _. iSplit; [by rewrite -length_app|].
         iExists _, _. by iFrame.
       + iDestruct "big" as "[(%&%&↦tl) ?]". iExists ([_;_;_;_]++_).
         rewrite !heap_mapsto_vec_cons !shift_loc_assoc.

@@ -15,7 +15,7 @@ Section typing.
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
       ⟨π, tr (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
-  Global Arguments typed_body {_ _} _ _ _ _ _%E _%type.
+  Global Arguments typed_body {_ _} _ _ _ _ _%_E _%_type.
 
   Global Instance typed_body_proper 𝔄l 𝔅 E L C T e :
     Proper ((≡) ==> (≡)) (@typed_body 𝔄l 𝔅 E L C T e).
@@ -24,7 +24,7 @@ Section typing.
   Lemma typed_body_impl {𝔄l 𝔅} (tr tr': predl_trans' 𝔄l 𝔅) E L
       (C: cctx 𝔅) (T: tctx 𝔄l) e :
     (∀post vl, tr post vl → tr' post vl) →
-    typed_body E L C T e tr' -∗ typed_body E L C T e tr.
+    typed_body E L C T e tr' ⊢ typed_body E L C T e tr.
   Proof.
     move=> Imp. rewrite /typed_body. do 16 f_equiv=>/=. do 2 f_equiv. move=> ?.
     by apply Imp.
@@ -47,7 +47,7 @@ Section typing.
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid T vπl -∗
       ⟨π, tr (postπ π) (vπl -$ π)⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
         llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, postπ π (vπl' -$ π)⟩ }}.
-  Global Arguments typed_instr {_ _} _ _ _ _%E _ _%type.
+  Global Arguments typed_instr {_ _} _ _ _ _%_E _ _%_type.
 
   (** Writing and Reading *)
 
@@ -59,7 +59,7 @@ Section typing.
       ⌜v = #l⌝ ∗ ▷ l ↦∗: tyb.(ty_own) (gt ∘ vπ) d tid ∗
       ∀wπ db', ▷ l ↦∗: tyb'.(ty_own) wπ db' tid -∗ ⧖(S db') ={⊤}=∗
         llctx_interp L qL ∗ ty'.(ty_own) (st ∘ vπ ⊛ wπ) (S db') tid [v].
-  Global Arguments typed_write {_ _ _ _} _ _ _%T _%T _%T _%T _%type _%type.
+  Global Arguments typed_write {_ _ _ _} _ _ _%_T _%_T _%_T _%_T _%_type _%_type.
 
   (* Technically speaking, we could remvoe the vl quantifiaction here and use
      mapsto_pred instead (i.e., l ↦∗: ty.(ty_own) tid). However, that would
@@ -72,20 +72,20 @@ Section typing.
     ty.(ty_own) vπ d tid [v] ={⊤}=∗ ∃(l: loc) vl q, ⌜v = #l⌝ ∗
       l ↦∗{q} vl ∗ ▷ tyb.(ty_own) (gt ∘ vπ) d tid vl ∗ (l ↦∗{q} vl ={⊤}=∗
         na_own tid ⊤ ∗ llctx_interp L qL ∗ ty'.(ty_own) (st ∘ vπ) d tid [v]).
-  Global Arguments typed_read {_ _ _} _ _ _%T _%T _%T _ _%type.
+  Global Arguments typed_read {_ _ _} _ _ _%_T _%_T _%_T _ _%_type.
 
   Definition typed_instr_ty {𝔄l 𝔅} (E: elctx) (L: llctx)
     (T: tctx 𝔄l) (e: expr) (ty: type 𝔅) (tr: pred' 𝔅 → predl 𝔄l) : Prop :=
     typed_instr E L T e (λ v, +[v ◁ ty]) (λ post al, tr (λ b, post -[b]) al).
-  Global Arguments typed_instr_ty {_ _} _ _ _ _%E _%T _%type.
+  Global Arguments typed_instr_ty {_ _} _ _ _ _%_E _%_T _%_type.
 
   Definition typed_val {𝔄} (v: val) (ty: type 𝔄) (a: 𝔄) : Prop :=
     ∀E L, typed_instr_ty E L +[] (of_val v) ty (λ post _, post a).
-  Global Arguments typed_val {_} _%V _%T _%type.
+  Global Arguments typed_val {_} _%_V _%_T _%_type.
 
   (* This lemma is helpful for specifying the predicate transformer. *)
   Lemma type_with_tr 𝔄l 𝔅 tr E L (C: cctx 𝔅) (T: tctx 𝔄l) e :
-    typed_body E L C T e tr -∗ typed_body E L C T e tr.
+    typed_body E L C T e tr ⊢ typed_body E L C T e tr.
   Proof. done. Qed.
 
   (* This lemma is helpful when switching from proving unsafe code in Iris

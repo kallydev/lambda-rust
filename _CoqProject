@@ -39,7 +39,6 @@ theories/lang/lib/swap.v
 theories/lang/lib/new_delete.v
 theories/lang/lib/spawn.v
 theories/lang/lib/lock.v
-theories/lang/lib/arc.v
 theories/lang/lib/tests.v
 theories/typing/base.v
 theories/typing/uniq_cmra.v
@@ -95,30 +94,11 @@ theories/typing/lib/smallvec/smallvec_slice.v
 theories/typing/lib/smallvec/smallvec_index.v
 theories/typing/lib/smallvec/smallvec_push.v
 theories/typing/lib/smallvec/smallvec_pop.v
-# theories/typing/lib/fake_shared.v
 theories/typing/lib/cell.v
 theories/typing/lib/spawn.v
-# theories/typing/lib/join.v
-# theories/typing/lib/take_mut.v
-# theories/typing/lib/rc/rc.v
-# theories/typing/lib/rc/weak.v
-# theories/typing/lib/arc.v
 theories/typing/lib/swap.v
-# theories/typing/lib/diverging_static.v
 theories/typing/lib/mutex/mutex.v
 theories/typing/lib/mutex/mutexguard.v
-# theories/typing/lib/refcell/refcell.v
-# theories/typing/lib/refcell/ref.v
-# theories/typing/lib/refcell/refmut.v
-# theories/typing/lib/refcell/refcell_code.v
-# theories/typing/lib/refcell/ref_code.v
-# theories/typing/lib/refcell/refmut_code.v
-# theories/typing/lib/rwlock/rwlock.v
-# theories/typing/lib/rwlock/rwlockreadguard.v
-# theories/typing/lib/rwlock/rwlockwriteguard.v
-# theories/typing/lib/rwlock/rwlock_code.v
-# theories/typing/lib/rwlock/rwlockreadguard_code.v
-# theories/typing/lib/rwlock/rwlockwriteguard_code.v
 theories/typing/examples/inc_max.v
 theories/typing/examples/odd_sum.v
 theories/typing/examples/projection_toggle.v
@@ -133,5 +113,4 @@ theories/typing/examples/rebor.v
 theories/typing/examples/unbox.v
 theories/typing/examples/init_prod.v
 theories/typing/examples/lazy_lft.v
-# theories/typing/examples/nonlexical.v
 theories/typing/examples/derived_rules.v

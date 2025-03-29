@@ -116,9 +116,9 @@ Section mutexguard.
     split; [by eapply type_lft_morphism_add_one|done| |].
     - move=>/= *. do 10 f_equiv. { by apply equiv_dist, lft_incl_equiv_proper_r. }
       rewrite /mutex_body.
-      f_equiv; [do 2 f_equiv|]; f_contractive; do 9 f_equiv; by simpl in *.
+      f_equiv; [do 2 f_equiv|]; f_contractive; do 9 f_equiv; by eapply dist_later_dist_lt.
     - move=>/= *. do 13 f_equiv. { by apply equiv_dist, lft_incl_equiv_proper_r. }
-      do 17 (f_contractive || f_equiv). by simpl in *.
+      do 17 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance mutexguard_sync {𝔄} κ (ty: type 𝔄) :
@@ -330,7 +330,7 @@ Section mutexguard.
 
   Definition mutexguard_drop: val :=
     fn: ["g"] :=
-      release [!"g"];; delete [ #1; "g"];;
+      release [(!"g")];; delete [ #1; "g"];;
       return: [new [ #0]].
 
   (* Rust's MutexGuard::drop *)

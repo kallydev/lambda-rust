@@ -43,7 +43,7 @@ Section array_util.
   Proof.
     induction aπl as [|??? IH]; inv_vec wll; [by iIntros|].
     iIntros (??) "/=[ty tys]". iDestruct (ty_size_eq with "ty") as %?.
-    iDestruct (IH with "tys") as %?. iPureIntro. rewrite app_length. lia.
+    iDestruct (IH with "tys") as %?. iPureIntro. rewrite length_app. lia.
   Qed.
 
   Lemma ty_share_big_sepL {𝔄} (ty: type 𝔄) E aπl d κ l tid q :
@@ -111,8 +111,9 @@ Section array_util.
     iDestruct "κ'" as "[κ' κ'₊]". iDestruct "tys" as "[ty tys]".
     iMod (ty_shr_proph with "LFT In In' ty κ'") as "Upd"; [done|].
     setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "tys κ'₊") as "Upd'".
-    iIntros "!>!>". iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand with "Upd").
-    iIntros "[>(%&%&%& ξl & Toκ') >(%&%&%& ζl & Toκ'₊)] !>".
+    iIntros "!>!>". iMod "Upd". iMod "Upd'".  iCombine "Upd Upd'" as "Upd".
+    iApply (step_fupdN_wand with "Upd").
+    iIntros "!> [>(%&%&%& ξl & Toκ') >(%&%&%& ζl & Toκ'₊)] !>".
     iDestruct (proph_tok_combine with "ξl ζl") as (?) "[ξζl Toξζl]".
     iExists _, _. iFrame "ξζl". iSplit; [iPureIntro; by apply proph_dep_vec_S|].
     iIntros "ξζl". iDestruct ("Toξζl" with "ξζl") as "[ξl ζl]".
@@ -165,8 +166,8 @@ Section array_util.
     { iApply step_fupdN_full_intro. iFrame "L". iPureIntro. by exists [#]. }
     iDestruct "tys" as "[ty tys]". iDestruct "L" as "[L L₊]".
     setoid_rewrite <-shift_loc_assoc_nat. iMod (Rl with "LFT E L ty") as "Upd"; [done|].
-    iMod ("IH" with "L₊ tys") as "Upd'". iCombine "Upd Upd'" as "Upd". iIntros "!>!>".
-    iApply (step_fupdN_wand with "Upd"). iIntros "[>(%Eq &$&$) >(%Eq' &$&$)] !%".
+    iMod ("IH" with "L₊ tys") as "Upd'". iIntros "!>!>". iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd".
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> [>(%Eq &$&$) >(%Eq' &$&$)] !%".
     move: Eq=> [b Eq]. move: Eq'=> [bl Eq']. exists (b ::: bl).
     fun_ext=>/= π. by move: (equal_f Eq π) (equal_f Eq' π)=>/= <-<-.
   Qed.

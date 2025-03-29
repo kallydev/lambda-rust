@@ -43,7 +43,7 @@ Section slice_split.
     iDestruct "↦r" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)".
     wp_write. wp_op. wp_write. do 3 wp_op. wp_write. do 2 wp_op. wp_write. do 2 wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& inat &->& Lt &_); [done|].
-    rewrite -vec_to_list_apply vec_to_list_length in Lt. set ifin := nat_to_fin Lt.
+    rewrite -vec_to_list_apply length_vec_to_list in Lt. set ifin := nat_to_fin Lt.
     have Eqi: inat = ifin by rewrite fin_to_nat_to_fin. rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[λ π, (_, _)] with "Na L [-] []").
     - iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖".
@@ -84,7 +84,7 @@ Section slice_split.
     iDestruct "↦r" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)".
     wp_write. wp_op. wp_write. do 3 wp_op. wp_write. do 2 wp_op. wp_write. do 2 wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& inat &->& Lt &_); [done|].
-    rewrite -vec_to_list_apply vec_to_list_length in Lt. set ifin := nat_to_fin Lt.
+    rewrite -vec_to_list_apply length_vec_to_list in Lt. set ifin := nat_to_fin Lt.
     have Eqi: inat = ifin by rewrite fin_to_nat_to_fin. rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[λ π, (_, _)] with "Na L [-] []").
     - iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖".

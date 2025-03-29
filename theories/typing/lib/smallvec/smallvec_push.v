@@ -51,7 +51,7 @@ Section smallvec_push.
       have Lwl: length wl = ty.(ty_size) + (n - S len) * ty.(ty_size).
       { rewrite Nat.mul_sub_distr_r Nat.add_sub_assoc; [lia|].
         apply Nat.mul_le_mono_r. lia. }
-      move: (app_length_ex wl _ _ Lwl)=> [?[?[->[Lul ?]]]].
+      move: (length_app_ex wl _ _ Lwl)=> [?[?[->[Lul ?]]]].
       rewrite heap_mapsto_vec_app Lul !shift_loc_assoc. iDestruct "↦tl" as "[↦new ↦tl]".
       iApply (wp_memcpy with "[$↦new $↦x]"); [lia..|]. iIntros "!> [↦new ↦x]".
       iApply "ToΦ". iSplitR "↦x"; last first. { iExists _. by iFrame. }
@@ -65,7 +65,7 @@ Section smallvec_push.
       rewrite vec_to_list_snoc big_sepL_app big_sepL_singleton. iSplitL "↦tys".
       + iStopProof. do 6 f_equiv. apply ty_own_depth_mono. lia.
       + iExists _. iSplitL "↦new".
-        * rewrite vec_to_list_length Nat.add_0_r shift_loc_assoc. iFrame.
+        * rewrite length_vec_to_list Nat.add_0_r shift_loc_assoc. iFrame.
         * iApply ty_own_depth_mono; [|done]. lia.
     - do 2 wp_op. wp_apply wp_new; [lia|done|]. iIntros (?) "[† ↦l]".
       have ->: ∀sz: nat, ((len + 1) * sz)%Z = len * sz + sz by lia.
@@ -83,13 +83,13 @@ Section smallvec_push.
       iFrame "↦₀ ↦₁ ↦₂ ↦₃"=>/=. iSplit.
       { iPureIntro. fun_ext=> ?. by rewrite vec_to_list_snoc lapply_app. }
       rewrite Nat.add_comm Nat.add_0_r. iFrame "†". iSplitL "↦o ↦tl".
-      { iExists (_++_). rewrite EqLen app_length heap_mapsto_vec_app shift_loc_assoc.
+      { iExists (_++_). rewrite EqLen length_app heap_mapsto_vec_app shift_loc_assoc.
         iFrame "↦o". rewrite Lwll. by iFrame "↦tl". }
       iSplitL; last first. { iExists []. by rewrite heap_mapsto_vec_nil. }
       rewrite vec_to_list_snoc big_sepL_app big_sepL_singleton. iSplitL "tys ↦l".
       + rewrite trans_big_sepL_mt_ty_own. iExists _. iFrame "↦l". iStopProof.
         do 3 f_equiv. apply ty_own_depth_mono. lia.
-      + iExists _. rewrite Nat.add_0_r vec_to_list_length. iFrame "↦new".
+      + iExists _. rewrite Nat.add_0_r length_vec_to_list. iFrame "↦new".
         iApply ty_own_depth_mono; [|done]. lia.
   Qed.
 

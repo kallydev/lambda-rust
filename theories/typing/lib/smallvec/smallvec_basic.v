@@ -148,7 +148,7 @@ Section smallvec_basic.
     iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)". case b=>/=; wp_read; wp_case.
     - rewrite trans_big_sepL_mt_ty_own.
       iDestruct "big" as "[(%wll & ↦ar & tys) (%wl' & -> & ↦ex)]".
-      iDestruct (big_sepL_ty_own_length with "tys") as %<-. rewrite -app_length.
+      iDestruct (big_sepL_ty_own_length with "tys") as %<-. rewrite -length_app.
       wp_apply (wp_delete (_::_::_::_::_) with "[↦₀ ↦₁ ↦₂ ↦₃ ↦ar ↦ex †]"); [done|..].
       { rewrite !heap_mapsto_vec_cons heap_mapsto_vec_app !shift_loc_assoc
           freeable_sz_full. iFrame. }
@@ -163,7 +163,7 @@ Section smallvec_basic.
       iDestruct "big" as "((%&<-& ↦tl) & (%& ↦ar & tys) & (%& %Eq & ↦ex) & †')".
       iDestruct (big_sepL_ty_own_length with "tys") as %Eq'.
       do 2 (wp_op; wp_read). do 3 wp_op. wp_read.
-      rewrite -Nat2Z.inj_add -Nat2Z.inj_mul !Nat.mul_add_distr_r -Eq -Eq' -app_length.
+      rewrite -Nat2Z.inj_add -Nat2Z.inj_mul !Nat.mul_add_distr_r -Eq -Eq' -length_app.
       wp_apply (wp_delete (_++_) with "[↦ar ↦ex †']"); [done|..].
       { rewrite heap_mapsto_vec_app. iFrame. } iIntros "_". wp_seq.
       wp_apply (wp_delete (_::_::_::_::_) with "[↦₀ ↦₁ ↦₂ ↦₃ ↦tl †]"); [done| |].
@@ -209,7 +209,7 @@ Section smallvec_basic.
       iFrame "⧖ †r". iNext. iExists [_]. rewrite heap_mapsto_vec_singleton.
       iFrame "↦r". by iExists _.
     - iApply proph_obs_eq; [|done]=>/= ?. f_equal.
-      by rewrite -vec_to_list_apply vec_to_list_length.
+      by rewrite -vec_to_list_apply length_vec_to_list.
   Qed.
 End smallvec_basic.
 

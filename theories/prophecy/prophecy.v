@@ -187,8 +187,8 @@ Local Definition add_line ξ it (S: proph_smryUR) : proph_smryUR :=
   .<[ξ.(pv_ty) := <[ξ.(pv_id) := it]> (S ξ.(pv_ty))]> S.
 
 Definition prophΣ: gFunctors := #[GFunctor prophUR].
-Class prophPreG Σ := ProphPreG { proph_preG_inG :> inG Σ prophUR }.
-Class prophG Σ := ProphG { proph_inG :> prophPreG Σ; proph_name: gname }.
+Class prophPreG Σ := ProphPreG { proph_preG_inG :: inG Σ prophUR }.
+Class prophG Σ := ProphG { proph_inG :: prophPreG Σ; proph_name: gname }.
 Global Instance subG_prophPreG Σ : subG prophΣ Σ → prophPreG Σ.
 Proof. solve_inG. Qed.
 
@@ -245,17 +245,17 @@ Proof.
 Qed.
 Global Instance proph_tok_as_fractional q ξ : AsFractional q:[ξ] (λ q, q:[ξ]%I) q.
 Proof. split; by [|apply _]. Qed.
-Global Instance frame_proph_tok p ξ q1 q2 RES :
-  FrameFractionalHyps p q1:[ξ] (λ q, q:[ξ])%I RES q1 q2 →
-  Frame p q1:[ξ] q2:[ξ] RES | 5.
+Global Instance frame_proph_tok p ξ q1 q2 q :
+  FrameFractionalQp q1 q2 q →
+  Frame p q1:[ξ] q2:[ξ] q:[ξ] | 5.
 Proof. apply: frame_fractional. Qed.
 
 Global Instance proph_toks_as_fractional q ξl : AsFractional q:+[ξl] (λ q, q:+[ξl]%I) q.
 Proof. split; by [|apply _]. Qed.
-Global Instance frame_proph_toks p ξl q1 q2 RES :
-  FrameFractionalHyps p q1:+[ξl] (λ q, q:+[ξl])%I RES q1 q2 →
-  Frame p q1:+[ξl] q2:+[ξl] RES | 5.
-Proof. apply: frame_fractional. Qed.
+Global Instance frame_proph_toks p ξl q1 q2 q :
+  FrameFractionalQp q1 q2 q →
+  Frame p q1:+[ξl] q2:+[ξl] q:+[ξl] | 5.
+Proof. intro. apply: (frame_fractional (λ q, q:+[ξl]%I)). Qed.
 
 Global Instance proph_obs_persistent φπ : Persistent .⟨φπ⟩ := _.
 Global Instance proph_obs_timeless φπ : Timeless .⟨φπ⟩ := _.
@@ -280,7 +280,7 @@ Lemma proph_tok_combine ξl ζl q q' :
   q:+[ξl] -∗ q':+[ζl] -∗
     ∃q'', q'':+[ξl ++ ζl] ∗ (q'':+[ξl ++ ζl] -∗ q:+[ξl] ∗ q':+[ζl]).
 Proof.
-  case (Qp_lower_bound q q')=> [q''[?[?[->->]]]]. iIntros "[ξl ξl'][ζl ζl']".
+  case (Qp.lower_bound q q')=> [q''[?[?[->->]]]]. iIntros "[ξl ξl'][ζl ζl']".
   iExists q''. iFrame "ξl ζl". iIntros "[ξl ζl]".
   iSplitL "ξl ξl'"; iApply fractional_split; iFrame.
 Qed.
@@ -303,7 +303,7 @@ Lemma proph_intro 𝔄i (I: gset positive) E :
   ↑prophN ⊆ E → proph_ctx ={E}=∗ ∃i, ⌜i ∉ I⌝ ∗ 1:[PrVar 𝔄i i].
 Proof.
   iIntros (?) "?". iInv prophN as (S) ">[(%L &%& %Sim) ●S]".
-  case (exist_fresh (I ∪ dom _ (S 𝔄i)))
+  case (exist_fresh (I ∪ dom (S 𝔄i)))
     => [i /not_elem_of_union [? /not_elem_of_dom EqNone]].
   set ξ := PrVar 𝔄i i. set S' := add_line ξ (fitem 1) S.
   iMod (own_update _ _ (● S' ⋅ ◯ line ξ (fitem 1)) with "●S") as "[●S' ?]".
@@ -311,7 +311,7 @@ Proof.
       discrete_fun_insert_local_update, alloc_singleton_local_update. }
   iModIntro. iSplitL "●S'"; last first. { by iModIntro; iExists i; iFrame. }
   iModIntro. iExists S'. iFrame "●S'". iPureIntro. exists L.
-  split; [done|]. case=> [𝔅i j]?. rewrite /S' /add_line /discrete_fun_insert -Sim.
+  split; [done|]. case=> [𝔅i j]?. rewrite /S' /add_line /discrete_fun_insert -Sim /=.
   case (decide (𝔄i = 𝔅i))=> [?|?]; [|done]. subst=>/=.
   case (decide (i = j))=> [<-|?]; [|by rewrite lookup_insert_ne].
   rewrite lookup_insert EqNone. split=> Eqv; [apply (inj Some) in Eqv|]; inversion Eqv.
@@ -372,7 +372,7 @@ Proof.
     - move=> [Eq'|/InLNe ?]; [|done]. by dependent destruction Eq'. }
   have Eqv : S' 𝔅i !! j ≡ S 𝔅i !! j.
   { rewrite /S' /add_line /discrete_fun_insert.
-    case (decide (𝔄i = 𝔅i))=> [?|?]; [|done]. simpl_eq.
+    case (decide (pv_ty ξ = 𝔅i))=> [?|?]; [|done]. simpl_eq.
     case (decide (i = j))=> [?|?]; [|by rewrite lookup_insert_ne]. by subst. }
   rewrite Eqv Sim. split; [by right|]. case; [|done]=> Eq. by dependent destruction Eq.
 Qed.
@@ -384,10 +384,10 @@ Implicit Type φπ ψπ: proph Prop.
 Lemma proph_obs_true φπ : (∀π, φπ π) → ⊢ ⟨π, φπ π⟩.
 Proof. move=> ?. iExists []. by iSplit. Qed.
 
-Lemma proph_obs_impl φπ ψπ : (∀π, φπ π → ψπ π) → .⟨φπ⟩ -∗ .⟨ψπ⟩.
+Lemma proph_obs_impl φπ ψπ : (∀π, φπ π → ψπ π) → .⟨φπ⟩ ⊢ .⟨ψπ⟩.
 Proof. move=> Imp. do 2 f_equiv. move=> ?. by apply Imp. Qed.
 
-Lemma proph_obs_eq φπ ψπ : (∀π, φπ π = ψπ π) → .⟨φπ⟩ -∗ .⟨ψπ⟩.
+Lemma proph_obs_eq φπ ψπ : (∀π, φπ π = ψπ π) → .⟨φπ⟩ ⊢ .⟨ψπ⟩.
 Proof. move=> Eq. apply proph_obs_impl=> ?. by rewrite Eq. Qed.
 
 Lemma proph_obs_and φπ ψπ : .⟨φπ⟩ -∗ .⟨ψπ⟩ -∗ ⟨π, φπ π ∧ ψπ π⟩.
@@ -398,6 +398,8 @@ Qed.
 
 Global Instance proph_obs_from_sep φπ ψπ : FromSep ⟨π, φπ π ∧ ψπ π⟩ .⟨φπ⟩ .⟨ψπ⟩.
 Proof. rewrite /FromSep. iIntros "#[??]". by iApply proph_obs_and. Qed.
+Global Instance proph_obs_combine_sep_as φπ ψπ : CombineSepAs .⟨φπ⟩ .⟨ψπ⟩ ⟨π, φπ π ∧ ψπ π⟩.
+Proof. rewrite /CombineSepAs. iIntros "#[??]". by iApply proph_obs_and. Qed.
 
 Lemma proph_obs_sat E φπ :
   ↑prophN ⊆ E → proph_ctx -∗ .⟨φπ⟩ ={E}=∗ ⌜∃π₀, φπ π₀⌝.

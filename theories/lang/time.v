@@ -7,16 +7,16 @@ Set Default Proof Using "Type".
 Import uPred.
 
 Class timeGS Σ := TimeG {
-  time_mono_nat_inG :> inG Σ mono_natR;
-  time_nat_inG :> inG Σ (authR natUR);
+  time_mono_nat_inG :: inG Σ mono_natR;
+  time_nat_inG :: inG Σ (authR natUR);
   time_global_name : gname;
   time_persistent_name : gname;
   time_cumulative_name : gname;
 }.
 
 Class timePreG Σ := TimePreG {
-  time_preG_mono_nat_inG :> inG Σ mono_natR;
-  time_preG_nat_inG :> inG Σ (authR natUR);
+  time_preG_mono_nat_inG :: inG Σ mono_natR;
+  time_preG_nat_inG :: inG Σ (authR natUR);
 }.
 
 Definition timeΣ : gFunctors :=
@@ -68,18 +68,18 @@ Section time.
 
   Lemma time_interp_step n :
     time_interp n ==∗ time_interp (S n).
-  Proof. eapply own_update, mono_nat_update. lia. Qed.
+  Proof. iApply own_update. apply mono_nat_update. lia. Qed.
 
   Lemma persistent_time_receipt_mono n m :
     (n ≤ m)%nat → ⧖m -∗ ⧖n.
   Proof.
-    intros ?. unfold persistent_time_receipt. by apply own_mono, mono_nat_lb_mono.
+    intros ?. unfold persistent_time_receipt. iApply own_mono. by apply mono_nat_lb_mono.
   Qed.
   Lemma cumulative_time_receipt_mono n m :
     (n ≤ m)%nat → ⧗m -∗ ⧗n.
   Proof.
     intros ?. unfold cumulative_time_receipt.
-    by apply own_mono, auth_frag_mono, nat_included.
+    iApply own_mono. by apply auth_frag_mono, nat_included.
   Qed.
 
   Lemma persistent_time_receipt_sep n m : ⧖(n `max` m) ⊣⊢ ⧖n ∗ ⧖m.
@@ -87,14 +87,19 @@ Section time.
   Lemma cumulative_time_receipt_sep n m : ⧗(n + m) ⊣⊢ ⧗n ∗ ⧗m.
   Proof. by rewrite /cumulative_time_receipt -nat_op auth_frag_op own_op. Qed.
 
-  Global Instance persistent_time_receipt_from_sep n m : FromSep ⧖(n `max` m) ⧖n ⧖m.
-  Proof. rewrite /FromSep. by rewrite persistent_time_receipt_sep. Qed.
   Global Instance persistent_time_receipt_into_sep n m : IntoSep ⧖(n `max` m) ⧖n ⧖m.
   Proof. rewrite /IntoSep. by rewrite persistent_time_receipt_sep. Qed.
-  Global Instance cumulative_time_receipt_from_sep n m : FromSep ⧗(n + m) ⧗n ⧗m.
-  Proof. rewrite /FromSep. by rewrite cumulative_time_receipt_sep. Qed.
+  Global Instance persistent_time_receipt_from_sep n m : FromSep ⧖(n `max` m) ⧖n ⧖m.
+  Proof. rewrite /FromSep. by rewrite persistent_time_receipt_sep. Qed.
+  Global Instance persistent_time_receipt_combine_sep_as n m : CombineSepAs ⧖n ⧖m ⧖(n `max` m).
+  Proof. rewrite /CombineSepAs. by rewrite persistent_time_receipt_sep. Qed.
+
   Global Instance cumulative_time_receipt_into_sep n m : IntoSep ⧗(n + m) ⧗n ⧗m.
   Proof. rewrite /IntoSep. by rewrite cumulative_time_receipt_sep. Qed.
+  Global Instance cumulative_time_receipt_from_sep n m : FromSep ⧗(n + m) ⧗n ⧗m.
+  Proof. rewrite /FromSep. by rewrite cumulative_time_receipt_sep. Qed.
+  Global Instance cumulative_time_receipt_combine_sep_as n m : CombineSepAs ⧗n ⧗m ⧗(n + m).
+  Proof. rewrite /CombineSepAs. by rewrite cumulative_time_receipt_sep. Qed.
 
   Lemma persistent_time_receipt_0 : ⊢ |==> ⧖0.
   Proof. rewrite /persistent_time_receipt. apply own_unit. Qed.
@@ -147,7 +152,7 @@ Section time.
     iDestruct (own_valid_2 with "Hm0 Hm") as %?%mono_nat_both_valid.
     iDestruct (own_valid_2 with "Hm'0 Hm'")
       as %[?%nat_included _]%auth_both_valid_discrete.
-    iModIntro. iFrame. iSplitL; auto with iFrame lia.
+    iModIntro. iFrame. auto with lia.
   Qed.
 End time.
 

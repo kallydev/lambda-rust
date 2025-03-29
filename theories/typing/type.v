@@ -11,12 +11,12 @@ Set Default Proof Using "Type".
 Implicit Type (𝔄 𝔅 ℭ: syn_type) (𝔄l 𝔅l: syn_typel).
 
 Class typeG Σ := TypeG {
-  type_lrustGS :> lrustGS Σ;
-  type_prophG :> prophG Σ;
-  type_uniqG :> uniqG Σ;
-  type_lftGS :> lftGS Σ;
-  type_na_invG :> na_invG Σ;
-  type_frac_borG :> frac_borG Σ;
+  type_lrustGS :: lrustGS Σ;
+  type_prophG :: prophG Σ;
+  type_uniqG :: uniqG Σ;
+  type_lftGS :: lftGS Σ;
+  type_na_invG :: na_invG Σ;
+  type_frac_borG :: frac_borG Σ;
 }.
 
 Definition lrustN := nroot .@ "lrust".
@@ -33,11 +33,11 @@ Record type `{!typeG Σ} 𝔄 := {
 
   ty_shr_persistent vπ d κ tid l : Persistent (ty_shr vπ d κ tid l);
 
-  ty_size_eq vπ d tid vl : ty_own vπ d tid vl -∗ ⌜length vl = ty_size⌝;
+  ty_size_eq vπ d tid vl : ty_own vπ d tid vl ⊢ ⌜length vl = ty_size⌝;
   ty_own_depth_mono d d' vπ tid vl :
-    (d ≤ d')%nat → ty_own vπ d tid vl -∗ ty_own vπ d' tid vl;
+    (d ≤ d')%nat → ty_own vπ d tid vl ⊢ ty_own vπ d' tid vl;
   ty_shr_depth_mono d d' vπ κ tid l :
-    (d ≤ d')%nat → ty_shr vπ d κ tid l -∗ ty_shr vπ d' κ tid l;
+    (d ≤ d')%nat → ty_shr vπ d κ tid l ⊢ ty_shr vπ d' κ tid l;
   ty_shr_lft_mono κ κ' vπ d tid l :
     κ' ⊑ κ -∗ ty_shr vπ d κ tid l -∗ ty_shr vπ d κ' tid l;
 
@@ -167,9 +167,9 @@ Record simple_type `{!typeG Σ} 𝔄 := {
   st_size: nat;  st_lfts: list lft;  st_E: elctx;
   st_own: proph 𝔄 → nat → thread_id → list val → iProp Σ;
   st_own_persistent vπ d tid vl : Persistent (st_own vπ d tid vl);
-  st_size_eq vπ d tid vl : st_own vπ d tid vl -∗ ⌜length vl = st_size⌝;
+  st_size_eq vπ d tid vl : st_own vπ d tid vl ⊢ ⌜length vl = st_size⌝;
   st_own_depth_mono d d' vπ tid vl :
-    (d ≤ d')%nat → st_own vπ d tid vl -∗ st_own vπ d' tid vl;
+    (d ≤ d')%nat → st_own vπ d tid vl ⊢ st_own vπ d' tid vl;
   st_own_proph E vπ d tid vl κ q : ↑lftN ⊆ E → lft_ctx -∗
     κ ⊑ lft_intersect_list st_lfts -∗ st_own vπ d tid vl -∗ q.[κ]
     ={E}=∗ |={E}▷=>^d |={E}=> ∃ξl q', ⌜vπ ./ ξl⌝ ∗
@@ -238,7 +238,7 @@ Program Definition st_of_pt `{!typeG Σ} {𝔄} (pt: plain_type 𝔄) : simple_t
   st_own vπ d tid vl := ∃v, ⌜vπ = const v⌝ ∗ pt.(pt_own) v tid vl;
 |}%I.
 Next Obligation. move=> >. iIntros "[%[_?]]". by iApply pt_size_eq. Qed.
-Next Obligation. done. Qed.
+Next Obligation. eauto. Qed.
 Next Obligation.
   move=> * /=. iIntros "_ _[%[->?]]". iIntros "$ !>".
   iApply step_fupdN_full_intro. iModIntro. iExists [], 1%Qp.
@@ -537,7 +537,7 @@ Qed.
 End type_lft_morphism.
 
 Class TypeNonExpansive `{!typeG Σ} {𝔄 𝔅} (T: type 𝔄 → type 𝔅) : Prop := {
-  type_ne_type_lft_morphism :> TypeLftMorphism T;
+  type_ne_type_lft_morphism :: TypeLftMorphism T;
   type_ne_ty_size ty ty' :
     ty.(ty_size) = ty'.(ty_size) → (T ty).(ty_size) = (T ty').(ty_size);
   type_ne_ty_own n ty ty' :
@@ -587,39 +587,61 @@ Section type_contractive.
   Proof.
     move=> HT. split; [by apply HT|move=> *; by apply HT| |].
     - move=> *. apply HT=>// *; by [apply dist_dist_later|apply dist_S].
-    - move=> n *. apply HT=>// *; [|by apply dist_dist_later].
-      case n as [|[|]]=>//. simpl in *. by apply dist_S.
+    - move=> n ????? DIST *. apply HT=>// *; [|by apply dist_dist_later].
+      case n as [|[|]]=>//. apply DIST. lia.
   Qed.
 
   Global Instance type_ne_ne_compose {𝔄 𝔅 ℭ} (T: type 𝔅 → type ℭ) (T': type 𝔄 → type 𝔅) :
     TypeNonExpansive T → TypeNonExpansive T' → TypeNonExpansive (T ∘ T').
   Proof.
-    move=> HT HT'. split; [by apply _|move=> *; by apply HT, HT'| |];
-    (move=> n *; apply HT; try (by apply HT');
-      first (by iApply type_lft_morphism_lft_equiv_proper);
-      first (apply type_lft_morphism_elctx_interp_proper=>//; apply _)).
-    move=> *. case n as [|]=>//. by apply HT'.
+    move=> HT HT'. split; [by apply _|move=> *; by apply HT, HT'| |].
+    - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
+      + by iApply type_lft_morphism_lft_equiv_proper.
+      + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
+      + intros. eapply HT'=>//. intros. apply dist_later_S. done.
+    - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
+      + by iApply type_lft_morphism_lft_equiv_proper.
+      + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
+      + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
+        eapply dist_later_dist_lt; [|done]. lia.
   Qed.
 
   Global Instance type_contractive_compose_right {𝔄 𝔅 ℭ} (T: type 𝔅 → type ℭ) (T': type 𝔄 → type 𝔅) :
     TypeContractive T → TypeNonExpansive T' → TypeContractive (T ∘ T').
   Proof.
-    move=> HT HT'. split; [by apply _|move=> *; by apply HT| |];
-    (move=> n *; apply HT; try (by apply HT');
-      first (by iApply type_lft_morphism_lft_equiv_proper);
-      first (apply type_lft_morphism_elctx_interp_proper=>//; apply _));
-    move=> *; case n as [|[|]]=>//; by apply HT'.
+    move=> HT HT'. split; [by apply _|move=> *; by apply HT| |].
+    - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
+      + by iApply type_lft_morphism_lft_equiv_proper.
+      + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
+      + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
+        eapply dist_later_dist_lt; [|done]. lia.
+    - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
+      + by iApply type_lft_morphism_lft_equiv_proper.
+      + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
+      + intros. destruct n as [|[]]=>//. apply HT'=>// *.
+        eapply dist_later_dist_lt; [|done]. lia.
+      + intros. destruct n; [apply dist_later_0|]; apply dist_later_S, HT'=>// *.
+        * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
+        * eapply dist_later_dist_lt; [|done]. lia.
   Qed.
 
   Global Instance type_contractive_compose_left {𝔄 𝔅 ℭ}
          (T: type 𝔅 → type ℭ) (T': type 𝔄 → type 𝔅) :
     TypeNonExpansive T → TypeContractive T' → TypeContractive (T ∘ T').
   Proof.
-    move=> HT HT'. split; [by apply _|move=> *; by apply HT, HT'| |];
-    (move=> n *; apply HT; try (by apply HT');
-      first (by iApply type_lft_morphism_lft_equiv_proper);
-      first (apply type_lft_morphism_elctx_interp_proper=>//; apply _));
-    move=> *; case n as [|]=>//; by apply HT'.
+    move=> HT HT'. split; [by apply _|move=> *; by apply HT, HT'| |].
+    - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
+      + by iApply type_lft_morphism_lft_equiv_proper.
+      + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
+      + intros. apply HT'=>// *.
+        * destruct n=>//. eapply dist_later_dist_lt; [|done]. lia.
+        * by apply dist_later_S.
+    - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
+      + by iApply type_lft_morphism_lft_equiv_proper.
+      + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
+      + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
+        * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
+        * eapply dist_later_dist_lt; [|done]. lia.
   Qed.
 
   Global Instance const_type_contractive {𝔄 𝔅} (ty: type 𝔄) :

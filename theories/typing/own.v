@@ -20,7 +20,7 @@ Section own.
   Proof.
     case n=> [|n']. { iSplit; iIntros; by [iRight|]. }
     have ->: Z.of_nat (S n') = 0 ↔ False by done.
-    by rewrite right_id /freeable_sz Qp_div_diag.
+    by rewrite right_id /freeable_sz Qp.div_diag.
   Qed.
 
   Lemma freeable_sz_full_S n l : freeable_sz (S n) (S n) l ⊣⊢ †{1}l…(S n).
@@ -37,7 +37,7 @@ Section own.
     - by rewrite right_id Nat.add_0_r.
     - iSplit; by [iIntros "[??]"|iIntros].
     - rewrite heap_freeable_op_eq. f_equiv; [|done].
-      by rewrite -Qp_div_add_distr pos_to_Qp_add -Nat2Pos.inj_add.
+      by rewrite -Qp.div_add_distr pos_to_Qp_add -Nat2Pos.inj_add.
   Qed.
 
   Lemma freeable_sz_eq n sz sz' l :
@@ -103,8 +103,8 @@ Section own.
   Global Instance own_type_contractive 𝔄 n : TypeContractive (@own_ptr 𝔄 n).
   Proof.
     split; [by apply type_lft_morphism_id_like|done| |].
-    - move=>/= > ->*. do 9 (f_contractive || f_equiv). by simpl in *.
-    - move=>/= > *. do 6 (f_contractive || f_equiv). by simpl in *.
+    - move=>/= > ->*. do 9 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=>/= > *. do 6 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Global Instance own_send {𝔄} n (ty: type 𝔄) : Send ty → Send (own_ptr n ty).
@@ -172,8 +172,8 @@ Section box.
   Global Instance box_type_contractive 𝔄 : TypeContractive (@box 𝔄).
   Proof.
     split; [by apply type_lft_morphism_id_like|done| |].
-    - move=>/= > ->*. do 9 (f_contractive || f_equiv). by simpl in *.
-    - move=>/= *. do 6 (f_contractive || f_equiv). by simpl in *.
+    - move=>/= > ->*. do 9 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
+    - move=>/= *. do 6 (f_contractive || f_equiv). by eapply dist_later_dist_lt.
   Qed.
 
   Lemma box_type_incl {𝔄 𝔅} (f: 𝔄 → 𝔅) ty ty':

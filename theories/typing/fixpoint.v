@@ -48,11 +48,23 @@ Section S.
       (Tn (2 + i)).(ty_shr) vπ d κ tid l ≡{n}≡ (Tn (2 + n)).(ty_shr) vπ d κ tid l).
   Proof using HT.
     move: i. elim: n=> /=[|n IH]=> i ?.
-    - split; [done|]. apply HT=>//; [apply type_contractive_ty_size|
-        apply (Tn_ty_lft_const (S i) 1)|apply (Tn_ty_E_const i 0)].
-    - case i as [|]; [lia|]. case (IH i) as [??]; [lia|].
-      split; (apply HT=>//; [apply type_contractive_ty_size|
-        apply (Tn_ty_lft_const (2 + i) (2 + n))|apply (Tn_ty_E_const (S i) (S n))]).
+    - split; [intros; by apply dist_later_0|]. apply HT.
+      + apply type_contractive_ty_size.
+      + apply (Tn_ty_lft_const (S i) 1).
+      + apply (Tn_ty_E_const i 0).
+      + done.
+      + intros. apply dist_later_0.
+    - case i as [|]; [lia|]. case (IH i) as [??]; [lia|]. split.
+      + intros. apply dist_later_S. apply HT; try done.
+        * apply type_contractive_ty_size.
+        * apply (Tn_ty_lft_const (2 + i) (2 + n)).
+        * apply (Tn_ty_E_const (S i) (S n)).
+      + intros.  apply HT.
+        * apply type_contractive_ty_size.
+        * apply (Tn_ty_lft_const (2 + i) (2 + n)).
+        * apply (Tn_ty_E_const (S i) (S n)).
+        * destruct n; [done|]. intros. apply IH; lia.
+        * intros. apply dist_later_S. done.
   Qed.
   Program Definition own_shr_chain :=
     {| chain_car n := ((Tn (3 + n)).(ty_own), (Tn (3 + n)).(ty_shr)) :
@@ -60,7 +72,7 @@ Section S.
           (proph 𝔄 -d> nat -d> lft -d> thread_id -d> loc -d> iPropO Σ) |}.
   Next Obligation.
     move=> n i Hni. split=>/=.
-    - move=> >. apply (Tn_cauchy (S _)). lia.
+    - move=> >. apply (Tn_cauchy (S _)); lia.
     - move=> >. apply dist_S, Tn_cauchy. lia.
   Qed.
 
@@ -109,20 +121,20 @@ Section S.
   Qed.
   Next Obligation.
     move=> *. apply @limit_preserving; [|move=> ?; by apply ty_shr_lft_mono].
-    apply limit_preserving_entails; [done|]=> ??? Eq. f_equiv; apply Eq.
+    apply limit_preserving_entails; [done|]=> ??? Eq. do 2 f_equiv; apply Eq.
   Qed.
   Next Obligation.
     move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_share (Tn' _))].
-    apply limit_preserving_entails; [done|]=> ??? Eq. do 6 f_equiv; [|f_equiv]; apply Eq.
+    apply limit_preserving_entails; [done|]=> ??? Eq. do 7 f_equiv; [|f_equiv]; apply Eq.
   Qed.
   Next Obligation.
     move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_own_proph (Tn' _))].
     apply limit_preserving_entails; [done|]=> ??? Eq.
-    do 2 f_equiv; [|do 13 f_equiv]; apply Eq.
+    do 3 f_equiv; [|do 13 f_equiv]; apply Eq.
   Qed.
   Next Obligation.
     move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_shr_proph (Tn' _))].
-    apply limit_preserving_entails; [done|]=> ??? Eq. do 3 f_equiv. apply Eq.
+    apply limit_preserving_entails; [done|]=> ??? Eq. do 4 f_equiv. apply Eq.
   Qed.
 
   Lemma fix_ty_Tn'_dist n : fix_ty ≡{n}≡ Tn' (3 + n).
@@ -152,7 +164,7 @@ Section fix_ty.
       (T (fix_ty T)).(ty_own) vπ d tid vl.
     { move=> *. apply equiv_dist=> n. etrans; [apply dist_S, conv_compl|].
       rewrite/= (EqOwn n). symmetry. apply HT=>// *; [apply lft_equiv_refl| |].
-      - move: n=> [|n]; [done|].
+      - destruct n; [by apply dist_later_0|]. apply dist_later_S.
         case (fix_ty_Tn'_dist T (S n))=> [_ _ _ Eq _]. apply dist_S, Eq.
       - case (fix_ty_Tn'_dist T n)=> [_ _ _ _ Eq]. apply Eq. }
     have EqShr': ∀vπ d κ tid l, (fix_ty T).(ty_shr) vπ d κ tid l ≡
@@ -161,7 +173,7 @@ Section fix_ty.
       rewrite/= (EqShr n). symmetry. apply HT=>// *; [apply lft_equiv_refl| |].
       - move: n=> [|[|n]]; [done|done|].
         case (fix_ty_Tn'_dist T (S n))=> [_ _ _ Eq _]. apply dist_S, Eq.
-      - move: n=> [|n]; [done|].
+      - destruct n; [by apply dist_later_0|]. apply dist_later_S.
         case (fix_ty_Tn'_dist T n)=> [_ _ _ _ Eq]. apply Eq. }
     apply eqtype_id_unfold. iIntros "*_!>_". iSplit; [iPureIntro; by apply HT|].
     iSplit; [|iSplit; iIntros "!> *"].
@@ -193,7 +205,7 @@ Section fix_ty.
     move=> Eq.
     have Eq': compl (own_shr_chain T) ≡{n}≡ compl (own_shr_chain T').
     { have Eq'': Tn T (3 + n) ≡{n}≡ Tn T' (3 + n).
-      { rewrite /Tn. elim (S (3 + n)); [done|]=> ? IH. by rewrite !Nat_iter_S IH Eq. }
+      { rewrite /Tn. elim (S (3 + n)); [done|]=> ? IH. by rewrite !Nat.iter_succ IH Eq. }
       etrans; [apply conv_compl|]. etrans; [|symmetry; apply conv_compl].
       split; repeat move=> ? /=; apply Eq''. }
     split=>/=; try apply Eq; try apply Eq'. by rewrite /Tn /= (Eq base) Eq.
@@ -259,7 +271,7 @@ Section fix_ty.
     - move=> > ?. eapply @limit_preserving.
       { apply limit_preserving_forall=> ?.
         apply limit_preserving_entails; [done|]=> ??? Eq.
-        f_equiv; [|do 11 f_equiv]; apply Eq. }
+        do 2 f_equiv; [|do 11 f_equiv]; apply Eq. }
       move=> n. have ->: (Tn T 0).(ty_size) = (Tn T (3 + n)).(ty_size).
       { rewrite /Tn /=. apply type_contractive_ty_size. }
       by apply copy_shr_acc.
@@ -288,7 +300,7 @@ Section fix_ty.
     { elim=> [|? H]; apply Loop; [apply base_resolve|apply H]. }
     rewrite /fix_ty=> > /=. eapply @limit_preserving; [|move=> ?; apply Rslv].
     apply limit_preserving_forall=> ?.
-    apply limit_preserving_entails; [done|]=> ??? Eq. do 4 f_equiv. apply Eq.
+    apply limit_preserving_entails; [done|]=> ??? Eq. do 5 f_equiv. apply Eq.
   Qed.
 
   Lemma fix_real {𝔅} E L (f: _ → 𝔅) :
@@ -300,7 +312,7 @@ Section fix_ty.
       eapply @limit_preserving; [|move=> ?; apply Rl];
       apply limit_preserving_forall=> ?;
       apply limit_preserving_entails; [done|]=> ??? Eq;
-      do 3 f_equiv; [apply Eq|]; do 5 f_equiv); [|do 2 f_equiv]; apply Eq.
+      do 4 f_equiv; [apply Eq|]; do 5 f_equiv); [|do 2 f_equiv]; apply Eq.
   Qed.
 End fix_ty.
 
@@ -319,12 +331,12 @@ Section fix_subtyping.
     subtype E L (fix_ty T) (fix_ty T') f.
   Proof.
     move=> Loop qL.
-    have Incl: llctx_interp L qL -∗ □ (elctx_interp E -∗
+    have Incl: llctx_interp L qL ⊢ □ (elctx_interp E -∗
       ∀n, type_incl (Tn T n) (Tn T' n) f).
     { rewrite intuitionistically_into_persistently -wand_forall persistently_forall.
       apply forall_intro=> n. rewrite -intuitionistically_into_persistently.
-      move: qL. apply Loop. elim n=> [|??]; [solve_typing|by apply Loop]. }
-    rewrite Incl /type_incl -!persistent_and_sep /=. do 2 f_equiv.
+      apply wand_entails, Loop. elim n=> [|??]; [solve_typing|by apply Loop]. }
+    rewrite Incl /type_incl -!persistent_and_sep /=. apply entails_wand. do 2 f_equiv.
     (* FIXME : change the definition of limit_preserving so that it
        applies even if the limti is not computed with compl. *)
     apply and_intro; [|apply and_intro; [|apply and_intro]].
@@ -343,12 +355,12 @@ Section fix_subtyping.
     subtype E L (fix_ty T) (fix_ty T') f.
   Proof.
     move=> Loop qL.
-    have Incl: llctx_interp L qL -∗ □ (elctx_interp E -∗
+    have Incl: llctx_interp L qL ⊢ □ (elctx_interp E -∗
       ∀n, type_incl (Tn T n) (Tn T' n) f).
     { rewrite intuitionistically_into_persistently -wand_forall persistently_forall.
       apply forall_intro=> n. rewrite -intuitionistically_into_persistently.
-      move: qL. apply Loop. elim n=> [|??]; [solve_typing|by apply Loop]. }
-    rewrite Incl /type_incl -!persistent_and_sep /=. do 2 f_equiv.
+      apply wand_entails, Loop. elim n=> [|??]; [solve_typing|by apply Loop]. }
+    rewrite Incl /type_incl -!persistent_and_sep /=. apply entails_wand. do 2 f_equiv.
     apply and_intro; [|apply and_intro; [|apply and_intro]].
     - iIntros "H". iDestruct ("H" $! 0%nat) as "($&_)".
     - iIntros "H". iDestruct ("H" $! 0%nat) as "(_&$&_)".

@@ -71,8 +71,7 @@ Section borrow.
     iDestruct (uniq_agree with "Hvo Hpc") as "%Hag"; inversion Hag; subst; clear Hag.
     iMod (uniq_resolve with "PROPH Hvo Hpc Hdt") as "(Hobs & Hpc & Hdt)"; [done|done| ].
     iMod ("Hclose''" with "Hdt") as "[Hown Htok]".
-    iMod ("Hclose'" with "[H↦ Hown Hpc]") as "[Huniq Htok2]".
-    { iFrame "#∗". iExists _. iFrame. }
+    iMod ("Hclose'" with "[H↦ Hown Hpc]") as "[Huniq Htok2]"; first by iFrame "#∗".
     do 2 (iMod (bor_sep with "LFT Huniq") as "[_ Huniq]"; [done|]).
     iDestruct (ty.(ty_share) with "LFT [$] Huniq Htok") as "Hshr"; [done|].
     iModIntro. wp_seq.

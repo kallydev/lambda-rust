@@ -7,12 +7,12 @@ From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
 Class typePreG Σ := PreTypeG {
-  type_preG_lrustGS :> lrustGpreS Σ;
-  type_preG_lftGS :> lftGpreS Σ;
-  type_preG_na_invG :> na_invG Σ;
-  type_preG_frac_borG :> frac_borG Σ;
-  type_preG_prophG:> prophPreG Σ;
-  type_preG_uniqG:> uniqPreG Σ;
+  type_preG_lrustGS :: lrustGpreS Σ;
+  type_preG_lftGS :: lftGpreS Σ;
+  type_preG_na_invG :: na_invG Σ;
+  type_preG_frac_borG :: frac_borG Σ;
+  type_preG_prophG:: prophPreG Σ;
+  type_preG_uniqG:: uniqPreG Σ;
 }.
 
 Definition typeΣ : gFunctors :=

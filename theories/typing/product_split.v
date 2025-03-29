@@ -394,11 +394,6 @@ Global Hint Resolve tctx_extract_split_shr_prod tctx_extract_split_shr_xprod
    [tctx_extract_elt_further]. Moreover, it is placed in a
    difference hint db. The reason is that it can make the proof search
    diverge if the type is an evar.
-
-   Unfortunately, priorities are not taken into account accross hint
-   databases with [typeclasses eauto], so this is useless, and some
-   solve_typing get slow because of that. See:
-     https://coq.inria.fr/bugs/show_bug.cgi?id=5304
 *)
 Global Hint Resolve tctx_extract_merge_own_prod tctx_extract_merge_own_xprod
-  | 40 : lrust_typing_merge.
+  | 60 : lrust_typing_merge.

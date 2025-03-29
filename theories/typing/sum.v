@@ -27,12 +27,12 @@ Section sum.
       iDestruct (heap_mapsto_vec_app with "↦") as "[↦ ↦']".
       iSplitL "↦'"; [|iExists vl'; by iFrame]. iExists vl''.
       rewrite (shift_loc_assoc_nat _ 1) Eq'. iFrame "↦'". iPureIntro.
-      by rewrite -Eq' -app_length.
+      by rewrite -Eq' -length_app.
     - iDestruct 1 as (i vπ' ->) "[[↦ (%vl'' & ↦'' &%)] (%vl' & ↦' & ty)]".
       iDestruct (ty_size_eq with "ty") as "%Eq". iExists (#i :: vl' ++ vl'').
       rewrite heap_mapsto_vec_cons heap_mapsto_vec_app (shift_loc_assoc_nat _ 1) Eq.
       iFrame "↦ ↦' ↦''". iExists i, vπ', vl', vl''. iFrame "ty". iPureIntro.
-      do 2 (split; [done|]). rewrite/= app_length Eq. by f_equal.
+      do 2 (split; [done|]). rewrite/= length_app Eq. by f_equal.
   Qed.
 
   Lemma ty_lfts_lookup_incl {𝔄l} (tyl: typel 𝔄l) i :
@@ -196,7 +196,7 @@ Section typing.
     iDestruct (na_own_acc with "Na") as "[$ ToNa]".
     { apply difference_mono_l. trans (shr_locsE (l +ₗ 1) (max_ty_size tyl)).
       { apply shr_locsE_subseteq. lia. } set_solver+. }
-    case (Qp_lower_bound q q')=> [q''[?[?[->->]]]].
+    case (Qp.lower_bound q q')=> [q''[?[?[->->]]]].
     iExists q'', (#i :: vl ++ vl').
     rewrite heap_mapsto_vec_cons heap_mapsto_vec_app shift_loc_assoc
       -Nat.add_1_l Nat2Z.inj_add.
@@ -204,7 +204,7 @@ Section typing.
     iDestruct (ty_size_eq with "ty") as ">%Eq". rewrite Eq.
     iDestruct "↦pad" as "[$ ↦pad]". iSplitR.
     { iIntros "!>!>". iExists i, _, vl, vl'. iFrame "ty". iPureIntro.
-      do 2 (split; [done|]). rewrite/= app_length Eq. by f_equal. }
+      do 2 (split; [done|]). rewrite/= length_app Eq. by f_equal. }
     iIntros "!> Na (↦i' & ↦' & ↦pad')". iDestruct ("ToNa" with "Na") as "Na".
     iMod ("Toκ₊" with "Na [$↦ $↦']") as "[$$]". iApply "Toκ".
     iFrame "↦i ↦i'". iExists vl'. by iFrame.

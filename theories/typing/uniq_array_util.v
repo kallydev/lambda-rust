@@ -23,9 +23,10 @@ Section uniq_array_util.
       by iMod (bor_create _ _ True%I with "LFT [//]") as "[$ _]". }
     iDestruct "Bors" as "[Bor Bors]". iDestruct "κ'" as "[κ' κ'₊]".
     iMod (ty_share_uniq_body with "LFT In In' Bor κ'") as "Upd"; [done|].
-    setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "κ'₊ Bors") as "Upd'".
-    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ (S _) with "Upd").
-    iIntros "!> [>(ξ &$&$) >(ξl &$&$)]".
+    simpl. iMod "Upd".
+    setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "κ'₊ Bors") as ">Upd'".
+    iIntros "!>!>!>". iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd". iModIntro.
+    iApply (step_fupdN_wand with "Upd"). iIntros "[>(ξ &$&$) >(ξl &$&$)]".
     by iMod (bor_combine with "LFT ξ ξl") as "$".
   Qed.
 
@@ -43,11 +44,12 @@ Section uniq_array_util.
     iIntros (?) "#LFT #In #In' uniqs κ'". iInduction vπξil as [|] "IH" forall (q l).
     { iApply step_fupdN_full_intro. iIntros "!>!>". iExists [], 1%Qp.
       do 2 (iSplit; [done|]). iIntros. by iFrame. }
-    iDestruct "uniqs" as "[uniq uniqs]". iDestruct "κ'" as "[κ' κ'₊]"=>/=.
+    simpl. iDestruct "uniqs" as "[uniq uniqs]". iDestruct "κ'" as "[κ' κ'₊]"=>/=.
     iMod (ty_own_proph_uniq_body with "LFT In In' uniq κ'") as "Upd"; [done|].
     setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "uniqs κ'₊") as "Upd'".
-    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ (S _) with "Upd").
-    iIntros "!> [>(%&%&%& [ζl ξ] & Touniq) >(%&%&%& [ζl' ξl] & Touniqs)] !>".
+    simpl. iMod "Upd". iMod "Upd'". iIntros "!>!>!>". iMod "Upd". iMod "Upd'". iModIntro.
+    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ _ with "Upd").
+    iIntros "[>(%&%&%& [ζl ξ] & Touniq) >(%&%&%& [ζl' ξl] & Touniqs)] !>".
     iDestruct (proph_tok_combine with "ζl ζl'") as (?) "[ζζl Toζζl]".
     iDestruct (proph_tok_combine with "ξ ξl") as (?) "[ξl Toξl]".
     iDestruct (proph_tok_combine with "ζζl ξl") as (?) "[ζζξl Toζζξl]".
@@ -73,7 +75,8 @@ Section uniq_array_util.
     iDestruct "uniqs" as "[uniq uniqs]". iDestruct "L" as "[L L₊]"=>/=.
     iMod (resolve_uniq_body with "LFT PROPH In E L uniq") as "Upd"; [done..|].
     setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "L₊ uniqs") as "Upd'".
-    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ (S _) with "Upd").
+    simpl. iMod "Upd". iMod "Upd'". iIntros "!>!>!>". iMod "Upd". iMod "Upd'".
+    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ _ with "Upd").
     iIntros "!> [>[Obs $] >[Obs' $]]". by iCombine "Obs Obs'" as "$".
   Qed.
 
@@ -92,7 +95,8 @@ Section uniq_array_util.
     iDestruct "uniqs" as "[uniq uniqs]". iDestruct "L" as "[L L₊]"=>/=.
     iMod (real_uniq_body with "LFT E L uniq") as "Upd"; [done..|].
     setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "L₊ uniqs") as "Upd'".
-    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ (S _) with "Upd").
+    simpl. iMod "Upd". iMod "Upd'". iIntros "!>!>!>". iMod "Upd". iMod "Upd'".
+    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ _ with "Upd").
     iIntros "!> [>([%v ->]&$&$) >([%vl %Eq]&$&$)] !%". exists (v ::: vl).
     fun_ext=>/= ?. by rewrite Eq.
   Qed.
