@@ -41,7 +41,7 @@ Section vec_util.
       x ↦∗len ty.(ty_size)
     }}}.
   Proof.
-    iIntros (?) "(%&%& ↦ & ↦tys & (%vl & %Lvl & ↦ex) & † & (%& ↦x & ty)) ToΦ".
+    iIntros (?) "(%&%ex& ↦ & ↦tys & (%vl & %Lvl & ↦ex) & † & (%& ↦x & ty)) ToΦ".
     rewrite !heap_mapsto_vec_cons shift_loc_assoc trans_big_sepL_mt_ty_own.
     iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)". iDestruct "↦tys" as (?) "[↦l tys]".
     iDestruct (ty_size_eq with "ty") as %?.

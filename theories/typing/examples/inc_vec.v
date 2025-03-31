@@ -51,7 +51,7 @@ Section code.
       - intro_subst.
         iApply (type_jump (λ _, +[iter ◁ box (uniq_slice _ int)]));
           [solve_typing|solve_extract|solve_typing|..].
-      - iModIntro. iIntros (? ?). inv_vec vl. simpl_subst. via_tr_impl.
+      - iModIntro. iIntros (? vl). inv_vec vl. simpl_subst. via_tr_impl.
         { iApply type_val; [apply iter_uniq_next_type|]. intro_subst.
           iApply type_newlft. iIntros (γ).
           iApply (type_letalloc_1 (&uniq{γ} _)); [solve_extract| solve_typing |..].

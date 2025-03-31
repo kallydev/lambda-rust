@@ -77,8 +77,8 @@ Section mutex.
     iSplit; [|iSplit; [done|]]; by [iApply lft_incl_trans|iApply at_bor_shorten].
   Qed.
   Next Obligation.
-    iIntros "*% #LFT #In Bor κ !>". iApply step_fupdN_full_intro. rewrite split_mt_mutex.
-    iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& big) ToBor]"; [done|].
+    iIntros (? ty ???? l tid ??) "#LFT #In Bor κ !>". iApply step_fupdN_full_intro. rewrite split_mt_mutex.
+    iMod (bor_acc_cons with "LFT Bor κ") as "[(%Φ &%& big) ToBor]"; [done|].
     iMod (bi.later_exist_except_0 with "big") as (??) "(>->& ↦b & >Obs & >⧖ & ↦ty)".
     iMod ("ToBor" $! ((∃b: bool, l ↦ #b) ∗
       ∃vπ d, ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: ty.(ty_own) vπ d tid)%I
@@ -86,7 +86,7 @@ Section mutex.
     { iIntros "!> big !>!>". iDestruct "big" as "[[% ↦b] (%&%& Obs & ⧖ &%& ↦ &?)]".
       iExists _, _, _, _. iFrame "↦b Obs ⧖". iSplit; [done|]. iExists _. iFrame. }
     { iNext. iSplitL "↦b"; [by iExists _|]. iExists _, _. iFrame. }
-    iMod (bor_sep with "LFT Bor") as "[Borb Borty]"; [done|]. clear b.
+    iMod (bor_sep with "LFT Bor") as "[Borb Borty]"; [done|].
     iMod (bor_acc_cons with "LFT Borb κ") as "[>(%b & ↦b) ToBorb]"; [done|].
     iMod (lock_proto_create with "↦b [Borty]") as "Proto".
     { case b; [done|]. by iExact "Borty". }

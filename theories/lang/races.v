@@ -7,52 +7,52 @@ Inductive access_kind : Type := ReadAcc | WriteAcc | FreeAcc.
 
 (* This is a crucial definition; if we forget to sync it with base_step,
    the results proven here are worthless. *)
-Inductive next_access_head : expr → state → access_kind * order → loc → Prop :=
+Inductive next_access_base : expr → state → access_kind * order → loc → Prop :=
 | Access_read ord l σ :
-    next_access_head (Read ord (Lit $ LitLoc l)) σ (ReadAcc, ord) l
+    next_access_base (Read ord (Lit $ LitLoc l)) σ (ReadAcc, ord) l
 | Access_write ord l e σ :
     is_Some (to_val e) →
-    next_access_head (Write ord (Lit $ LitLoc l) e) σ (WriteAcc, ord) l
+    next_access_base (Write ord (Lit $ LitLoc l) e) σ (WriteAcc, ord) l
 | Access_cas_fail l st e1 lit1 e2 lit2 litl σ :
     to_val e1 = Some (LitV lit1) → to_val e2 = Some (LitV lit2) →
     lit_neq lit1 litl → σ !! l = Some (st, LitV litl) →
-    next_access_head (CAS (Lit $ LitLoc l) e1 e2) σ (ReadAcc, ScOrd) l
+    next_access_base (CAS (Lit $ LitLoc l) e1 e2) σ (ReadAcc, ScOrd) l
 | Access_cas_suc l st e1 lit1 e2 lit2 litl σ :
     to_val e1 = Some (LitV lit1) → to_val e2 = Some (LitV lit2) →
     lit_eq σ lit1 litl → σ !! l = Some (st, LitV litl) →
-    next_access_head (CAS (Lit $ LitLoc l) e1 e2) σ (WriteAcc, ScOrd) l
+    next_access_base (CAS (Lit $ LitLoc l) e1 e2) σ (WriteAcc, ScOrd) l
 | Access_free n l σ i :
     0 ≤ i < n →
-    next_access_head (Free (Lit $ LitInt n) (Lit $ LitLoc l))
+    next_access_base (Free (Lit $ LitInt n) (Lit $ LitLoc l))
                      σ (FreeAcc, Na2Ord) (l +ₗ i).
 
 (* Some sanity checks to make sure the definition above is not entirely insensible. *)
 Goal ∀ e1 e2 e3 σ, base_reducible (CAS e1 e2 e3) σ →
-                   ∃ a l, next_access_head (CAS e1 e2 e3) σ a l.
+                   ∃ a l, next_access_base (CAS e1 e2 e3) σ a l.
 Proof.
-  intros ??? σ (?&?&?&?&?). inversion H; do 2 eexists;
+  intros ??? σ (?&?&?&?&H). inversion H; do 2 eexists;
     (eapply Access_cas_fail; done) || eapply Access_cas_suc; done.
 Qed.
 Goal ∀ o e σ, base_reducible (Read o e) σ →
-              ∃ a l, next_access_head (Read o e) σ a l.
+              ∃ a l, next_access_base (Read o e) σ a l.
 Proof.
-  intros ?? σ (?&?&?&?&?). inversion H; do 2 eexists; eapply Access_read; done.
+  intros ?? σ (?&?&?&?&H). inversion H; do 2 eexists; eapply Access_read; done.
 Qed.
 Goal ∀ o e1 e2 σ, base_reducible (Write o e1 e2) σ →
-              ∃ a l, next_access_head (Write o e1 e2) σ a l.
+              ∃ a l, next_access_base (Write o e1 e2) σ a l.
 Proof.
-  intros ??? σ (?&?&?&?&?). inversion H; do 2 eexists;
+  intros ??? σ (?&?&?&?&H). inversion H; do 2 eexists;
     eapply Access_write; try done; eexists; done.
 Qed.
 Goal ∀ e1 e2 σ, base_reducible (Free e1 e2) σ →
-              ∃ a l, next_access_head (Free e1 e2) σ a l.
+              ∃ a l, next_access_base (Free e1 e2) σ a l.
 Proof.
-  intros ?? σ (?&?&?&?&?). inversion H; do 2 eexists; eapply Access_free; done.
+  intros ?? σ (?&?&?&?&H). inversion H; do 2 eexists; eapply Access_free; done.
 Qed.
 
 Definition next_access_thread (e: expr) (σ : state)
            (a : access_kind * order) (l : loc) : Prop :=
-  ∃ K e', next_access_head e' σ a l ∧ e = fill K e'.
+  ∃ K e', next_access_base e' σ a l ∧ e = fill K e'.
 
 Definition next_accesses_threadpool (el: list expr) (σ : state)
            (a1 a2 : access_kind * order) (l : loc): Prop :=
@@ -71,19 +71,19 @@ Definition nonracing_threadpool (el : list expr) (σ : state) : Prop :=
              nonracing_accesses a1 a2.
 
 Lemma next_access_base_reducible_ctx e σ σ' a l K :
-  next_access_head e σ' a l → reducible (fill K e) σ → base_reducible e σ.
+  next_access_base e σ' a l → reducible (fill K e) σ → base_reducible e σ.
 Proof.
-  intros Hhead Hred. apply prim_base_reducible.
-  - eapply (reducible_fill_inv (K:=ectx_language.fill K)), Hred. destruct Hhead; eauto.
-  - apply ectxi_language_sub_redexes_are_values. intros [] ? ->; inversion Hhead; eauto.
+  intros Hbase Hred. apply prim_base_reducible.
+  - eapply (reducible_fill_inv (K:=ectx_language.fill K)), Hred. destruct Hbase; eauto.
+  - apply ectxi_language_sub_redexes_are_values. intros [] ? ->; inversion Hbase; eauto.
 Qed.
 
-Definition head_reduce_not_to_stuck (e : expr) (σ : state) :=
+Definition base_reduce_not_to_stuck (e : expr) (σ : state) :=
   ∀ κ e' σ' efs, ectx_language.base_step e σ κ e' σ' efs → e' ≠ App (Lit $ LitInt 0) [].
 
 Lemma next_access_base_reducible_state e σ a l :
-  next_access_head e σ a l → base_reducible e σ →
-  head_reduce_not_to_stuck e σ →
+  next_access_base e σ a l → base_reducible e σ →
+  base_reduce_not_to_stuck e σ →
   match a with
   | (ReadAcc, (ScOrd | Na1Ord)) => ∃ v n, σ !! l = Some (RSt n, v)
   | (ReadAcc, Na2Ord) => ∃ v n, σ !! l = Some (RSt (S n), v)
@@ -93,41 +93,46 @@ Lemma next_access_base_reducible_state e σ a l :
   end.
 Proof.
   intros Ha (κ&e'&σ'&ef&Hstep) Hrednonstuck. destruct Ha; inv_base_step; eauto.
-  - destruct n; first by eexists. exfalso. eapply Hrednonstuck; last done.
+  - rename select nat into n.
+    destruct n; first by eexists. exfalso. eapply Hrednonstuck; last done.
     by eapply CasStuckS.
   - exfalso. eapply Hrednonstuck; last done.
     eapply CasStuckS; done.
-  - match goal with H : ∀ m, _ |- _ => destruct (H i) as [_ [[]?]] end; eauto.
+  - match goal with H : ∀ m, _ |- context[_ +ₗ ?i] => destruct (H i) as [_ [[]?]] end; eauto.
 Qed.
 
-Lemma next_access_head_Na1Ord_step e1 e2 ef σ1 σ2 κ a l :
-  next_access_head e1 σ1 (a, Na1Ord) l →
+Lemma next_access_base_Na1Ord_step e1 e2 ef σ1 σ2 κ a l :
+  next_access_base e1 σ1 (a, Na1Ord) l →
   base_step e1 σ1 κ e2 σ2 ef →
-  next_access_head e2 σ2 (a, Na2Ord) l.
+  next_access_base e2 σ2 (a, Na2Ord) l.
 Proof.
   intros Ha Hstep. inversion Ha; subst; clear Ha; inv_base_step; constructor; by rewrite to_of_val.
 Qed.
 
-Lemma next_access_head_Na1Ord_concurent_step e1 e1' e2 e'f σ σ' κ a1 a2 l :
-  next_access_head e1 σ (a1, Na1Ord) l →
+Lemma next_access_base_Na1Ord_concurent_step e1 e1' e2 e'f σ σ' κ a1 a2 l :
+  next_access_base e1 σ (a1, Na1Ord) l →
   base_step e1 σ κ e1' σ' e'f →
-  next_access_head e2 σ a2 l →
-  next_access_head e2 σ' a2 l.
+  next_access_base e2 σ a2 l →
+  next_access_base e2 σ' a2 l.
 Proof.
   intros Ha1 Hstep Ha2. inversion Ha1; subst; clear Ha1; inv_base_step;
   destruct Ha2; simplify_eq; econstructor; eauto; try apply lookup_insert.
   (* Oh my. FIXME. *)
   - eapply lit_eq_state; last done.
-    setoid_rewrite <-(not_elem_of_dom (D:=gset loc)). rewrite dom_insert_L.
-    cut (is_Some (σ !! l)); last by eexists. rewrite -(elem_of_dom (D:=gset loc)). set_solver+.
+    setoid_rewrite <-not_elem_of_dom. rewrite dom_insert_L.
+    rename select loc into l.
+    rename select state into σ.
+    cut (is_Some (σ !! l)); last by eexists. rewrite -elem_of_dom. set_solver+.
   - eapply lit_eq_state; last done.
-    setoid_rewrite <-(not_elem_of_dom (D:=gset loc)). rewrite dom_insert_L.
-    cut (is_Some (σ !! l)); last by eexists. rewrite -(elem_of_dom (D:=gset loc)). set_solver+.
+    setoid_rewrite <-not_elem_of_dom. rewrite dom_insert_L.
+    rename select loc into l.
+    rename select state into σ.
+    cut (is_Some (σ !! l)); last by eexists. rewrite -elem_of_dom. set_solver+.
 Qed.
 
-Lemma next_access_head_Free_concurent_step e1 e1' e2 e'f σ σ' κ o1 a2 l :
-  next_access_head e1 σ (FreeAcc, o1) l → base_step e1 σ κ e1' σ' e'f →
-  next_access_head e2 σ a2 l → base_reducible e2 σ' →
+Lemma next_access_base_Free_concurent_step e1 e1' e2 e'f σ σ' κ o1 a2 l :
+  next_access_base e1 σ (FreeAcc, o1) l → base_step e1 σ κ e1' σ' e'f →
+  next_access_base e2 σ a2 l → base_reducible e2 σ' →
   False.
 Proof.
   intros Ha1 Hstep Ha2 Hred2.
@@ -150,7 +155,7 @@ Qed.
 Lemma safe_step_not_reduce_to_stuck el σ K e e' σ' ef κ :
   (∀ el' σ' e', rtc erased_step (el, σ) (el', σ') →
                 e' ∈ el' → to_val e' = None → reducible e' σ') →
-  fill K e ∈ el → base_step e σ κ e' σ' ef → head_reduce_not_to_stuck e' σ'.
+  fill K e ∈ el → base_step e σ κ e' σ' ef → base_reduce_not_to_stuck e' σ'.
 Proof.
   intros Hsafe Hi Hstep κ1 e1 σ1 ? Hstep1 Hstuck.
   cut (reducible (fill K e1) σ1).
@@ -167,7 +172,7 @@ Qed.
 Lemma safe_not_reduce_to_stuck el σ K e :
   (∀ el' σ' e', rtc erased_step (el, σ) (el', σ') →
                 e' ∈ el' → to_val e' = None → reducible e' σ') →
-  fill K e ∈ el → head_reduce_not_to_stuck e σ.
+  fill K e ∈ el → base_reduce_not_to_stuck e σ.
 Proof.
   intros Hsafe Hi κ e1 σ1 ? Hstep1 Hstuck.
   cut (reducible (fill K e1) σ1).
@@ -190,12 +195,12 @@ Proof.
   assert (Hrede1:base_reducible e1 σ).
   { eapply (next_access_base_reducible_ctx e1 σ σ a1 l K1), Hsafe, fill_not_val=>//.
     abstract set_solver. }
-  assert (Hnse1:head_reduce_not_to_stuck e1 σ).
+  assert (Hnse1:base_reduce_not_to_stuck e1 σ).
   { eapply safe_not_reduce_to_stuck with (K:=K1); first done. set_solver+. }
   assert (Hσe1:=next_access_base_reducible_state _ _ _ _ Ha1 Hrede1 Hnse1).
   destruct Hrede1 as (κ1'&e1'&σ1'&ef1&Hstep1). clear Hnse1.
-  assert (Ha1' : a1.2 = Na1Ord → next_access_head e1' σ1' (a1.1, Na2Ord) l).
-  { intros. eapply next_access_head_Na1Ord_step, Hstep1.
+  assert (Ha1' : a1.2 = Na1Ord → next_access_base e1' σ1' (a1.1, Na2Ord) l).
+  { intros. eapply next_access_base_Na1Ord_step, Hstep1.
     by destruct a1; simpl in *; subst. }
   assert (Hrtc_step1:
     rtc erased_step (t1 ++ fill K1 e1 :: t2 ++ fill K2 e2 :: t3, σ)
@@ -207,19 +212,19 @@ Proof.
     eapply (next_access_base_reducible_ctx e1' σ1' σ1' (a1, Na2Ord) l K1), Hsafe,
            fill_not_val=>//.
     by auto. abstract set_solver. by destruct Hstep1; inversion Ha1. }
-  assert (Hnse1: head_reduce_not_to_stuck e1' σ1').
+  assert (Hnse1: base_reduce_not_to_stuck e1' σ1').
   { eapply safe_step_not_reduce_to_stuck with (K:=K1); first done; last done. set_solver+. }
 
   assert (to_val e2 = None). by destruct Ha2.
   assert (Hrede2:base_reducible e2 σ).
   { eapply (next_access_base_reducible_ctx e2 σ σ a2 l K2), Hsafe, fill_not_val=>//.
     abstract set_solver. }
-  assert (Hnse2:head_reduce_not_to_stuck e2 σ).
+  assert (Hnse2:base_reduce_not_to_stuck e2 σ).
   { eapply safe_not_reduce_to_stuck with (K:=K2); first done. set_solver+. }
   assert (Hσe2:=next_access_base_reducible_state _ _ _ _ Ha2 Hrede2 Hnse2).
   destruct Hrede2 as (κ2'&e2'&σ2'&ef2&Hstep2).
-  assert (Ha2' : a2.2 = Na1Ord → next_access_head e2' σ2' (a2.1, Na2Ord) l).
-  { intros. eapply next_access_head_Na1Ord_step, Hstep2.
+  assert (Ha2' : a2.2 = Na1Ord → next_access_base e2' σ2' (a2.1, Na2Ord) l).
+  { intros. eapply next_access_base_Na1Ord_step, Hstep2.
     by destruct a2; simpl in *; subst. }
   assert (Hrtc_step2:
     rtc erased_step (t1 ++ fill K1 e1 :: t2 ++ fill K2 e2 :: t3, σ)
@@ -231,16 +236,16 @@ Proof.
     eapply (next_access_base_reducible_ctx e2' σ2' σ2' (a2, Na2Ord) l K2), Hsafe,
            fill_not_val=>//.
     by auto. abstract set_solver. by destruct Hstep2; inversion Ha2. }
-  assert (Hnse2':head_reduce_not_to_stuck e2' σ2').
+  assert (Hnse2':base_reduce_not_to_stuck e2' σ2').
   { eapply safe_step_not_reduce_to_stuck with (K:=K2); first done; last done. set_solver+. }
 
-  assert (Ha1'2 : a1.2 = Na1Ord → next_access_head e2 σ1' a2 l).
-  { intros HNa. eapply next_access_head_Na1Ord_concurent_step=>//.
+  assert (Ha1'2 : a1.2 = Na1Ord → next_access_base e2 σ1' a2 l).
+  { intros HNa. eapply next_access_base_Na1Ord_concurent_step=>//.
     by rewrite <-HNa, <-surjective_pairing. }
   assert (Hrede1_2: base_reducible e2 σ1').
   { intros. eapply (next_access_base_reducible_ctx e2 σ1' σ  a2 l K2), Hsafe, fill_not_val=>//.
     abstract set_solver. }
-  assert (Hnse1_2:head_reduce_not_to_stuck e2 σ1').
+  assert (Hnse1_2:base_reduce_not_to_stuck e2 σ1').
   { eapply safe_not_reduce_to_stuck with (K:=K2).
     - intros. eapply Hsafe. etrans; last done. done. done. done.
     - set_solver+. }
@@ -249,13 +254,13 @@ Proof.
   assert (Hσe1'2:=
     λ Hord, next_access_base_reducible_state _ _ _ _ (Ha1'2 Hord) Hrede1_2 Hnse1_2).
 
-  assert (Ha2'1 : a2.2 = Na1Ord → next_access_head e1 σ2' a1 l).
-  { intros HNa. eapply next_access_head_Na1Ord_concurent_step=>//.
+  assert (Ha2'1 : a2.2 = Na1Ord → next_access_base e1 σ2' a1 l).
+  { intros HNa. eapply next_access_base_Na1Ord_concurent_step=>//.
     by rewrite <-HNa, <-surjective_pairing. }
   assert (Hrede2_1: base_reducible e1 σ2').
   { intros. eapply (next_access_base_reducible_ctx e1 σ2' σ a1 l K1), Hsafe, fill_not_val=>//.
     abstract set_solver. }
-  assert (Hnse2_1:head_reduce_not_to_stuck e1 σ2').
+  assert (Hnse2_1:base_reduce_not_to_stuck e1 σ2').
   { eapply safe_not_reduce_to_stuck with (K:=K1).
     - intros. eapply Hsafe. etrans; last done. done. done. done.
     - set_solver+. }
@@ -266,10 +271,10 @@ Proof.
 
   assert (a1.1 = FreeAcc → False).
   { destruct a1 as [[]?]; inversion 1.
-    eauto using next_access_head_Free_concurent_step. }
+    eauto using next_access_base_Free_concurent_step. }
   assert (a2.1 = FreeAcc → False).
   { destruct a2 as [[]?]; inversion 1.
-    eauto using next_access_head_Free_concurent_step. }
+    eauto using next_access_base_Free_concurent_step. }
 
   destruct Ha1 as [[]|[]| | |], Ha2 as [[]|[]| | |]=>//=; simpl in *;
     repeat match goal with
@@ -283,7 +288,7 @@ Proof.
   destruct Hrede1_2 as (κ2'&e2'&σ'&ef&?).
   inv_base_step.
   match goal with
-  | H : <[l:=_]> σ !! l = _ |- _ => by rewrite lookup_insert in H
+  | H : <[?l:=_]> ?σ !! ?l = _ |- _ => by rewrite lookup_insert in H
   end.
 Qed.
 

@@ -190,7 +190,7 @@ Section typing.
   Lemma into_maybe_uninit {𝔄} (ty: type 𝔄) E L : subtype E L ty (? ty) Some.
   Proof.
     iIntros "*_!>_". iSplit; [done|]. iSplit; [by iApply lft_incl_refl|].
-    iSplit; iIntros "!>*?/="; iRight; iExists vπ; by iFrame.
+    iSplit; iIntros "!>*?/="; iRight; by iFrame.
   Qed.
 
   Definition maybe_uninit_uninit: val := fn: ["x"] := return: ["x"].

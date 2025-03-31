@@ -54,7 +54,7 @@ Section S.
       + apply (Tn_ty_E_const i 0).
       + done.
       + intros. apply dist_later_0.
-    - case i as [|]; [lia|]. case (IH i) as [??]; [lia|]. split.
+    - case i as [|i]; [lia|]. case (IH i) as [??]; [lia|]. split.
       + intros. apply dist_later_S. apply HT; try done.
         * apply type_contractive_ty_size.
         * apply (Tn_ty_lft_const (2 + i) (2 + n)).
@@ -164,7 +164,7 @@ Section fix_ty.
       (T (fix_ty T)).(ty_own) vπ d tid vl.
     { move=> *. apply equiv_dist=> n. etrans; [apply dist_S, conv_compl|].
       rewrite/= (EqOwn n). symmetry. apply HT=>// *; [apply lft_equiv_refl| |].
-      - destruct n; [by apply dist_later_0|]. apply dist_later_S.
+      - destruct n as [|n]; [by apply dist_later_0|]. apply dist_later_S.
         case (fix_ty_Tn'_dist T (S n))=> [_ _ _ Eq _]. apply dist_S, Eq.
       - case (fix_ty_Tn'_dist T n)=> [_ _ _ _ Eq]. apply Eq. }
     have EqShr': ∀vπ d κ tid l, (fix_ty T).(ty_shr) vπ d κ tid l ≡
@@ -173,7 +173,7 @@ Section fix_ty.
       rewrite/= (EqShr n). symmetry. apply HT=>// *; [apply lft_equiv_refl| |].
       - move: n=> [|[|n]]; [done|done|].
         case (fix_ty_Tn'_dist T (S n))=> [_ _ _ Eq _]. apply dist_S, Eq.
-      - destruct n; [by apply dist_later_0|]. apply dist_later_S.
+      - destruct n as [|n]; [by apply dist_later_0|]. apply dist_later_S.
         case (fix_ty_Tn'_dist T n)=> [_ _ _ _ Eq]. apply Eq. }
     apply eqtype_id_unfold. iIntros "*_!>_". iSplit; [iPureIntro; by apply HT|].
     iSplit; [|iSplit; iIntros "!> *"].

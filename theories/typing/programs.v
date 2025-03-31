@@ -342,7 +342,7 @@ Section typing.
     case vl as [|v[|]]=>//. rewrite heap_mapsto_vec_singleton. iApply wp_fupd.
     wp_read. iMod ("Toty'" with "↦") as "($&$& ty')". iModIntro.
     iExists -[gt ∘ vπ; st ∘ vπ]. iSplit; [|done]. rewrite right_id
-    tctx_hasty_val tctx_hasty_val'; [|done]. iSplitL "tyb"; iExists d; by iSplit.
+    tctx_hasty_val tctx_hasty_val'; [|done]. iSplitL "tyb"; iExists _; by iSplit.
   Qed.
 
   Lemma type_deref {𝔄 𝔅 𝔄' 𝔄l 𝔅l ℭ} (ty: type 𝔄) (tyb: type 𝔅) (ty': type 𝔄') gt st

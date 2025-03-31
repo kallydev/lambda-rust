@@ -242,7 +242,7 @@ Next Obligation. eauto. Qed.
 Next Obligation.
   move=> * /=. iIntros "_ _[%[->?]]". iIntros "$ !>".
   iApply step_fupdN_full_intro. iModIntro. iExists [], 1%Qp.
-  do 2 (iSplit; [done|]). iIntros "_!>". iExists v. by iSplit.
+  do 2 (iSplit; [done|]). iIntros "_!>". iExists _. by iSplit.
 Qed.
 
 Coercion st_of_pt: plain_type >-> simple_type.
@@ -314,12 +314,12 @@ Section ofe_lemmas.
   Global Instance tyl_lfts_ne {𝔄l} n : Proper (dist n ==> (=)) (tyl_lfts (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_lfts /dist=> tyl tyl' Eq. f_equal.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [|ty tyl x y xl yl Eq Eql IH]; [done|]. by rewrite/= Eq IH.
   Qed.
   Global Instance tyl_lfts_proper {𝔄l} : Proper ((≡) ==> (=)) (tyl_lfts (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_lfts /equiv=> tyl tyl' Eq. f_equal.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [|ty tyl x y xl yl Eq Eql IH]; [done|]. by rewrite/= Eq IH.
   Qed.
   Global Instance tyl_lft_ne {𝔄l} n : Proper (dist n ==> (=)) (tyl_lft (𝔄l:=𝔄l)).
   Proof. rewrite /tyl_lft. by move=> ??->. Qed.
@@ -328,24 +328,24 @@ Section ofe_lemmas.
   Global Instance tyl_E_ne {𝔄l} n : Proper (dist n ==> (=)) (tyl_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_E /dist=> tyl tyl' Eq.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [|ty tyl x y xl yl Eq Eql IH]; [done|]. by rewrite/= Eq IH.
   Qed.
   Global Instance tyl_E_proper {𝔄l} : Proper ((≡) ==> (=)) (tyl_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_E /equiv=> tyl tyl' Eq.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [|ty tyl x y xl yl Eq Eql IH]; [done|]. by rewrite/= Eq IH.
   Qed.
   Global Instance tyl_outlives_E_ne {𝔄l} n :
     Proper (dist n ==> (=) ==> (=)) (tyl_outlives_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_outlives_E /dist=> tyl tyl' Eq ??->.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [|ty tyl x y xl yl Eq Eql IH]; [done|]. by rewrite/= Eq IH.
   Qed.
   Global Instance tyl_outlives_E_proper {𝔄l} :
     Proper ((≡) ==> (=) ==> (=)) (tyl_outlives_E (𝔄l:=𝔄l)).
   Proof.
     rewrite /tyl_outlives_E /equiv=> tyl tyl' Eq ??->.
-    induction Eq; [done|]. by rewrite/= H IHEq.
+    induction Eq as [|ty tyl x y xl yl Eq Eql IH]; [done|]. by rewrite/= Eq IH.
   Qed.
 
   Global Instance ty_own_ne {𝔄} n:
@@ -620,7 +620,7 @@ Section type_contractive.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
       + intros. destruct n as [|[]]=>//. apply HT'=>// *.
         eapply dist_later_dist_lt; [|done]. lia.
-      + intros. destruct n; [apply dist_later_0|]; apply dist_later_S, HT'=>// *.
+      + intros. destruct n as [|n]; [apply dist_later_0|]; apply dist_later_S, HT'=>// *.
         * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
         * eapply dist_later_dist_lt; [|done]. lia.
   Qed.
@@ -639,7 +639,7 @@ Section type_contractive.
     - move=> n ????? DIST1 DIST2; apply HT; try (by apply HT').
       + by iApply type_lft_morphism_lft_equiv_proper.
       + apply type_lft_morphism_elctx_interp_proper=>//; apply _.
-      + intros. destruct n; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
+      + intros. destruct n as [|n]; [apply dist_later_0|]. apply dist_later_S, HT'=>// *.
         * destruct n; [apply dist_later_0|]; apply dist_later_S=>//.
         * eapply dist_later_dist_lt; [|done]. lia.
   Qed.

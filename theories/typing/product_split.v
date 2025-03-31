@@ -24,7 +24,7 @@ Section product_split.
       (hasty_ptr_offsets p ptr tyl (off + off')).
   Proof.
     apply get_tctx_equiv=> ? vπl. move: p off off'.
-    induction tyl, vπl; [done|]=>/= p ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
+    induction tyl as [|t tl ty tyl IH], vπl; [done|]=>/= p ??. f_equiv; [|by rewrite IH Nat.add_assoc].
     apply tctx_elt_interp_hasty_path=>/=. case (eval_path p)=>//.
     (do 2 case=>//)=> ?. by rewrite shift_loc_assoc -Nat2Z.inj_add.
   Qed.
@@ -250,7 +250,7 @@ Section product_split.
       eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|]. apply tctx_incl_tail.
       eapply tctx_incl_trans; [by apply IH|]. eapply proj1, get_tctx_equiv=> ? vπl.
       move: (ty_size _)=> off. rewrite -{2}(Nat.add_0_r off). move: off 0%nat. clear.
-      induction tyl, vπl; [done|]=>/= ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
+      induction tyl as [|t tl ty tyl IH], vπl; [done|]=>/= ??. f_equiv; [|by rewrite IH Nat.add_assoc].
       apply tctx_elt_interp_hasty_path=>/=. case (eval_path p)=>//.
       (do 2 case=>//)=> ?. by rewrite shift_loc_assoc Nat2Z.inj_add. }
     by move=>/= ?[[[??][??]][]].

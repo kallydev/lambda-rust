@@ -29,7 +29,7 @@ Section array_util.
       iDestruct ("IH" with "↦owns") as (?) "(↦s & tys)". iExists (_:::_).
       rewrite heap_mapsto_vec_app. iDestruct (ty_size_eq with "ty") as %->.
       iFrame.
-    - iIntros "(%& ↦s & tys)". iInduction aπl as [|] "IH" forall (l); [done|].
+    - iIntros "(%wll & ↦s & tys)". iInduction aπl as [|] "IH" forall (l); [done|].
       inv_vec wll=>/= ??. rewrite heap_mapsto_vec_app.
       iDestruct "↦s" as "[↦ ↦s]". iDestruct "tys" as "[ty tys]".
       iDestruct (ty_size_eq with "ty") as %->. iSplitL "↦ ty".

@@ -44,7 +44,7 @@ Section smallvec_pop.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc with "LFT Bor α") as "[(%&%& #⧖ & Pc & big) ToBor]"; [done|].
     wp_seq. iDestruct (uniq_agree with "Vo Pc") as %[<-<-]. rewrite split_mt_smallvec.
-    iDestruct "big" as (?? len ex aπl Eq1) "(↦ & big)".
+    iDestruct "big" as (b ? len ex aπl Eq1) "(↦ & big)".
     rewrite !heap_mapsto_vec_cons !shift_loc_assoc.
     iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)". wp_op. wp_read. wp_let.
     wp_apply wp_new; [lia|done|]. iIntros (r) "[†r ↦r]".

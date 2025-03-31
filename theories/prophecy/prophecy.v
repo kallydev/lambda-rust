@@ -366,15 +366,15 @@ Proof.
   have InLNe ζ wπ : .{ζ := wπ} ∈ L → ξ ≠ ζ.
   { move=> /(elem_of_list_fmap_1 pli_pv) ??. by subst. }
   move=> [𝔅i j] ?. rewrite elem_of_cons. case (decide (ξ = PrVar 𝔅i j))=> [Eq|Ne].
-  { dependent destruction Eq.
-    rewrite /S' /add_line discrete_fun_lookup_insert lookup_insert. split.
+  { destruct Eq. rewrite /S' /add_line discrete_fun_lookup_insert lookup_insert. split.
     - move=> /(inj (Some ∘ aitem)) ->. by left.
-    - move=> [Eq'|/InLNe ?]; [|done]. by dependent destruction Eq'. }
+    - move=> [Eq'|/InLNe ?]; [|done]. inversion Eq'.
+      match goal with H: existT _ _ = _ |- _ => apply Eqdep.EqdepTheory.inj_pair2 in H end. by subst. }
   have Eqv : S' 𝔅i !! j ≡ S 𝔅i !! j.
   { rewrite /S' /add_line /discrete_fun_insert.
     case (decide (pv_ty ξ = 𝔅i))=> [?|?]; [|done]. simpl_eq.
     case (decide (i = j))=> [?|?]; [|by rewrite lookup_insert_ne]. by subst. }
-  rewrite Eqv Sim. split; [by right|]. case; [|done]=> Eq. by dependent destruction Eq.
+  rewrite Eqv Sim. split; [by right|]. case; [congruence|done].
 Qed.
 
 (** Manipulating Prophecy Observations *)

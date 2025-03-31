@@ -37,7 +37,7 @@ Notation vzip := (vzip_with pair).
 
 Lemma vzip_with_app {A B C m n} (f: A → B → C) (xl: vec _ m) (xl': vec _ n) yl yl' :
   vzip_with f (xl +++ xl') (yl +++ yl') = vzip_with f xl yl +++ vzip_with f xl' yl'.
-Proof. induction xl; inv_vec yl; [done|]=>/= ??. by rewrite IHxl. Qed.
+Proof. induction xl as [|x m xl IH]; inv_vec yl; [done|]=>/= ??. by rewrite IH. Qed.
 
 (** [vsepat] *)
 
@@ -46,8 +46,8 @@ Notation vsepat := Vector.splitat.
 Lemma vsepat_app {A m n} (xl: _ A (m + n)) :
   xl = (vsepat m xl).1 +++ (vsepat m xl).2.
 Proof.
-  induction m; [done|]=>/=.
-  by rewrite [vsepat _ _]surjective_pairing /= -IHm -surjective_vcons.
+  induction m as [|m IH]; [done|]=>/=.
+  by rewrite [vsepat _ _]surjective_pairing /= -IH -surjective_vcons.
 Qed.
 Lemma vapp_ex {A m n} (xl: _ A (m + n)) : ∃yl zl, xl = yl +++ zl.
 Proof. eexists _, _. apply vsepat_app. Qed.
@@ -56,8 +56,8 @@ Global Instance vapp_vsepat_iso {A} m n : Iso (uncurry vapp) (@vsepat A m n).
 Proof.
   split; fun_ext.
   - move=> [xl ?]. by elim xl; [done|]=>/= ???->.
-  - move=>/= ?. rewrite [vsepat _ _]surjective_pairing /=. induction m; [done|]=>/=.
-    by rewrite [vsepat _ _]surjective_pairing /= IHm -surjective_vcons.
+  - move=>/= ?. rewrite [vsepat _ _]surjective_pairing /=. induction m as [|m IH]; [done|]=>/=.
+    by rewrite [vsepat _ _]surjective_pairing /= IH -surjective_vcons.
 Qed.
 
 (** [vsnoc] *)
@@ -86,7 +86,7 @@ Proof. by induction fl; inv_fin i. Qed.
 Global Instance vapply_vfunsep_iso {A B n} : Iso (@vapply A B n) vfunsep.
 Proof.
   split; fun_ext; [by elim; [done|]=>/= ???->|]. move=> f. fun_ext=>/= x.
-  induction n=>/=; [|rewrite IHn /=]; move: (f x)=> xl; by inv_vec xl.
+  induction n as [|n IH]=>/=; [|rewrite IH /=]; move: (f x)=> xl; by inv_vec xl.
 Qed.
 
 Lemma vapply_funsep {A B n} (f: B → vec A n) : vapply (vfunsep f) = f.

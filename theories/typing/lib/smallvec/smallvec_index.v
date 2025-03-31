@@ -34,7 +34,7 @@ Section smallvec_index.
     iDestruct "i" as ([|]) "[_ i]"=>//. case i as [[|i|]|]=>//=.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let.
     iDestruct "v" as "[(%vl & ↦v & svec) †v]". move: d=> [|d]//=.
-    case vl as [|[[]|][]]=>//. iDestruct "svec" as (?????->) "[Bor tys]".
+    case vl as [|[[]|][]]=>//. iDestruct "svec" as (b ??? aπl ->) "[Bor tys]".
     iDestruct "i" as "[(%& ↦i & (%&->&->)) †i]"=>/=.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (frac_bor_acc with "LFT Bor α") as (?) "[>↦ Toα]"; [done|].
@@ -45,7 +45,7 @@ Section smallvec_index.
       do 2 rewrite -heap_mapsto_vec_singleton freeable_sz_full.
       wp_apply (wp_delete with "[$↦v $†v]"); [done|]. iIntros "_". wp_seq.
       wp_apply (wp_delete with "[$↦i $†i]"); [done|]. iIntros "_". do 3 wp_seq.
-      iMod (proph_obs_sat with "PROPH Obs") as %(?& inat &?&->& Lkup &_); [done|].
+      iMod (proph_obs_sat with "PROPH Obs") as %(? & inat &?&->& Lkup &_); [done|].
       move: Lkup. rewrite -vec_to_list_apply -vlookup_lookup'. move=> [In _].
       set ifin := nat_to_fin In. have Eqi: inat = ifin by rewrite fin_to_nat_to_fin.
       rewrite cctx_interp_singleton.

@@ -38,9 +38,9 @@ Section sum.
   Lemma ty_lfts_lookup_incl {𝔄l} (tyl: typel 𝔄l) i :
     ⊢ tyl_lft tyl ⊑ ty_lft (tyl +!! i).
   Proof.
-    induction tyl; inv_fin i; rewrite /tyl_lft /tyl_lfts /= lft_intersect_list_app;
+    induction tyl as [|ty tyl t tl IH]; inv_fin i; rewrite /tyl_lft /tyl_lfts /= lft_intersect_list_app;
     [by iApply lft_intersect_incl_l|]=> ?.
-    iApply lft_incl_trans; by [iApply lft_intersect_incl_r|iApply IHtyl].
+    iApply lft_incl_trans; by [iApply lft_intersect_incl_r|iApply IH].
   Qed.
 
   Program Definition xsum_ty {𝔄l} (tyl: typel 𝔄l) : type (Σ! 𝔄l) := {|
@@ -126,10 +126,10 @@ Section typing.
           elctx_interp E ∗ elctx_interp ty.(ty_E) ∗ [∗ list] β ∈ βs, β ⊑ ty_lft ty)) ∨
       (∃α E, (∀ty, ⊢ ty_lft (T ty) ≡ₗ α) ∧
         (∀ty, elctx_interp (T ty).(ty_E) ⊣⊢ elctx_interp E)); [|by eleft|by eright].
-    induction All=>/=.
+    induction All as [|???? H ? IH]=>/=.
     { right. exists static, []. split=> ?; by [|apply lft_equiv_refl]. }
     setoid_rewrite lft_intersect_list_app.
-    case IHAll=> [[α[βs[E[Hα HE]]]]|[α[E[Hα HE]]]];
+    case IH=> [[α[βs[E[Hα HE]]]]|[α[E[Hα HE]]]];
     case H=> [α' βs' E' Hα' HE'|α' E' Hα' HE'].
     - left. exists (α' ⊓ α), (βs' ++ βs), (E' ++ E). split=> ?.
       + iApply lft_equiv_trans.

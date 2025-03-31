@@ -14,7 +14,7 @@ Fixpoint subst_plv {𝔄l} (bl: plistc binder 𝔄l) (vl: plistc val 𝔄l) (e: 
 Global Instance do_subst_plv {𝔄l} (bl vl: plistc _ 𝔄l) e :
   DoSubstL bl (map of_val vl) e (subst_plv bl vl e).
 Proof.
-  rewrite /DoSubstL. induction 𝔄l, bl, vl; [done|]=>/=. by rewrite IH𝔄l.
+  rewrite /DoSubstL. induction 𝔄l as [|𝔄 𝔄l IH], bl, vl; [done|]=>/=. by rewrite IH.
 Qed.
 
 Lemma subst_plv_renew {𝔄l 𝔅l} (bl: plistc binder 𝔄l) (vl': plistc val 𝔅l) eq eq' e :
@@ -87,8 +87,8 @@ Section fn.
       case=>/= [??]. rewrite /tctx_elt_interp. do 12 f_equiv. apply Eq.
     - move: (Eq x)=> [_[+ _]]. rewrite {1}/dist.
       move: (fp x).(fp_ityl) (fp' x).(fp_ityl)=> ??. clear=> Eq.
-      induction Eq; [done|]. case wl=> ??. case vπl=> ??/=.
-      f_equiv; [|by apply IHEq]. rewrite /tctx_elt_interp. by do 8 f_equiv.
+      induction Eq as [|t tl x y xl yl Eq Eqs IH]; [done|]. case wl=> ??. case vπl=> ??/=.
+      f_equiv; [|by apply IH]. rewrite /tctx_elt_interp. by do 8 f_equiv.
   Qed.
 End fn.
 
@@ -130,7 +130,7 @@ Section typing.
       - apply (type_lft_morphism_const _ static [])=>//= ?. apply lft_equiv_refl.
       - move=> *. by apply Eq.
       - move=>/= n *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
-        apply uPred_primitive.later_contractive. destruct n; [by apply dist_later_0|].
+        apply uPred_primitive.later_contractive. destruct n as [|n]; [by apply dist_later_0|].
         apply dist_later_S, Eq; try done.
         * intros. destruct n; [by apply dist_later_0|]. by apply dist_later_S.
         * intros. eapply dist_later_dist_lt; [|done]. lia. }
@@ -159,7 +159,8 @@ Section typing.
         by iApply type_lft_morphism_lft_equiv_proper.
     - rewrite !cctx_interp_singleton /cctx_elt_interp. do 3 f_equiv. case=>/= ??.
       do 4 f_equiv. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
-    - clear -NeITl EqBox Hlt. induction NeITl, wl, aπl; [done|]=>/=.
+    - rename select (_ < n)%nat into Hlt.
+      clear -NeITl EqBox Hlt. induction NeITl, wl, aπl; [done|]=>/=.
       f_equiv; [|done]. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
   Qed.
 
@@ -281,7 +282,7 @@ Section typing.
       iApply "IH". iModIntro. iApply lft_incl_trans; [done|].
       iApply lft_intersect_incl_r. }
     wp_apply (wp_hasty with "p"). iIntros "*% _". iDestruct 1 as (tr ->?????[=->]) "e".
-    have ->: (λ: ["_r"], Skip;; k' ["_r"])%E = (λ: ["_r"], Skip;; k' ["_r"])%V by unlock.
+    assert ((λ: ["_r"], Skip;; k' ["_r"])%E = (λ: ["_r"], Skip;; k' ["_r"])%V) as ->; [by unlock|].
     iApply (wp_app_hasty_box [] with "ql")=>/=. iIntros (?) "ityl". wp_rec.
     iApply ("e" with "LFT TIME PROPH UNIQ Efp Na [ϝ] [Toκl L k] ityl Obs"); first 2 last.
     { iSplitL; [|done]. iExists _. iSplit; [by rewrite/= left_id|]. by iFrame "ϝ". }

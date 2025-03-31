@@ -46,7 +46,7 @@ Section array.
     iIntros "{$ξl}ξl". iMod ("Totys" with "ξl") as "[? $]". iExists _. by iFrame.
   Qed.
   Next Obligation.
-    iIntros "*% LFT In In' tys κ'". rewrite -{2}[vπ]vapply_funsep.
+    iIntros (???? vπ) "*% LFT In In' tys κ'". rewrite -{2}[vπ]vapply_funsep.
     iMod (ty_shr_proph_big_sepL with "LFT In In' tys κ'") as "Upd"; [done|].
     iIntros "!>!>". iApply (step_fupdN_wand with "Upd").
     iIntros ">(%&%&%& ξl & Totys) !>". iExists _, _. iSplit; [done|].

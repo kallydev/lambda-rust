@@ -187,9 +187,9 @@ Section typing.
     Copy ty → lctx_lft_alive E L κ →
     typed_read E L (&uniq{κ} ty) ty (&uniq{κ} ty) fst id.
   Proof.
-    iIntros (? Alv vπ ?[[]|]??) "#LFT E Na L [In uniq] //".
+    iIntros (? Alv vπ d[[]|]??) "#LFT E Na L [In uniq] //".
     have ?: Inhabited 𝔄 := populate (vπ inhabitant).1.
-    iDestruct "uniq" as (??[Le ?]) "[Vo Bor]". case d as [|]; [lia|].
+    iDestruct "uniq" as (?? [Le ?]) "[Vo Bor]". case d as [|]; [lia|].
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc with "LFT Bor κ") as
       "[(%&%& #>⧖ & Pc &%& >↦ & #ty) ToBor]"; [done|].

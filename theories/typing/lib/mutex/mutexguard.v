@@ -65,7 +65,7 @@ Section mutexguard.
     iSplit; [|by iApply frac_bor_shorten]. by iApply lft_incl_trans.
   Qed.
   Next Obligation.
-    iIntros (????? d κ') "*% #LFT #In Bor κ' //". rewrite split_mt_mutexguard.
+    iIntros (?? ty ?? d κ') "*% #LFT #In Bor κ' //". rewrite split_mt_mutexguard.
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>% & Bor & κ')"; [done|].
     do 3 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>-> & Bor & κ')"; [done|].

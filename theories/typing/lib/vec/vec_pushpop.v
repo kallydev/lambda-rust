@@ -94,7 +94,7 @@ Section vec_pushpop.
     rewrite split_mt_vec. case d=>// ?.
     iDestruct "↦vec" as (? len ex aπl Eq1) "(↦ & ↦tys & (%wl &%& ↦ex) & †)".
     rewrite !heap_mapsto_vec_cons shift_loc_assoc. iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ &_)".
-    wp_op. wp_read. wp_let. wp_op. wp_case. case len as [|].
+    wp_op. wp_read. wp_let. wp_op. wp_case. case len as [|len].
     { iMod ("ToBor" with "[↦₀ ↦₁ ↦₂ ↦tys ↦ex † ⧖ Pc]") as "[Bor β]".
       { iNext. iExists _, _. iFrame "⧖ Pc". rewrite split_mt_vec. iExists _, _, _, _.
         rewrite !heap_mapsto_vec_cons heap_mapsto_vec_nil shift_loc_assoc.
