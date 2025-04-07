@@ -5,11 +5,7 @@ Functional Verification of Rust Programs with Unsafe Code".
 
 ## Prerequisites
 
-This version is known to compile with:
-
-- Coq 8.15.0
-- A development version of [Iris](https://gitlab.mpi-sws.org/iris/iris)
-  (the version `dev.2022-04-12.0.a3bed7ea`)
+This version is known to compile with Coq 8.20.1.
 
 ## Building from source
 
