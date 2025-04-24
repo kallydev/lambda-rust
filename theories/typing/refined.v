@@ -67,6 +67,7 @@ Section typing.
     by [iApply (Rlo with "LFT E L ty")|iApply (Rls with "LFT E L ty")].
   Qed.
 
+  (* NOTE: [VL] Maybe a proph here. *)
   Lemma refined_subtype {𝔄 𝔅} (Φ Ψ: _ → Prop) (f: 𝔄 → 𝔅) ty ty' E L :
     subtype E L ty ty' f → (∀a, Φ a → Ψ (f a)) →
     subtype E L (!{Φ} ty) (!{Ψ} ty') f.
@@ -90,9 +91,9 @@ Section typing.
 
   Lemma tctx_refined_in {𝔄 𝔅l} (Φ: 𝔄 → _) ty E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ ty +:: T) (p ◁ !{Φ} ty +:: T)
-      (λ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
+      (λ _ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
   Proof.
-    split. { move=>/= ???[??]. by f_equiv. }
+    split. { move=>/= ??????[??]. by f_equiv. }
     iIntros (??[??]?) "_ _ _ _ $ /=[(%&%&%& ⧖ & ty) T] Obs !>".
     iExists (_-::_). iFrame "T". iSplit; last first.
     { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
@@ -102,9 +103,9 @@ Section typing.
 
   Lemma tctx_refined_out {𝔄 𝔅l} (Φ: 𝔄 → _) ty E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ !{Φ} ty +:: T) (p ◁ ty +:: T)
-      (λ post '(a -:: bl), Φ a → post (a -:: bl)).
+      (λ _ post '(a -:: bl), Φ a → post (a -:: bl)).
   Proof.
-    split. { move=>/= ???[??]. by apply forall_proper=> ?. }
+    split. { move=>/= ??????[??]. by apply forall_proper=> ?. }
     iIntros (??[??]?) "_ _ _ _ $ /=[(%&%&%&?& Obs &?) T] Obs' !>".
     iCombine "Obs Obs'" as "Obs". iExists (_-::_). iFrame "T".
     iSplit. { iExists _, _. by iFrame. }
@@ -113,9 +114,9 @@ Section typing.
 
   Lemma tctx_own_refined_in {𝔄 𝔅l} (Φ: 𝔄 → _) ty n E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ own_ptr n ty +:: T) (p ◁ own_ptr n (!{Φ} ty) +:: T)
-      (λ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
+      (λ _ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
   Proof.
-    split. { move=>/= ???[??]. by f_equiv. }
+    split. { move=>/= ??????[??]. by f_equiv. }
     iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs".
     iDestruct "p" as ([[]|][|]?) "[⧖ own]"=>//. iDestruct "own" as "[(%& >↦ & ty) †]".
     iModIntro. iExists (_-::_). iFrame "T". iSplit; last first.
@@ -126,9 +127,9 @@ Section typing.
 
   Lemma tctx_own_refined_out {𝔄 𝔅l} (Φ: 𝔄 → _) ty n E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ own_ptr n (!{Φ} ty) +:: T) (p ◁ own_ptr n ty +:: T)
-      (λ post '(a -:: bl), Φ a → post (a -:: bl)).
+      (λ _ post '(a -:: bl), Φ a → post (a -:: bl)).
   Proof.
-    split. { move=>/= ???[??]. by apply forall_proper=> ?. }
+    split. { move=>/= ??????[??]. by apply forall_proper=> ?. }
     iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs'".
     iDestruct "p" as ([[]|][|]?) "[⧖ own]"=>//.
     iDestruct "own" as "[(%& >↦ & >Obs & ty) †]". iCombine "Obs Obs'" as "Obs".
@@ -139,9 +140,9 @@ Section typing.
 
   Lemma tctx_shr_refined_in {𝔄 𝔅l} (Φ: 𝔄 → _) ty κ E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ &shr{κ} ty +:: T) (p ◁ &shr{κ} (!{Φ} ty) +:: T)
-      (λ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
+      (λ _ post '(a -:: bl), Φ a ∧ post (a -:: bl)).
   Proof.
-    split. { move=>/= ???[??]. by f_equiv. }
+    split. { move=>/= ??????[??]. by f_equiv. }
     iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs".
     iDestruct "p" as ([[]|][|]?) "[⧖ ty]"=>//. iModIntro. iExists (_-::_).
     iFrame "T". iSplit; last first. { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
@@ -151,9 +152,9 @@ Section typing.
 
   Lemma tctx_shr_refined_out {𝔄 𝔅l} (Φ: 𝔄 → _) ty κ E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ &shr{κ} (!{Φ} ty) +:: T) (p ◁ &shr{κ} ty +:: T)
-      (λ post '(a -:: bl), Φ a → post (a -:: bl)).
+      (λ _ post '(a -:: bl), Φ a → post (a -:: bl)).
   Proof.
-    split. { move=>/= ???[??]. by apply forall_proper=> ?. }
+    split. { move=>/= ??????[??]. by apply forall_proper=> ?. }
     iIntros (??[??]?) "_ _ _ _ $ /=[p T] Obs'".
     iDestruct "p" as ([[]|][|]?) "[⧖ shr]"=>//. iDestruct "shr" as "[Obs ty]".
     iCombine "Obs Obs'" as "Obs". iModIntro. iExists (_-::_). iFrame "T".

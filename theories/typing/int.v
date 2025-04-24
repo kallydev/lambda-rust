@@ -13,7 +13,7 @@ Section int.
   Global Instance int_send: Send int.
   Proof. done. Qed.
 
-  Lemma int_resolve E L : resolve E L int (const True).
+  Lemma int_resolve E L : resolve E L int (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma bool_ty_to_int E L : subtype E L bool_ty int Z_of_bool.
@@ -32,12 +32,12 @@ Section int.
   Lemma type_int {𝔄l 𝔅} (z: Z) (T: tctx 𝔄l) x e tr E L (C: cctx 𝔅) :
     Closed (x :b: []) e →
     (∀v: val, typed_body E L C (v ◁ int +:: T) (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := #z in e) (λ post al, tr post (z -:: al)).
+    typed_body E L C T (let: x := #z in e) (λ π post al, tr π post (z -:: al)).
   Proof. iIntros. iApply type_let; [apply type_int_instr|solve_typing|done..]. Qed.
 
   Lemma type_plus_instr E L p1 p2 :
     typed_instr_ty E L +[p1 ◁ int; p2 ◁ int] (p1 + p2) int
-      (λ post '-[z; z'], post (z + z')).
+      (λ _ post '-[z; z'], post (z + z')).
   Proof.
     iIntros (??(?&?&[])) "_ _ _ _ _ $$ (p1 & p2 &_) Obs".
     wp_apply (wp_hasty with "p1"). iIntros "% %d _ ⧖" ((z &->&[=->])).
@@ -50,15 +50,15 @@ Section int.
     Closed (x :b: []) e → tctx_extract_ctx E L +[p1 ◁ int; p2 ◁ int] T T' trx →
     (∀v: val, typed_body E L C (v ◁ int +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := p1 + p2 in e)
-      (trx ∘ (λ post '(z -:: z' -:: bl), tr post (z + z' -:: bl))).
+      (λ π, (trx π) ∘ (λ post '(z -:: z' -:: bl), tr π post (z + z' -:: bl))).
   Proof.
     iIntros (? Extr) "?". iApply type_let; [by apply type_plus_instr|solve_typing| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case=> [?[??]].
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case=> [?[??]].
   Qed.
 
   Lemma type_minus_instr E L p1 p2 :
     typed_instr_ty E L +[p1 ◁ int; p2 ◁ int] (p1 - p2) int
-      (λ post '-[z; z'], post (z - z')).
+      (λ _ post '-[z; z'], post (z - z')).
   Proof.
     iIntros (??(?&?&[])) "_ _ _ _ _ $$ (p1 & p2 &_) Obs".
     wp_apply (wp_hasty with "p1"). iIntros "% %d _ ⧖" ((z &->&[=->])).
@@ -71,15 +71,15 @@ Section int.
     Closed (x :b: []) e → tctx_extract_ctx E L +[p1 ◁ int; p2 ◁ int] T T' trx →
     (∀v: val, typed_body E L C (v ◁ int +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := p1 - p2 in e)
-      (trx ∘ (λ post '(z -:: z' -:: bl), tr post (z - z' -:: bl))).
+      (λ π, (trx π) ∘ (λ post '(z -:: z' -:: bl), tr π post (z - z' -:: bl))).
   Proof.
     iIntros (? Extr) "?". iApply type_let; [by apply type_minus_instr|solve_typing| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case=> [?[??]].
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case=> [?[??]].
   Qed.
 
   Lemma type_mult_instr E L p1 p2 :
     typed_instr_ty E L +[p1 ◁ int; p2 ◁ int] (p1 * p2) int
-      (λ post '-[z; z'], post (z * z')).
+      (λ _ post '-[z; z'], post (z * z')).
   Proof.
     iIntros (??(?&?&[])) "_ _ _ _ _ $$ (p1 & p2 &_) Obs".
     wp_apply (wp_hasty with "p1"). iIntros "% %d _ ⧖" ((z &->&[=->])).
@@ -92,15 +92,15 @@ Section int.
     Closed (x :b: []) e → tctx_extract_ctx E L +[p1 ◁ int; p2 ◁ int] T T' trx →
     (∀v: val, typed_body E L C (v ◁ int +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := p1 * p2 in e)
-      (trx ∘ (λ post '(z -:: z' -:: bl), tr post (z * z' -:: bl))).
+      (λ π, (trx π) ∘ (λ post '(z -:: z' -:: bl), tr π post (z * z' -:: bl))).
   Proof.
     iIntros (? Extr) "?". iApply type_let; [by apply type_mult_instr|solve_typing| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case=> [?[??]].
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case=> [?[??]].
   Qed.
 
   Lemma type_le_instr E L p1 p2 :
     typed_instr_ty E L +[p1 ◁ int; p2 ◁ int] (p1 ≤ p2) bool_ty
-      (λ post '-[z; z'], post (bool_decide (z ≤ z'))).
+      (λ _ post '-[z; z'], post (bool_decide (z ≤ z'))).
   Proof.
     iIntros (??(?&?&[])) "_ _ _ _ _ $$ (p1 & p2 &_) Obs".
     wp_apply (wp_hasty with "p1"). iIntros "% %d _ ⧖" ((z &->&[=->])).
@@ -114,14 +114,14 @@ Section int.
     Closed (x :b: []) e → tctx_extract_ctx E L +[p1 ◁ int; p2 ◁ int] T T' trx →
     (∀v: val, typed_body E L C (v ◁ bool_ty +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := p1 ≤ p2 in e)
-      (trx ∘ (λ post '(z -:: z' -:: bl), tr post (bool_decide (z ≤ z') -:: bl))).
+      (λ π, (trx π) ∘ (λ post '(z -:: z' -:: bl), tr π post (bool_decide (z ≤ z') -:: bl))).
   Proof.
     iIntros (? Extr) "?". iApply type_let; [by apply type_le_instr|solve_typing| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case=> [?[??]].
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case=> [?[??]].
   Qed.
 
   Lemma type_nd_int_instr E L :
-    typed_instr_ty E L +[] NdInt int (λ post '-[], ∀z, post z).
+    typed_instr_ty E L +[] NdInt int (λ _ post '-[], ∀z, post z).
   Proof.
     iIntros (???) "_ _ _ _ _ $$ _ #?". iMod persistent_time_receipt_0 as "⧖".
     wp_nd_int z. iExists -[const _]. rewrite right_id tctx_hasty_val'; [|done].
@@ -133,7 +133,7 @@ Section int.
     Closed (x :b: []) e →
     (∀v: val, typed_body E L C (v ◁ int +:: T) (subst' x v e) tr) -∗
     typed_body E L C T (let: x := NdInt in e)
-      (λ post bl, ∀z, tr post (z -:: bl))%type.
+      (λ π post bl, ∀z, tr π post (z -:: bl))%type.
   Proof.
     iIntros. by iApply type_let; [apply type_nd_int_instr|solve_typing| |done].
   Qed.

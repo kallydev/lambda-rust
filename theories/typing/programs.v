@@ -11,19 +11,19 @@ Section typing.
   (** Function Body *)
   (* This is an iProp because it is also used by the function type. *)
   Definition typed_body {𝔄l 𝔅} (E: elctx) (L: llctx) (C: cctx 𝔅) (T: tctx 𝔄l)
-    (e: expr) (tr: predl_trans' 𝔄l 𝔅) : iProp Σ := ∀tid vπl postπ,
+    (e: expr) (tr: proph (predl_trans' 𝔄l 𝔅)) : iProp Σ := ∀tid vπl postπ,
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
-      ⟨π, tr (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
+      ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
   Global Arguments typed_body {_ _} _ _ _ _ _%_E _%_type.
 
   Global Instance typed_body_proper 𝔄l 𝔅 E L C T e :
     Proper ((≡) ==> (≡)) (@typed_body 𝔄l 𝔅 E L C T e).
   Proof. intros ?? EQ. unfold typed_body. do 18 f_equiv. apply EQ. Qed.
 
-  Lemma typed_body_impl {𝔄l 𝔅} (tr tr': predl_trans' 𝔄l 𝔅) E L
+  Lemma typed_body_impl {𝔄l 𝔅} (tr tr': proph (predl_trans' 𝔄l 𝔅)) E L
       (C: cctx 𝔅) (T: tctx 𝔄l) e :
-    (∀post vl, tr post vl → tr' post vl) →
+    (∀π post vl, tr π post vl → tr' π post vl) →
     typed_body E L C T e tr' ⊢ typed_body E L C T e tr.
   Proof.
     move=> Imp. rewrite /typed_body. do 16 f_equiv=>/=. do 2 f_equiv. move=> ?.
@@ -33,7 +33,7 @@ Section typing.
   Lemma typed_body_tctx_incl {𝔄l 𝔅l ℭ} tr' tr (T: tctx 𝔄l) (T': tctx 𝔅l) E L
       (C: cctx ℭ) e :
     tctx_incl E L T T' tr' →
-    typed_body E L C T' e tr -∗ typed_body E L C T e (tr' ∘ tr).
+    typed_body E L C T' e tr -∗ typed_body E L C T e (λ π, (tr' π) ∘ (tr π)).
   Proof.
     iIntros ([? In]) "e". iIntros (???) "#LFT TIME #PROPH #UNIQ #E Na L C T Obs".
     iMod (In with "LFT PROPH UNIQ E L T Obs") as (?) "(L & T' & Obs)".
@@ -42,11 +42,11 @@ Section typing.
 
   (** Instruction *)
   Definition typed_instr {𝔄l 𝔅l} (E: elctx) (L: llctx)
-    (T: tctx 𝔄l) (e: expr) (T': val → tctx 𝔅l) (tr: predl_trans 𝔄l 𝔅l) : Prop :=
+    (T: tctx 𝔄l) (e: expr) (T': val → tctx 𝔅l) (tr: proph (predl_trans 𝔄l 𝔅l)) : Prop :=
     ∀tid postπ vπl, lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid T vπl -∗
-      ⟨π, tr (postπ π) (vπl -$ π)⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
-        llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, postπ π (vπl' -$ π)⟩ }}.
+      ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
+        llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, (postπ π) (vπl' -$ π)⟩ }}.
   Global Arguments typed_instr {_ _} _ _ _ _%_E _ _%_type.
 
   (** Writing and Reading *)
@@ -61,7 +61,7 @@ Section typing.
         llctx_interp L qL ∗ ty'.(ty_own) (st ∘ vπ ⊛ wπ) (S db') tid [v].
   Global Arguments typed_write {_ _ _ _} _ _ _%_T _%_T _%_T _%_T _%_type _%_type.
 
-  (* Technically speaking, we could remvoe the vl quantifiaction here and use
+  (* Technically speaking, we could remove the vl quantifiaction here and use
      mapsto_pred instead (i.e., l ↦∗: ty.(ty_own) tid). However, that would
      make work for some of the provers way harder, since they'd have to show
      that nobody could possibly have changed the vl (because only half the
@@ -75,12 +75,12 @@ Section typing.
   Global Arguments typed_read {_ _ _} _ _ _%_T _%_T _%_T _ _%_type.
 
   Definition typed_instr_ty {𝔄l 𝔅} (E: elctx) (L: llctx)
-    (T: tctx 𝔄l) (e: expr) (ty: type 𝔅) (tr: pred' 𝔅 → predl 𝔄l) : Prop :=
-    typed_instr E L T e (λ v, +[v ◁ ty]) (λ post al, tr (λ b, post -[b]) al).
+    (T: tctx 𝔄l) (e: expr) (ty: type 𝔅) (tr: proph (pred' 𝔅 → predl 𝔄l)) : Prop :=
+    typed_instr E L T e (λ v, +[v ◁ ty]) (λ π post al, tr π (λ b, post -[b]) al).
   Global Arguments typed_instr_ty {_ _} _ _ _ _%_E _%_T _%_type.
 
   Definition typed_val {𝔄} (v: val) (ty: type 𝔄) (a: 𝔄) : Prop :=
-    ∀E L, typed_instr_ty E L +[] (of_val v) ty (λ post _, post a).
+    ∀E L, typed_instr_ty E L +[] (of_val v) ty (λ _ post _, post a).
   Global Arguments typed_val {_} _%_V _%_T _%_type.
 
   (* This lemma is helpful for specifying the predicate transformer. *)
@@ -94,7 +94,7 @@ Section typing.
     typed_body E L C T e tr -∗
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
-    ⟨π, tr (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
+    ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
   Proof.
     iIntros "Bd LFT TIME PROPH UNIQ E Na L C T Obs".
     iApply ("Bd" with "LFT TIME PROPH UNIQ E Na L C T Obs").
@@ -113,12 +113,12 @@ Section typing.
 
   (* [type_dep_cond] lets typing deduction depend on dynamic values,
     requiring some precondition on them *)
-  Lemma type_dep_cond {𝔄l A 𝔅l ℭl 𝔇} (Φ: pred' A) (Tx: tctx 𝔄l) (f: _ → A)
+  Lemma type_dep_cond {𝔄l A 𝔅l ℭl 𝔇} (Φ: proph (pred' A)) (Tx: tctx 𝔄l) (f: _ → A)
       E L (T: tctx 𝔅l) (T': tctx ℭl) (C: cctx 𝔇) e trx tr :
     Closed [] e → tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f →
-    (∀a: A, ⌜Φ a⌝ -∗ typed_body E L C (Tx h++ T') e (tr a)) -∗
-    typed_body E L C T (Skip;; e) (trx ∘ (λ post acl,
-      let a := f (psepl acl) in Φ a ∧ tr a post acl))%type.
+    (∀ π a, ⌜Φ π a⌝ -∗ typed_body E L C (Tx h++ T') e (λ π, tr π a)) -∗
+    typed_body E L C T (Skip;; e) (λ π, (trx π) ∘ (λ post acl,
+      let a := f (psepl acl) in Φ π a ∧ tr π a post acl))%type.
   Proof.
     iIntros (?? Rl) "e". iApply (typed_body_tctx_incl trx); [done|].
     iIntros (? acπl ?) "#LFT #TIME #PROPH UNIQ #E Na L C".
@@ -129,7 +129,7 @@ Section typing.
     wp_seq. iIntros "(%Eq & L & Tx) !>". move: Eq=> [a Eq]. wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %[π₀ Obs]; [done|].
     move: (equal_f Eq π₀) Obs=>/= + [+_]. rewrite papply_app papp_sepl=>/= -> Φa.
-    iApply ("e" $! a Φa _ (_-++_)  with "LFT TIME PROPH UNIQ E Na L C [$Tx $T'] []").
+    iApply ("e" $! π₀ a Φa _ (_-++_)  with "LFT TIME PROPH UNIQ E Na L C [$Tx $T'] []").
     iApply proph_obs_impl; [|done]=>/= π[_ +]. move: (equal_f Eq π)=>/= <-.
     by rewrite papply_app papp_sepl.
   Qed.
@@ -139,14 +139,14 @@ Section typing.
   Lemma type_dep {𝔄l A 𝔅l ℭl 𝔇} (Tx: tctx 𝔄l) (f: _ → A)
       E L (T: tctx 𝔅l) (T': tctx ℭl) (C: cctx 𝔇) e trx tr :
     Closed [] e → tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f →
-    (∀a: A, typed_body E L C (Tx h++ T') e (tr a)) -∗
-    typed_body E L C T (Skip;; e) (trx ∘ (λ post acl,
-      let a := f (psepl acl) in tr a post acl))%type.
+    (∀a: A, typed_body E L C (Tx h++ T') e (λ π, tr π a)) -∗
+    typed_body E L C T (Skip;; e) (λ π, (trx π) ∘ (λ post acl,
+      let a := f (psepl acl) in tr π a post acl))%type.
   Proof.
     iIntros (???) "e". iApply (typed_body_tctx_incl trx); [done|].
     iApply typed_body_impl; last first.
-    { iApply (type_dep_cond (const True)); [apply tctx_incl_refl|done|].
-      iIntros (a ?). iApply ("e" $! a). }
+    { iApply (type_dep_cond (const (const True))); [apply tctx_incl_refl|done|].
+      iIntros (? a ??). iApply ("e" $! a). }
     move=>/= ???. by split.
   Qed.
 
@@ -154,8 +154,8 @@ Section typing.
       (T: tctx ℭl) (C: cctx 𝔇) xb e e' E L :
     Closed (xb :b: []) e' → typed_instr E L T1 e T2 tr →
     (∀v: val, typed_body E L C (T2 v h++ T) (subst' xb v e') tr') -∗
-    typed_body E L C (T1 h++ T) (let: xb := e in e') (λ post acl,
-      let '(al, cl) := psep acl in tr (λ bl, tr' post (bl -++ cl)) al).
+    typed_body E L C (T1 h++ T) (let: xb := e in e') (λ π post acl,
+      let '(al, cl) := psep acl in tr π (λ bl, tr' π post (bl -++ cl)) al).
   Proof.
     iIntros "% %Inst e'" (? vπl2 ?). move: (papp_ex vπl2)=> [vπl[vπl'->]].
     iIntros "#LFT #TIME #PROPH #UNIQ #E Na L C [T1 T] Obs". wp_bind e.
@@ -167,11 +167,12 @@ Section typing.
     iApply proph_obs_eq; [|done]=>/= ?. by rewrite papply_app papp_sepr.
   Qed.
 
-  Lemma type_let {𝔄l 𝔅l ℭl 𝔇l 𝔈} (T1: tctx 𝔄l) (T2: val → tctx 𝔅l) tr tr' trx
-    (T: tctx ℭl) (T': tctx 𝔇l) E L (C: cctx 𝔈) xb e e' tr_res :
+  Lemma type_let {𝔄l 𝔅l ℭl 𝔇l 𝔈} (T1: tctx 𝔄l) (T2: val → tctx 𝔅l)
+    tr tr' trx (T: tctx ℭl) (T': tctx 𝔇l) E L (C: cctx 𝔈) xb e e' tr_res:
     Closed (xb :b: []) e' → typed_instr E L T1 e T2 tr →
-    tctx_extract_ctx E L T1 T T' trx → tr_res ≡ trx ∘ (trans_upper tr ∘ tr') →
-    (∀v: val, typed_body E L C (T2 v h++ T') (subst' xb v e') tr') -∗
+    tctx_extract_ctx E L T1 T T' trx →
+    tr_res ≡ (λ π, trx π ∘ (trans_upper tr π ∘ tr' π)) →
+    (∀ v: val, typed_body E L C (T2 v h++ T') (subst' xb v e') tr') -∗
     typed_body E L C T (let: xb := e in e') tr_res.
   Proof.
     iIntros (???->) "?". iApply (typed_body_tctx_incl trx); [done|].
@@ -181,7 +182,7 @@ Section typing.
   Lemma type_val {𝔄 𝔅l ℭ} v (a: 𝔄) ty (T: tctx 𝔅l) E L (C: cctx ℭ) xb e tr :
     Closed (xb :b: []) e → typed_val v ty a →
     (∀v': val, typed_body E L C (v' ◁ ty +:: T) (subst' xb v' e) tr) -∗
-    typed_body E L C T (let: xb := v in e) (λ post bl, tr post (a -:: bl)).
+    typed_body E L C T (let: xb := v in e) (λ π post bl, tr π post (a -:: bl)).
   Proof.
     iIntros (? Val) "?". iApply type_let; [apply Val|solve_typing|done..].
   Qed.
@@ -193,8 +194,8 @@ Section typing.
     Closed (xb :b: []) e → (∀b, typed_val v ty (a b)) →
     tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f →
     (∀v': val, typed_body E L C (v' ◁ ty +:: Tx h++ T') (subst' xb v' e) tr) -∗
-    typed_body E L C T (Skip;; let: xb := v in e) (trx ∘
-      (λ post bdl, let '(bl, dl) := psep bdl in tr post (a (f bl) -:: bdl))).
+    typed_body E L C T (Skip;; let: xb := v in e) (λ π, (trx π) ∘
+      (λ post bdl, let '(bl, dl) := psep bdl in tr π post (a (f bl) -:: bdl))).
   Proof.
     iIntros (? Val ??) "e". iApply typed_body_impl; last first.
     { iApply type_dep; [ |done|done|].
@@ -208,7 +209,8 @@ Section typing.
   Lemma type_seq {𝔄l 𝔅l ℭl 𝔇l 𝔈} (T1: tctx 𝔄l) (T2: tctx 𝔅l)
     (T: tctx ℭl) (T': tctx 𝔇l) E L (C: cctx 𝔈) e e' tr tr' trx tr_res :
     Closed [] e' → typed_instr E L T1 e (const T2) tr →
-    tctx_extract_ctx E L T1 T T' trx → tr_res ≡ trx ∘ (trans_upper tr ∘ tr') →
+    tctx_extract_ctx E L T1 T T' trx →
+    tr_res ≡ (λ π, trx π ∘ (trans_upper tr π ∘ tr' π)) →
     typed_body E L C (T2 h++ T') e' tr' -∗ typed_body E L C T (e;; e') tr_res.
   Proof. iIntros. iApply (type_let _ (const T2))=>//. by iIntros. Qed.
 
@@ -228,7 +230,7 @@ Section typing.
     Closed [] e →
     resolve_unblock_tctx E (κ ⊑ₗ κl :: L) κ T T' tru → unblock_tctx E L κ T' T'' →
     typed_body E L C T'' e tr -∗
-    typed_body E (κ ⊑ₗ κl :: L) C T (Endlft;; e) (tru ∘ tr).
+    typed_body E (κ ⊑ₗ κl :: L) C T (Endlft;; e) (λ π, (tru π) ∘ (tr π)).
   Proof.
     iIntros (? RslvU Un) "e %%% #LFT #TIME #PROPH UNIQ #E Na L' C T Obs".
     wp_bind Skip. iMod (RslvU with "LFT PROPH E L' T Obs") as (??) "[⧖ ToT']".
@@ -250,7 +252,7 @@ Section typing.
   (** Explicit resolution of a path *)
   Lemma type_resolve_instr {𝔄} p (ty: type 𝔄) Φ E L :
     resolve E L ty Φ →
-    typed_instr E L +[p ◁ ty] Skip (λ _, +[]) (λ post '-[a], Φ a → post -[]).
+    typed_instr E L +[p ◁ ty] Skip (λ _, +[]) (λ π post '(a -:: _), Φ a π → post -[]).
   Proof.
     iIntros (Rslv ??[?[]]) "LFT TIME PROPH _ E $ L /=[(%&%&%& ⧖ & ty) _] Obs".
     iDestruct (Rslv ⊤ with "LFT PROPH E L ty") as "Upd"; [done|].
@@ -265,14 +267,14 @@ Section typing.
     Closed [] e → tctx_extract_ctx E L +[p ◁ ty] T T' trx → resolve E L ty Φ →
     typed_body E L C T' e tr -∗
     typed_body E L C T (Skip;; e)
-      (trx ∘ (λ post '(a -:: cl), Φ a → tr post cl))%type.
+      (λ π, (trx π) ∘ (λ post '(a -:: cl), Φ a π → tr π post cl))%type.
   Proof.
     iIntros (? Extr ?) "?". iApply type_seq; [by eapply type_resolve_instr|done| |done].
-    move: Extr=> [Htrx _]??/=. apply Htrx. by case.
+    move: Extr=> [Htrx _]??/=. apply Htrx; [ done |]. by case.
   Qed.
 
   Lemma type_path_instr {𝔄} p (ty: type 𝔄) E L :
-    typed_instr_ty E L +[p ◁ ty] p ty (λ post '-[v], post v).
+    typed_instr_ty E L +[p ◁ ty] p ty (λ _ post '-[v], post v).
   Proof.
     iIntros (??[vπ[]]) "_ _ _ _ _ $$ [T _] Obs". iApply (wp_hasty with "T").
     iIntros (v d _) "??". iExists -[vπ]. do 2 (iSplit; [|done]). iExists v, d.
@@ -283,17 +285,17 @@ Section typing.
     (C: cctx 𝔇) x p e trx tr E L :
     Closed (x :b: []) e → tctx_extract_ctx E L +[p ◁ ty] T T' trx →
     (∀v: val, typed_body E L C (v ◁ ty +:: T') (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := p in e) (trx ∘ tr).
+    typed_body E L C T (let: x := p in e) (λ π, (trx π) ∘ (tr π)).
   Proof.
     iIntros (? Extr) "?". iApply type_let; [by eapply type_path_instr|done| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case.
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case.
   Qed.
 
   Lemma type_assign_instr {𝔄 𝔅 𝔄' 𝔅'} (ty: type 𝔄) (tyb: type 𝔅)
                           (ty': type 𝔄') (tyb': type 𝔅') gt st Φ p pb E L :
     typed_write E L ty tyb ty' tyb' gt st → resolve' E L tyb Φ →
     typed_instr E L +[p ◁ ty; pb ◁ tyb'] (p <- pb) (λ _, +[p ◁ ty'])
-      (λ post '-[a; b], Φ (gt a) (post -[st a b])).
+      (λ π post '-[a; b], Φ π (gt a) (post -[st a b])).
   Proof.
     iIntros ([Eq Wrt] Rslv ?? (vπ & wπ &[]))
       "#LFT #TIME PROPH UNIQ #E $ [L L'] (p & pb & _) Obs".
@@ -323,17 +325,17 @@ Section typing.
     typed_write E L ty tyb ty' tyb' gt st → resolve' E L tyb Φ →
     typed_body E L C (p ◁ ty' +:: T') e tr -∗
     typed_body E L C T (p <- pb;; e)
-      (trx ∘ (λ post '(a -:: b -:: bl), Φ (gt a) (tr post (st a b -:: bl)))).
+      (λ π, (trx π) ∘ (λ post '(a -:: b -:: bl), Φ π (gt a) (tr π post (st a b -:: bl)))).
   Proof.
     iIntros (? Extr ??) "?". iApply type_seq; [by eapply type_assign_instr|done| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case=> [?[??]].
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case=> [?[??]].
   Qed.
 
   Lemma type_deref_instr {𝔄 𝔅 𝔄'} (ty: type 𝔄) (tyb: type 𝔅) (ty': type 𝔄')
                                     gt st p E L :
     tyb.(ty_size) = 1%nat → typed_read E L ty tyb ty' gt st →
     typed_instr E L +[p ◁ ty] (!p) (λ v, +[v ◁ tyb; p ◁ ty'])
-      (λ post '-[a], post -[gt a; st a]).
+      (λ _ post '-[a], post -[gt a; st a]).
   Proof.
     move=> Sz Rd. iIntros (??[vπ[]]) "LFT _ _ _ E Na L [p _] ?".
     wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "#? ty".
@@ -351,10 +353,10 @@ Section typing.
     typed_read E L ty tyb ty' gt st → tyb.(ty_size) = 1%nat →
     (∀v: val, typed_body E L C (v ◁ tyb +:: p ◁ ty' +:: T') (subst' x v e) tr) -∗
     typed_body E L C T (let: x := !p in e)
-      (trx ∘ (λ post '(a -:: al), tr post (gt a -:: st a -:: al))).
+      (λ π, (trx π) ∘ (λ post '(a -:: al), tr π post (gt a -:: st a -:: al))).
   Proof.
     iIntros (? Extr ??) "?". iApply type_let; [by eapply type_deref_instr|done| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case.
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case.
   Qed.
 
   Lemma type_memcpy_instr {𝔄 𝔄' 𝔅 𝔅' ℭ ℭ'} (tyw: type 𝔄) (tyw': type 𝔄')
@@ -364,7 +366,7 @@ Section typing.
     typed_read E L tyr tyb' tyr' gtr str → n = tyb'.(ty_size) →
     typed_instr E L +[pw ◁ tyw; pr ◁ tyr] (pw <-{n} !pr)
       (λ _, +[pw ◁ tyw'; pr ◁ tyr'])
-      (λ post '-[a; b], Φ (gtw a) (post -[stw a (gtr b); str b])).
+      (λ π post '-[a; b], Φ π (gtw a) (post -[stw a (gtr b); str b])).
   Proof.
     iIntros ([Eq Wrt] Rslv Rd ->??(?&?&[]))
       "/= #LFT #TIME PROPH UNIQ #E Na [[L L'] L''] (pw & pr &_) Obs".
@@ -396,11 +398,11 @@ Section typing.
     typed_read E L tyr tyb' tyr' gtr str → n = tyb'.(ty_size) →
     typed_body E L C (pw ◁ tyw' +:: pr ◁ tyr' +:: T') e tr -∗
     typed_body E L C T (pw <-{n} !pr;; e)
-      (trx ∘ (λ post '(a -:: b -:: bl),
-                Φ (gtw a) (tr post (stw a (gtr b) -:: str b -:: bl)))).
+      (λ π, (trx π) ∘ (λ post '(a -:: b -:: bl),
+                Φ π (gtw a) (tr π post (stw a (gtr b) -:: str b -:: bl)))).
   Proof.
     iIntros (? Extr ????) "?". iApply type_seq; [by eapply type_memcpy_instr|done| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case=> [?[??]].
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case=> [?[??]].
   Qed.
 End typing.
 

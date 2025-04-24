@@ -13,7 +13,7 @@ Section bool.
   Global Instance bool_send: Send bool_ty.
   Proof. done. Qed.
 
-  Lemma bool_resolve E L : resolve E L bool_ty (const True).
+  Lemma bool_resolve E L : resolve E L bool_ty (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma type_bool_instr (b: bool) : typed_val #b bool_ty b.
@@ -26,13 +26,13 @@ Section bool.
   Lemma type_bool {𝔄l 𝔅} (b: bool) (T: tctx 𝔄l) x e tr E L (C: cctx 𝔅) :
     Closed (x :b: []) e →
     (∀v: val, typed_body E L C (v ◁ bool_ty +:: T) (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := #b in e) (λ post al, tr post (b -:: al)).
+    typed_body E L C T (let: x := #b in e) (λ π post al, tr π post (b -:: al)).
   Proof.
     iIntros. iApply type_let; [apply type_bool_instr|solve_typing|done..].
   Qed.
 
   Lemma type_nd_bool_instr E L :
-    typed_instr_ty E L +[] NdBool bool_ty (λ post '-[], ∀b, post b).
+    typed_instr_ty E L +[] NdBool bool_ty (λ _ post '-[], ∀b, post b).
   Proof.
     iIntros (???) "_ _ _ _ _ $$ _ #?". iMod persistent_time_receipt_0 as "⧖".
     wp_nd_int z. wp_op. iExists -[const _]. rewrite right_id tctx_hasty_val'; [|done].
@@ -44,7 +44,7 @@ Section bool.
     Closed (x :b: []) e →
     (∀v: val, typed_body E L C (v ◁ bool_ty +:: T) (subst' x v e) tr) -∗
     typed_body E L C T (let: x := NdBool in e)
-      (λ post al, ∀b, tr post (b -:: al))%type.
+      (λ π post al, ∀b, tr π post (b -:: al))%type.
   Proof.
     iIntros. by iApply type_let; [apply type_nd_bool_instr|solve_typing| |done].
   Qed.
@@ -53,7 +53,7 @@ Section bool.
     tctx_extract_ctx E L +[p ◁ bool_ty] T T' trx →
     typed_body E L C T' e1 tr1 -∗ typed_body E L C T' e2 tr2 -∗
     typed_body E L C T (if: p then e1 else e2)
-      (trx ∘ (λ post '(b -:: vl), if b then tr1 post vl else tr2 post vl)).
+      (λ π, (trx π) ∘ (λ post '(b -:: vl), if b then tr1 π post vl else tr2 π post vl)).
   Proof.
     iIntros (?) "e1 e2". iApply typed_body_tctx_incl; [done|]=>/=.
     iIntros (?[??]?) "/= #LFT #TIME #PROPH #UNIQ #E Na L C [p T] Obs".

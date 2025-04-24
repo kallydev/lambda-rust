@@ -26,8 +26,11 @@ Definition thread_id := na_inv_pool_name.
 
 (** * Type *)
 
+(* TODO: [VL] Delete |={E}▷=>^d *)
 Record type `{!typeG Σ} 𝔄 := {
   ty_size: nat;  ty_lfts: list lft;  ty_E: elctx;
+
+  (* TODO: [VL] Change (proph 𝔄) into 𝔄 *)
   ty_own: proph 𝔄 → nat → thread_id → list val → iProp Σ;
   ty_shr: proph 𝔄 → nat → lft → thread_id → loc → iProp Σ;
 
@@ -58,6 +61,7 @@ Record type `{!typeG Σ} 𝔄 := {
     κ ⊑ lft_intersect_list ty_lfts -∗ &{κ} (l ↦∗: ty_own vπ d tid) -∗ q.[κ]
     ={E}=∗ |={E}▷=>^d |={E}=> ty_shr vπ d κ tid l ∗ q.[κ];
 
+  (* TODO: [VL] Delete these constraints *)
   ty_own_proph E vπ d tid vl κ q : ↑lftN ⊆ E → lft_ctx -∗
     κ ⊑ lft_intersect_list ty_lfts -∗ ty_own vπ d tid vl -∗ q.[κ]
     ={E}=∗ |={E}▷=>^d |={E}=> ∃ξl q', ⌜vπ ./ ξl⌝ ∗
@@ -265,11 +269,15 @@ Section ofe.
     (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡ ty'.(ty_shr) vπ d κ tid l) →
     type_equiv' ty ty'.
   Global Instance type_equiv {𝔄} : Equiv (type 𝔄) := type_equiv'.
-  Inductive type_dist' {𝔄} (n: nat) (ty ty': type 𝔄) : Prop := TypeDist:
-    ty.(ty_size) = ty'.(ty_size) → ty.(ty_lfts) = ty'.(ty_lfts) → ty.(ty_E) = ty'.(ty_E) →
-    (∀vπ d tid vs, ty.(ty_own) vπ d tid vs ≡{n}≡ ty'.(ty_own) vπ d tid vs) →
-    (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡{n}≡ ty'.(ty_shr) vπ d κ tid l) →
-    type_dist' n ty ty'.
+
+  Inductive type_dist' {𝔄} (n: nat) (ty ty': type 𝔄) : Prop :=
+    TypeDist:
+      ty.(ty_size) = ty'.(ty_size) →
+      ty.(ty_lfts) = ty'.(ty_lfts) →
+      ty.(ty_E) = ty'.(ty_E) →
+      (∀vπ d tid vs, ty.(ty_own) vπ d tid vs ≡{n}≡ ty'.(ty_own) vπ d tid vs) →
+      (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡{n}≡ ty'.(ty_shr) vπ d κ tid l) →
+        type_dist' n ty ty'.
   Global Instance type_dist {𝔄} : Dist (type 𝔄) := type_dist'.
 
   Definition type_unpack {𝔄} (ty: type 𝔄)
@@ -776,31 +784,31 @@ End traits.
 
 (** * resolve *)
 
-Definition resolve `{!typeG Σ} {𝔄} (E: elctx) (L: llctx) (ty: type 𝔄) (Φ: 𝔄 → Prop) : Prop :=
+Definition resolve `{!typeG Σ} {𝔄} (E: elctx) (L: llctx) (ty: type 𝔄) (Φ: 𝔄 → proph Prop) : Prop :=
   ∀F qL vπ d tid vl, ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗
-    ty.(ty_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Φ (vπ π)⟩ ∗ llctx_interp L qL.
+    ty.(ty_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Φ (vπ π) π⟩ ∗ llctx_interp L qL.
 Global Instance: Params (@resolve) 3 := {}.
 
 Definition resolvel `{!typeG Σ} {𝔄l} (E: elctx) (L: llctx) (tyl: typel 𝔄l)
-                 (Φl: plist (λ 𝔄, 𝔄 → Prop) 𝔄l) : Prop :=
+                 (Φl: plist (λ 𝔄, 𝔄 → proph Prop) 𝔄l) : Prop :=
   HForall_1 (λ _, resolve E L) tyl Φl.
 
 Definition resolve' `{!typeG Σ} {𝔄} (E: elctx) (L: llctx) (ty: type 𝔄)
-                 (Φ: 𝔄 → Prop → Prop) :=
-  resolve E L ty (λ a, ∀φ, Φ a φ → φ).
+                 (Φ: proph (𝔄 → Prop → Prop)) :=
+  resolve E L ty (λ a π, ∀φ, Φ π a φ → φ).
 
 Section resolve.
   Context `{!typeG Σ}.
 
-  Lemma resolve_just {𝔄} (ty: type 𝔄) E L : resolve E L ty (const True).
+  Lemma resolve_just {𝔄} (ty: type 𝔄) E L : resolve E L ty (const (const True)).
   Proof.
     move=> > ?. iIntros "_ _ _ $ _!>". iApply step_fupdN_full_intro.
     by iApply proph_obs_true.
   Qed.
 
-  Lemma resolve_impl {𝔄} (ty: type 𝔄) E L (Φ Φ': 𝔄 → Prop) :
-    resolve E L ty Φ → (∀a, Φ a → Φ' a) → resolve E L ty Φ'.
+  Lemma resolve_impl {𝔄} (ty: type 𝔄) E L (Φ Φ': 𝔄 → proph Prop) :
+    resolve E L ty Φ → (∀a π, Φ a π → Φ' a π) → resolve E L ty Φ'.
   Proof.
     move=> Rslv Imp > ?. iIntros "LFT PROPH E L ty".
     iMod (Rslv with "LFT PROPH E L ty") as "ToObs"; [done|].
@@ -815,11 +823,11 @@ Section resolve.
   Proof. by constructor. Qed.
 
   Lemma resolve'_post {𝔄} (ty: type 𝔄) E L Φ :
-    resolve E L ty Φ → resolve' E L ty (λ a φ, Φ a → φ).
-  Proof. move=> ?. eapply resolve_impl; [done|]=>/= ??? Imp. by apply Imp. Qed.
+    resolve E L ty Φ → resolve' E L ty (λ π a φ, Φ a π → φ).
+  Proof. move=> ?. eapply resolve_impl; [done|]=>/= ???? Imp. by apply Imp. Qed.
 
   Lemma resolve'_just {𝔄} (ty: type 𝔄) E L Φ :
-    resolve E L ty (const Φ) → resolve' E L ty (const id).
+    resolve E L ty (const Φ) → resolve' E L ty (λ _, const id).
   Proof. move=> _. by eapply resolve_impl; [apply resolve_just|]=>/=. Qed.
 End resolve.
 

@@ -1,4 +1,4 @@
-From lrust.typing Require Import programs type typing.
+From lrust.typing Require Import programs type own.
 Set Default Proof Using "Type".
 
 Section snapshot.

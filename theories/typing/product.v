@@ -43,7 +43,7 @@ Section product.
   Global Instance unit0_sync : Sync unit0.
   Proof. done. Qed.
 
-  Lemma unit0_resolve E L : resolve E L unit0 (const True).
+  Lemma unit0_resolve E L : resolve E L unit0 (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma unit0_real E L : real E L unit0 id.
@@ -162,7 +162,7 @@ Section typing.
     ().(ty_shr) vπ d κ tid l ⊣⊢ True.
   Proof. by rewrite /unit_ty mod_ty_shr. Qed.
 
-  Lemma unit_resolve E L : resolve E L () (const True).
+  Lemma unit_resolve E L : resolve E L () (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Hint Resolve unit0_real : lrust_typing.
@@ -272,7 +272,7 @@ Section typing.
 
   Lemma prod_resolve {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅) Φ Φ' E L :
     resolve E L ty Φ → resolve E L ty' Φ' →
-    resolve E L (ty * ty') (λ '(a, b), Φ a ∧ Φ' b).
+    resolve E L (ty * ty') (λ '(a, b) π, Φ a π ∧ Φ' b π).
   Proof.
     iIntros (Rslv Rslv' ?? vπ ????) "#LFT #PROPH #E [L L'] (%&%&->& ty & ty')".
     iMod (Rslv with "LFT PROPH E L ty") as "ToObs"; [done|].
@@ -283,22 +283,24 @@ Section typing.
   Qed.
 
   Lemma prod_resolve_just {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅) E L :
-    resolve E L ty (const True) → resolve E L ty' (const True) →
-    resolve E L (ty * ty') (const True).
+    resolve E L ty (const (const True)) → resolve E L ty' (const (const True)) →
+    resolve E L (ty * ty') (const (const True)).
   Proof. move=> ??. apply resolve_just. Qed.
 
   Hint Resolve prod_resolve : lrust_typing.
+
   Lemma xprod_resolve {𝔄l} (tyl: typel 𝔄l) Φl E L :
     resolvel E L tyl Φl →
-    resolve E L (Π! tyl) (λ al, pforall (λ _, uncurry ($)) (pzip Φl al)).
+    resolve E L (Π! tyl)
+      (λ al π, pforall (λ _, uncurry ($)) (pzip_with (λ _ x y, ((λ s, x s π), y)) Φl al)).
   Proof.
     elim; [eapply resolve_impl; [apply resolve_just|done]|]=>/= *.
-    by eapply resolve_impl; [solve_typing|]=>/= [[??][??]].
+    by eapply resolve_impl; [solve_typing|]=>/= [[??]?[??]].
   Qed.
 
   Lemma xprod_resolve_just {𝔄l} (tyl: typel 𝔄l) E L :
-    HForall (λ _ ty, resolve E L ty (const True)) tyl →
-    resolve E L (Π! tyl) (const True).
+    HForall (λ _ ty, resolve E L ty (const (const True))) tyl →
+    resolve E L (Π! tyl) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma prod_real {𝔄 𝔅 ℭ 𝔇} ty ty' (f: 𝔄 → ℭ) (g: 𝔅 → 𝔇) E L :

@@ -23,6 +23,13 @@ Implicit Type (ξ ζ: proph_var) (ξl ζl: list proph_var) (π: proph_asn).
 Global Instance proph_asn_inhabited: Inhabited proph_asn.
 Proof. apply populate. case=> ??. apply inhabitant. Qed.
 
+Global Instance proph_asn_equiv: Equiv proph_asn :=
+  fun x x0 => (∀ ξ, x ξ = x0 ξ).
+
+Global Instance proph_equiv A : Equiv A → Equiv (proph A) :=
+  fun x => pointwise_relation _ (x).
+
+
 (** * Prophecy Dependency *)
 
 Local Definition proph_asn_eqv ξl π π' := ∀ξ, ξ ∈ ξl → π ξ = π' ξ.

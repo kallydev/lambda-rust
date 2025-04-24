@@ -23,37 +23,49 @@ Notation predl 𝔄l := (pred' (plist of_syn_type 𝔄l)).
 Notation predl_trans 𝔄l 𝔅l := (predl 𝔅l → predl 𝔄l).
 Notation predl_trans' 𝔄l 𝔅 := (pred' 𝔅 → predl 𝔄l).
 
-Global Instance pred'_equiv A : Equiv (pred' A) := pointwise_relation _ (↔).
+Global Instance pred'_equiv A : Equiv (pred' A) :=
+  pointwise_relation _ (↔).
 Global Instance predl_trans_equiv 𝔄l 𝔅l : Equiv (predl_trans 𝔄l 𝔅l) :=
-  pointwise_relation _ (pointwise_relation _ (↔)).
+  pointwise_relation _ (≡).
 Global Instance predl_trans'_equiv 𝔄l 𝔅 : Equiv (predl_trans' 𝔄l 𝔅) :=
-  pointwise_relation _ (pointwise_relation _ (↔)).
+  pointwise_relation _ (≡).
 
 Notation predₛ 𝔄 := (𝔄 → Propₛ)%ST.
 Notation predlₛ 𝔄l := (predₛ (Π! 𝔄l))%ST.
 Notation predl_trans'ₛ 𝔄l 𝔅 := (predₛ 𝔅 → predlₛ 𝔄l)%ST.
 
-Definition trans_app {𝔄l 𝔅l ℭl 𝔇l} (tr: predl_trans 𝔄l 𝔅l) (tr': predl_trans ℭl 𝔇l)
-  : predl_trans (𝔄l ++ ℭl) (𝔅l ++ 𝔇l) := λ post acl,
-  let '(al, cl) := psep acl in tr (λ bl, tr' (λ dl, post (bl -++ dl)) cl) al.
+Definition trans_app {𝔄l 𝔅l ℭl 𝔇l}
+  (tr: proph (predl_trans 𝔄l 𝔅l)) (tr': proph (predl_trans ℭl 𝔇l)): proph (predl_trans (𝔄l ++ ℭl) (𝔅l ++ 𝔇l)) :=
+  λ π post acl,
+    let '(al, cl) := psep acl in tr π (λ bl, tr' π (λ dl, post (bl -++ dl)) cl) al.
 
 Global Instance trans_app_proper {𝔄l 𝔅l ℭl 𝔇l} tr tr' :
-  Proper ((≡) ==> (≡)) tr →
-  Proper ((≡) ==> (≡)) tr' →
-  Proper ((≡) ==> (≡)) (@trans_app 𝔄l 𝔅l ℭl 𝔇l tr tr').
-Proof. intros Htr Htr' ????. unfold trans_app. apply Htr=>?. apply Htr'=>? //. Qed.
+  Proper ((≡) ==> (≡) ==> (≡)) tr →
+  Proper ((≡) ==> (≡) ==> (≡)) tr' →
+  Proper ((≡) ==> (≡) ==> (≡)) (@trans_app 𝔄l 𝔅l ℭl 𝔇l tr tr').
+Proof.
+  intros Htr Htr' ????; unfold trans_app.
 
-Definition trans_lower {𝔄l 𝔅l ℭl} (tr: predl_trans 𝔄l 𝔅l)
-  : predl_trans (ℭl ++ 𝔄l) (ℭl ++ 𝔅l) := λ post cal,
-  let '(cl, al) := psep cal in tr (λ bl, post (cl -++ bl)) al.
+  intros ???. apply Htr; [ done |].
+  intros ?. apply Htr'; [ done |].
+  by intros ?.
+Qed.
 
-Definition trans_upper {𝔄l 𝔅l ℭl} (tr: predl_trans 𝔄l 𝔅l)
-  : predl_trans (𝔄l ++ ℭl) (𝔅l ++ ℭl) := λ post acl,
-  let '(al, cl) := psep acl in tr (λ bl, post (bl -++ cl)) al.
+Global Instance const_id_proper {𝔄l} :
+  Proper ((≡) ==> (≡) ==> (≡)) (λ (_ : proph_asn) (x : predl 𝔄l), x).
+Proof. by intros ????. Qed.
 
-Definition trans_tail {ℭ 𝔄l 𝔅l} (tr: predl_trans 𝔄l 𝔅l)
-  : predl_trans (ℭ :: 𝔄l) (ℭ :: 𝔅l) :=
-  λ post '(c -:: al), tr (λ bl, post (c -:: bl)) al.
+Definition trans_lower {𝔄l 𝔅l ℭl} (tr: proph (predl_trans 𝔄l 𝔅l))
+  : proph (predl_trans (ℭl ++ 𝔄l) (ℭl ++ 𝔅l)) := λ π post cal,
+  let '(cl, al) := psep cal in tr π (λ bl, post (cl -++ bl)) al.
+
+Definition trans_upper {𝔄l 𝔅l ℭl} (tr: proph (predl_trans 𝔄l 𝔅l))
+  : proph (predl_trans (𝔄l ++ ℭl) (𝔅l ++ ℭl)) := λ π post acl,
+  let '(al, cl) := psep acl in tr π (λ bl, post (bl -++ cl)) al.
+
+Definition trans_tail {ℭ 𝔄l 𝔅l} (tr: proph (predl_trans 𝔄l 𝔅l))
+  : proph (predl_trans (ℭ :: 𝔄l) (ℭ :: 𝔅l)) :=
+  λ π post '(c -:: al), tr π (λ bl, post (c -:: bl)) al.
 
 Section type_context.
   Context `{!typeG Σ}.
@@ -140,11 +152,11 @@ Section lemmas.
   (** resolveing a Type Context *)
 
   Definition resolve_tctx {𝔄l} (E: elctx) (L: llctx) (T: tctx 𝔄l)
-    (Φ: plist of_syn_type 𝔄l → Prop → Prop) : Prop :=
+    (Φ: plist of_syn_type 𝔄l → proph Prop → proph Prop) : Prop :=
     ∀F q tid vπl, ↑lftN ∪ ↑prophN ⊆ F → lft_ctx -∗ proph_ctx -∗
       elctx_interp E -∗ llctx_interp L q -∗ tctx_interp tid T vπl ={F}=∗
         ∃d, ⧖d ∗ |={F}▷=>^d |={F}=>
-          ⟨π, ∀φ, Φ (vπl -$ π) φ → φ⟩ ∗ llctx_interp L q.
+          ⟨π, ∀φ, Φ (vπl -$ π) φ π → φ π⟩ ∗ llctx_interp L q.
 
   Lemma resolve_tctx_just {𝔄l} E L (T: tctx 𝔄l) : resolve_tctx E L T (const id).
   Proof.
@@ -157,7 +169,7 @@ Section lemmas.
 
   Lemma resolve_tctx_cons_hasty {𝔄 𝔅l} E L p (ty: type 𝔄) Φ (T: tctx 𝔅l) Ψ :
     resolve E L ty Φ → resolve_tctx E L T Ψ →
-    resolve_tctx E L (p ◁ ty +:: T) (λ '(a -:: bl) φ, Φ a → Ψ bl φ).
+    resolve_tctx E L (p ◁ ty +:: T) (λ '(a -:: bl) φ π, Φ a π → Ψ bl φ π).
   Proof.
     iIntros (Rslv Rslv' ???[??]?) "#LFT #PROPH #E [L L₊] /=[(%&%&_& ⧖ & ty) T]".
     iMod (Rslv with "LFT PROPH E L ty") as "ToObs"; [done|].
@@ -176,7 +188,7 @@ Section lemmas.
   Qed.
 
   Lemma resolve_tctx_cons_just_hasty {𝔄 𝔅l} E L p (ty: type 𝔄) (T: tctx 𝔅l) Φ :
-    resolve E L ty (const True) → resolve_tctx E L T Φ →
+    resolve E L ty (const (const True)) → resolve_tctx E L T Φ →
     resolve_tctx E L (p ◁ ty +:: T) (λ '(_ -:: bl), Φ bl).
   Proof. move=> ?. apply resolve_tctx_cons_just. Qed.
 
@@ -222,20 +234,19 @@ Section lemmas.
   Qed.
 
   (** Type Context Inclusion *)
-
   Definition tctx_incl {𝔄l 𝔅l} (E: elctx) (L: llctx) (T: tctx 𝔄l) (T': tctx 𝔅l)
-    (tr: predl_trans 𝔄l 𝔅l) : Prop :=
-    Proper ((≡) ==> (≡)) tr ∧
+    (tr: proph (predl_trans 𝔄l 𝔅l)) : Prop :=
+    Proper ((≡) ==> (≡) ==> (≡)) tr ∧
     ∀q tid vπl postπ,
       lft_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-      tctx_interp tid T vπl -∗ ⟨π, tr (postπ π) (vπl -$ π)⟩
+      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) (vπl -$ π)⟩
       ={⊤}=∗
       ∃vπl', llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π (vπl' -$ π)⟩.
 
   Lemma tctx_incl_impl {𝔄l 𝔅l} (T: tctx 𝔄l) (T': tctx 𝔅l)
-                       (tr tr': predl_trans 𝔄l 𝔅l) E L :
-    tctx_incl E L T T' tr' → (∀post vl, tr post vl → tr' post vl) →
-    Proper ((≡) ==> (≡)) tr →
+                       (tr tr': proph (predl_trans 𝔄l 𝔅l)) E L :
+    tctx_incl E L T T' tr' → (∀post vl π, tr π post vl → tr' π post vl) →
+    Proper ((≡) ==> (≡) ==> (≡)) tr →
     tctx_incl E L T T' tr.
   Proof.
     move=> [? In] Imp. split; [done|].
@@ -245,22 +256,31 @@ Section lemmas.
   Qed.
 
   Lemma tctx_incl_ext {𝔄l 𝔅l} (T: tctx 𝔄l) (T': tctx 𝔅l) tr tr' E L :
-    tctx_incl E L T T' tr' → (∀post vl, tr post vl ↔ tr' post vl) →
+    tctx_incl E L T T' tr' → (∀post vl π, tr post vl π ↔ tr' post vl π) →
     tctx_incl E L T T' tr.
   Proof.
-    move=> In Eq. eapply tctx_incl_impl; [done| |].
-    - move=> ??. by rewrite Eq.
-    - move=> ????. rewrite !Eq. by apply In.
+    intros In Eq.
+    eapply tctx_incl_impl; [done| |].
+    - intros ???.
+      by rewrite Eq.
+    - intros ???????.
+      rewrite !Eq.
+      by apply In.
  Qed.
 
-  Lemma tctx_incl_refl {𝔄l} (T: tctx 𝔄l) E L : tctx_incl E L T T id.
-  Proof. split; [by apply _|]. move=> ?? vπl ?. iIntros. iExists vπl. by iFrame. Qed.
+  Lemma tctx_incl_refl {𝔄l} (T: tctx 𝔄l) E L : tctx_incl E L T T (const id).
+  Proof.
+    split; [ apply _ |].
+    intros ?? vπl ?; iIntros.
+    iExists vπl.
+    by iFrame.
+  Qed.
 
   Lemma tctx_incl_trans {𝔄l 𝔅l ℭl} tr tr' (T1: tctx 𝔄l) (T2: tctx 𝔅l) (T3: tctx ℭl) E L :
-    tctx_incl E L T1 T2 tr → tctx_incl E L T2 T3 tr' → tctx_incl E L T1 T3 (tr ∘ tr').
+    tctx_incl E L T1 T2 tr → tctx_incl E L T2 T3 tr' → tctx_incl E L T1 T3 (λ π, (tr π) ∘ (tr' π)).
   Proof.
     move=> In In'. split.
-    { eapply compose_proper; [apply In|apply In']. }
+    { intros ???. by eapply compose_proper; [apply In|apply In']. }
     iIntros "* #LFT #PROPH #UNIQ #E L T Obs".
     destruct In as [? In]. destruct In' as [? In'].
     iMod (In with "LFT PROPH UNIQ E L T Obs") as (?) "(L & T & Obs)".
@@ -302,36 +322,36 @@ Section lemmas.
     tctx_incl E L T1 T2 tr → tctx_incl E L (t +:: T1) (t +:: T2) (trans_tail tr).
   Proof.
     move=> ?. eapply tctx_incl_ext. { by apply (tctx_incl_frame_l _ _ +[_]). }
-    by move=> ?[??].
+    by move=> ??[??].
   Qed.
 
   Lemma tctx_incl_swap {𝔄 𝔅 𝔄l} (t: tctx_elt 𝔄) (t': tctx_elt 𝔅) (T: tctx 𝔄l) E L :
     tctx_incl E L (t +:: t' +:: T) (t' +:: t +:: T)
-      (λ post '(a -:: b -:: al), post (b -:: a -:: al)).
+      (λ _ post '(a -:: b -:: al), post (b -:: a -:: al)).
   Proof.
-    split; [by intros ??? [? [? ?]]|].
+    split; [by intros ?????? [? [? ?]]|].
     iIntros (??(vπ & vπ' & wπl)?) "_ _ _ _ $ (?&?&?) ?!>".
     iExists (vπ' -:: vπ -:: wπl). iFrame.
   Qed.
 
   Lemma tctx_incl_resolve_head {𝔄 𝔅l} (t: tctx_elt 𝔄) (T: tctx 𝔅l) E L :
-    tctx_incl E L (t +:: T) T (λ post '(_ -:: bl), post bl).
+    tctx_incl E L (t +:: T) T (λ _ post '(_ -:: bl), post bl).
   Proof.
-    split; [by intros ??? [? ?]|].
+    split; [by intros ?????? [? ?]|].
     iIntros (??[??]?) "_ _ _ _ $ [_ T] ? !>". iExists _. by iFrame "T".
   Qed.
 
   Lemma tctx_incl_resolve_lower {𝔄l 𝔅l} (T: tctx 𝔄l) (T': tctx 𝔅l) E L :
-    tctx_incl E L (T h++ T') T (λ post abl, post (psepl abl)).
+    tctx_incl E L (T h++ T') T (λ _ post abl, post (psepl abl)).
   Proof.
-    split; [by intros ????|].
+    split; [by intros ???????|].
     move=> ?? abπl ?. move: (papp_ex abπl)=> [aπl[?->]].
     iIntros "_ _ _ _ $ [T _] ? !>". iExists aπl. iFrame "T".
     iApply proph_obs_eq; [|done]=> ?. by rewrite/= papply_app papp_sepl.
   Qed.
 
   Definition tctx_equiv {𝔄l} (T T': tctx 𝔄l) : Prop :=
-    ∀E L, tctx_incl E L T T' id ∧ tctx_incl E L T' T id.
+    ∀E L, tctx_incl E L T T' (const id) ∧ tctx_incl E L T' T (const id).
 
   Lemma get_tctx_equiv {𝔄l} (T T': tctx 𝔄l) :
     (∀tid vπl, tctx_interp tid T vπl ⊣⊢ tctx_interp tid T' vπl) → tctx_equiv T T'.
@@ -342,15 +362,15 @@ Section lemmas.
 
   Lemma copy_tctx_incl {𝔄 𝔄l} (ty: type 𝔄) `{!Copy ty} (T: tctx 𝔄l) p E L :
     tctx_incl E L (p ◁ ty +:: T) (p ◁ ty +:: p ◁ ty +:: T)
-      (λ post '(a -:: al), post (a -:: a -:: al)).
+      (λ _ post '(a -:: al), post (a -:: a -:: al)).
   Proof.
-    split; [by intros ??? [??]|].
+    split; [by intros ?????? [??]|].
     iIntros (??[vπ wπl]?) "_ _ _ _ $ /=[#? T] Obs !>".
     iExists (vπ -:: vπ -:: wπl). iFrame "Obs T". by iSplit.
   Qed.
 
   Lemma tctx_to_shift_loc_0 {𝔄 𝔅l} (ty: type 𝔄) p (T: tctx 𝔅l) E L :
-    JustLoc ty → tctx_incl E L (p ◁ ty +:: T) (p +ₗ #0 ◁ ty +:: T) id.
+    JustLoc ty → tctx_incl E L (p ◁ ty +:: T) (p +ₗ #0 ◁ ty +:: T) (const id).
   Proof.
     intros JLoc. split; [apply _|].
     - iIntros (??[??]?) "_ _ _ _ $ /=[(%&%& %Ev & ⧖ & ty) T] Obs !>".
@@ -359,7 +379,7 @@ Section lemmas.
   Qed.
 
   Lemma tctx_of_shift_loc_0 {𝔄 𝔅l} (ty: type 𝔄) p (T: tctx 𝔅l) E L :
-    tctx_incl E L (p +ₗ #0 ◁ ty +:: T) (p ◁ ty +:: T) id.
+    tctx_incl E L (p +ₗ #0 ◁ ty +:: T) (p ◁ ty +:: T) (const id).
   Proof.
     split; [apply _|]. iIntros (??[??]?) "_ _ _ _ $ /=[(%&%& %Ev & ⧖ty) T] Obs !>".
     iExists (_-::_). iFrame "T Obs". iExists _, _. iFrame "⧖ty". iPureIntro.
@@ -377,9 +397,9 @@ Section lemmas.
   Lemma subtype_tctx_incl {𝔄 𝔅 𝔄l} ty ty' (f: 𝔄 → 𝔅) (T: tctx 𝔄l) p E L :
     subtype E L ty ty' f →
     tctx_incl E L (p ◁ ty +:: T) (p ◁ ty' +:: T)
-      (λ post '(a -:: al), post (f a -:: al)).
+      (λ _ post '(a -:: al), post (f a -:: al)).
   Proof.
-    intros Sub. split; [by intros ??? [??]|].
+    intros Sub. split; [by intros ?????? [??]|].
     iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%v & %d &%&?& ty) T] Obs /=".
     iDestruct (Sub with "L E") as "#(_ & _ & #InOwn & _)". iModIntro.
     iExists (f ∘ vπ -:: wπl). iFrame "L T Obs". iExists v, d.
@@ -390,9 +410,9 @@ Section lemmas.
                                   `{!Inj (=) (=) f}  κ κ' (T: tctx 𝔄l) p E L :
     subtype E L ty ty' f → lctx_lft_incl E L κ κ' →
     tctx_incl E L (p ◁{κ} ty +:: T) (p ◁{κ'} ty' +:: T)
-      (λ post '(a -:: al), post (f a -:: al)).
+      (λ _ post '(a -:: al), post (f a -:: al)).
   Proof.
-    intros Sub InLft. split; [by intros ??? [??]|].
+    intros Sub InLft. split; [by intros ?????? [??]|].
     iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%v &%& Toty) T] Obs".
     iDestruct (Sub with "L E") as "#(_&_& #InOwn &_)".
     iDestruct (InLft with "L E") as "#κ⊑κ'". iModIntro. iExists (f ∘ vπ -:: wπl).
@@ -406,44 +426,44 @@ Section lemmas.
   (* Extracting from a type context. *)
 
   Definition tctx_extract_elt {𝔄 𝔄l 𝔅l} E L (t: tctx_elt 𝔄)
-    (T: tctx 𝔄l) (T': tctx 𝔅l) (tr: predl_trans 𝔄l (𝔄 :: 𝔅l)) : Prop :=
+    (T: tctx 𝔄l) (T': tctx 𝔅l) (tr: proph (predl_trans 𝔄l (𝔄 :: 𝔅l))) : Prop :=
     tctx_incl E L T (t +:: T') tr.
 
   Lemma tctx_extract_elt_further {𝔄 𝔅 𝔄l 𝔅l}
     (t: tctx_elt 𝔄) (t': tctx_elt 𝔅) (T: tctx 𝔄l) (T': tctx 𝔅l) tr E L :
     tctx_extract_elt E L t T T' tr →
     tctx_extract_elt E L t (t' +:: T) (t' +:: T')
-      (λ post '(b -:: al), tr (λ '(a -:: bl), post (a -:: b -:: bl)) al).
+      (λ π post '(b -:: al), tr π (λ '(a -:: bl), post (a -:: b -:: bl)) al).
   Proof.
     move=> ?. eapply tctx_incl_ext.
     { eapply tctx_incl_trans; by [eapply tctx_incl_tail|apply tctx_incl_swap]. }
-    move=> ?[??]/=. f_equal.
+    move=> ??[??]/=. f_equal.
   Qed.
 
   Lemma tctx_extract_elt_here_copy {𝔄 𝔅 𝔄l} ty ty' (f: 𝔅 → 𝔄) (T: tctx 𝔄l) p p' E L :
     p = p' → Copy ty' → subtype E L ty' ty f →
     tctx_extract_elt E L (p ◁ ty) (p' ◁ ty' +:: T) (p' ◁ ty' +:: T)
-      (λ post '(b -:: al), post (f b -:: b -:: al)).
+      (λ _ post '(b -:: al), post (f b -:: b -:: al)).
   Proof.
     move=> ->??. eapply tctx_incl_ext.
     { by eapply tctx_incl_trans; [apply copy_tctx_incl|apply subtype_tctx_incl]. }
-    by move=> ?[??].
+    by move=> ??[??].
   Qed.
 
   Lemma tctx_extract_elt_here_exact {𝔄 𝔄l} (t: tctx_elt 𝔄) (T: tctx 𝔄l) E L :
-    tctx_extract_elt E L t (t +:: T) T id.
+    tctx_extract_elt E L t (t +:: T) T (const id).
   Proof. apply tctx_incl_refl. Qed.
 
   Lemma tctx_extract_elt_here {𝔄 𝔅 𝔄l} ty ty' (f: 𝔅 → 𝔄) (T: tctx 𝔄l) p E L :
     subtype E L ty' ty f →
     tctx_extract_elt E L (p ◁ ty) (p ◁ ty' +:: T) T
-      (λ post '(b -:: al), post (f b -:: al)).
+      (λ _ post '(b -:: al), post (f b -:: al)).
   Proof.
-    move=> ?. eapply tctx_incl_ext; [by apply subtype_tctx_incl|]. by move=> ?[??].
+    move=> ?. eapply tctx_incl_ext; [by apply subtype_tctx_incl|]. by move=> ??[??].
   Qed.
 
   Definition tctx_extract_ctx {𝔄l 𝔅l ℭl} E L (T: tctx 𝔄l)
-    (T1: tctx 𝔅l) (T2: tctx ℭl) (tr: predl_trans 𝔅l (𝔄l ++ ℭl)) : Prop :=
+    (T1: tctx 𝔅l) (T2: tctx ℭl) (tr: proph (predl_trans 𝔅l (𝔄l ++ ℭl))) : Prop :=
     tctx_incl E L T1 (T h++ T2) tr.
 
   Lemma tctx_extract_ctx_eq {𝔄l 𝔅l ℭl} tr tr' E L
@@ -452,19 +472,19 @@ Section lemmas.
   Proof. by move=> ?->. Qed.
 
   Lemma tctx_extract_ctx_nil {𝔄l} (T: tctx 𝔄l) E L :
-    tctx_extract_ctx E L +[] T T id.
+    tctx_extract_ctx E L +[] T T (const id).
   Proof. apply tctx_incl_refl. Qed.
 
   Lemma tctx_extract_ctx_elt {𝔄 𝔄l 𝔅l ℭl 𝔇l}
       (t: tctx_elt 𝔄) (T: tctx 𝔄l) (T1: tctx 𝔅l) (T2: tctx ℭl) (T3: tctx 𝔇l)
       tr tr' E L :
     tctx_extract_elt E L t T1 T2 tr → tctx_extract_ctx E L T T2 T3 tr' →
-    tctx_extract_ctx E L (t +:: T) T1 T3 (tr ∘ trans_tail tr').
+    tctx_extract_ctx E L (t +:: T) T1 T3 (λ π, (tr π) ∘ (trans_tail tr' π)).
   Proof. move=> ??. eapply tctx_incl_trans; by [|apply tctx_incl_tail]. Qed.
 
   Lemma tctx_extract_ctx_incl {𝔄l 𝔅l ℭl} (T: tctx 𝔄l) (T': tctx 𝔅l) (Tx: tctx ℭl) tr E L :
     tctx_extract_ctx E L T' T Tx tr →
-    tctx_incl E L T T' (λ post, tr (λ bcl, post (psepl bcl))).
+    tctx_incl E L T T' (λ π post, tr π (λ bcl, post (psepl bcl))).
   Proof.
     move=> Ex. eapply tctx_incl_ext.
     { eapply tctx_incl_trans; [apply Ex|apply tctx_incl_resolve_lower]. }
@@ -475,14 +495,14 @@ Section lemmas.
 
   (* [κ] is a dummy parameter for automation *)
   Definition resolve_unblock_tctx {𝔄l 𝔅l} (E: elctx) (L: llctx) (κ: lft)
-      (T: tctx 𝔄l) (T': tctx 𝔅l) (tr: predl_trans 𝔄l 𝔅l) : Prop :=
-    ∀q tid vπl postπ, lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-      tctx_interp tid T vπl -∗ ⟨π, tr (postπ π) (vπl -$ π)⟩ ={⊤}=∗
+      (T: tctx 𝔄l) (T': tctx 𝔅l) (tr: proph (predl_trans 𝔄l 𝔅l)) : Prop :=
+    ∀q tid vπl (postπ: proph (predl 𝔅l)), lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
+      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) (vπl -$ π)⟩ ={⊤}=∗
         ∃d vπl', ⧖d ∗ |={⊤}▷=>^d |={⊤}=>
           llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π (vπl' -$ π)⟩.
 
-  Lemma resolve_unblock_tctx_impl {𝔄l 𝔅l} (tr tr': predl_trans 𝔄l 𝔅l) T T' E L κ :
-    resolve_unblock_tctx E L κ T T' tr' → (∀post al, tr post al → tr' post al) →
+  Lemma resolve_unblock_tctx_impl {𝔄l 𝔅l} (tr tr': proph (predl_trans 𝔄l 𝔅l)) T T' E L κ :
+    resolve_unblock_tctx E L κ T T' tr' → (∀π post al, tr π post al → tr' π post al) →
     resolve_unblock_tctx E L κ T T' tr.
   Proof.
     iIntros (RslvU Imp ????) "LFT PROPH E L T Obs".
@@ -490,7 +510,7 @@ Section lemmas.
     iApply proph_obs_impl; [|done]=>/= ?. apply Imp.
   Qed.
 
-  Lemma resolve_unblock_tctx_nil κ E L : resolve_unblock_tctx E L κ +[] +[] id.
+  Lemma resolve_unblock_tctx_nil κ E L : resolve_unblock_tctx E L κ +[] +[] (const id).
   Proof.
     iIntros (??[]?) "/= _ _ _ $ _ $". iMod persistent_time_receipt_0 as "⧖".
     iExists 0%nat, -[]. by iFrame "⧖".
@@ -500,7 +520,7 @@ Section lemmas.
       (T: tctx 𝔅l) (T': tctx ℭl) tr κ E L :
     κ ∈ ty_lfts ty → resolve' E L ty Φ → resolve_unblock_tctx E L κ T T' tr →
     resolve_unblock_tctx E L κ (p ◁ ty +:: T) T'
-      (λ post '(a -:: bl), tr (λ cl, Φ a (post cl)) bl).
+      (λ π post '(a -:: bl), tr π (λ cl, Φ π a (post cl)) bl).
   Proof.
     iIntros (_ Rslv RslvU ??[vπ ?]?)
       "#LFT #PROPH #E [L L₊] /=[(%& %d &_& ⧖ & ty) T] Obs".

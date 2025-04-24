@@ -12,7 +12,7 @@ Section cont_context.
 
   Record cctx_elt 𝔄 := CCtxe {
     cctxe_k: val;  cctxe_L: llctx;  cctxe_Al: syn_typel;  cctxe_n: nat;
-    cctxe_T: vec val cctxe_n → tctx cctxe_Al;  cctxe_tr: predl_trans' cctxe_Al 𝔄;
+    cctxe_T: vec val cctxe_n → tctx cctxe_Al;  cctxe_tr: proph (predl_trans' cctxe_Al 𝔄);
   }.
   Global Arguments CCtxe {_} _ _ {_ _} _ _.
 
@@ -20,7 +20,7 @@ Section cont_context.
     (postπ: proph (pred' 𝔄)) (c: cctx_elt 𝔄) : iProp Σ :=
     let 'CCtxe k L T tr := c in ∀vl vπl,
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid (T vl) vπl -∗
-        ⟨π, tr (postπ π) (vπl -$ π)⟩ -∗ WP k (map of_val vl) {{ _, cont_postcondition }}.
+        ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP k (map of_val vl) {{ _, cont_postcondition }}.
 
   Definition cctx_interp {𝔄} (tid: thread_id)
     (postπ: proph (pred' 𝔄)) (C: list (cctx_elt 𝔄)) : iProp Σ :=
@@ -88,7 +88,7 @@ Section cont_context.
 
   Lemma cctx_incl_cons {𝔄 𝔄l} k L n (T T': vec val n → tctx 𝔄l) tr tr' (C C': cctx 𝔄) E :
     cctx_incl E C C' → (∀vl, tctx_incl E L (T' vl) (T vl) tr') →
-    cctx_incl E (k ◁cont{L, T} tr :: C) (k ◁cont{L, T'} (tr' ∘ tr) :: C').
+    cctx_incl E (k ◁cont{L, T} tr :: C) (k ◁cont{L, T'} (λ π, (tr' π) ∘ (tr π)) :: C').
   Proof.
     iIntros (InC InT ??) "LFT PROPH UNIQ E kC". rewrite !cctx_interp_cons. iSplit.
     - iDestruct "kC" as "[k _]". iIntros (??) "Na L T' Obs".

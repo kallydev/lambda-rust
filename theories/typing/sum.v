@@ -227,7 +227,7 @@ Section typing.
   Qed.
 
   Lemma xsum_resolve_just {𝔄l} E L (tyl: typel 𝔄l) :
-    HForall (λ _ ty, resolve E L ty (const True)) tyl → resolve E L (Σ! tyl) (const True).
+    HForall (λ _ ty, resolve E L ty (const (const True))) tyl → resolve E L (Σ! tyl) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma xsum_real {𝔄l 𝔅l} E L tyl (fl: plist2 _ 𝔄l 𝔅l) :

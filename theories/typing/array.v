@@ -100,7 +100,7 @@ Section typing.
   Proof. move=> >/=. by do 3 f_equiv. Qed.
 
   Lemma array_resolve {𝔄} (ty: type 𝔄) n Φ E L :
-    resolve E L ty Φ → resolve E L [ty;^ n] (λ al, lforall Φ al).
+    resolve E L ty Φ → resolve E L [ty;^ n] (λ al π, lforall (λ x, Φ x π) al).
   Proof.
     iIntros "% * LFT PROPH E L (%&->& tys)".
     iMod (resolve_big_sepL_ty_own with "LFT PROPH E L tys"); [done..|].
@@ -108,7 +108,7 @@ Section typing.
   Qed.
 
   Lemma array_resolve_just {𝔄} (ty: type 𝔄) n E L :
-    resolve E L ty (const True) → resolve E L [ty;^ n] (const True).
+    resolve E L ty (const (const True)) → resolve E L [ty;^ n] (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma array_real {𝔄 𝔅} (ty: type 𝔄) n (f: 𝔄 → 𝔅) E L :

@@ -124,7 +124,7 @@ Section array_util.
     resolve E L ty Φ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
     ([∗ list] i ↦ aπwl ∈ vzip aπl wll, ty.(ty_own) aπwl.1 d tid aπwl.2)
-      ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, lforall Φ (lapply aπl π)⟩ ∗ llctx_interp L q.
+      ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, lforall (λ x, Φ x π) (lapply aπl π)⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (Rslv ?) "#LFT #PROPH #E L tys".
     iInduction aπl as [|] "IH" forall (q).

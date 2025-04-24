@@ -122,7 +122,7 @@ Section typing.
   Global Instance uninit_sync n : Sync (↯ n).
   Proof. done. Qed.
 
-  Lemma uninit_resolve n E L : resolve E L (↯ n) (const True).
+  Lemma uninit_resolve n E L : resolve E L (↯ n) (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma uninit_real n E L : real E L (↯ n) id.

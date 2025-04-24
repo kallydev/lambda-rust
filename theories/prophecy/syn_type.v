@@ -4,7 +4,7 @@ Set Default Proof Using "Type".
 
 (** * Syntax for Coq type *)
 
-Inductive syn_type := Zₛ | boolₛ | unitₛ | Propₛ
+Inductive syn_type := positiveₛ | Zₛ | boolₛ | unitₛ | Propₛ
 | optionₛ (_: syn_type) | listₛ (_: syn_type) | vecₛ (_: syn_type) (_: nat)
 | prodₛ (_ _: syn_type) | sumₛ (_ _: syn_type) | funₛ (_ _: syn_type)
 | xprodₛ (_: list syn_type) | xsumₛ (_: list syn_type).
@@ -15,10 +15,16 @@ Implicit Type (𝔄 𝔅: syn_type) (𝔄l 𝔅l: syn_typel).
 Declare Scope syn_type_scope.
 Bind Scope syn_type_scope with syn_type.
 Delimit Scope syn_type_scope with ST.
+
 Notation "()" := unitₛ : syn_type_scope.
-Infix "*" := prodₛ : syn_type_scope. Infix "+" := sumₛ : syn_type_scope.
+
+Infix "*" := prodₛ : syn_type_scope.
+Infix "+" := sumₛ : syn_type_scope.
 Infix "→" := funₛ : syn_type_scope.
-Notation "Π!" := xprodₛ : syn_type_scope. Notation "Σ!" := xsumₛ : syn_type_scope.
+
+Notation "Π!" := xprodₛ : syn_type_scope.
+Notation "Σ!" := xsumₛ : syn_type_scope.
+
 (* We use the following notation because
   [psum of_syn_type []] is equal to [Empty_set] *)
 Notation Empty_setₛ := (xsumₛ []).
@@ -27,8 +33,13 @@ Global Instance Empty_setₛ_empty: Empty syn_type := Empty_setₛ.
 
 Fixpoint of_syn_type (𝔄: syn_type) : Type :=
   match 𝔄 with
-  | Zₛ => Z | boolₛ => bool | unitₛ => () | Propₛ => Prop
-  | optionₛ 𝔄₀ => option (of_syn_type 𝔄₀) | listₛ 𝔄₀ => list (of_syn_type 𝔄₀)
+  | positiveₛ => positive
+  | Zₛ => Z
+  | boolₛ => bool
+  | unitₛ => ()
+  | Propₛ => Prop
+  | optionₛ 𝔄₀ => option (of_syn_type 𝔄₀)
+  | listₛ 𝔄₀ => list (of_syn_type 𝔄₀)
   | vecₛ 𝔄₀ n => vec (of_syn_type 𝔄₀) n
   | prodₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ * of_syn_type 𝔄₁
   | sumₛ 𝔄₀ 𝔄₁ => of_syn_type 𝔄₀ + of_syn_type 𝔄₁
@@ -42,19 +53,28 @@ Coercion of_syn_type: syn_type >-> Sortclass.
 
 Fixpoint syn_type_beq 𝔄 𝔅 : bool :=
   match 𝔄, 𝔅 with
-  | Zₛ, Zₛ | boolₛ, boolₛ | (), () | Propₛ, Propₛ => true
-  | optionₛ 𝔄₀, optionₛ 𝔅₀ | listₛ 𝔄₀, listₛ 𝔅₀ => syn_type_beq 𝔄₀ 𝔅₀
+  | positiveₛ, positiveₛ
+  | Zₛ, Zₛ
+  | boolₛ, boolₛ
+  | (), ()
+  | Propₛ, Propₛ => true
+
+  | optionₛ 𝔄₀, optionₛ 𝔅₀| listₛ 𝔄₀, listₛ 𝔅₀ => syn_type_beq 𝔄₀ 𝔅₀
+
   | vecₛ 𝔄₀ n, vecₛ 𝔅₀ m => syn_type_beq 𝔄₀ 𝔅₀ && bool_decide (n = m)
-  | 𝔄₀ * 𝔄₁, 𝔅₀ * 𝔅₁ | 𝔄₀ + 𝔄₁, 𝔅₀ + 𝔅₁ | 𝔄₀ → 𝔄₁, 𝔅₀ → 𝔅₁
-    => syn_type_beq 𝔄₀ 𝔅₀ && syn_type_beq 𝔄₁ 𝔅₁
+
+  | 𝔄₀ * 𝔄₁, 𝔅₀ * 𝔅₁ | 𝔄₀ + 𝔄₁, 𝔅₀ + 𝔅₁ | 𝔄₀ → 𝔄₁, 𝔅₀ → 𝔅₁ =>
+      syn_type_beq 𝔄₀ 𝔅₀ && syn_type_beq 𝔄₁ 𝔅₁
+
   | Π! 𝔄l, Π! 𝔅l | Σ! 𝔄l, Σ! 𝔅l => forall2b syn_type_beq 𝔄l 𝔅l
+
   | _, _ => false
   end%ST.
 
 Lemma syn_type_eq_correct 𝔄 𝔅 : syn_type_beq 𝔄 𝔅 ↔ 𝔄 = 𝔅.
 Proof.
   move: 𝔄 𝔅. fix FIX 1=> 𝔄 𝔅.
-  destruct 𝔄 as [| | | | | | | | | |𝔄l|𝔄l], 𝔅 as [| | | | | | | | | |𝔅l|𝔅l]=>//=;
+  destruct 𝔄 as [| | | | | | | | | | |𝔄l|𝔄l], 𝔅 as [| | | | | | | | | | |𝔅l|𝔅l]=>//=;
   try by rewrite ?andb_True !FIX ?bool_decide_spec; intuition congruence.
   - assert (forall2b syn_type_beq 𝔄l 𝔅l ↔ 𝔄l = 𝔅l) as ->.
     { revert 𝔅l; induction 𝔄l as [|𝔄 𝔄l IH]; move=>[|𝔅 𝔅l] //=. rewrite ?andb_True FIX IH. intuition congruence. }

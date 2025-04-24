@@ -106,7 +106,7 @@ Section typing.
   Proof. move=> ?>/=. by do 3 f_equiv. Qed.
 
   Lemma mod_ty_resolve' {𝔄 𝔅} E L (f: 𝔄 → 𝔅) ty Φ :
-    resolve E L ty Φ → resolve E L (<{f}> ty) (λ b, ∃a, b = f a ∧ Φ a).
+    resolve E L ty Φ → resolve E L (<{f}> ty) (λ b π, ∃a, b = f a ∧ Φ a π).
   Proof.
     move=> Rslv > ?. iIntros "LFT PROPH E L (%&->& ty)".
     iMod (Rslv with "LFT PROPH E L ty") as "ToObs"; [done|].
@@ -118,11 +118,11 @@ Section typing.
     resolve E L ty Φ → resolve E L (<{f}> ty) (Φ ∘ g).
   Proof.
     move=> ?. eapply resolve_impl; [by apply mod_ty_resolve'|]=>/=
-    ?[?[/(f_equal g) + ?]]. by rewrite semi_iso'=> ->.
+    ??[?[/(f_equal g) + ?]]. by rewrite semi_iso'=> ->.
   Qed.
 
   Lemma mod_ty_resolve_just {𝔄 𝔅} E L (f: 𝔄 → 𝔅) ty :
-    resolve E L ty (const True) → resolve E L (<{f}> ty) (const True).
+    resolve E L ty (const (const True)) → resolve E L (<{f}> ty) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma mod_ty_real {𝔄 𝔅 ℭ} E L f g `{!@Iso 𝔄 𝔅 f g} (h: _ → ℭ) ty :

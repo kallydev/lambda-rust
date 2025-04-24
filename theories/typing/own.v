@@ -231,7 +231,7 @@ Section typing.
 
   Lemma type_new_instr n E L :
     0 ≤ n → let n' := Z.to_nat n in
-    typed_instr_ty E L +[] (new [ #n])%E (own_ptr n' (↯ n')) (λ post _, post ()).
+    typed_instr_ty E L +[] (new [ #n])%E (own_ptr n' (↯ n')) (λ _ post _, post ()).
   Proof.
     iIntros (?????) "_ TIME _ _ _ $$ _ ?". iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
@@ -244,7 +244,7 @@ Section typing.
   Lemma type_new {𝔄l 𝔅} n x e tr E L (C: cctx 𝔅) (T: tctx 𝔄l) :
     Closed (x :b: []) e → 0 ≤ n → let n' := Z.to_nat n in
     (∀v: val, typed_body E L C (v ◁ own_ptr n' (↯ n') +:: T) (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := new [ #n] in e) (λ post al, tr post (() -:: al)).
+    typed_body E L C T (let: x := new [ #n] in e) (λ π post al, tr π post (() -:: al)).
   Proof.
     iIntros. iApply type_let; [by apply type_new_instr|solve_typing|done..].
   Qed.
@@ -253,7 +253,7 @@ Section typing.
     Closed (x :b: []) e → 0 ≤ n → let n' := Z.to_nat n in
     subtype E L (↯ n') ty f →
     (∀v: val, typed_body E L C (v ◁ own_ptr n' ty +:: T) (subst' x v e) tr) -∗
-    typed_body E L C T (let: x := new [ #n] in e) (λ post al, tr post (f () -:: al)).
+    typed_body E L C T (let: x := new [ #n] in e) (λ π post al, tr π post (f () -:: al)).
   Proof.
     iIntros (??? Sub) "?".
     iApply type_let; [by apply type_new_instr|solve_typing| |]; last first.
@@ -266,7 +266,7 @@ Section typing.
   Lemma type_delete_instr {𝔄} (ty: type 𝔄) (n: Z) p E L :
     let n' := ty.(ty_size) in n = Z.of_nat n' →
     typed_instr E L +[p ◁ own_ptr n' ty] (delete [ #n; p])%E (λ _, +[])
-      (λ post _, post -[]).
+      (λ _ post _, post -[]).
   Proof.
     iIntros (?->??[?[]]) "_ _ _ _ _ $$ [p _] #Obs". wp_bind p.
     iApply (wp_hasty with "p"). iIntros (?[|?] _) "? own"; [done|].
@@ -281,10 +281,10 @@ Section typing.
     E L (C: cctx 𝔇) (T: tctx 𝔅l) (T': tctx ℭl) trx tr :
     Closed [] e → tctx_extract_ctx E L +[p ◁ own_ptr n' ty] T T' trx →
     n' = ty.(ty_size) → n = n' → typed_body E L C T' e tr -∗
-    typed_body E L C T (delete [ #n; p ];; e) (trx ∘ (λ post '(_ -:: al), tr post al)).
+    typed_body E L C T (delete [ #n; p ];; e) (λ π, (trx π) ∘ (λ post '(_ -:: al), tr π post al)).
   Proof.
     iIntros (? Extr -> ?) "?". iApply type_seq; [by eapply type_delete_instr|done| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case.
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case.
   Qed.
 
   Lemma type_letalloc_1 {𝔄 𝔅l ℭl 𝔇} (ty: type 𝔄) (x: string) p e
@@ -292,7 +292,7 @@ Section typing.
     Closed [] p → Closed [x] e →
     tctx_extract_ctx E L +[p ◁ ty] T T' trx → ty.(ty_size) = 1%nat →
     (∀v: val, typed_body E L C (v ◁ box ty +:: T') (subst x v e) tr) -∗
-    typed_body E L C T (letalloc: x <- p in e) (trx ∘ tr).
+    typed_body E L C T (letalloc: x <- p in e) (λ π, (trx π) ∘ (tr π)).
   Proof.
     iIntros (??? Sz) "?". iApply typed_body_tctx_incl; [done|].
     iApply typed_body_impl; last first.
@@ -307,7 +307,7 @@ Section typing.
         iApply type_assign;
           [|solve_typing|by eapply write_own|solve_typing|by rewrite /box Sz].
         apply subst_is_closed; [apply is_closed_of_val|done]. }
-    by move=>/= ?[??]?.
+    by move=>/= ??[??]?.
   Qed.
 
   Lemma type_letalloc_n {𝔄 𝔅 𝔅' ℭl 𝔇l 𝔈} (ty: type 𝔄) (tyr: type 𝔅)
@@ -316,8 +316,8 @@ Section typing.
     Closed [] p → Closed [x] e → tctx_extract_ctx E L +[p ◁ tyr] T T' trx →
     typed_read E L tyr ty tyr' gt st →
     (∀v: val, typed_body E L C (v ◁ box ty +:: p ◁ tyr' +:: T') (subst x v e) tr) -∗
-    typed_body E L C T (letalloc: x <-{ty.(ty_size)} !p in e) (trx ∘
-      (λ post '(b -:: bl), tr post (gt b -:: st b -:: bl))).
+    typed_body E L C T (letalloc: x <-{ty.(ty_size)} !p in e) (λ π, (trx π) ∘
+      (λ post '(b -:: bl), tr π post (gt b -:: st b -:: bl))).
   Proof.
     iIntros. iApply typed_body_tctx_incl; [done|].
     iApply typed_body_impl; last first.
@@ -339,7 +339,7 @@ Section typing.
       + done.
       + done.
       + done. }
-      by move=>/= ?[??]?.
+      by move=>/= ??[??]?.
   Qed.
 End typing.
 
