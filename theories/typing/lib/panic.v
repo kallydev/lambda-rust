@@ -18,7 +18,7 @@ Section panic.
   Definition panic: val := fn: [] := stuck_term.
 
   (* Rust's panic! *)
-  Lemma panic_type: typed_val panic (fn(∅) → ∅) (λ _ _, False).
+  Lemma panic_type: typed_val panic ((fn(∅) → ∅) (λ _ _ _, False)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= *.
     iIntros (???) "_ _ PROPH _ _ _ _ _ _ Obs".
@@ -27,7 +27,7 @@ Section panic.
 
   Lemma type_assert_instr E L p :
     typed_instr E L +[p ◁ bool_ty] (assert: p) (const +[])
-      (λ post '-[b], if b then post -[] else False).
+      (λ _ post '-[b], if b then post -[] else False).
   Proof.
     iIntros (??[?[]]) "_ _ PROPH _ _ $$ [T _] Obs".
     wp_bind p. iApply (wp_hasty with "T"). iIntros (???) "⧖ T".
@@ -40,11 +40,11 @@ Section panic.
     Closed [] e → tctx_extract_ctx E L +[p ◁ bool_ty] T T' trx →
     typed_body E L C T' e tr -∗
     typed_body E L C T (assert: p ;; e)
-      (trx ∘ (λ post '(b -:: al), if b then tr post al else False))%type.
+      (λ π, (trx π) ∘ (λ post '(b -:: al), if b then tr π post al else False))%type.
   Proof.
     iIntros (? Extr) "?".
     iApply type_seq; [by apply type_assert_instr|solve_typing| |done].
-    destruct Extr as [Htrx _]=>?? /=. apply Htrx. by case.
+    destruct Extr as [Htrx _]=>?? /=. apply Htrx; [ done |]. by case.
   Qed.
 
   Definition assert : val :=
@@ -55,14 +55,13 @@ Section panic.
 
   (* Rust's assert! *)
   Lemma assert_type:
-    typed_val assert (fn(∅; bool_ty) → ())
-      (λ post '-[b], if b then post () else False).
+    typed_val assert ((fn(∅; bool_ty) → ()) (λ _ post '-[b], if b then post () else False)) tt.
   Proof.
     eapply type_fn; [apply _|]=> ???[?[]]. simpl_subst. via_tr_impl.
     { iApply type_deref; [solve_extract|solve_typing|done|]. intro_subst.
       iApply type_delete; [solve_extract|done..|].
       iApply type_assert; [solve_extract|]. iApply type_new; [done|].
       intro_subst. iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=> ?[?[]].
+    by move=> ??[?[]].
   Qed.
 End panic.

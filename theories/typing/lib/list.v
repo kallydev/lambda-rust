@@ -30,13 +30,13 @@ Section typing.
   Context `{!typeG Σ}.
 
   Lemma list_resolve {𝔄} E L (ty: type 𝔄) Φ :
-    resolve E L ty Φ → resolve E L (list_ty ty) (lforall Φ).
+    resolve E L ty (λ x _, Φ x) → resolve E L (list_ty ty) (λ x _, lforall Φ x).
   Proof.
     move=> ?. apply fix_resolve=> ??. eapply resolve_impl; [solve_typing|]. by case.
   Qed.
 
   Lemma list_resolve_just {𝔄} E L (ty: type 𝔄) :
-    resolve E L ty (const True) → resolve E L (list_ty ty) (const True).
+    resolve E L ty (λ x _, True) → resolve E L (list_ty ty) (λ x _, True).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma list_real {𝔄 𝔅} ty (f: 𝔄 → 𝔅) E L :

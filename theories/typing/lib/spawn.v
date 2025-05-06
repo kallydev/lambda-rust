@@ -58,7 +58,7 @@ Section spawn.
   Proof. done. Qed.
 
   Lemma join_handle_resolve {𝔄} (ty: type 𝔄) E L :
-    resolve E L (join_handle ty) (const True).
+    resolve E L (join_handle ty) (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma join_handle_real {𝔄} (ty: type 𝔄) E L : real E L (join_handle ty) id.
@@ -106,16 +106,17 @@ Section spawn.
   (* Rust's thread::spawn *)
   Lemma spawn_type {𝔄 𝔅} (Φ: pred' 𝔅) tr (fty: type 𝔄) (retty: type 𝔅)
       call_once `{!Send fty, !Send retty} :
-    typed_val call_once (fn(∅; fty) → retty) tr →
+    typed_val call_once ((fn(∅; fty) → retty) tr) tt →
     let E ϝ := ty_outlives_E fty static ++ ty_outlives_E retty static in
-    typed_val (spawn call_once) (fn(E; fty) → join_handle retty)
-      (λ post f, tr Φ f ∧ post Φ).
+    typed_val (spawn call_once)
+      ((fn(E; fty) → join_handle retty)
+        (λ π post f, tr π Φ f ∧ post Φ)) tt.
   Proof.
     move=> ??. eapply type_fn; [solve_typing|]=>/= _ ??[f[]]. simpl_subst.
     via_tr_impl.
     { iApply type_val; [done|]. intro_subst_as (c).
-      iApply (type_let' +[c ◁ fn(_;_)→_; f ◁ _] (λ j, +[j ◁ join_handle retty])
-        (λ post '-[tr'; f], tr' Φ -[f] ∧ post -[Φ])).
+      iApply (type_let' +[c ◁ (fn(_;_)→_) tr; f ◁ _] (λ j, +[j ◁ join_handle retty])
+        (λ π post '-[_; f], tr π Φ -[f] ∧ post -[Φ])).
       { iIntros (??(?&?&[])) "LFT TIME PROPH UNIQ E Na L (c & f &_) #Obs".
         iMod persistent_time_receipt_0 as "⧖".
         iApply (spawn_spec _ (join_future retty Φ) with "[- ⧖ Na L]"); last first.
@@ -135,7 +136,7 @@ Section spawn.
         iIntros (?). iExists _, _. iFrame "Obs ⧖". by rewrite send_change_tid. }
       intro_subst. iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=>/= ?[?[]].
+    by move=>/= ??[?[]].
   Qed.
 
   Definition join: val :=
@@ -146,14 +147,15 @@ Section spawn.
 
   (* Rust's JoinHandle::join *)
   Lemma join_type {𝔄} (retty: type 𝔄) :
-    typed_val join (fn(∅; join_handle retty) → retty)
-      (λ post '-[Φ], ∀a: 𝔄, Φ a → post a).
+    typed_val join
+      ((fn(∅; join_handle retty) → retty)
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [solve_typing|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_deref; [solve_extract|solve_typing..|]. intro_subst_as (j).
       iApply type_delete; [solve_extract|done..|].
       iApply (type_let' +[_ ◁ join_handle _] (λ r, +[r ◁ box retty])
-        (λ post '-[Φ], ∀a: 𝔄, Φ a → post -[a])).
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post -[a])).
       { iIntros (??[?[]]) "_ _ _ _ _ $$ /=[j _] Obs". rewrite tctx_hasty_val.
         iDestruct "j" as (?) "[_ join]". case j as [[|j|]|]=>//.
         iDestruct "join" as (?->) "join". iApply (join_spec with "join"). iNext.
@@ -162,7 +164,7 @@ Section spawn.
         rewrite right_id tctx_hasty_val. iSplit; [iExists _; by iFrame|].
         iApply proph_obs_impl; [|done]=>/= ?[Imp ?]. by apply Imp. }
       intro_subst. iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=>/= ?[?[]].
+    by move=>/= ??[?[]].
   Qed.
 End spawn.
 
