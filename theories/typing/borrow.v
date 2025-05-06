@@ -126,80 +126,86 @@ Section borrow.
     destruct Extr as [Htrx _]=>??. apply Htrx; [ done |]. by case.
   Qed.
 
-  (* TODO: [VL] *)
   Lemma tctx_reborrow_uniq {𝔄} E L p (ty: type 𝔄) κ κ' :
     lctx_lft_incl E L κ' κ →
     tctx_incl E L +[p ◁ &uniq{κ} ty] +[p ◁ &uniq{κ'} ty; p ◁{κ'} &uniq{κ} ty]
-      (λ π post '-[(a, i)], read_proph i π = Some a →
+      (λ π post '-[(a, i)],
          ∀ i' (a': 𝔄), read_proph i' π = Some a' → post -[(a, i'); (a', i)]).
   Proof.
-    (* intros κκ'. split. *)
-    (* { intros ?? Eq ?? Eq' [[??][]]. set_solver. } *)
-    (* iIntros (??[vπ[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs". *)
-    (* have ?: Inhabited 𝔄 := populate (vπ inhabitant).1. *)
-    (* iDestruct (κκ' with "L E") as "#κ⊑κ'". iFrame "L". *)
-    (* iDestruct "p" as ([[]|]??) "[⧖ [#In uniq]]"=>//. *)
-    (* iDestruct "uniq" as (? ξi [Le Eq]) "[ξVo ξBor]". set ξ := PrVar _ ξi. *)
-    (* move: Le=> /succ_le[?[->?]]. *)
-    (* iMod (rebor with "LFT κ⊑κ' ξBor") as "[ξBor ToξBor]"; [done|]. *)
-    (* iMod (uniq_intro (fst ∘ vπ) with "PROPH UNIQ") as (ζi) "(ζVo & ζPc)"; [done|]. *)
-    (* set ζ := PrVar _ ζi. *)
-    (* iMod (bor_create _ κ' (∃vπ' d', .VO[ξ] vπ' d' ∗ ⧖(S d') ∗ .PC[ζ] vπ' d')%I *)
-    (*   with "LFT [⧖ ξVo ζPc]") as "[ζBor ToζBig]"; [done| |]. *)
-    (* { iExists _, _. iFrame "ξVo ζPc". iApply persistent_time_receipt_mono; [|done]. lia. } *)
-    (* iMod (bor_combine with "LFT ξBor ζBor") as "Bor"; [done|]. *)
-    (* iExists -[λ π, ((vπ π).1, π ζ); λ π, (π ζ, (vπ π).2)]. iSplitR "Obs"; last first. *)
-    (* { iApply (proph_obs_impl with "Obs") => /= π. case (vπ π)=>/= ?? All. apply All. } *)
-    (* iMod (bor_acc_atomic_cons with "LFT Bor") as *)
-    (*   "[[[ξBig ζBig] ToBor]|[#†κ' TolftN]]"; [done| |]; last first. *)
-    (* { iMod "TolftN" as "_". iMod ("ToξBor" with "†κ'"). *)
-    (*   iMod ("ToζBig" with "†κ'") as (??) "(>ξVo & >#⧖ & ζPc)". *)
-    (*   iMod (uniq_strip_later with "ζVo ζPc") as (<-<-) "[ζVo ζPc]". iSplitL "ζVo". *)
-    (*   - iExists _, _. iFrame "⧖". iSplitR; [done|]. *)
-    (*     iSplitR; [by iApply lft_incl_trans|]. iExists _, ζi. iFrame "ζVo". *)
-    (*     iSplitR; [done|]. by iApply bor_fake. *)
-    (*   - iModIntro. iSplitL; [|done]. iExists _. iSplit; [done|]. iIntros "_!>". *)
-    (*     iExists _, _. iFrame "⧖". iSplitL "ζPc"; last first. *)
-    (*     { iFrame "In". iExists _, _. by iFrame. } *)
-    (*     iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz". *)
-    (*     iApply (proph_eqz_prod with "[Eqz]"); [done|iApply proph_eqz_refl]. } *)
-    (* iDestruct "ξBig" as (??) "(>#⧖ & ξPc & ↦ty)". *)
-    (* iDestruct "ζBig" as (??) "(>ξVo & _ & ζPc)". *)
-    (* iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]". *)
-    (* iMod (uniq_strip_later with "ζVo ζPc") as (<-<-) "[ζVo ζPc]". *)
-    (* iMod ("ToBor" $! (∃ vπ' d', ⧖(S d') ∗ .PC[ζ] vπ' d' ∗ *)
-    (*   l ↦∗: ty.(ty_own) vπ' d' tid)%I with "[ξVo ξPc] [ζPc ↦ty]") as "ζBor". *)
-    (* { iIntros "!> (%&% & #? & ζPc & ↦ty)". *)
-    (*   iMod (uniq_update with "UNIQ ξVo ξPc") as "[ξVo ξPc]"; [solve_ndisj|]. *)
-    (*   iSplitL "↦ty ξPc"; iExists _, _; by iFrame. } *)
-    (* { iNext. iExists _, _. by iFrame. } *)
-    (* iModIntro. iSplitL "ζVo ζBor"; [|iSplitL; [|done]]. *)
-    (* { iExists _, _. iSplit; [done|]. iFrame "⧖". *)
-    (*   iSplitR; [by iApply lft_incl_trans|]. iExists _, _. by iFrame. } *)
-    (* iExists _. iSplit; [done|]. iIntros "#†κ'". iMod ("ToξBor" with "†κ'") as "ξBor". *)
-    (* iMod ("ToζBig" with "†κ'") as (vπ' ?) "(>ξVo & >⧖' & ζPc)". iModIntro. *)
-    (* iExists _, _. iFrame "⧖' In". iSplitL "ζPc". *)
-    (* - iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz". *)
-    (*   iApply (proph_eqz_prod _ (pair ∘ vπ' ⊛ (snd ∘ vπ)) with "[Eqz]"); *)
-    (*   [done|iApply proph_eqz_refl]. *)
-    (* - iExists _, _. *)
-    (*   rewrite /uniq_body (proof_irrel (prval_to_inh _) (prval_to_inh (fst ∘ vπ))). *)
-    (*   by iFrame. *)
-  Admitted.
+    intros κκ'. split.
+    { intros ?????? [[??][]]. set_solver. }
+    iIntros (??[vπ[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs".
+    have ?: Inhabited 𝔄 := populate (vπ inhabitant).1.
+    iDestruct (κκ' with "L E") as "#κ⊑κ'". iFrame "L".
+    iDestruct "p" as ([[]|]??) "[⧖ [#In uniq]]"=>//.
 
-  (* Lemma tctx_extract_hasty_reborrow {𝔄 𝔅l} (ty ty': type 𝔄) κ κ' (T: tctx 𝔅l) E L p : *)
-  (*   lctx_lft_incl E L κ' κ → eqtype E L ty ty' id id → *)
-  (*   tctx_extract_elt E L (p ◁ &uniq{κ'} ty) (p ◁ &uniq{κ} ty' +:: T) *)
-  (*     (p ◁{κ'} &uniq{κ} ty' +:: T) (λ post '((a, a') -:: bl), *)
-  (*       ∀a'': 𝔄, post ((a, a'') -:: (a'', a') -:: bl)). *)
-  (* Proof. *)
-  (*   move=> ??. eapply tctx_incl_impl. *)
-  (*   - apply (tctx_incl_frame_r +[_] +[_;_]). *)
-  (*     eapply tctx_incl_trans; [by apply tctx_reborrow_uniq|]. *)
-  (*     by apply subtype_tctx_incl, uniq_subtype, eqtype_symm. *)
-  (*   - by move=>/= ?[[??]?]. *)
-  (*   - intros ??? [[??]?]. by apply forall_proper. *)
-  (* Qed. *)
+    iDestruct "uniq" as (? ξi [Le Eq]) "[ξVo ξBor]".
+    set ξ := PrVar _ ξi.
+    move: Le=> /succ_le[?[->?]].
+    iMod (rebor with "LFT κ⊑κ' ξBor") as "[ξBor ToξBor]"; [done|].
+    iMod (uniq_intro (fst ∘ vπ) with "PROPH UNIQ") as (ζi) "(ζVo & ζPc)"; [done|].
+    set ζ := PrVar _ ζi.
+
+    iMod (bor_create _ κ' (∃vπ' d', .VO[ξ] vπ' d' ∗ ⧖(S d') ∗ .PC[ζ] vπ' d')%I
+      with "LFT [⧖ ξVo ζPc]") as "[ζBor ToζBig]"; [done| |].
+    { iExists _, _. iFrame "ξVo ζPc". iApply persistent_time_receipt_mono; [|done]. lia. }
+    iMod (bor_combine with "LFT ξBor ζBor") as "Bor"; [done|].
+    iExists -[λ π, ((vπ π).1, ζi); λ π, (π ζ, (vπ π).2)].
+    iSplitR "Obs"; last first.
+    { iApply (proph_obs_impl with "Obs") => /= π Imp.
+      destruct (vπ π). apply Imp.
+      by rewrite (read_proph_inhabited (prval_to_inh (fst ∘ vπ))). }
+
+    iMod (bor_acc_atomic_cons with "LFT Bor") as
+      "[[[ξBig ζBig] ToBor]|[#†κ' TolftN]]"; [done| |]; last first.
+    { iMod "TolftN" as "_". iMod ("ToξBor" with "†κ'").
+      iMod ("ToζBig" with "†κ'") as (??) "(>ξVo & >#⧖ & ζPc)".
+      iMod (uniq_strip_later with "ζVo ζPc") as (<-<-) "[ζVo ζPc]". iSplitL "ζVo".
+      - iExists _, _. iFrame "⧖". iSplitR; [done|].
+        iSplitR; [by iApply lft_incl_trans|]. iExists _, ζi. iFrame "ζVo".
+        iSplitR; [done|]. by iApply bor_fake.
+      - iModIntro. iSplitL; [|done]. iExists _. iSplit; [done|]. iIntros "_!>".
+        iExists _, _. iFrame "⧖". iSplitL "ζPc"; last first.
+        { iFrame "In". iExists _, _. by iFrame. }
+        iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz".
+        iApply (proph_eqz_prod with "[Eqz]"); [done|iApply proph_eqz_refl]. }
+    iDestruct "ξBig" as (??) "(>#⧖ & ξPc & ↦ty)".
+    iDestruct "ζBig" as (??) "(>ξVo & _ & ζPc)".
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
+    iMod (uniq_strip_later with "ζVo ζPc") as (<-<-) "[ζVo ζPc]".
+    iMod ("ToBor" $! (∃ vπ' d', ⧖(S d') ∗ .PC[ζ] vπ' d' ∗
+      l ↦∗: ty.(ty_own) vπ' d' tid)%I with "[ξVo ξPc] [ζPc ↦ty]") as "ζBor".
+    { iIntros "!> (%&% & #? & ζPc & ↦ty)".
+      iMod (uniq_update with "UNIQ ξVo ξPc") as "[ξVo ξPc]"; [solve_ndisj|].
+      iSplitL "↦ty ξPc"; iExists _, _; by iFrame. }
+    { iNext. iExists _, _. by iFrame. }
+    iModIntro. iSplitL "ζVo ζBor"; [|iSplitL; [|done]].
+    { iExists _, _. iSplit; [done|]. iFrame "⧖".
+      iSplitR; [by iApply lft_incl_trans|]. iExists _, _. by iFrame. }
+    iExists _. iSplit; [done|]. iIntros "#†κ'". iMod ("ToξBor" with "†κ'") as "ξBor".
+    iMod ("ToζBig" with "†κ'") as (vπ' ?) "(>ξVo & >⧖' & ζPc)". iModIntro.
+    iExists _, _. iFrame "⧖' In". iSplitL "ζPc".
+    - iNext. iDestruct (proph_ctrl_eqz with "PROPH ζPc") as "Eqz".
+      iApply (proph_eqz_prod _ (pair ∘ vπ' ⊛ (snd ∘ vπ)) with "[Eqz]");
+      [done|iApply proph_eqz_refl].
+    - iExists _, _.
+      rewrite /uniq_body (proof_irrel (prval_to_inh _) (prval_to_inh (fst ∘ vπ))).
+      by iFrame.
+  Qed.
+
+  Lemma tctx_extract_hasty_reborrow {𝔄 𝔅l} (ty ty': type 𝔄) κ κ' (T: tctx 𝔅l) E L p :
+    lctx_lft_incl E L κ' κ → eqtype E L ty ty' id id →
+    tctx_extract_elt E L (p ◁ &uniq{κ'} ty) (p ◁ &uniq{κ} ty' +:: T)
+      (p ◁{κ'} &uniq{κ} ty' +:: T) (λ π post '((a, i) -:: bl),
+        ∀ i' (a': 𝔄), read_proph i' π = Some a' → post ((a, i') -:: (a', i) -:: bl)).
+  Proof.
+    move=> ??. eapply tctx_incl_impl.
+    - apply (tctx_incl_frame_r +[_] +[_;_]).
+      eapply tctx_incl_trans; [by apply tctx_reborrow_uniq|].
+      by apply subtype_tctx_incl, uniq_subtype, eqtype_symm.
+    - by move=>/= ?[[??]?].
+    - intros ?????? [[??]?]. set_solver.
+  Qed.
 
   (* Lemma type_deref_uniq_own_instr {𝔄} κ p n (ty: type 𝔄) E L : *)
   (*   lctx_lft_alive E L κ → *)
@@ -240,6 +246,7 @@ Section borrow.
   (*     iExists _, _. iFrame "⧖' ξPc". rewrite split_mt_ptr. iExists _. iFrame. *)
   (* Qed. *)
 
+  (* TODO: [VL] *)
   (* Lemma type_deref_uniq_own {𝔄 𝔅l ℭl 𝔇} κ x p e n (ty: type 𝔄) *)
   (*   (T: tctx 𝔅l) (T': tctx ℭl) trx tr E L (C: cctx 𝔇) : *)
   (*   Closed (x :b: []) e → *)
@@ -412,6 +419,5 @@ Section borrow.
 End borrow.
 
 Global Hint Resolve tctx_extract_hasty_borrow
-  (* TODO: [VL] *)
-  (* tctx_extract_hasty_reborrow *)
+  tctx_extract_hasty_reborrow
   | 10 : lrust_typing.

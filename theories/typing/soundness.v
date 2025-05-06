@@ -24,14 +24,13 @@ Proof. solve_inG. Qed.
 Section type_soundness.
   Definition exit_cont : val := λ: [<>], #☠.
 
-  Definition main_type `{!typeG Σ} := (fn(∅) → unit_ty)%T.
-
-  Definition main_transformer : predl_trans'ₛ [] () := (λ post '-[], post ()).
+  Definition main_transformer : predl_trans' [] ()%ST := (λ post '-[], post ()).
+  Definition main_type `{!typeG Σ} := (fn(∅) → unit_ty)%T (λ _, main_transformer).
 
   (* Intuitively, it says that execution of a closed, semantically well-typed
     program, without any special precondition, does not get stuck *)
   Theorem type_soundness `{!typePreG Σ} (main : val) σ t :
-    (∀ `{!typeG Σ}, typed_val main main_type main_transformer) →
+    (∀ `{!typeG Σ}, typed_val main main_type tt) →
     rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
     nonracing_threadpool t σ ∧
     (∀ e, e ∈ t → is_Some (to_val e) ∨ reducible e σ).
@@ -46,7 +45,7 @@ Section type_soundness.
     iMod proph_init as (?) "#PROPH". done.
     iMod uniq_init as (?) "#UNIQ". done. set (Htype := TypeG _ _ _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
-    iApply (Hmain Htype [] [] tid (λ _ '-[vπ], vπ (const True) -[]) -[]
+    iApply (Hmain Htype [] [] tid (λ _ '-[vπ], main_transformer (const True) -[]) -[]
       with "LFT TIME PROPH UNIQ [] Htl [] [$]").
     { by rewrite /elctx_interp. }
     { by rewrite /llctx_interp big_sepL_nil. }
@@ -69,7 +68,7 @@ End type_soundness.
 (* Soundness theorem when no other CMRA is needed. *)
 
 Theorem type_soundness_closed (main : val) σ t :
-  (∀ `{!typeG typeΣ}, typed_val main main_type main_transformer) →
+  (∀ `{!typeG typeΣ}, typed_val main main_type tt) →
   rtc erased_step ([main [exit_cont]%E], ∅) (t, σ) →
   nonracing_threadpool t σ ∧
   (∀ e, e ∈ t → is_Some (to_val e) ∨ reducible e σ).

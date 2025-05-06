@@ -118,7 +118,7 @@ Lemma lapply_app {A B} (fl gl: list (B → A)) x :
   lapply (fl ++ gl) x = lapply fl x ++ lapply gl x.
 Proof. by elim fl; [done|]=>/= ??->. Qed.
 
-(** Fixpoint version of [List.Forall: *)
+(** Fixpoint version of [List.Forall]: *)
 Fixpoint lforall {A} (Φ: A → Prop) (xl: list A) : Prop :=
   match xl with [] => True | x :: xl' => Φ x ∧ lforall Φ xl' end.
 
