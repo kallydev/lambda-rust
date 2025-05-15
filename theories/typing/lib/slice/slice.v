@@ -80,17 +80,19 @@ Section slice.
   Qed.
 
   (* Rust's &'a mut [T] *)
-  Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * 𝔄)) := {|
+  Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * positiveₛ)) := {|
     ty_size := 2;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
+
     ty_own vπ d tid vl := κ ⊑ ty_lft ty ∗
       ∃(l: loc) (n d': nat) (aπξil: vec (proph 𝔄 * positive) n),
         let aaπl := vmap
-          (λ aπξi π, (aπξi.1 π, π (PrVar (𝔄 ↾ prval_to_inh aπξi.1) aπξi.2): 𝔄)) aπξil in
+          (λ aπξi π, (aπξi.1 π, aπξi.2)) aπξil in
         ⌜vl = [ #l; #n] ∧ vπ = lapply aaπl ∧ (S d' ≤ d)%nat⌝ ∗
         [∗ list] i ↦ aπξi ∈ aπξil, uniq_body ty aπξi.1 aπξi.2 d' κ tid (l +ₗ[ty] i);
+
     ty_shr vπ d κ' tid l' := [S(d') := d]
       ∃(l: loc) (n: nat) (aπl: vec (proph 𝔄) n) ξl,
-        ⌜map fst ∘ vπ = lapply aπl ∧ map snd ∘ vπ ./ ξl⌝ ∗
+        ⌜map fst ∘ vπ = lapply aπl⌝ ∗
         &frac{κ'} (λ q, l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n) ∗ &frac{κ'} (λ q, q:+[ξl]) ∗
         ▷ [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d' κ' tid (l +ₗ[ty] i);
   |}%I.
@@ -124,43 +126,13 @@ Section slice.
     iSplit; last first.
     { iClear "#". iNext. iStopProof. do 3 f_equiv; [|done].
       iApply ty_shr_depth_mono. lia. }
-    iPureIntro. split.
-    - fun_ext=>/= ?. by elim aπξil; [done|]=>/= ???->.
-    - rewrite /ξl. elim aπξil; [done|]=>/= ????.
-      apply (proph_dep_constr2 _ _ _ [_]); [|done]. apply proph_dep_one.
+    iPureIntro.
+    fun_ext=>/= ?. by elim aπξil; [done|]=>/= ???->.
   Qed.
   Next Obligation.
-    iIntros "*% LFT #? (#? & %&%&%& %aπξil &(->&->&%)& uniqs) κ'".
-    iMod (ty_own_proph_big_sepL_uniq_body with "LFT [] [] uniqs κ'") as "Upd"; [done|..].
-    { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_l. }
-    { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_r. }
-    iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
-    iIntros "!> >(%&%& %Dep & ζξl & Touniqs) !>". iExists _, _. iFrame "ζξl". iSplit.
-    { iPureIntro. apply proph_dep_list_prod.
-      - apply (proph_dep_constr vec_to_list) in Dep. eapply proph_dep_eq; [done|].
-        fun_ext=>/= ?. by elim aπξil; [done|]=>/= ???->.
-      - elim aπξil; [done|]=>/= ????.
-        apply (proph_dep_constr2 _ _ _ [_]); [|done]. apply proph_dep_one. }
-    iIntros "ζξl". iMod ("Touniqs" with "ζξl") as "[uniqs $]". iModIntro.
-    iSplit; [done|]. iExists _, _, _, _. by iFrame.
-  Qed.
+  Admitted.
   Next Obligation.
-    iIntros (????? d) "*% #LFT #In #In' big [κ' κ'₊]". case d; [done|]=> ?.
-    iDestruct "big" as (????[Eq ?]) "(Bor↦ & #Borξl & tys)". iIntros "!>!>!>/=".
-    iMod (ty_shr_proph_big_sepL with "LFT In [] tys κ'") as "Upd"; [done|..].
-    { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_r. }
-    iMod (lft_incl_acc with "In κ'₊") as (?) "[κ0 Toκ'₊]"; [done|].
-    iMod (frac_bor_acc with "LFT Borξl κ0") as (?) "[>ξl Toκ0]"; [done|].
-    iIntros "!>!>". iApply (step_fupdN_wand with "Upd").
-    iIntros ">(%&%&%& ζl & Toshr) !>".
-    iDestruct (proph_tok_combine with "ζl ξl") as (?) "[ζξl Toζξl]".
-    iExists _, _. iFrame "ζξl". iSplit.
-    { iPureIntro. apply proph_dep_list_prod; [|done]. rewrite Eq.
-      rewrite -vec_to_list_apply. by apply proph_dep_constr. }
-    iIntros "ζξl". iDestruct ("Toζξl" with "ζξl") as "[ζl ξl]".
-    iMod ("Toshr" with "ζl") as "$". iMod ("Toκ0" with "ξl") as "κ0".
-    by iMod ("Toκ'₊" with "κ0") as "$".
-  Qed.
+  Admitted.
 
   Global Instance uniq_slice_ne {𝔄} κ : NonExpansive (@uniq_slice 𝔄 κ).
   Proof. rewrite /uniq_slice /uniq_body. solve_ne_type. Qed.

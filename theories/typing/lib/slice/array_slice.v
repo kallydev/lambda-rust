@@ -17,8 +17,9 @@ Section array_slice.
 
   (* Rust's [T; n]::as_slice *)
   Lemma array_as_shr_slice_type {𝔄} n (ty: type 𝔄) :
-    typed_val (array_as_slice n) (fn<α>(∅; &shr{α} [ty;^ n]) → shr_slice α ty)
-      (λ post '-[al], post al).
+    typed_val (array_as_slice n)
+      ((fn<α>(∅; &shr{α} [ty;^ n]) → shr_slice α ty)
+        (λ _ post '-[al], post al)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
     iIntros (?(vπ &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] #Obs".
@@ -40,8 +41,13 @@ Section array_slice.
 
   (* Rust's [T; n]::as_mut_slice *)
   Lemma array_as_uniq_slice_type {𝔄} n (ty: type 𝔄) :
-    typed_val (array_as_slice n) (fn<α>(∅; &uniq{α} [ty;^ n]) → uniq_slice α ty)
-      (λ post '-[(al, al')], length al' = length al → post (zip al al')).
+    typed_val (array_as_slice n)
+      ((fn<α>(∅; &uniq{α} [ty;^ n]) → uniq_slice α ty)
+        (λ π post '-[(al, i)],
+          ∀ (il: vec positive n),
+           (∀ (k: fin n),
+              @read_proph (vecₛ 𝔄 n) i π !!! k = read_proph (il !!! k) π) →
+           length il = length al → post (zip al il))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
     iIntros (?(vπ &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] Obs".
@@ -58,19 +64,18 @@ Section array_slice.
     have ->: vπ' = vapply (vfunsep vπ') by rewrite semi_iso'.
     move: (vfunsep vπ')=> aπl. rewrite semi_iso'.
     iDestruct (uniq_agree with "Vo Pc") as %[Eq1 <-].
-    have ->: vπ = λ π, (vapply aπl π, π ξ).
+    have ->: vπ = λ π, (vapply aπl π, ξi).
     { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
     rewrite !heap_mapsto_vec_cons. iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_write. wp_op. wp_write. do 2 wp_seq.
     iMod (uniq_intro_vec aπl with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
     iDestruct (uniq_proph_tok_vec with "VoPcs") as "[ζl VoPcs]".
+
     set aπζil := vzip _ _. set ζl := map _ aπζil.
-    set aπl' := vmap (λ aπζi (π: proph_asn),
-      π (PrVar (𝔄 ↾ prval_to_inh aπζi.1) aπζi.2): 𝔄) aπζil.
-    set aaπl := vmap (λ aπζi π,
-      (aπζi.1 π, π (PrVar (𝔄 ↾ prval_to_inh aπζi.1) aπζi.2): 𝔄)) aπζil.
+    set aπl' := vmap (λ aπζi (π: proph_asn), π (PrVar 𝔄 aπζi.2): 𝔄) aπζil.
+    set aaπl := vmap (λ aπζi π, (aπζi.1 π, aπζi.2)) aπζil.
     iMod (uniq_preresolve ξ ζl (vapply aπl') with "PROPH Vo Pc ζl")
-      as "(Obs' & ζl & ToPc)"; [done|by apply proph_dep_prvars|].
+      as "(Obs' & ζl & ToPc)"; [done|apply proph_dep_prvars|].
     iCombine "Obs' Obs" as "#?". iSpecialize ("VoPcs" with "ζl").
     iDestruct (big_sepL_sep with "VoPcs") as "[Vos Pcs]".
     iMod ("ToBor" $! (big_sepL _ _) with "[ToPc] [↦tys Pcs]") as "[Bor α]"; last first.
@@ -80,10 +85,13 @@ Section array_slice.
       + rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
         iFrame "⧖ †r". iNext. rewrite split_mt_uniq_slice. iFrame "In".
         iExists _, _, _, _. rewrite big_sepL_sep. by iFrame.
-      + iApply proph_obs_impl; [|done]=>/= π [-> Imp].
-        have ->: lapply aaπl π = zip (vapply aπl π) (vapply aπl' π).
+      + iApply proph_obs_impl; [|done]=>/= π [Eq Imp].
+        have ->: lapply aaπl π = zip (vapply aπl π) ζil.
         { clear. induction aπl; inv_vec ζil=>//= *. by f_equal. }
-        apply Imp. clear. induction aπl; inv_vec ζil=>//= *. by f_equal.
+        apply Imp.
+        { intros. unfold read_proph.
+          by rewrite Eq !vlookup_map vlookup_zip_with. }
+        clear. induction aπl; inv_vec ζil=>//= *. by f_equal.
     - iNext. iApply (merge_big_sepL_proph_ctrl_mt_ty_own with "[] Pcs ↦tys").
       iApply persistent_time_receipt_mono; [|done]. lia.
     - iIntros "!> big".

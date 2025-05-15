@@ -21,7 +21,7 @@ Section slice_basic.
   Global Instance shr_slice_send {𝔄} κ (ty: type 𝔄) : Sync ty → Send (shr_slice κ ty).
   Proof. move=> >/=. by do 12 (f_equiv || move=>?). Qed.
 
-  Lemma shr_slice_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (shr_slice κ ty) (const True).
+  Lemma shr_slice_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (shr_slice κ ty) (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma shr_slice_real {𝔄 𝔅} κ (ty: type 𝔄) E L (f: _ → 𝔅) :
@@ -80,13 +80,15 @@ Section slice_basic.
 
   Lemma uniq_slice_resolve {𝔄} κ (ty: type 𝔄) E L :
     lctx_lft_alive E L κ →
-    resolve E L (uniq_slice κ ty) (λ pl, lforall (λ '(a, a'), a' = a) pl).
+    resolve E L (uniq_slice κ ty)
+      (λ pl π, lforall (λ '(a, i), read_proph i π = a) pl).
   Proof.
     iIntros "%* LFT PROPH E L (In &%&%&%& %aπξil &(->&->&%)& uniqs)".
     iMod (resolve_big_sepL_uniq_body with "LFT PROPH In E L uniqs") as "Upd"; [done..|].
     iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
     iIntros "!> >[? $]". iApply proph_obs_impl; [|done]=>/= ?.
-    elim aπξil; [done|]. move=> [??]/=?? IH [??]. split; by [|apply IH].
+    elim aπξil; [done|]. move=> [vπ ?]/=?? IH [??].
+    by split; [| by apply IH ].
   Qed.
 
   Lemma uniq_slice_real {𝔄 𝔅} κ (ty: type 𝔄) E L (f: _ → 𝔅) :
@@ -102,7 +104,7 @@ Section slice_basic.
         clear. elim aπξil; [done|]. by move=> [??]/=??->. }
       iExists _, _, _, _. by iFrame.
     - iIntros (??? d) "*% LFT E L big". case d; [done|]=> ?.
-      iDestruct "big" as (?? aπl ? [Eq ?]) "(Bor↦ & Borξl & tys)". iIntros "!>!>!>".
+      iDestruct "big" as (?? aπl ? Eq) "(Bor↦ & Borξl & tys)". iIntros "!>!>!>".
       iDestruct (real_big_sepL_ty_shr with "LFT E L tys") as "Upd"; [done..|].
       iApply (step_fupdN_wand _ _ (S _) with "Upd").
       iIntros ">([%bl %Eq'] &$& tys) !>". iSplit.
@@ -143,8 +145,9 @@ Section slice_basic.
 
   (* Rust's [T]::len *)
   Lemma shr_slice_len_type {𝔄} (ty: type 𝔄) :
-    typed_val slice_len (fn<α>(∅; shr_slice α ty) → int)
-      (λ post '-[al], post (length al)).
+    typed_val slice_len
+      ((fn<α>(∅; shr_slice α ty) → int)
+        (λ _ post '-[al], post (length al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= α ??[b[]]. simpl_subst.
     iIntros (?[?[]]?) "LFT TIME PROPH UNIQ E Na L C /=[bs _] #Obs".

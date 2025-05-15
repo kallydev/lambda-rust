@@ -16,7 +16,7 @@ Section iter.
     shr_slice κ ty.
 
   (* Rust's IterMut<'a, T> *)
-  Definition iter_uniq {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * 𝔄)) :=
+  Definition iter_uniq {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * positiveₛ)) :=
     uniq_slice κ ty.
 
   Definition iter_next {𝔄} (ty: type 𝔄) : val :=
@@ -33,8 +33,9 @@ Section iter.
   (* Rust's Iter::next *)
   Lemma iter_shr_next_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next ty)
-      (fn<(α, β)>(∅; &uniq{β} (iter_shr α ty)) → option_ty (&shr{α} ty))
-      (λ post '-[(al, al')], al' = tail al → post (hd_error al)).
+      ((fn<(α, β)>(∅; &uniq{β} (iter_shr α ty)) → option_ty (&shr{α} ty))
+        (λ π post '-[(al, i)],
+          @read_proph (listₛ 𝔄) i π = tail al → post (hd_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[vπ[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
@@ -67,7 +68,7 @@ Section iter.
     inv_vec aπl. move=> aπ aπl' Eq1 /=.
     wp_read. wp_let. wp_op. wp_write. do 2 wp_op. wp_write.
     have ->: S len - 1 = len by lia.
-    have ->: vπ = λ π, (aπ π :: lapply aπl' π, π ξ).
+    have ->: vπ = λ π, (aπ π :: lapply aπl' π, ξi).
     { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
     iDestruct "tys" as "[ty tys]". rewrite shift_loc_0.
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
@@ -77,7 +78,7 @@ Section iter.
       setoid_rewrite <-shift_loc_assoc_nat. by iFrame. }
     iMod ("ToL" with "β L") as "L".
     iApply (type_type +[#it ◁ &uniq{β} (iter_shr α ty); #l ◁ &shr{α} ty]
-      -[λ π, (lapply aπl' π, π ξ); aπ]
+      -[λ π, (lapply aπl' π, ξi); aπ]
       with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &shr{_} _]%T 1%fin);
@@ -85,8 +86,6 @@ Section iter.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - rewrite/= !(tctx_hasty_val #_). iSplitL "Vo Bor"; [|iSplitL; [|done]].
       + iExists _. iFrame "⧖ In'". iExists _, _. rewrite /uniq_body.
-        rewrite (proof_irrel (@prval_to_inh (listₛ _) (lapply aπl'))
-          (@prval_to_inh (listₛ _) (fst ∘ vπ))).
         by iFrame.
       + iExists _. iFrame "⧖". iApply ty_shr_depth_mono; [|done]. lia.
     - done.
@@ -95,8 +94,9 @@ Section iter.
   (* Rust's IterMut::next *)
   Lemma iter_uniq_next_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next ty)
-      (fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
-      (λ post '-[(aal, aal')], aal' = tail aal → post (hd_error aal)).
+      ((fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
+        (λ π post '-[(aal, i)],
+           @read_proph (listₛ (𝔄 * positiveₛ)) i π = tail aal → post (hd_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[vπ[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
@@ -130,7 +130,7 @@ Section iter.
     inv_vec aπζil. move=> [aπ ζi] aπζil' aaπl Eq1 /=.
     wp_read. wp_let. wp_op. wp_write. do 2 wp_op. wp_write.
     have ->: S len - 1 = len by lia.
-    have ->: vπ = λ π, (lapply aaπl π, π ξ).
+    have ->: vπ = λ π, (lapply aaπl π, ξi).
     { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
     iDestruct "uniqs" as "[uniq uniqs]". rewrite shift_loc_0.
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
@@ -140,17 +140,14 @@ Section iter.
     iMod ("ToL" with "β L") as "L".
     set aaπl' := vmap _ aπζil'. rewrite /uniq_body. set ζ := PrVar _ ζi.
     iApply (type_type +[#it ◁ &uniq{β} (iter_uniq α ty); #l ◁ &uniq{α} ty]
-      -[λ π, (lapply aaπl' π, π ξ); λ π, (aπ π, π ζ)]
+      -[λ π, (lapply aaπl' π, ξi); λ π, (aπ π, ζi)]
       with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &uniq{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - rewrite/= !(tctx_hasty_val #_). iSplitL "Vo Bor"; [|iSplitL; [|done]].
-      + iExists _. iFrame "⧖ In'". iExists _, _. rewrite /uniq_body.
-        rewrite (proof_irrel (@prval_to_inh (listₛ (_*_)) (lapply aaπl'))
-          (@prval_to_inh (listₛ (_*_)) (fst ∘ vπ))).
-        by iFrame.
+      + iExists _. iFrame "⧖ In'". iExists _, _. by iFrame.
       + iExists _. iFrame "⧖ In". iExists _, _. iFrame. iPureIntro. split; [lia|done].
     - done.
   Qed.
@@ -169,8 +166,8 @@ Section iter.
   (* Rust's Iter::next_back *)
   Lemma iter_shr_next_back_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next_back ty)
-      (fn<(α, β)>(∅; &uniq{β} (iter_shr α ty)) → option_ty (&shr{α} ty))
-      (λ post '-[(al, al')], al' = removelast al → post (last_error al)).
+      ((fn<(α, β)>(∅; &uniq{β} (iter_shr α ty)) → option_ty (&shr{α} ty))
+        (λ π post '-[(al, i)], @read_proph (listₛ _) i π = removelast al → post (last_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[vπ[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
@@ -204,7 +201,7 @@ Section iter.
     set aπl' := vinit _. set aπ := vlast _.
     wp_op. wp_let. wp_op. wp_write. wp_read. do 2 wp_op. wp_let.
     have ->: S len - 1 = len by lia. rewrite -Nat2Z.inj_mul.
-    have ->: vπ = λ π, (lapply aπl π, π ξ).
+    have ->: vπ = λ π, (lapply aπl π, ξi).
     { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦ ↦' tys]") as "[Bor β]".
@@ -212,17 +209,14 @@ Section iter.
       iExists _, _, _. by iFrame. }
     iMod ("ToL" with "β L") as "L".
     iApply (type_type +[#it ◁ &uniq{β} (iter_shr α ty); #(l +ₗ[ty] len) ◁ &shr{α} ty]
-      -[λ π, (lapply aπl' π, π ξ); aπ]
+      -[λ π, (lapply aπl' π, ξi); aπ]
       with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &shr{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - rewrite/= !(tctx_hasty_val #_). iSplitL "Vo Bor"; [|iSplitL; [|done]].
-      + iExists _. iFrame "⧖ In'". iExists _, _. rewrite /uniq_body.
-        rewrite (proof_irrel (@prval_to_inh (listₛ _) (lapply aπl'))
-          (@prval_to_inh (listₛ _) (fst ∘ vπ))).
-        by iFrame.
+      + iExists _. iFrame "⧖ In'". iExists _, _. by iFrame.
       + iExists _. iFrame "⧖". iApply ty_shr_depth_mono; [|done]. lia.
     - iApply proph_obs_impl; [|done]=>/= π. clear.
       have ->: last_error (lapply aπl π) = Some (aπ π).
@@ -235,8 +229,9 @@ Section iter.
   (* Rust's IterMut::next_back *)
   Lemma iter_uniq_next_back_type {𝔄} (ty: type 𝔄) :
     typed_val (iter_next_back ty)
-      (fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
-      (λ post '-[(aal, aal')], aal' = removelast aal → post (last_error aal)).
+      ((fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
+        (λ π post '-[(aal, i)],
+          @read_proph (listₛ (𝔄 * positiveₛ)) i π = removelast aal → post (last_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[vπ[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
@@ -272,7 +267,7 @@ Section iter.
     set aπζil' := vinit _. set aπζi := vlast _.
     wp_op. wp_let. wp_op. wp_write. wp_read. do 2 wp_op. wp_let.
     have ->: S len - 1 = len by lia. rewrite -Nat2Z.inj_mul.
-    have ->: vπ = λ π, (lapply aaπl π, π ξ).
+    have ->: vπ = λ π, (lapply aaπl π, ξi).
     { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦ ↦' uniqs]") as "[Bor β]".
@@ -281,20 +276,17 @@ Section iter.
     iMod ("ToL" with "β L") as "L".
     set aaπl' := vmap _ aπζil'. rewrite /uniq_body. set ζ := PrVar _ aπζi.2.
     iApply (type_type +[#it ◁ &uniq{β} (iter_uniq α ty); #(l +ₗ[ty] len) ◁ &uniq{α} ty]
-      -[λ π, (lapply aaπl' π, π ξ); λ π, (aπζi.1 π, π ζ)]
+      -[λ π, (lapply aaπl' π, ξi); λ π, (aπζi.1 π, aπζi.2)]
       with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply (type_sum_assign +[(); &uniq{_} _]%T 1%fin);
         [done|solve_extract|solve_typing..|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - rewrite/= !(tctx_hasty_val #_). iSplitL "Vo Bor"; [|iSplitL; [|done]].
-      + iExists _. iFrame "⧖ In'". iExists _, _. rewrite /uniq_body.
-        rewrite (proof_irrel (@prval_to_inh (listₛ (_*_)) (lapply aaπl'))
-          (@prval_to_inh (listₛ (_*_)) (fst ∘ vπ))).
-        by iFrame.
+      + iExists _. iFrame "⧖ In'". iExists _, _. by iFrame.
       + iExists _. iFrame "⧖ In". iExists _, _. iFrame. iPureIntro. split; [lia|done].
     - iApply proph_obs_impl; [|done]=>/= π. clear.
-      have ->: last_error (lapply aaπl π) = Some (aπζi.1 π, π ζ).
+      have ->: last_error (lapply aaπl π) = Some (aπζi.1 π, aπζi.2).
       { inv_vec aπζil=>/= + aπζil'. by elim aπζil'; [done|]=>/= *. }
       have ->: removelast (lapply aaπl π) = lapply aaπl' π.
       { inv_vec aπζil=>/= + aπζil'. elim aπζil'; [done|]=>/= *. by f_equal. }

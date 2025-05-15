@@ -22,8 +22,8 @@ Section slice_split.
   (* Rust's split_at *)
   Lemma slice_split_at_shr_type {𝔄} (ty: type 𝔄) :
     typed_val (slice_split_at ty)
-      (fn<α>(∅; shr_slice α ty, int) → shr_slice α ty * shr_slice α ty)
-      (λ post '-[al; z], ∃i: nat, z = i ∧ i < length al ∧ post (take i al, drop i al)).
+      ((fn<α>(∅; shr_slice α ty, int) → shr_slice α ty * shr_slice α ty)
+        (λ _ post '-[al; z], ∃i: nat, z = i ∧ i < length al ∧ post (take i al, drop i al))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[s[bi[]]]. simpl_subst.
     iIntros (?(vπ &?&[])?) "_ _ PROPH _ _ Na L C /=(s & bi & _) #Obs".
@@ -62,9 +62,9 @@ Section slice_split.
   (* Rust's split_at_mut *)
   Lemma slice_split_at_uniq_type {𝔄} (ty: type 𝔄) :
     typed_val (slice_split_at ty)
-      (fn<α>(∅; uniq_slice α ty, int) → uniq_slice α ty * uniq_slice α ty)
-      (λ post '-[aal; z],
-        ∃i: nat, z = i ∧ i < length aal ∧ post (take i aal, drop i aal)).
+      ((fn<α>(∅; uniq_slice α ty, int) → uniq_slice α ty * uniq_slice α ty)
+        ((λ _ post '-[aal; z],
+          ∃i: nat, z = i ∧ i < length aal ∧ post (take i aal, drop i aal)))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[s[bi[]]]. simpl_subst.
     iIntros (?(vπ &?&[])?) "_ _ PROPH _ _ Na L C /=(s & bi & _) #Obs".
