@@ -8,14 +8,14 @@ Section uniq_util.
 
   Definition uniq_body {𝔄} (ty: type 𝔄) (vπ: proph 𝔄) (ξi: positive) (d: nat)
       (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
-    let ξ := PrVar (𝔄 ↾ prval_to_inh vπ) ξi in
+    let ξ := PrVar 𝔄 ξi in
     .VO[ξ] vπ d ∗
     &{κ} (∃vπ' d', ⧖(S d') ∗ .PC[ξ] vπ' d' ∗ l ↦∗: ty.(ty_own) vπ' d' tid).
 
   Lemma ty_share_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     &{κ'} (uniq_body ty vπ ξi d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      &{κ'} 1:[PrVar (𝔄 ↾ prval_to_inh vπ) ξi] ∗ ty.(ty_shr) vπ d κ' tid l ∗ q.[κ'].
+      &{κ'} 1:[PrVar 𝔄 ξi] ∗ ty.(ty_shr) vπ d κ' tid l ∗ q.[κ'].
   Proof.
     set ξ := PrVar _ ξi. have ?: Inhabited 𝔄 := populate (vπ inhabitant).
     iIntros (?) "#LFT #In #In' Bor κ'".
@@ -39,7 +39,7 @@ Section uniq_util.
   Lemma ty_own_proph_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     uniq_body ty vπ ξi d κ tid l -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      let ξ := PrVar (𝔄 ↾ prval_to_inh vπ) ξi in
+      let ξ := PrVar 𝔄 ξi in
       ∃ζl q', ⌜vπ ./ ζl⌝ ∗ q':+[ζl ++ [ξ]] ∗
         (q':+[ζl ++ [ξ]] ={E}=∗ uniq_body ty vπ ξi d κ tid l ∗ q.[κ']).
   Proof.
@@ -66,7 +66,7 @@ Section uniq_util.
     lctx_lft_alive E L κ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ κ ⊑ ty_lft ty -∗ elctx_interp E -∗ llctx_interp L q -∗
     uniq_body ty vπ ξi d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
-      ⟨π, π (PrVar (𝔄 ↾ prval_to_inh vπ) ξi) = vπ π⟩ ∗ llctx_interp L q.
+      ⟨π, π (PrVar 𝔄 ξi) = vπ π⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (Alv ?) "#LFT PROPH In E L [Vo Bor] /=".
     iMod (Alv with "E L") as (?) "[[κ κ₊] ToL]"; [solve_ndisj|].

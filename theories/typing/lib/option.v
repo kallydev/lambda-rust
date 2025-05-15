@@ -17,7 +17,7 @@ Section option.
 
   (* Rust's Option<T> *)
   Definition option_ty {𝔄} (ty: type 𝔄) : type (optionₛ 𝔄) :=
-    <{psum_to_option: (Σ! [(); 𝔄])%ST → optionₛ 𝔄}> (Σ! +[(); ty])%T.
+    <{psum_to_option: (Σ! () [𝔄])%ST → optionₛ 𝔄}> (Σ! +[(); ty])%T.
 
   Lemma option_resolve {𝔄} E L (ty: type 𝔄) Φ :
     resolve E L ty Φ →
@@ -33,7 +33,7 @@ Section option.
   Proof.
     move=> ?. eapply real_eq.
     { apply mod_ty_real; [apply _|].
-      apply (real_compose (𝔅:=Σ! [()%ST;_]) (ℭ:=optionₛ _) psum_to_option).
+      apply (real_compose (𝔅:=Σ! ()%ST [_]) (ℭ:=optionₛ _) psum_to_option).
       solve_typing. }
     fun_ext. by case.
   Qed.
@@ -62,7 +62,7 @@ Section option.
       delete [ #1; "o"];; return: ["r"].
 
   (* Rust's Option::as_mut *)
-  (* TODO: [VL] *)
+  (* TODO: [VL] type_case_uniq_inner *)
   Lemma option_as_uniq_type {𝔄} (ty: type 𝔄) :
     typed_val option_as_uniq
       ((fn<α>(∅; &uniq{α} (option_ty ty)) → option_ty (&uniq{α} ty))
@@ -125,24 +125,25 @@ Section option.
       ; letalloc: "r" <-{ty.(ty_size)} !("o" +ₗ #1) in
         delete [ #(S ty.(ty_size)); "o"];; return: ["r"]].
 
-  (* TODO: [VL] *)
-  (* (* Rust's Option::unwrap *) *)
-  (* Lemma option_unwrap_type {𝔄} (ty: type 𝔄) : *)
-  (*   typed_val (option_unwrap ty) *)
-  (*     ((fn(∅; option_ty ty) → ty) *)
-  (*       (λ _ post '-[o], match o with Some a => post a | None => False end)) tt. *)
-  (* Proof. *)
-  (*   eapply type_fn; [apply _|]=>/= ???[?[]]. simpl_subst. via_tr_impl. *)
-  (*   { iApply (type_case_own +[_;_] -[inl _; inr _]); [solve_extract|]. *)
-  (*     rewrite/= right_id. iSplitL. *)
-  (*     - iApply type_val; [by apply panic_type|]. intro_subst. *)
-  (*       iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|]. *)
-  (*       intro_subst. iApply (type_case_own +[] -[]); [solve_extract|done]. *)
-  (*     - iApply type_letalloc_n; [solve_extract|solve_typing|]. intro_subst. *)
-  (*       iApply (type_delete (Π! +[int;↯ _;_]%T)); [solve_extract|simpl; lia..|]. *)
-  (*       iApply type_jump; [solve_typing|solve_extract|solve_typing]. } *)
-  (*   move=>/= ?[[?|][]]//=. *)
-  (* Qed. *)
+  (* Rust's Option::unwrap *)
+  (* TODO: [VL] empty type *)
+  Lemma option_unwrap_type {𝔄} (ty: type 𝔄) :
+    typed_val (option_unwrap ty)
+      ((fn(∅; option_ty ty) → ty)
+        (λ _ post '-[o], match o with Some a => post a | None => False end)) tt.
+  Proof.
+    eapply type_fn; [apply _|]=>/= ???[?[]]. simpl_subst. via_tr_impl.
+    { iApply (type_case_own +[_;_] -[inl _; inr _]); [solve_extract|].
+      rewrite/= right_id. iSplitL.
+      - admit.
+        (* iApply type_val; [by apply panic_type|]. intro_subst. *)
+        (* iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|]. *)
+        (* intro_subst. iApply (type_case_own +[] -[]); [solve_extract|done]. *)
+      - iApply type_letalloc_n; [solve_extract|solve_typing|]. intro_subst.
+        iApply (type_delete (Π! +[int;↯ _;_]%T)); [solve_extract|simpl; lia..|].
+        iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
+    move=>/= ??[[?|][]]//=.
+  Admitted.
 End option.
 
 Global Hint Resolve option_resolve | 5 : lrust_typing.

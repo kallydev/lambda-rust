@@ -18,8 +18,8 @@ Section swap.
   Lemma swap_type {𝔄} (ty: type 𝔄) :
     typed_val (swap ty) ((fn<α>(∅; &uniq{α} ty, &uniq{α} ty) → ())
       (λ π post '-[(a, i); (b, i')],
-        read_proph i  π = Some b →
-        read_proph i' π = Some a → post ())) tt.
+        read_proph i  π = b →
+        read_proph i' π = a → post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[ba[bb[]]]. simpl_subst.
     iIntros (?(vπ & vπ' &[])?) "#LFT TIME PROPH #UNIQ #E Na L C /=(ba & bb &_) #?".
@@ -56,13 +56,11 @@ Section swap.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplitL "Vo Bor"; [|iSplitL; [|done]].
       + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖' In".
-        iExists _, _. move: Eq.
-        rewrite (proof_irrel (prval_to_inh (fst ∘ vπ))
-          (prval_to_inh (fst ∘ wπ)))=> ?. by iFrame.
+        iExists _, _. iFrame.
+        by iPureIntro.
       + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖ In".
-        iExists _, _. move: Eq'.
-        rewrite (proof_irrel (prval_to_inh (fst ∘ vπ'))
-          (prval_to_inh (fst ∘ wπ')))=> ?. by iFrame.
+        iExists _, _. iFrame.
+        by iPureIntro.
     - iApply proph_obs_impl; [|done]=>/= π. by case (vπ π), (vπ' π).
   Qed.
 End swap.

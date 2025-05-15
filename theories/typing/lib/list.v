@@ -16,7 +16,7 @@ Section list.
   Context `{!typeG Σ}.
 
   Definition list_map {𝔄} (ty: type 𝔄) (ty': type (listₛ 𝔄)) : type (listₛ 𝔄) :=
-    <{psum_to_list: (Σ! [(); (𝔄 * listₛ 𝔄)])%ST → listₛ 𝔄}> (Σ! +[(); ty * box ty'])%T.
+    <{psum_to_list: (Σ! () [(𝔄 * listₛ 𝔄)])%ST → listₛ 𝔄}> (Σ! +[(); ty * box ty'])%T.
 End list.
 
 (* In Rust:
@@ -44,7 +44,7 @@ Section typing.
   Proof.
     move=> ?. apply fix_real=> ??. eapply real_eq.
     { apply mod_ty_real; [apply _|].
-      apply (real_compose (𝔅:=Σ! [();(_*listₛ _)]%ST) (ℭ:=listₛ _) psum_to_list).
+      apply (real_compose (𝔅:=Σ! () [(_*listₛ _)]%ST) (ℭ:=listₛ _) psum_to_list).
       solve_typing. }
     fun_ext. by case.
   Qed.

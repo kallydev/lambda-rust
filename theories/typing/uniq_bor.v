@@ -1,5 +1,3 @@
-Require Import PropExtensionality.
-
 From lrust.typing Require Export type.
 From lrust.typing Require Import type_context programs mod_ty uniq_util.
 Set Default Proof Using "Type".
@@ -21,33 +19,12 @@ Section uniq_bor.
       iFrame "↦". iExists _, _. by iFrame.
   Qed.
 
-  Definition read_proph {𝔄} (i: positive): proph (option 𝔄) :=
-    λ π,
-      (match decide (inh_syn_type 𝔄) with
-       | left inh => let ξ := PrVar (𝔄 ↾ inh) i in Some (π ξ)
-       | right _ => None
-      end).
+  Definition read_proph {𝔄} (i: positive): proph 𝔄 :=
+    λ π, π (PrVar 𝔄 i).
 
   Global Instance read_proph_proper {𝔄: syn_type} i:
     Proper ((≡) ==> (=)) (@read_proph 𝔄 i).
-  Proof.
-    intros ???.
-    unfold read_proph.
-    destruct (decide (inh_syn_type 𝔄)); [| done ].
-    f_equal.
-    apply H.
-  Qed.
-
-  Lemma read_proph_inhabited {𝔄} (P: inh_syn_type 𝔄) (i: positive) π:
-    read_proph i π =
-    let ξ := PrVar (𝔄 ↾ P) i in Some (π ξ).
-  Proof.
-    unfold read_proph.
-
-    destruct (decide _) as [ P' |].
-    - by rewrite (proof_irrel P' P).
-    - contradiction.
-  Qed.
+  Proof. unfold read_proph. by intros ?? <-. Qed.
 
   Program Definition uniq_bor {𝔄: syn_type} (κ: lft) (ty: type 𝔄) : type (𝔄 * positiveₛ) := {|
     ty_size := 1;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
@@ -124,7 +101,7 @@ Section typing.
 
   Lemma uniq_resolve {𝔄} E L κ (ty: type 𝔄) :
     lctx_lft_alive E L κ → resolve E L (&uniq{κ} ty)
-      (λ '(a, i) π, read_proph i π = Some a).
+      (λ '(a, i) π, read_proph i π = a).
   Proof.
     move=>/= ??? vπ ?? vl ?. iIntros "LFT PROPH E L [In uniq]".
     case vl as [|[[]|][]]=>//. iDestruct "uniq" as (??[Le Eq]) "uniq".
@@ -134,12 +111,7 @@ Section typing.
 
     move: (equal_f Eq π) =>/=.
     destruct (vπ π); simpl.
-    intros ->.
-
-    rewrite (read_proph_inhabited (prval_to_inh (fst ∘ vπ))); simpl.
-
-    apply propositional_extensionality.
-    naive_solver.
+    by intros ->.
   Qed.
 
   Lemma uniq_real {𝔄 𝔅} E L κ ty (f: 𝔄 → 𝔅) :
@@ -195,9 +167,7 @@ Section typing.
     iMod ("ToBor" with "[↦ Pc ty]") as "[Bor κ]".
     { iNext. iExists _, _. iFrame "⧖ Pc". iExists _. iFrame. }
     iMod ("ToL" with "κ") as "$". iModIntro. iExists d'', ξi.
-    rewrite /uniq_body.
-    rewrite (proof_irrel (prval_to_inh (fst ∘ vπ)) (prval_to_inh wπ)).
-    by iFrame.
+    rewrite /uniq_body. by iFrame.
   Qed.
 
   Lemma read_uniq {𝔄} E L κ (ty: type 𝔄):
@@ -223,8 +193,7 @@ Section typing.
     `{!@Inj 𝔄 𝔅 (=) (=) f} : lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} (<{f}> ty) +:: T) (p ◁ &uniq{κ} ty +:: T)
       (λ π post '((b, i) -:: cl),
-        ∀a i', b = f a →
-          option_map f (read_proph i' π) = read_proph i π → post ((a, i') -:: cl)).
+        ∀a i', b = f a → f (read_proph i' π) = read_proph i π → post ((a, i') -:: cl)).
   Proof.
     intros Alv. split.
     { intros ??????[[]]. set_solver. }
@@ -252,10 +221,7 @@ Section typing.
       { iApply proph_obs_impl; [|done]=>/= π.
         move: (equal_f Eq π) (equal_f Eq' π)=>/=.
         case (vπ π)=>/= ??->->[Imp ?].
-        apply Imp; [ done |].
-        rewrite (read_proph_inhabited (prval_to_inh (fst ∘ vπ))).
-        rewrite (read_proph_inhabited (prval_to_inh aπ)); simpl.
-        by f_equal. }
+        by apply Imp. }
       iExists _, _. iSplit; [done|]. iFrame "⧖ In". iExists _, _. by iFrame.
     - iNext. iExists _, _. iFrame "⧖ ζPc". iExists _. iFrame.
     - iIntros "!> (%&%& ⧖' & ζPc &%& ↦ & ty) !>!>". iExists _, _. iFrame "⧖'".
@@ -268,7 +234,7 @@ Section typing.
     eqtype E L ty ty' f g → SemiIso g f → lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} ty +:: T) (p ◁ &uniq{κ} ty' +:: T)
       (λ π post '((a, i) -:: cl),
-        ∀ i', option_map f (read_proph i π) = read_proph i' π → post ((f a, i') -:: cl)).
+        ∀ i', f (read_proph i π) = read_proph i' π → post ((f a, i') -:: cl)).
   Proof.
     move=> [Sub Sub'] ? Alv. split.
     { intros ??????[[]]. set_solver. }
@@ -295,10 +261,7 @@ Section typing.
     - iMod ("ToL" with "κ") as "$". iModIntro. iSplitR "Obs"; last first.
       { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π)=>/=.
         case (vπ π)=>/= ??->[Imp /(f_equal f) +]. rewrite semi_iso'.
-        intros. apply Imp.
-        rewrite (read_proph_inhabited (prval_to_inh (fst ∘ vπ))).
-        rewrite (read_proph_inhabited (prval_to_inh (f ∘ fst ∘ vπ))); simpl.
-        by f_equal. }
+        by apply Imp. }
       iExists _, _. iSplit; [done|]. iFrame "⧖".
       iSplit; [by iApply lft_incl_trans|]. iExists _, _. by iFrame.
     - iNext. iExists _, _. iFrame "⧖ ζPc". iExists _. iFrame "↦". by iApply "InOwn".
@@ -312,7 +275,7 @@ Section typing.
     lctx_lft_alive E L κ → eqtype E L ty' ty f g → SemiIso g f →
     tctx_extract_elt E L (p ◁ &uniq{κ} ty) (p ◁ &uniq{κ} ty' +:: T) T
       (λ π post '((b, i) -:: cl),
-        ∀ i', option_map f (read_proph i π) = read_proph i' π → post ((f b, i') -:: cl)).
+        ∀ i', f (read_proph i π) = read_proph i' π → post ((f b, i') -:: cl)).
   Proof. move=> ???. by eapply tctx_uniq_eqtype. Qed.
 End typing.
 

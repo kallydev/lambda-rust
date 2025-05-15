@@ -11,7 +11,7 @@ Section uniq_array_util.
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     &{κ'} ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i)) -∗
     q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      let ξl := vmap (λ vπξi, PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2) vπξil in
+      let ξl := vmap (λ vπξi, PrVar 𝔄 vπξi.2) vπξil in
       &{κ'} 1:+[ξl] ∗
       ([∗ list] i ↦ vπ ∈ vmap fst vπξil, ty.(ty_shr) vπ d κ' tid (l +ₗ[ty] i)) ∗
       q.[κ'].
@@ -35,7 +35,7 @@ Section uniq_array_util.
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i)) -∗
     q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      let ξl := vmap (λ vπξi, PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2) vπξil in
+      let ξl := vmap (λ vπξi, PrVar 𝔄 vπξi.2) vπξil in
       ∃ζl q', ⌜vapply (vmap fst vπξil) ./ ζl⌝ ∗ q':+[ζl ++ ξl] ∗
         (q':+[ζl ++ ξl] ={E}=∗
           ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i)) ∗
@@ -67,7 +67,7 @@ Section uniq_array_util.
     ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i))
       ={F}=∗ |={F}▷=>^(S d) |={F}=>
       let φπ π := lforall (λ vπξi,
-        let ξ := PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2 in π ξ = vπξi.1 π) vπξil in
+        let ξ := PrVar 𝔄 vπξi.2 in π ξ = vπξi.1 π) vπξil in
       .⟨φπ⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (??) "#LFT #PROPH #In #E L uniqs". iInduction vπξil as [|] "IH" forall (q l).
@@ -115,7 +115,7 @@ Section uniq_array_util.
   Lemma uniq_intro_vec {𝔄 n} (vπl: vec (proph 𝔄) n) d E :
     ↑prophN ∪ ↑uniqN ⊆ E → proph_ctx -∗ uniq_ctx ={E}=∗ ∃ξil,
       [∗ list] vπξi ∈ vzip vπl ξil,
-        let ξ := PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2 in
+        let ξ := PrVar 𝔄 vπξi.2 in
         .VO[ξ] vπξi.1 d ∗ .PC[ξ] vπξi.1 d.
   Proof.
     iIntros (?) "#PROPH #UNIQ". iInduction vπl as [|vπ] "IH".
@@ -126,11 +126,11 @@ Section uniq_array_util.
 
   Lemma uniq_proph_tok_vec {𝔄 n} (vπξil: vec (proph 𝔄 * _) n) d :
     ([∗ list] vπξi ∈ vπξil,
-      let ξ := PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2 in
+      let ξ := PrVar 𝔄 vπξi.2 in
       .VO[ξ] vπξi.1 d ∗ .PC[ξ] vπξi.1 d) -∗
-    let ξl := map (λ vπξi, PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2) vπξil in
+    let ξl := map (λ vπξi, PrVar 𝔄 vπξi.2) vπξil in
     1:+[ξl] ∗ (1:+[ξl] -∗ [∗ list] vπξi ∈ vπξil,
-      let ξ := PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2 in
+      let ξ := PrVar 𝔄 vπξi.2 in
       .VO[ξ] vπξi.1 d ∗ .PC[ξ] vπξi.1 d).
   Proof.
     iIntros "VoPcs". iInduction vπξil as [|] "IH". { iSplitL; by [|iIntros]. }
@@ -141,9 +141,8 @@ Section uniq_array_util.
   Qed.
 
   Lemma proph_dep_prvars {𝔄 n} (vπξil: vec (proph 𝔄 * _) n) :
-    let ξl := map (λ vπξi, PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2) vπξil in
-    let vπl' := vmap (λ vπξi (π: proph_asn),
-      π (PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2): 𝔄) vπξil in
+    let ξl := map (λ vπξi, PrVar 𝔄 vπξi.2) vπξil in
+    let vπl' := vmap (λ vπξi (π: proph_asn), π (PrVar 𝔄 vπξi.2): 𝔄) vπξil in
     vapply vπl' ./ ξl.
   Proof.
     elim: vπξil; [done|]=>/= ????. apply (proph_dep_vec_S [_]); [|done].
@@ -154,10 +153,10 @@ Section uniq_array_util.
       (vπl: vec _ n) ξil (ty: type 𝔄) d tid l :
     ⧖(S d) -∗
     ([∗ list] vπξi ∈ vzip vπl ξil,
-      .PC[PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2] vπξi.1 d) -∗
+      .PC[PrVar 𝔄 vπξi.2] vπξi.1 d) -∗
     ([∗ list] i ↦ vπ ∈ vπl, (l +ₗ[ty] i) ↦∗: ty.(ty_own) vπ d tid) -∗
     [∗ list] i ↦ vπξi ∈ vzip vπl ξil, ∃vπ' d', ⧖(S d') ∗
-      .PC[PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2] vπ' d' ∗
+      .PC[PrVar 𝔄 vπξi.2] vπ' d' ∗
       (l +ₗ[ty] i) ↦∗: ty.(ty_own) vπ' d' tid.
   Proof.
     iIntros "#⧖ Pcs ↦tys". iInduction vπl as [|] "IH" forall (l); inv_vec ξil=>//= ??.
@@ -167,14 +166,14 @@ Section uniq_array_util.
   Qed.
 
   Lemma split_big_sepL_proph_ctrl_mt_ty_own {𝔄 n}
-      (vπξil: vec _ n) (ty: type 𝔄) dex tid l :
+      (vπξil: vec (proph 𝔄 * _) n) (ty: type 𝔄) dex tid l :
     proph_ctx -∗ ⧖(S dex) -∗
     ([∗ list] i ↦ vπξi ∈ vπξil, ∃vπ' d', ⧖(S d') ∗
-      .PC[PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2] vπ' d' ∗
+      .PC[PrVar 𝔄 vπξi.2] vπ' d' ∗
       (l +ₗ[ty] i) ↦∗: ty.(ty_own) vπ' d' tid) -∗
     ∃wπl d, ⧖(S d) ∗
       ([∗ list] vπξiwπ ∈ vzip vπξil wπl,
-        (.$ PrVar (𝔄 ↾ prval_to_inh vπξiwπ.1.1) vπξiwπ.1.2) :== vπξiwπ.2) ∗
+        (.$ PrVar 𝔄 vπξiwπ.1.2) :== vπξiwπ.2) ∗
       ([∗ list] i ↦ wπ ∈ wπl, (l +ₗ[ty] i) ↦∗: ty.(ty_own) wπ d tid).
   Proof.
     iIntros "#PROPH #⧖ex Pc↦tys". iInduction vπξil as [|] "IH" forall (l).
@@ -189,11 +188,10 @@ Section uniq_array_util.
     - setoid_rewrite shift_loc_assoc_nat. do 6 f_equiv. apply ty_own_depth_mono. lia.
   Qed.
 
-  Lemma proph_eqz_prvars {𝔄 n} vπξil (wπl: vec (proph 𝔄) n) :
+  Lemma proph_eqz_prvars {𝔄 n} (vπξil: vec (proph 𝔄 * _) n) (wπl: vec (proph 𝔄) n) :
     ([∗ list] vπξiwπ ∈ vzip vπξil wπl,
-      (.$ PrVar (𝔄 ↾ prval_to_inh vπξiwπ.1.1) vπξiwπ.1.2) :== vπξiwπ.2) -∗
-    let vπl := vmap (λ vπξi (π: proph_asn),
-      π (PrVar (𝔄 ↾ prval_to_inh vπξi.1) vπξi.2): 𝔄) vπξil in
+      (.$ PrVar 𝔄 vπξiwπ.1.2) :== vπξiwπ.2) -∗
+    let vπl := vmap (λ vπξi (π: proph_asn), π (PrVar 𝔄 vπξi.2): 𝔄) vπξil in
     vapply vπl :== vapply wπl.
   Proof.
     iIntros "Eqzs". iInduction vπξil as [|] "IH"; inv_vec wπl=>/= *.

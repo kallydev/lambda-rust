@@ -5,16 +5,16 @@ From lrust.util Require Import discrete_fun.
 From lrust.prophecy Require Import prophecy.
 From lrust.lifetime Require Import lifetime_sig.
 
-Implicit Type (𝔄i: syn_typei) (𝔄: syn_type).
+Implicit Type (𝔄: syn_type).
 
 (** * Camera for Unique Borrowing *)
 
-Local Definition uniq_itemR 𝔄i := dfrac_agreeR (leibnizO (proph 𝔄i * nat)).
-Local Definition uniq_gmapUR 𝔄i := gmapUR positive (uniq_itemR 𝔄i).
+Local Definition uniq_itemR 𝔄 := dfrac_agreeR (leibnizO (proph 𝔄 * nat)).
+Local Definition uniq_gmapUR 𝔄 := gmapUR positive (uniq_itemR 𝔄).
 Local Definition uniq_smryUR := discrete_funUR uniq_gmapUR.
 Definition uniqUR: ucmra := authUR uniq_smryUR.
 
-Local Definition item {𝔄i} q vπ d : uniq_itemR 𝔄i :=
+Local Definition item {𝔄} q vπ d : uniq_itemR 𝔄 :=
   @to_frac_agree (leibnizO _) q (vπ, d).
 Local Definition line ξ q vπ d : uniq_smryUR :=
   .{[ξ.(pv_ty) := {[ξ.(pv_id) := item q vπ d]}]}.
@@ -57,9 +57,6 @@ Notation ".PC[ ξ ]" := (proph_ctrl ξ)
   (at level 5, format ".PC[ ξ ]") : bi_scope.
 
 (** * Lemmas *)
-
-Definition prval_to_inh {𝔄} (vπ: proph 𝔄) : inh_syn_type 𝔄 :=
-  to_inh_syn_type (vπ inhabitant).
 
 Section lemmas.
 Context `{!invGS Σ, !prophG Σ, !uniqG Σ}.
@@ -104,12 +101,12 @@ Qed.
 
 Lemma uniq_intro {𝔄} (vπ: proph 𝔄) d E :
   ↑prophN ∪ ↑uniqN ⊆ E → proph_ctx -∗ uniq_ctx ={E}=∗ ∃ξi,
-    let ξ := PrVar (𝔄 ↾ prval_to_inh vπ) ξi in .VO[ξ] vπ d ∗ .PC[ξ] vπ d.
+    let ξ := PrVar 𝔄 ξi in .VO[ξ] vπ d ∗ .PC[ξ] vπ d.
 Proof.
   iIntros (?) "PROPH ?". iInv uniqN as (S) ">●S".
-  set 𝔄i := 𝔄 ↾ prval_to_inh vπ. set I := dom (S 𝔄i).
-  iMod (proph_intro 𝔄i I with "PROPH") as (ξi NIn) "ξ"; [by solve_ndisj|].
-  set ξ := PrVar 𝔄i ξi. set S' := add_line ξ 1 vπ d S.
+  set I := dom (S 𝔄).
+  iMod (proph_intro 𝔄 I with "PROPH") as (ξi NIn) "ξ"; [by solve_ndisj|].
+  set ξ := PrVar 𝔄 ξi. set S' := add_line ξ 1 vπ d S.
   move: NIn=> /not_elem_of_dom ?.
   iMod (own_update _ _ (● S' ⋅ ◯ line ξ 1 vπ d) with "●S") as "[? Vo2]".
   { by apply auth_update_alloc,

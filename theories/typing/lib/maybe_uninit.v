@@ -112,7 +112,7 @@ Section typing.
 
   Lemma maybe_uninit_resolve {𝔄} (ty: type 𝔄) Φ E L :
     resolve E L ty Φ →
-    resolve E L (? ty) (λ o, match o with None => True | Some a => Φ a end).
+    resolve E L (? ty) (λ o π, match o with None => True | Some a => Φ a π end).
   Proof.
     move=> Rslv > ?. iIntros "LFT PROPH E L [[-> _]|(%&->& ty)]".
     { iApply step_fupdN_full_intro. iIntros "!>!>". iFrame "L".
@@ -122,7 +122,7 @@ Section typing.
   Qed.
 
   Lemma maybe_uninit_resolve_just {𝔄} (ty: type 𝔄) E L :
-    resolve E L ty (const True) → resolve E L (? ty) (const True).
+    resolve E L ty (const (const True)) → resolve E L (? ty) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma maybe_uninit_real {𝔄 𝔅} ty E L (f: 𝔄 → 𝔅) :
@@ -177,14 +177,14 @@ Section typing.
 
   (* Rust's MaybeUninit::new *)
   Lemma maybe_uninit_new_type {𝔄} (ty: type 𝔄) :
-    typed_val (maybe_uninit_new ty) (fn(∅) → ? ty) (λ post '-[], post None).
+    typed_val (maybe_uninit_new ty) ((fn(∅) → ? ty) (λ _ post '-[], post None)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[]. simpl_subst. via_tr_impl.
     { iApply type_new; [lia|]. intro_subst. rewrite Nat2Z.id.
       iApply type_jump; [solve_typing| |solve_typing].
       eapply tctx_extract_ctx_elt; [|solve_typing].
       apply tctx_extract_elt_here, own_subtype, uninit_to_maybe_uninit. }
-    by move=>/= ?[].
+    by move=>/= ??[].
   Qed.
 
   Lemma into_maybe_uninit {𝔄} (ty: type 𝔄) E L : subtype E L ty (? ty) Some.
@@ -197,13 +197,13 @@ Section typing.
 
   (* Rust's MaybeUninit::uninit *)
   Lemma maybe_uninit_uninit_type {𝔄} (ty: type 𝔄) :
-    typed_val maybe_uninit_uninit (fn(∅; ty) → ? ty) (λ post '-[a], post (Some a)).
+    typed_val maybe_uninit_uninit ((fn(∅; ty) → ? ty) (λ _ post '-[a], post (Some a))) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_jump; [solve_typing| |solve_typing].
       eapply tctx_extract_ctx_elt; [|solve_typing].
       apply tctx_extract_elt_here, own_subtype, into_maybe_uninit. }
-    by move=>/= ?[?[]].
+    by move=>/= ??[?[]].
   Qed.
 
   Lemma maybe_uninit_join {𝔄} (ty: type 𝔄) E L :
@@ -219,10 +219,10 @@ Section typing.
 
   Lemma tctx_unwrap_maybe_uninit {𝔄 𝔅l} (ty: type 𝔄) E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ ? ty +:: T) (p ◁ ty +:: T)
-      (λ post '(o -:: bl), match o with
+      (λ _ post '(o -:: bl), match o with
         Some a => post (a -:: bl) | None => False end).
   Proof.
-    split. { by move=> ???[[?|]?]. }
+    split. { by move=> ??????[[?|]?]. }
     iIntros (??[oπ ?]?) "_ PROPH _ _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "p" as (???) "[? [[->_]|(%&->&?)]]"=>//. iModIntro.
@@ -231,10 +231,10 @@ Section typing.
 
   Lemma tctx_unwrap_own_maybe_uninit {𝔄 𝔅l} (ty: type 𝔄) n E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ own_ptr n (? ty) +:: T) (p ◁ own_ptr n ty +:: T)
-      (λ post '(o -:: bl), match o with
+      (λ _ post '(o -:: bl), match o with
         Some a => post (a -:: bl) | None => False end).
   Proof.
-    split. { by move=> ???[[?|]?]. }
+    split. { by move=> ??????[[?|]?]. }
     iIntros (??[oπ ?]?) "_ PROPH _ _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "p" as ([[]|][|]?) "[⧖ own]"=>//.
@@ -248,21 +248,21 @@ Section typing.
 
   (* Rust's MaybeUninit::assume_uninit *)
   Lemma maybe_assume_uninit_type {𝔄} (ty: type 𝔄) :
-    typed_val maybe_assume_uninit (fn(∅; ? ty) → ty)
-      (λ post '-[o], match o with Some a => post a | None => False end).
+    typed_val maybe_assume_uninit ((fn(∅; ? ty) → ty)
+      (λ _ post '-[o], match o with Some a => post a | None => False end)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_jump; [solve_typing| |solve_typing].
       eapply tctx_extract_ctx_elt; [apply tctx_unwrap_own_maybe_uninit|solve_typing]. }
-    by move=>/= ?[?[]].
+    by move=>/= ??[?[]].
   Qed.
 
   Lemma tctx_unwrap_shr_maybe_uninit {𝔄 𝔅l} (ty: type 𝔄) κ E L (T: tctx 𝔅l) p :
     tctx_incl E L (p ◁ &shr{κ} (? ty) +:: T) (p ◁ &shr{κ} ty +:: T)
-      (λ post '(o -:: bl), match o with
+      (λ _ post '(o -:: bl), match o with
         Some a => post (a -:: bl) | None => False end).
   Proof.
-    split. { by move=> ???[[?|]?]. }
+    split. { by move=> ??????[[?|]?]. }
     iIntros (??[oπ ?]?) "_ PROPH _ _ $ /=[p T] #Obs".
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|]. iModIntro.
     iDestruct "p" as ([[]|][|]?) "[⧖ mty]"=>//.
@@ -274,8 +274,8 @@ Section typing.
 
   (* Rust's MaybeUninit::assume_uninit_ref *)
   Lemma maybe_assume_uninit_shr_type {𝔄} (ty: type 𝔄) :
-    typed_val maybe_assume_uninit_shr (fn<α>(∅; &shr{α} (? ty)) → &shr{α} ty)
-      (λ post '-[o], match o with Some a => post a | None => False end).
+    typed_val maybe_assume_uninit_shr ((fn<α>(∅; &shr{α} (? ty)) → &shr{α} ty)
+      (λ _ post '-[o], match o with Some a => post a | None => False end)) tt.
   Proof.
     eapply type_fn; [apply _|]=> ???[x[]]. simpl_subst.
     iIntros (?[?[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[p _] #Obs".
@@ -292,13 +292,15 @@ Section typing.
   Lemma tctx_unwrap_uniq_maybe_uninit {𝔄 𝔅l} (ty: type 𝔄) κ E L (T: tctx 𝔅l) p :
     lctx_lft_alive E L κ →
     tctx_incl E L (p ◁ &uniq{κ} (? ty) +:: T) (p ◁ &uniq{κ} ty +:: T)
-      (λ post '((o, o') -:: bl), match o with
-        | Some a => ∀a': 𝔄, o' = Some a' → post ((a, a') -:: bl)
+      (λ π post '((o, i) -:: bl),
+        match o with
+        | Some a => ∀i',
+           @read_proph (optionₛ 𝔄) i π = Some (read_proph i' π) → post ((a, i') -:: bl)
         | None => False
         end).
   Proof.
     move=> Alv. split.
-    { move=> ???[[[?|]?]?]; [|done]. by do 2 (apply forall_proper=> ?). }
+    { move=> ??????[[[]?]?]; set_solver. }
     iIntros (??[vπ ?]?) "LFT #PROPH UNIQ E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]??) "(_ &#?& uniq)"=>//.
     iDestruct "uniq" as (? ξi [? Eq]) "[Vo Bor]". move: Eq. set ξ := PrVar _ ξi=> Eq.
@@ -306,7 +308,7 @@ Section typing.
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|].
     iMod (bi.later_exist_except_0 with "big") as (oπ ?) "(>#⧖ & Pc &%& >↦ & mty)".
     iMod (uniq_strip_later with "Vo Pc") as (Eq' <-) "[Vo Pc]".
-    have ->: vπ = λ π, (oπ π, π ξ). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
+    have ->: vπ = λ π, (oπ π, ξi). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "mty" as "[[>-> _]|big]"=>//.
     iMod (bi.later_exist_except_0 with "big") as (aπ) "[>-> ty]"=>/=.
@@ -317,8 +319,8 @@ Section typing.
     iSpecialize ("Pc'" with "ζ"). iCombine "Obs' Obs" as "#?". iClear "Obs".
     iMod ("ToBor" with "[ToPc] [↦ ty Pc']") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ L") as "$". iModIntro.
-      iExists ((λ π, (aπ π, π ζ)) -:: _). iFrame "T". iSplit; last first.
-      { iApply proph_obs_impl; [|done]=>/= ?[-> Imp]. by apply Imp. }
+      iExists ((λ π, (aπ π, ζj)) -:: _). iFrame "T". iSplit; last first.
+      { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
       iExists _, _. iSplit; [done|]. iFrame "⧖". iSplit; [done|]. iExists _, _.
       by iFrame.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
@@ -333,11 +335,13 @@ Section typing.
 
   (* Rust's MaybeUninit::assume_uninit_mut *)
   Lemma maybe_assume_uninit_uniq_type {𝔄} (ty: type 𝔄) :
-    typed_val maybe_assume_uninit_uniq (fn<α>(∅; &uniq{α} (? ty)) → &uniq{α} ty)
-      (λ post '-[(o, o')], match o with
-      | Some a => ∀a': 𝔄, o' = Some a' → post (a, a')
-      | None => False
-      end).
+    typed_val maybe_assume_uninit_uniq
+      ((fn<α>(∅; &uniq{α} (? ty)) → &uniq{α} ty)
+        (λ π post '-[(o, i)],
+          match o with
+          | Some a => ∀i', @read_proph (optionₛ 𝔄) i π = Some (@read_proph 𝔄 i' π) → post (a, i')
+          | None => False
+          end)) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
     iIntros (?[vπ[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] #Obs".
@@ -350,7 +354,8 @@ Section typing.
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%& ⧖' & Pc &%& >↦' & uty) ToBor]"; [done|]. wp_seq.
     iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    set oπ := fst ∘ vπ. have ->: vπ = pair ∘ oπ ⊛ (.$ ξ)=>/=.
+    set oπ := fst ∘ vπ.
+    have ->: vπ = pair ∘ oπ ⊛ (const ξi)=>/=.
     { by rewrite (surjective_pairing_fun vπ) Eq. }
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "uty" as "[[-> _]|(%aπ &->& ty)]"; [done|].
@@ -361,7 +366,7 @@ Section typing.
     iSpecialize ("Pc'" with "ζ"). iCombine "Obs' Obs" as "#?". iClear "Obs".
     iMod ("ToBor" with "[ToPc] [⧖' ↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
-      iApply ("C" $! [# #x] -[λ π, (_, π ζ)] with "Na L [-] []"); last first.
+      iApply ("C" $! [# #x] -[λ π, (_, ζj)] with "Na L [-] []"); last first.
       { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
       iSplit; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ †". iNext.
       rewrite split_mt_uniq_bor. iFrame "In". iExists _, _, _. by iFrame.
