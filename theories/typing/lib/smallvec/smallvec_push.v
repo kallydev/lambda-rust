@@ -102,8 +102,9 @@ Section smallvec_push.
 
   (* Rust's SmallVec::push *)
   Lemma smallvec_push_type {𝔄} n (ty: type 𝔄) :
-    typed_val (smallvec_push n ty) (fn<α>(∅; &uniq{α} (smallvec n ty), ty) → ())
-      (λ post '-[(al, al'); a], al' = al ++ [a] → post ()).
+    typed_val (smallvec_push n ty)
+      ((fn<α>(∅; &uniq{α} (smallvec n ty), ty) → ())
+        (λ π post '-[(al, i); a], @read_proph (listₛ _) i π = al ++ [a] → post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[v[x[]]]. simpl_subst.
     iIntros (?(pπ & bπ &[])?) "#LFT #TIME #PROPH #UNIQ #E Na L C /=(v & x &_) #Obs".
@@ -123,7 +124,7 @@ Section smallvec_push.
     wp_apply (wp_smallvec_push_core with "[$↦sv $↦ty]").
     iIntros "[↦sv (%& %Lvl & ↦x)]". wp_seq. rewrite freeable_sz_full.
     wp_apply (wp_delete with "[$↦x †x]"); [lia|by rewrite Lvl|]. iIntros "_".
-    wp_seq. set pπ' := λ π, ((pπ π).1 ++ [bπ π], π ξ).
+    wp_seq. set pπ' := λ π, ((pπ π).1 ++ [bπ π], ξi).
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
     iMod ("ToBor" with "[Pc ↦sv]") as "[Bor α]". { iExists _, _. iFrame "⧖ Pc ↦sv". }
     iMod ("ToL" with "α L") as "L".
@@ -132,9 +133,7 @@ Section smallvec_push.
     - iApply type_new; [done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - rewrite/= right_id (tctx_hasty_val #_). iExists _.
-      iFrame "⧖ LftIn". iExists _, _. rewrite /uniq_body.
-      rewrite (proof_irrel (@prval_to_inh (listₛ 𝔄) (fst ∘ pπ'))
-        (@prval_to_inh (listₛ 𝔄) (fst ∘ pπ))). by iFrame.
+      iFrame "⧖ LftIn". iExists _, _. by iFrame.
     - iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π)=>/=.
       by case (pπ π)=>/= ??->.
   Qed.

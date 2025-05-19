@@ -25,7 +25,7 @@ Section smallvec_basic.
   Proof. move=> ?>/=. by do 16 f_equiv. Qed.
 
   Lemma smallvec_resolve {𝔄} n (ty: type 𝔄) Φ E L :
-    resolve E L ty Φ → resolve E L (smallvec n ty) (lforall Φ).
+    resolve E L ty Φ → resolve E L (smallvec n ty) (λ l π, lforall (λ x, Φ x π) l).
   Proof.
     iIntros "%* LFT PROPH E L". iDestruct 1 as (b ?????(->&?&->)) "big". case b=>/=.
     - iDestruct "big" as (???) "tys".
@@ -37,7 +37,7 @@ Section smallvec_basic.
   Qed.
 
   Lemma smallvec_resolve_just {𝔄} n (ty: type 𝔄) E L :
-    resolve E L ty (const True) → resolve E L (smallvec n ty) (const True).
+    resolve E L ty (const (const True)) → resolve E L (smallvec n ty) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma smallvec_real {𝔄 𝔅} n (ty: type 𝔄) (f: 𝔄 → 𝔅) E L :
@@ -106,7 +106,7 @@ Section smallvec_basic.
 
   (* Rust's SmallVec::new *)
   Lemma smallvec_new_type {𝔄} n (ty: type 𝔄) :
-    typed_val (smallvec_new n ty) (fn(∅) → smallvec n ty) (λ post _, post []).
+    typed_val (smallvec_new n ty) ((fn(∅) → smallvec n ty) (λ _ post _, post [])) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ???. simpl_subst.
     iIntros (???) "_ #TIME _ _ _ Na L C _ Obs". iMod persistent_time_receipt_0 as "⧖".
@@ -136,7 +136,7 @@ Section smallvec_basic.
   (* Rust's SmallVec::drop
     For simplicity, we skip drop of the elements *)
   Lemma smallvec_drop_type {𝔄} n (ty: type 𝔄) :
-    typed_val (smallvec_drop n ty) (fn(∅; smallvec n ty) → ()) (λ post _, post ()).
+    typed_val (smallvec_drop n ty) ((fn(∅; smallvec n ty) → ()) (λ _ post _, post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[v[]]. simpl_subst.
     iIntros (?[?[]]?) "_ TIME _ _ _ Na L C [v _] Obs".
@@ -185,8 +185,9 @@ Section smallvec_basic.
 
   (* Rust's SmallVec::len *)
   Lemma smallvec_len_type {𝔄} n (ty: type 𝔄) :
-    typed_val smallvec_len (fn<α>(∅; &shr{α} (smallvec n ty)) → int)
-      (λ post '-[v], post (length v)).
+    typed_val smallvec_len
+      ((fn<α>(∅; &shr{α} (smallvec n ty)) → int)
+        (λ _ post '-[v], post (length v))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[bv[]]. simpl_subst.
     iIntros (?[?[]]?) "LFT _ _ _ E Na L C /=[bv _] #Obs".

@@ -19,8 +19,9 @@ Section smallvec_slice.
 
   (* Rust's SmallVec::as_slice *)
   Lemma smallvec_as_shr_slice_type {𝔄} n (ty: type 𝔄) :
-    typed_val smallvec_as_slice (fn<α>(∅; &shr{α} (smallvec n ty)) → shr_slice α ty)
-      (λ post '-[al], post al).
+    typed_val smallvec_as_slice
+      ((fn<α>(∅; &shr{α} (smallvec n ty)) → shr_slice α ty)
+        (λ _ post '-[al], post al)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[bv[]]. simpl_subst.
     iIntros (?(vπ &[])?) "#LFT #TIME #PROPH #UNIQ E Na L C /=[bv _] #Obs".
@@ -52,9 +53,14 @@ Section smallvec_slice.
   Qed.
 
   (* Rust's SmallVec::as_mut_slice *)
+  (* TODO: [JHJ] Cas du smallvec *)
   Lemma smallvec_as_uniq_slice_type {𝔄} n (ty: type 𝔄) :
-    typed_val smallvec_as_slice (fn<α>(∅; &uniq{α} (smallvec n ty)) → uniq_slice α ty)
-      (λ post '-[(al, al')], length al' = length al → post (zip al al')).
+    typed_val smallvec_as_slice
+      ((fn<α>(∅; &uniq{α} (smallvec n ty)) → uniq_slice α ty)
+        (* (λ post '-[(al, al')], length al' = length al → post (zip al al'))). *)
+        (λ π post '-[(al, i)], ∀ (il: list positive),
+           (∀ (k: nat), @read_proph (listₛ 𝔄) i π !! k = (λ x, @read_proph 𝔄 x π) <$> il !! k) →
+           length il = length al → post (zip al il))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[bv[]]. simpl_subst.
     iIntros (?(vπ &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[bv _] Obs".
@@ -73,15 +79,13 @@ Section smallvec_slice.
     iDestruct "↦" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)". iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_let. do 2 wp_op. wp_read. wp_write. wp_read. wp_if.
     set ξ := PrVar _ ξi. iDestruct (uniq_agree with "Vo Pc") as %[Eq1 ->].
-    have ->: vπ = λ π, (lapply aπl π, π ξ).
+    have ->: vπ = λ π, (lapply aπl π, ξi).
     { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
     iMod (uniq_intro_vec aπl with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
     iDestruct (uniq_proph_tok_vec with "VoPcs") as "[ζl VoPcs]".
     set aπζil := vzip _ _. set ζl := map _ aπζil.
-    set aπl' := vmap (λ aπζi (π: proph_asn),
-      π (PrVar (𝔄 ↾ prval_to_inh aπζi.1) aπζi.2): 𝔄) aπζil.
-    set aaπl := vmap (λ aπζi π,
-      (aπζi.1 π, π (PrVar (𝔄 ↾ prval_to_inh aπζi.1) aπζi.2): 𝔄)) aπζil.
+    set aπl' := map (λ ζi (π: proph_asn), π (PrVar 𝔄 ζi)) ζil.
+    set aaπl := vmap (λ aπζi π, (aπζi.1 π, aπζi.2)) aπζil.
     iMod (uniq_preresolve ξ ζl (lapply aπl') with "PROPH Vo Pc ζl")
       as "(Obs' & ζl & ToPc)"; [done|..].
     { rewrite -vec_to_list_apply. apply proph_dep_constr, proph_dep_prvars. }
@@ -96,10 +100,37 @@ Section smallvec_slice.
         * rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
           iFrame "⧖ †r". iNext. rewrite split_mt_uniq_slice. iFrame "In".
           iExists _, _, _, _. rewrite big_sepL_sep. by iFrame.
-        * iApply proph_obs_impl; [|done]=>/= π [-> Imp].
-          have ->: lapply aaπl π = zip (lapply aπl π) (lapply aπl' π).
-          { clear. induction aπl; inv_vec ζil=>//= *. by f_equal. }
-          apply Imp. clear. induction aπl; inv_vec ζil=>//= *. by f_equal.
+        * iApply proph_obs_impl; [|done]=>/= π [Eq Imp].
+
+        have ->: lapply aaπl π = zip (lapply aπl π) ζil.
+        { clear. induction aπl; inv_vec ζil=>//= *. by f_equal. }
+        apply Imp.
+        { intros.
+          unfold read_proph.
+          rewrite Eq.
+          rewrite -list_lookup_fmap.
+          f_equal.
+          unfold aπl'.
+          unfold fmap.
+          lapply
+          (* Search (lapply (map _ _) _). *)
+          (* unfold list_fmap. *)
+          (* simpl. *)
+
+          (* done. *)
+          (* simpl. *)
+          (* Check lapply. *)
+          (* Search (lapply _ _). *)
+          (* replace (vmap _ _) with (vmap (λ (x: positive) π, π (PrVar 𝔄 x)) ζil). *)
+
+          (* unfold list_fmap. *)
+
+          (* f_equal /=. *)
+
+          (* simpl. *)
+          (* unfold list_fmap. *)
+          admit. }
+        clear. induction aπl; inv_vec ζil=>//= *. by f_equal.
       + iNext. iApply (merge_big_sepL_proph_ctrl_mt_ty_own with "[] Pcs [↦tys]").
         * iApply persistent_time_receipt_mono; [|done]. lia.
         * iClear "#". iStopProof. do 6 f_equiv. apply ty_own_depth_mono. lia.

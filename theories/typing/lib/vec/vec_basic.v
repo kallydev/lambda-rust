@@ -23,7 +23,7 @@ Section vec_basic.
   Proof. move=> ?>/=. by do 16 (f_equiv || move=>?). Qed.
 
   Lemma vec_resolve {𝔄} (ty: type 𝔄) Φ E L :
-    resolve E L ty Φ → resolve E L (vec_ty ty) (lforall Φ).
+    resolve E L ty Φ → resolve E L (vec_ty ty) (λ l π, lforall (λ x, Φ x π) l).
   Proof.
     iIntros (????[|]???) "#LFT #PROPH #E L vec //=".
     iDestruct "vec" as (????[->->]) "[↦tys _]". iIntros "!>!>!>".
@@ -33,7 +33,7 @@ Section vec_basic.
   Qed.
 
   Lemma vec_resolve_just {𝔄} (ty: type 𝔄) E L :
-    resolve E L ty (const True) → resolve E L (vec_ty ty) (const True).
+    resolve E L ty (const (const True)) → resolve E L (vec_ty ty) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
   Lemma vec_real {𝔄 𝔅} (ty: type 𝔄) (f: 𝔄 → 𝔅) E L :
@@ -84,7 +84,7 @@ Section vec_basic.
       return: ["r"].
 
   Lemma vec_new_type {𝔄} (ty: type 𝔄) :
-    typed_val vec_new (fn(∅) → vec_ty ty) (λ post _, post []).
+    typed_val vec_new ((fn(∅) → vec_ty ty) (λ _ post _, post [])) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ???. simpl_subst.
     iIntros (???) "_ #TIME _ _ _ Na L C _ Obs". wp_apply wp_new; [done..|].
@@ -111,7 +111,7 @@ Section vec_basic.
   (* Rust's Vec::drop
     For simplicity, we skip drop of the elements *)
   Lemma vec_drop_type {𝔄} (ty: type 𝔄) :
-    typed_val (vec_drop ty) (fn(∅; vec_ty ty) → ()) (λ post _, post ()).
+    typed_val (vec_drop ty) ((fn(∅; vec_ty ty) → ()) (λ _ post _, post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[v[]]. simpl_subst.
     iIntros (?[?[]]?) "_ TIME _ _ _ Na L C [v _] Obs".
@@ -147,8 +147,9 @@ Section vec_basic.
 
   (* Rust's Vec::len *)
   Lemma vec_len_type {𝔄} (ty: type 𝔄) :
-    typed_val vec_len (fn<α>(∅; &shr{α} (vec_ty ty)) → int)
-      (λ post '-[v], post (length v)).
+    typed_val vec_len
+      ((fn<α>(∅; &shr{α} (vec_ty ty)) → int)
+        (λ _ post '-[v], post (length v))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[bv[]]. simpl_subst.
     iIntros (?[?[]]?) "LFT _ _ _ E Na L C /=[bv _] #Obs".

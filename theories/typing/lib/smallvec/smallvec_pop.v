@@ -29,8 +29,10 @@ Section smallvec_pop.
 
   (* Rust's SmallVec::pop *)
   Lemma smallvec_pop_type {𝔄} n (ty: type 𝔄) :
-    typed_val (smallvec_pop ty) (fn<α>(∅; &uniq{α} (smallvec n ty)) → option_ty ty)
-      (λ post '-[(al, al')], al' = removelast al → post (last_error al)).
+    typed_val (smallvec_pop ty)
+      ((fn<α>(∅; &uniq{α} (smallvec n ty)) → option_ty ty)
+        (λ π post '-[(al, i)],
+          @read_proph (listₛ 𝔄) i π = removelast al → post (last_error al))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[v[]]. simpl_subst.
     iIntros (?[pπ[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[v _] #Obs".
@@ -72,7 +74,7 @@ Section smallvec_pop.
         inv_vec aπl. by case (pπ π)=>/= ??->. }
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
     wp_op. wp_let. have ->: (S len - 1)%Z = len by lia. wp_op. do 2 wp_write.
-    wp_read. wp_if. set pπ' := λ π, (lapply (vinit aπl) π, π ξ). case b=>/=.
+    wp_read. wp_if. set pπ' := λ π, (lapply (vinit aπl) π, ξi). case b=>/=.
     - iDestruct "big" as "[↦tys (%&% & ↦tl)]".
       iDestruct (big_sepL_vinitlast with "↦tys") as "[↦tys (%& ↦last & ty)]"=>/=.
       iDestruct (ty_size_eq with "ty") as %Lvl. do 4 wp_op. rewrite -Nat2Z.inj_mul.
@@ -91,9 +93,7 @@ Section smallvec_pop.
         -[pπ'; Some ∘ _] with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
       + iApply type_jump; [solve_typing|solve_extract|solve_typing].
       + rewrite/= !(tctx_hasty_val #_) right_id. iSplitL "Vo Bor".
-        * iExists _. iFrame "⧖ LftIn". iExists _, _. rewrite /uniq_body.
-          rewrite (proof_irrel (@prval_to_inh (listₛ 𝔄) (fst ∘ pπ'))
-            (@prval_to_inh (listₛ 𝔄) (fst ∘ pπ))). by iFrame.
+        * iExists _. iFrame "⧖ LftIn". iExists _, _. by iFrame.
         * iExists _. rewrite -freeable_sz_full. iFrame "⧖ †r". iNext.
           rewrite /option_ty. setoid_rewrite mod_ty_own; [|apply _].
           rewrite split_mt_sum. iExists 1%fin, _. iSplit; [done|]. iFrame "↦r". iSplitR.
@@ -126,9 +126,7 @@ Section smallvec_pop.
         -[pπ'; Some ∘ _] with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
       + iApply type_jump; [solve_typing|solve_extract|solve_typing].
       + rewrite/= !(tctx_hasty_val #_) right_id. iSplitL "Vo Bor".
-        * iExists _. iFrame "⧖ LftIn". iExists _, _. rewrite /uniq_body.
-          rewrite (proof_irrel (@prval_to_inh (listₛ 𝔄) (fst ∘ pπ'))
-            (@prval_to_inh (listₛ 𝔄) (fst ∘ pπ))). by iFrame.
+        * iExists _. iFrame "⧖ LftIn". iExists _, _. by iFrame.
         * iExists _. rewrite -freeable_sz_full. iFrame "⧖ †r". iNext.
           rewrite /option_ty. setoid_rewrite mod_ty_own; [|apply _].
           rewrite split_mt_sum. iExists 1%fin, _. iSplit; [done|]. iFrame "↦r". iSplitR.
