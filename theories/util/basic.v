@@ -9,6 +9,13 @@ Ltac fun_ext_dep := apply functional_extensionality_dep.
 
 Class SemiIso {A B} (f: A → B) (g: B → A) := semi_iso: g ∘ f = id.
 
+Lemma eq_iff : forall (P Q : Prop), P = Q -> (P <-> Q).
+Proof.
+  intros P Q H.
+  rewrite H.
+  apply iff_refl.
+Defined.
+
 Lemma semi_iso' {A B} f g `{!@SemiIso A B f g} x : g (f x) = x.
 Proof. have ->: g (f x) = (g ∘ f) x by done. by rewrite semi_iso. Qed.
 

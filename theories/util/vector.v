@@ -31,6 +31,14 @@ Proof. split; fun_ext; [|by case]=> v. by inv_vec v. Qed.
 Global Instance vec_to_list_inj' {A n} : Inj (=) (=) (@vec_to_list A n).
 Proof. move=> ??. apply vec_to_list_inj2. Qed.
 
+Lemma vmap_proper {A B} n (f g: A → B) (l: vec _ n) :
+  (∀ (x: A), f x = g x) →
+  vmap f l = vmap g l.
+Proof.
+  intros Eq. induction l; [ done |].
+  by rewrite /= IHl Eq.
+Qed.
+
 (** [vzip] *)
 
 Notation vzip := (vzip_with pair).

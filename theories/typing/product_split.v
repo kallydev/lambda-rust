@@ -174,88 +174,106 @@ Section product_split.
 
   (** * Unique References *)
 
-  (* TODO: [VL] *)
-  (* Lemma tctx_split_uniq_prod {𝔄 𝔅} κ (ty: type 𝔄) (ty': type 𝔅) E L p : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   tctx_incl E L +[p ◁ &uniq{κ} (ty * ty')] *)
-  (*     +[p +ₗ #0 ◁ &uniq{κ} ty; p +ₗ #ty.(ty_size) ◁ &uniq{κ} ty'] *)
-  (*     (λ post '-[((a, b), (a', b'))], post -[(a, a'); (b, b')]). *)
-  (* Proof. *)
-  (*   intros Alv. split; [by intros ??? [[[??][??]][]]|]. *)
-  (*   iIntros (??[vπ[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs". *)
-  (*   set aπ: proph 𝔄 := λ π, (vπ π).1.1. set bπ: proph 𝔅 := λ π, (vπ π).1.2. *)
-  (*   have ?: Inhabited 𝔄 := populate (aπ inhabitant). *)
-  (*   have ?: Inhabited 𝔅 := populate (bπ inhabitant). *)
-  (*   iMod (Alv with "E L") as (?) "[κ ToL]"; [done|]. *)
-  (*   iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//. *)
-  (*   iDestruct "uniq" as (? ξi [? Eq]) "[ξVo ξBor]". *)
-  (*   move: Eq. (set ξ := PrVar _ ξi)=> Eq. *)
-  (*   iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|]. *)
-  (*   iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]". *)
-  (*   iMod (uniq_intro aπ with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|]. *)
-  (*   iMod (uniq_intro bπ with "PROPH UNIQ") as (ζ'i) "[ζ'Vo ζ'Pc]"; [done|]. *)
-  (*   set ζ := PrVar _ ζi. set ζ' := PrVar _ ζ'i. *)
-  (*   iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)". *)
-  (*   iDestruct (uniq_proph_tok with "ζ'Vo ζ'Pc") as "(ζ'Vo & ζ' & ζ'Pc)". *)
-  (*   iMod (uniq_preresolve ξ [ζ; ζ'] (λ π, (π ζ, π ζ')) with *)
-  (*     "PROPH ξVo ξPc [$ζ $ζ']") as "(Obs' & (ζ & ζ' &_) & ToξPc)"; [done| |done|]. *)
-  (*   { apply (proph_dep_prod [_] [_]); apply proph_dep_one. } *)
-  (*   iCombine "Obs Obs'" as "#Obs". *)
-  (*   iSpecialize ("ζPc" with "ζ"). iSpecialize ("ζ'Pc" with "ζ'"). *)
-  (*   iMod ("ToBor" with "[ToξPc] [↦ty ζPc ζ'Pc]") as "[Bor κ]"; last first. *)
-  (*   - iMod ("ToL" with "κ") as "$". *)
-  (*     iMod (bor_sep with "LFT Bor") as "[Bor Bor']"; [done|]. iModIntro. *)
-  (*     iExists -[λ π, (aπ π, π ζ); λ π, (bπ π, π ζ')]. iSplitL; last first. *)
-  (*     { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π). *)
-  (*       rewrite/= /aπ /bπ. case (vπ π). by (do 2 case=>/= ??)=> <- [?[=<-<-]]. } *)
-  (*     rewrite lft_intersect_list_app. *)
-  (*     iSplitL "ζVo Bor"; [|iSplit; [|done]]; iExists _, _; iFrame "⧖"; *)
-  (*     (iSplit; [by rewrite/= Ev|]); [rewrite shift_loc_0|]; *)
-  (*     (iSplit; [|iExists _, _; by iFrame]); iApply lft_incl_trans; *)
-  (*     [|iApply lft_intersect_incl_l| |iApply lft_intersect_incl_r]; done. *)
-  (*   - iNext. iDestruct "↦ty" as (?) "(↦ &%&%&->& ty & ty')". *)
-  (*     rewrite heap_mapsto_vec_app. iDestruct "↦" as "[↦ ↦']". *)
-  (*     iDestruct (ty_size_eq with "ty") as %->. iSplitL "↦ ty ζPc"; iExists _, _; *)
-  (*     iFrame "⧖"; [iFrame "ζPc"|iFrame "ζ'Pc"]; iExists _; iFrame. *)
-  (*   - iClear "⧖". iIntros "!> [(%&% & ⧖ & ζPc & ↦ty) (%&% & ⧖' & ζ'Pc & ↦ty')] !>!>". *)
-  (*     iCombine "⧖ ⧖'" as "⧖"=>/=. iExists (pair ∘ _ ⊛ _), _. iFrame "⧖". *)
-  (*     iSplitR "↦ty ↦ty'". *)
-  (*     { iApply "ToξPc". iApply (proph_eqz_constr2 with "[ζPc] [ζ'Pc]"); *)
-  (*       [iApply (proph_ctrl_eqz with "PROPH ζPc")| *)
-  (*        iApply (proph_ctrl_eqz with "PROPH ζ'Pc")]. } *)
-  (*     iDestruct "↦ty" as (?) "[↦ ty]". iDestruct "↦ty'" as (?) "[↦' ty']". *)
-  (*     iExists (_ ++ _). rewrite heap_mapsto_vec_app. *)
-  (*     iDestruct (ty_size_eq with "ty") as %->. iFrame "↦ ↦'". iExists _, _. *)
-  (*     iSplit; [done|]. iSplitL "ty"; (iApply ty_own_depth_mono; [|done]); lia. *)
-  (* Qed. *)
+  Lemma tctx_split_uniq_prod {𝔄 𝔅} κ (ty: type 𝔄) (ty': type 𝔅) E L p :
+    lctx_lft_alive E L κ →
+    tctx_incl E L +[p ◁ &uniq{κ} (ty * ty')]
+      +[p +ₗ #0 ◁ &uniq{κ} ty; p +ₗ #ty.(ty_size) ◁ &uniq{κ} ty']
+      (λ π post '-[((a, b), i)],
+        ∀ ia ib,
+         (read_proph ia π, read_proph ib π) = @read_proph (𝔄 * 𝔅) i π →
+           post -[(a, ia); (b, ib)]).
+  Proof.
+    intros Alv. split.
+    { intros ?????? [[[??]][]]. set_solver. }
+    iIntros (??[vπ[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs".
+    set aπ: proph 𝔄 := λ π, (vπ π).1.1. set bπ: proph 𝔅 := λ π, (vπ π).1.2.
+    have ?: Inhabited 𝔄 := populate (aπ inhabitant).
+    have ?: Inhabited 𝔅 := populate (bπ inhabitant).
+    iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
+    iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
+    iDestruct "uniq" as (? ξi [? Eq]) "[ξVo ξBor]".
+    move: Eq. (set ξ := PrVar _ ξi)=> Eq.
+    iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
+    iMod (uniq_strip_later with "ξVo ξPc") as (<-<-) "[ξVo ξPc]".
+    iMod (uniq_intro aπ with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|].
+    iMod (uniq_intro bπ with "PROPH UNIQ") as (ζ'i) "[ζ'Vo ζ'Pc]"; [done|].
+    set ζ := PrVar _ ζi. set ζ' := PrVar _ ζ'i.
+    iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)".
+    iDestruct (uniq_proph_tok with "ζ'Vo ζ'Pc") as "(ζ'Vo & ζ' & ζ'Pc)".
+    iMod (uniq_preresolve ξ [ζ; ζ'] (λ π, (π ζ, π ζ')) with
+      "PROPH ξVo ξPc [$ζ $ζ']") as "(Obs' & (ζ & ζ' &_) & ToξPc)"; [done| |done|].
+    { apply (proph_dep_prod [_] [_]); apply proph_dep_one. }
+    iCombine "Obs Obs'" as "#Obs".
+    iSpecialize ("ζPc" with "ζ"). iSpecialize ("ζ'Pc" with "ζ'").
+    iMod ("ToBor" with "[ToξPc] [↦ty ζPc ζ'Pc]") as "[Bor κ]"; last first.
+    - iMod ("ToL" with "κ") as "$".
+      iMod (bor_sep with "LFT Bor") as "[Bor Bor']"; [done|]. iModIntro.
+      iExists -[λ π, (aπ π, ζi); λ π, (bπ π, ζ'i)]. iSplitL; last first.
+      { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π).
+        rewrite/= /aπ /bπ. case (vπ π). case => /= ??.
+        intros ? -> [Imp Eq'].
+        by apply Imp; unfold read_proph; rewrite Eq'. }
+      rewrite lft_intersect_list_app.
+      iSplitL "ζVo Bor"; [|iSplit; [|done]]; iExists _, _; iFrame "⧖";
+      (iSplit; [by rewrite/= Ev|]); [rewrite shift_loc_0|];
+      (iSplit; [|iExists _, _; by iFrame]); iApply lft_incl_trans;
+      [|iApply lft_intersect_incl_l| |iApply lft_intersect_incl_r]; done.
+    - iNext. iDestruct "↦ty" as (?) "(↦ &%&%&->& ty & ty')".
+      rewrite heap_mapsto_vec_app. iDestruct "↦" as "[↦ ↦']".
+      iDestruct (ty_size_eq with "ty") as %->. iSplitL "↦ ty ζPc"; iExists _, _;
+      iFrame "⧖"; [iFrame "ζPc"|iFrame "ζ'Pc"]; iExists _; iFrame.
+    - iClear "⧖". iIntros "!> [(%&% & ⧖ & ζPc & ↦ty) (%&% & ⧖' & ζ'Pc & ↦ty')] !>!>".
+      iCombine "⧖ ⧖'" as "⧖"=>/=. iExists (pair ∘ _ ⊛ _), _. iFrame "⧖".
+      iSplitR "↦ty ↦ty'".
+      { iApply "ToξPc". iApply (proph_eqz_constr2 with "[ζPc] [ζ'Pc]");
+        [iApply (proph_ctrl_eqz with "PROPH ζPc")|
+         iApply (proph_ctrl_eqz with "PROPH ζ'Pc")]. }
+      iDestruct "↦ty" as (?) "[↦ ty]". iDestruct "↦ty'" as (?) "[↦' ty']".
+      iExists (_ ++ _). rewrite heap_mapsto_vec_app.
+      iDestruct (ty_size_eq with "ty") as %->. iFrame "↦ ↦'". iExists _, _.
+      iSplit; [done|]. iSplitL "ty"; (iApply ty_own_depth_mono; [|done]); lia.
+  Qed.
 
-  (* Fixpoint hasty_uniq_offsets {𝔄l} (p: path) (κ: lft) *)
-  (*     (tyl: typel 𝔄l) (off: nat) : tctx (map (λ 𝔄, 𝔄 * 𝔄)%ST 𝔄l) := *)
-  (*   match tyl with *)
-  (*   | +[] => +[] *)
-  (*   | ty +:: tyl' => *)
-  (*     p +ₗ #off ◁ &uniq{κ} ty +:: hasty_uniq_offsets p κ tyl' (off + ty.(ty_size)) *)
-  (*   end. *)
+  Fixpoint hasty_uniq_offsets {𝔄l} (p: path) (κ: lft)
+      (tyl: typel 𝔄l) (off: nat) : tctx (map (λ 𝔄, 𝔄 * positiveₛ)%ST 𝔄l) :=
+    match tyl with
+    | +[] => +[]
+    | ty +:: tyl' =>
+      p +ₗ #off ◁ &uniq{κ} ty +:: hasty_uniq_offsets p κ tyl' (off + ty.(ty_size))
+    end.
 
-  (* Lemma tctx_split_uniq_xprod {𝔄l} κ (tyl: typel 𝔄l) E L p : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   tctx_incl E L +[p ◁ &uniq{κ} (Π! tyl)] (hasty_uniq_offsets p κ tyl 0) *)
-  (*     (λ post '-[(al, al')], post (ptrans (pzip al al'))). *)
-  (* Proof. *)
-  (*   move=> ?. move: p. elim: tyl. *)
-  (*   { move=>/= ?. by eapply tctx_incl_ext; *)
-  (*       [apply tctx_incl_resolve_head|]=>/= ?[[][]]_[]. } *)
-  (*   move=>/= 𝔄 𝔅l ty tyl IH p. eapply tctx_incl_ext. *)
-  (*   { eapply tctx_incl_trans. *)
-  (*     { eapply tctx_uniq_eqtype; first apply mod_ty_outin; solve_typing. } *)
-  (*     eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|]. apply tctx_incl_tail. *)
-  (*     eapply tctx_incl_trans; [by apply IH|]. eapply proj1, get_tctx_equiv=> ? vπl. *)
-  (*     move: (ty_size _)=> off. rewrite -{2}(Nat.add_0_r off). move: off 0%nat. clear. *)
-  (*     induction tyl, vπl; [done|]=>/= ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc]. *)
-  (*     apply tctx_elt_interp_hasty_path=>/=. case (eval_path p)=>//. *)
-  (*     (do 2 case=>//)=> ?. by rewrite shift_loc_assoc Nat2Z.inj_add. } *)
-  (*   by move=>/= ?[[[??][??]][]]. *)
-  (* Qed. *)
+  Lemma tctx_split_uniq_xprod {𝔄l} κ (tyl: typel 𝔄l) E L p :
+    lctx_lft_alive E L κ →
+    tctx_incl E L +[p ◁ &uniq{κ} (Π! tyl)] (hasty_uniq_offsets p κ tyl 0)
+      (λ π post '-[(al, i)],
+        ∀ (il: plist (λ _, positive) 𝔄l),
+          pmap (G := of_syn_type) (λ _ i, read_proph i π) il = @read_proph (Π! 𝔄l) i π →
+            post (ptrans (pzip al il))).
+  Proof.
+    move=> ?. move: p. elim: tyl.
+    { move=>/= ?. eapply tctx_incl_ext;
+        [apply tctx_incl_resolve_head|]=>/= ??[[][]]?[]. set_solver. }
+    move=>/= 𝔄 𝔅l ty tyl IH p.
+
+    eapply tctx_incl_impl.
+    { eapply tctx_incl_trans.
+      { eapply tctx_uniq_eqtype; first apply mod_ty_outin; solve_typing. }
+      eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|]. apply tctx_incl_tail.
+      eapply tctx_incl_trans; [by apply IH|]. eapply proj1, get_tctx_equiv=> ? vπl.
+      move: (ty_size _)=> off. rewrite -{2}(Nat.add_0_r off). move: off 0%nat. clear.
+      induction tyl, vπl; [done|]=>/= ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
+      apply tctx_elt_interp_hasty_path=>/=. case (eval_path p)=>//.
+      (do 2 case=>//)=> ?. by rewrite shift_loc_assoc Nat2Z.inj_add. }
+    - move => /= ? [[[??]b][]] π Hπ ? H' ia ? ? il Hil.
+      apply (Hπ (ia -:: il)).
+      rewrite Hil.
+      unfold of_cons_prod in H'.
+      destruct (read_proph b π).
+      f_equal; congruence.
+    - intros ?????? [[[??]][]]. apply forall_proper. move => [??].
+      rewrite -> H, H0, (pmap_proper _ (λ 𝔄 i, @read_proph 𝔄 i y)); [ done |].
+      intros 𝔄' i. apply (H (PrVar 𝔄' i)).
+  Qed.
 
   (** * Splitting with [tctx_extract_elt]. *)
 
@@ -273,7 +291,7 @@ Section product_split.
     move=> Extr. eapply tctx_incl_ext.
     { eapply (tctx_incl_frame_r +[_] (_ +:: _)).
       eapply tctx_incl_trans; [apply tctx_split_own_prod|done]. }
-    destruct Extr as [Htr _]=>/= ??[[??]?].  by apply Htr=>- [??].
+    destruct Extr as [Htr _]=>/= ??[[??]?]. by apply Htr=>- [??].
   Qed.
 
   Lemma tctx_extract_split_own_xprod {𝔄 𝔄l 𝔅l ℭl} (t: tctx_elt 𝔄) n
@@ -321,35 +339,51 @@ Section product_split.
     by move=>/= ??[??].
   Qed.
 
-  (* TODO: [VL] *)
-  (* Lemma tctx_extract_split_uniq_prod {𝔄 𝔅 ℭ 𝔇l 𝔈l} (t: tctx_elt 𝔄) κ *)
-  (*     (ty: type 𝔅) (ty': type ℭ) (T: tctx 𝔇l) (T': tctx 𝔈l) tr p E L : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   tctx_extract_elt E L t *)
-  (*     +[p +ₗ #0 ◁ &uniq{κ} ty; p +ₗ #ty.(ty_size) ◁ &uniq{κ} ty'] T' tr → *)
-  (*   tctx_extract_elt E L t (p ◁ &uniq{κ} (ty * ty') +:: T) (T' h++ T) *)
-  (*     (λ post '(((b, c), (b', c')) -:: dl), *)
-  (*       tr (λ '(a -:: el), post (a -:: el -++ dl)) -[(b, b'); (c, c')]). *)
-  (* Proof. *)
-  (*   move=> ? Extr. eapply tctx_incl_ext. *)
-  (*   { eapply (tctx_incl_frame_r +[_] (_ +:: _)). *)
-  (*     eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|done]. } *)
-  (*   destruct Extr as [Htr _]=>/= ?[[[??][??]]?]. by apply Htr=>- [??]. *)
-  (* Qed. *)
+  Lemma tctx_extract_split_uniq_prod {𝔄 𝔅 ℭ 𝔇l 𝔈l} (t: tctx_elt 𝔄) κ
+      (ty: type 𝔅) (ty': type ℭ) (T: tctx 𝔇l) (T': tctx 𝔈l) tr p E L :
+    lctx_lft_alive E L κ →
+    tctx_extract_elt E L t
+      +[p +ₗ #0 ◁ &uniq{κ} ty; p +ₗ #ty.(ty_size) ◁ &uniq{κ} ty'] T' tr →
+    tctx_extract_elt E L t (p ◁ &uniq{κ} (ty * ty') +:: T) (T' h++ T)
+      (λ π post '(((b, c), i) -:: dl),
+        ∀ ib ic,
+          (read_proph ib π, read_proph ic π) = @read_proph (𝔅 * ℭ) i π →
+            tr π (λ '(a -:: el), post (a -:: el -++ dl)) -[(b, ib); (c, ic)]).
+  Proof.
+    move=> ? Extr. eapply tctx_incl_ext.
+    { eapply (tctx_incl_frame_r +[_] (_ +:: _)).
+      eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|done]. }
 
-  (* Lemma tctx_extract_split_uniq_xprod {𝔄 𝔄l 𝔅l ℭl} (t: tctx_elt 𝔄) κ *)
-  (*     (tyl: typel 𝔄l) (T: tctx 𝔅l) (T': tctx ℭl) tr p E L : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   tctx_extract_elt E L t (hasty_uniq_offsets p κ tyl 0) T' tr → *)
-  (*   tctx_extract_elt E L t (p ◁ &uniq{κ} (Π! tyl) +:: T) (T' h++ T) *)
-  (*     (λ post '((al, al') -:: bl), *)
-  (*       tr (λ '(a -:: cl), post (a -:: cl -++ bl)) (ptrans (pzip al al'))). *)
-  (* Proof. *)
-  (*   move=> ? Extr. eapply tctx_incl_ext. *)
-  (*   { eapply (tctx_incl_frame_r +[_] (_ +:: _)). *)
-  (*     eapply tctx_incl_trans; by [apply tctx_split_uniq_xprod|]. } *)
-  (*   destruct Extr as [Htr _]=>/= ?[[??]?]. by apply Htr=>- [??]. *)
-  (* Qed. *)
+    destruct Extr as [Htr _]=>/= π post [[[??] i l]].
+    do 2 (apply forall_proper => ?).
+    have ->: ((λ bl, post match bl with
+                          | x -:: xl' => x -:: xl' -++ l
+                          end) = (λ '(a -:: el), post (a -:: el -++ l))).
+    { by fun_ext; destruct x. }
+    done.
+  Qed.
+
+  Lemma tctx_extract_split_uniq_xprod {𝔄 𝔄l 𝔅l ℭl} (t: tctx_elt 𝔄) κ
+      (tyl: typel 𝔄l) (T: tctx 𝔅l) (T': tctx ℭl) tr p E L :
+    lctx_lft_alive E L κ →
+    tctx_extract_elt E L t (hasty_uniq_offsets p κ tyl 0) T' tr →
+    tctx_extract_elt E L t (p ◁ &uniq{κ} (Π! tyl) +:: T) (T' h++ T)
+      (λ π post '((al, i) -:: bl),
+        ∀ (il: plist (λ _, positive) 𝔄l),
+          pmap (G := of_syn_type) (λ _ i, read_proph i π) il = @read_proph (Π! 𝔄l) i π
+          → tr π (λ '(a -:: cl), post (a -:: cl -++ bl)) (ptrans (pzip al il))).
+  Proof.
+    move=> ??. eapply tctx_incl_ext.
+    { eapply (tctx_incl_frame_r +[_] (_ +:: _)).
+      eapply tctx_incl_trans; by [apply tctx_split_uniq_xprod|]. }
+    move => /= ? post [[??] l].
+    apply forall_proper => ?.
+    have ->: ((λ bl, post match bl with
+                          | x -:: xl' => x -:: xl' -++ l
+                          end) = (λ '(a -:: el), post (a -:: el -++ l))).
+    { by fun_ext; destruct x. }
+    done.
+  Qed.
 
   (** * Merging with [tctx_extract_elt]. *)
 
@@ -386,8 +420,7 @@ Global Hint Opaque tctx_extract_elt : lrust_typing_merge.
 (* We make sure that splitting is tried before borrowing, so that not
    the entire product is borrowed when only a part is needed. *)
 Global Hint Resolve tctx_extract_split_own_prod tctx_extract_split_own_xprod
-  (* TODO: [VL] *)
-  (* tctx_extract_split_uniq_prod tctx_extract_split_uniq_xprod *) | 5 : lrust_typing.
+  tctx_extract_split_uniq_prod tctx_extract_split_uniq_xprod | 5 : lrust_typing.
 (* For shared references we set the cost high,
    because a shared reference to a whole product remains after split. *)
 Global Hint Resolve tctx_extract_split_shr_prod tctx_extract_split_shr_xprod

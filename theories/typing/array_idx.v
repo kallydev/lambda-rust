@@ -143,135 +143,163 @@ Section array_idx.
 
   (** * Unique References *)
 
-  (* TODO: [VL] *)
-  (* Fixpoint hasty_uniq_idxs {𝔄} (p: path) (κ: lft) (ty: type 𝔄) (n: nat) *)
-  (*     (i: nat) : tctx (replicate n (𝔄 * 𝔄)%ST) := *)
-  (*   match n with *)
-  (*   | O => +[] *)
-  (*   | S m => *)
-  (*     p +ₗ #(i * ty.(ty_size))%nat ◁ &uniq{κ} ty +:: *)
-  (*     hasty_uniq_idxs p κ ty m (S i) *)
-  (*   end. *)
+  Fixpoint hasty_uniq_idxs {𝔄} (p: path) (κ: lft) (ty: type 𝔄) (n: nat)
+      (i: nat) : tctx (replicate n (𝔄 * positiveₛ)%ST) :=
+    match n with
+    | O => +[]
+    | S m =>
+      p +ₗ #(i * ty.(ty_size))%nat ◁ &uniq{κ} ty +::
+      hasty_uniq_idxs p κ ty m (S i)
+    end.
 
-  (* Lemma tctx_split_uniq_array {𝔄} (ty: type 𝔄) n κ p E L : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   tctx_incl E L +[p ◁ &uniq{κ} [ty;^ n]] (hasty_uniq_idxs p κ ty n 0) *)
-  (*     (λ post '-[(al, al')], post (vec_to_plist (vzip al al'))). *)
-  (* Proof. *)
-  (*   move=> ?. move: p. elim: n. *)
-  (*   { move=> ?. eapply tctx_incl_ext; *)
-  (*      [by apply tctx_incl_resolve_head|]=>/= ?[[v v'][]]. inv_vec v. by inv_vec v'. } *)
-  (*   move=>/= n IH p. eapply tctx_incl_ext. *)
-  (*   { eapply tctx_incl_trans. *)
-  (*     { eapply tctx_uniq_eqtype; by [apply array_succ_prod|apply _|]. } *)
-  (*     eapply tctx_incl_trans. *)
-  (*     { by eapply (tctx_incl_frame_r +[_]), tctx_split_uniq_prod. } *)
-  (*     apply tctx_incl_tail. eapply tctx_incl_trans; [apply IH|]. *)
-  (*     eapply proj1, get_tctx_equiv=> ? vπl. *)
-  (*     move: p 0%nat. clear. induction n; [done|]=> p ?. case vπl=>/= ??. *)
-  (*     f_equiv; [|done]. rewrite tctx_elt_interp_hasty_path; [done|]=>/=. *)
-  (*     case (eval_path p)=>//. (do 2 case=>//)=> ?. *)
-  (*     by rewrite shift_loc_assoc -Nat2Z.inj_add. } *)
-  (*   move=> ?[[v v'][]]. inv_vec v. by inv_vec v'. *)
-  (* Qed. *)
+  Lemma tctx_split_uniq_array {𝔄} (ty: type 𝔄) n κ p E L :
+    lctx_lft_alive E L κ →
+    tctx_incl E L +[p ◁ &uniq{κ} [ty;^ n]] (hasty_uniq_idxs p κ ty n 0)
+      (λ π post '-[(al, i)],
+        ∀ (il: vec positive n),
+          vmap (λ i, read_proph i π: 𝔄) il = @read_proph (vecₛ 𝔄 _) i π →
+            post (vec_to_plist (vzip al il))).
+  Proof.
+    move=> ?. move: p. elim: n.
+    { move=> ?. eapply tctx_incl_ext;
+       [by apply tctx_incl_resolve_head|]=>/= π ?[[v v'][]].
+      inv_vec v. split; intros.
+      - apply (H [# ]). by inv_vec (@read_proph (vecₛ 𝔄 O) v' π).
+      - by inv_vec il. }
 
-  (* Lemma tctx_extract_split_uniq_array {𝔄 𝔅 ℭl 𝔇l} (t: tctx_elt 𝔄) κ *)
-  (*     (ty: type 𝔅) n (T: tctx ℭl) (T': tctx 𝔇l) tr p E L : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   tctx_extract_elt E L t (hasty_uniq_idxs p κ ty n 0) T' tr → *)
-  (*   tctx_extract_elt E L t (p ◁ &uniq{κ} [ty;^ n] +:: T) (T' h++ T) *)
-  (*     (λ post '((bl, bl') -:: cl), *)
-  (*       tr (λ '(a -:: dl), post (a -:: dl -++ cl)) (vec_to_plist (vzip bl bl'))). *)
-  (* Proof. *)
-  (*   move=> ? Extr. eapply tctx_incl_ext. *)
-  (*   { eapply (tctx_incl_frame_r +[_] (_ +:: _)). *)
-  (*     eapply tctx_incl_trans; by [apply tctx_split_uniq_array|]. } *)
-  (*   destruct Extr as [Htr _]=>/= ?[[??]?]. apply Htr. by case. *)
-  (* Qed. *)
+    move=>/= n IH p. eapply tctx_incl_impl.
+    - eapply tctx_incl_trans.
+      { eapply tctx_uniq_eqtype; by [apply array_succ_prod|apply _|]. }
+      eapply tctx_incl_trans.
+      { eapply (tctx_incl_frame_r +[_]). by eapply tctx_split_uniq_prod. }
+      apply tctx_incl_tail. eapply tctx_incl_trans; [apply IH|].
+      eapply proj1, get_tctx_equiv=> ? vπl.
+      move: p 0%nat. clear. induction n; [done|]=> p ?. case vπl=>/= ??.
+      f_equiv; [|done]. rewrite tctx_elt_interp_hasty_path; [done|]=>/=.
+      case (eval_path p)=>//. (do 2 case=>//)=> ?.
+      by rewrite shift_loc_assoc -Nat2Z.inj_add.
 
-  (* Lemma type_idx_uniq_array_instr {𝔄} (ty: type 𝔄) n κ p q E L : *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   typed_instr_ty E L +[p ◁ &uniq{κ} [ty;^ n]; q ◁ int] *)
-  (*     (p +ₗ q * #ty.(ty_size)) (&uniq{κ} ty) *)
-  (*     (λ post '-[(al, al'); z], ∃i: fin n, z = i ∧ *)
-  (*       ∀a': 𝔄, al' = vinsert i a' al → post (al !!! i, a')). *)
-  (* Proof. *)
-  (*   iIntros (Alv ??(vπ &?&[])) "#LFT TIME #PROPH UNIQ E $ L (p & q &_) #Obs". *)
-  (*   wp_apply (wp_hasty with "p"). iIntros ([[]|]?) "_ _ [#In uniq] //". *)
-  (*   wp_apply (wp_hasty with "q"). iIntros "%% _ _" ((?&->&[=->]))=>/=. *)
-  (*   iDestruct "uniq" as (? ξi [? Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi. *)
-  (*   iMod (Alv with "E L") as (?) "[(κ & κ₊ & κ₊₊) ToL]"; [done|]. *)
-  (*   iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|]. wp_op. *)
-  (*   iDestruct "big" as (??) "(#⧖ & Pc & ↦tys)". rewrite split_mt_array. *)
-  (*   iDestruct (uniq_agree with "Vo Pc") as %[<-<-]. *)
-  (*   set aπl := vfunsep (fst ∘ vπ). *)
-  (*   have ->: vπ = pair ∘ vapply aπl ⊛ (.$ ξ). *)
-  (*   { by rewrite [vπ]surjective_pairing_fun /aπl vapply_funsep Eq2. } *)
-  (*   iMod (proph_obs_sat with "PROPH Obs") as %[?[i[->_]]]; [done|]. *)
-  (*   rewrite -Nat2Z.inj_mul. *)
-  (*   iDestruct (big_sepL_vtakemiddrop i with "↦tys") as "(↦tys & ↦ty & ↦tys')". *)
-  (*   iMod (ty_own_proph_big_sepL_mt with "LFT In ↦tys κ₊") as "Upd"; [done|]. *)
-  (*   setoid_rewrite shift_loc_ty_assoc. *)
-  (*   iMod (ty_own_proph_big_sepL_mt with "LFT In ↦tys' κ₊₊") as "Upd'"; [done|]. *)
-  (*   iCombine "Upd Upd'" as "Upd". rewrite fupd_sep. *)
-  (*   iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]"); *)
-  (*     [done|done| |]. *)
-  (*   { iApply step_fupdN_with_emp. rewrite difference_empty_L. *)
-  (*     iApply step_fupdN_nmono; [|done]. lia. } *)
-  (*   wp_op. iIntros "[(%&%&%& ξl & To↦tys) (%&%&%& ξl' & To↦tys')]". *)
-  (*   iMod (uniq_intro (aπl !!! i) with "PROPH UNIQ") as (ζi) "[Vo' Pc']"; [done|]. *)
-  (*   set ζ := PrVar _ ζi. *)
-  (*   iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')". *)
-  (*   rewrite proph_tok_singleton. *)
-  (*   iDestruct (proph_tok_combine with "ζ ξl'") as (?) "[ζξl Toζξl]". *)
-  (*   iDestruct (proph_tok_combine with "ξl ζξl") as (?) "[ξζξl Toξζξl]". *)
-  (*   iMod (uniq_preresolve ξ _ (vapply (vinsert i (.$ ζ) aπl)) *)
-  (*     with "PROPH Vo Pc ξζξl") as "(Obs' & ξζξl & ToPc)"; [done| |]. *)
-  (*   { apply proph_dep_vinsert=>//. apply proph_dep_one. } *)
-  (*   iCombine "Obs Obs'" as "#?". iClear "Obs". *)
-  (*   iDestruct ("Toξζξl" with "ξζξl") as "[ξl ζξl]". *)
-  (*   iDestruct ("Toζξl" with "ζξl") as "[ζ ξl']". iSpecialize ("Pc'" with "ζ"). *)
-  (*   iMod ("To↦tys" with "ξl") as "(↦tys & α₊)". *)
-  (*   iMod ("To↦tys'" with "ξl'") as "(↦tys' & α₊₊)". *)
-  (*   iMod ("ToBor" with "[↦tys ↦tys' ToPc] [↦ty Pc']") as "[Bor α]"; last first. *)
-  (*   - iMod ("ToL" with "[$α $α₊ $α₊₊]") as "$". iModIntro. *)
-  (*     iExists -[λ π, ((aπl !!! i) π, π ζ)]. iSplitL. *)
-  (*     + iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ In". *)
-  (*       iExists _, _. by iFrame. *)
-  (*     + iApply proph_obs_impl; [|done]=>/= ?[[?[/Nat2Z.inj/fin_to_nat_inj<-Imp]]Eqξ]. *)
-  (*       rewrite -vapply_lookup. apply Imp. by rewrite Eqξ vapply_insert. *)
-  (*   - iNext. iExists _, _. by iFrame. *)
-  (*   - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' & ↦ty)". *)
-  (*     iCombine "⧖ ⧖'" as "⧖!"=>/=. iExists _, _. iFrame "⧖!". *)
-  (*     iDestruct ("ToPc" with "[Pc']") as "$". *)
-  (*     { iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz". *)
-  (*       by iApply proph_eqz_vinsert. } *)
-  (*     iClear "#". rewrite split_mt_array semi_iso' vinsert_backmid -big_sepL_vbackmid. *)
-  (*     iSplitL "↦tys". { iStopProof. do 6 f_equiv. iApply ty_own_depth_mono. lia. } *)
-  (*     iSplitL "↦ty". { iStopProof. do 3 f_equiv. iApply ty_own_depth_mono. lia. } *)
-  (*     iStopProof. do 6 f_equiv; [|iApply ty_own_depth_mono; lia]. *)
-  (*     f_equiv. rewrite shift_loc_assoc_nat. f_equal. lia. *)
-  (* Qed. *)
+    - move=> ?[[v v'][]] π Imp i Eqv' ia ib Eqi il Eqil /=.
+      have <-:
+        (vec_to_plist (F := of_syn_type) (X := prodₛ 𝔄 positiveₛ) (vzip_with pair v (ia ::: il)))
+         = ((vhd v, ia) -:: vec_to_plist (vzip_with pair (vtl v) il)).
+      { by inv_vec v; inv_vec (@read_proph (vecₛ positiveₛ (S n)) v' π). }
+      apply Imp => /=. rewrite Eqil. destruct (read_proph i π).
+      apply (pair_eq) in Eqv' as [<- <-].
+      apply (pair_eq) in Eqi as [-> ->].
+      by rewrite -Vector.eta.
+
+    - intros ??????[[][]].
+      apply forall_proper => ?.
+      rewrite -> !H, !H0, (vmap_proper _ _ (λ i, @read_proph 𝔄 i y)); [ done |].
+      intros i. apply (H (PrVar 𝔄 i)).
+  Qed.
+
+  Lemma tctx_extract_split_uniq_array {𝔄 𝔅 ℭl 𝔇l} (t: tctx_elt 𝔄) κ
+      (ty: type 𝔅) n (T: tctx ℭl) (T': tctx 𝔇l) tr p E L :
+    lctx_lft_alive E L κ →
+    tctx_extract_elt E L t (hasty_uniq_idxs p κ ty n 0) T' tr →
+    tctx_extract_elt E L t (p ◁ &uniq{κ} [ty;^ n] +:: T) (T' h++ T)
+      (λ π post '((bl, i) -:: cl),
+        ∀ (il: vec positive n),
+          vmap (λ i, read_proph i π) il = @read_proph (vecₛ 𝔅 _) i π →
+          tr π (λ '(a -:: dl), post (a -:: dl -++ cl))
+            (vec_to_plist (vzip bl il))).
+  Proof.
+    move=> ? Extr. eapply tctx_incl_ext.
+    - eapply (tctx_incl_frame_r +[_] (_ +:: _)).
+      eapply tctx_incl_trans; by [apply tctx_split_uniq_array|].
+    - move => /= ? post [[??]l].
+      do 2 (apply forall_proper => ?).
+      apply eq_iff. f_equal. fun_ext.
+      by destruct x.
+  Qed.
+
+  Lemma type_idx_uniq_array_instr {𝔄} (ty: type 𝔄) n κ p q E L :
+    lctx_lft_alive E L κ →
+    typed_instr_ty E L +[p ◁ &uniq{κ} [ty;^ n]; q ◁ int]
+      (p +ₗ q * #ty.(ty_size)) (&uniq{κ} ty)
+      (λ π post '-[(al, i); z], ∃k: fin n, z = k ∧
+        ∀ i' (a': 𝔄), read_proph i' π = a' →
+          @read_proph (vecₛ _ _) i π = vinsert k a' al → post (al !!! k, i')).
+  Proof.
+    iIntros (Alv ??(vπ &?&[])) "#LFT TIME #PROPH UNIQ E $ L (p & q &_) #Obs".
+    wp_apply (wp_hasty with "p"). iIntros ([[]|]?) "_ _ [#In uniq] //".
+    wp_apply (wp_hasty with "q"). iIntros "%% _ _" ((?&->&[=->]))=>/=.
+    iDestruct "uniq" as (? ξi [? Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi.
+    iMod (Alv with "E L") as (?) "[(κ & κ₊ & κ₊₊) ToL]"; [done|].
+    iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|]. wp_op.
+    iDestruct "big" as (??) "(#⧖ & Pc & ↦tys)". rewrite split_mt_array.
+    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
+    set aπl := vfunsep (fst ∘ vπ).
+    have ->: vπ = (λ π, (vapply aπl π, ξi)).
+    { by rewrite [vπ]surjective_pairing_fun /aπl vapply_funsep Eq2. }
+    iMod (proph_obs_sat with "PROPH Obs") as %[?[i[->_]]]; [done|].
+    rewrite -Nat2Z.inj_mul.
+    iDestruct (big_sepL_vtakemiddrop i with "↦tys") as "(↦tys & ↦ty & ↦tys')".
+    iMod (ty_own_proph_big_sepL_mt with "LFT In ↦tys κ₊") as "Upd"; [done|].
+    setoid_rewrite shift_loc_ty_assoc.
+    iMod (ty_own_proph_big_sepL_mt with "LFT In ↦tys' κ₊₊") as "Upd'"; [done|].
+    iCombine "Upd Upd'" as "Upd". rewrite fupd_sep.
+    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]");
+      [done|done| |].
+    { iApply step_fupdN_with_emp. rewrite difference_empty_L.
+      iApply step_fupdN_nmono; [|done]. lia. }
+    wp_op. iIntros "[(%&%&%& ξl & To↦tys) (%&%&%& ξl' & To↦tys')]".
+    iMod (uniq_intro (aπl !!! i) with "PROPH UNIQ") as (ζi) "[Vo' Pc']"; [done|].
+    set ζ := PrVar _ ζi.
+    iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
+    rewrite proph_tok_singleton.
+    iDestruct (proph_tok_combine with "ζ ξl'") as (?) "[ζξl Toζξl]".
+    iDestruct (proph_tok_combine with "ξl ζξl") as (?) "[ξζξl Toξζξl]".
+    iMod (uniq_preresolve ξ _ (vapply (vinsert i (.$ ζ) aπl))
+      with "PROPH Vo Pc ξζξl") as "(Obs' & ξζξl & ToPc)"; [done| |].
+    { apply proph_dep_vinsert=>//. apply proph_dep_one. }
+    iCombine "Obs Obs'" as "#?". iClear "Obs".
+    iDestruct ("Toξζξl" with "ξζξl") as "[ξl ζξl]".
+    iDestruct ("Toζξl" with "ζξl") as "[ζ ξl']". iSpecialize ("Pc'" with "ζ").
+    iMod ("To↦tys" with "ξl") as "(↦tys & α₊)".
+    iMod ("To↦tys'" with "ξl'") as "(↦tys' & α₊₊)".
+    iMod ("ToBor" with "[↦tys ↦tys' ToPc] [↦ty Pc']") as "[Bor α]"; last first.
+    - iMod ("ToL" with "[$α $α₊ $α₊₊]") as "$". iModIntro.
+      iExists -[λ π, ((aπl !!! i) π, ζi)]. iSplitL.
+      + iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ In".
+        iExists _, _. by iFrame.
+      + iApply proph_obs_impl; [|done]=>/= ?[[?[/Nat2Z.inj/fin_to_nat_inj<-Imp]]Eqξ].
+        rewrite -vapply_lookup. eapply Imp; [ done |].
+        unfold read_proph. by rewrite Eqξ vapply_insert.
+    - iNext. iExists _, _. by iFrame.
+    - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' & ↦ty)".
+      iCombine "⧖ ⧖'" as "⧖!"=>/=. iExists _, _. iFrame "⧖!".
+      iDestruct ("ToPc" with "[Pc']") as "$".
+      { iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz".
+        by iApply proph_eqz_vinsert. }
+      iClear "#". rewrite split_mt_array semi_iso' vinsert_backmid -big_sepL_vbackmid.
+      iSplitL "↦tys". { iStopProof. do 6 f_equiv. iApply ty_own_depth_mono. lia. }
+      iSplitL "↦ty". { iStopProof. do 3 f_equiv. iApply ty_own_depth_mono. lia. }
+      iStopProof. do 6 f_equiv; [|iApply ty_own_depth_mono; lia].
+      f_equiv. rewrite shift_loc_assoc_nat. f_equal. lia.
+  Qed.
 
   (* The precondition requires that the index is within bounds *)
-  (* Lemma type_idx_uniq_array {𝔄 𝔄l 𝔅l ℭ} (ty: type 𝔄) n κ p q *)
-  (*       (T: tctx 𝔄l) (T': tctx 𝔅l) trx tr x e E L (C: cctx ℭ) : *)
-  (*   Closed (x :b: []) e → *)
-  (*   tctx_extract_ctx E L +[p ◁ &uniq{κ} [ty;^ n]; q ◁ int] T T' trx → *)
-  (*   lctx_lft_alive E L κ → *)
-  (*   (∀v: val, typed_body E L C (v ◁ &uniq{κ} ty +:: T') (subst' x v e) tr) -∗ *)
-  (*   typed_body E L C T (let: x := p +ₗ q * #ty.(ty_size) in e) (λ π, (trx π) ∘ *)
-  (*     (λ post '((al, al') -:: z -:: bl), ∃i: fin n, z = i ∧ *)
-  (*       ∀a': 𝔄, al' = vinsert i a' al → tr π post ((al !!! i, a') -:: bl)))%type. *)
-  (* Proof. *)
-  (*   iIntros (? Ex ?) "?". *)
-  (*   iApply type_let; [by apply type_idx_uniq_array_instr|solve_typing| |done]. *)
-  (*   move: Ex=> [Htrx _]?. apply Htrx. by case=> [?[??]]. *)
-  (* Qed. *)
+  Lemma type_idx_uniq_array {𝔄 𝔄l 𝔅l ℭ} (ty: type 𝔄) n κ p q
+        (T: tctx 𝔄l) (T': tctx 𝔅l) trx tr x e E L (C: cctx ℭ) :
+    Closed (x :b: []) e →
+    tctx_extract_ctx E L +[p ◁ &uniq{κ} [ty;^ n]; q ◁ int] T T' trx →
+    lctx_lft_alive E L κ →
+    (∀v: val, typed_body E L C (v ◁ &uniq{κ} ty +:: T') (subst' x v e) tr) -∗
+    typed_body E L C T (let: x := p +ₗ q * #ty.(ty_size) in e) (λ π, (trx π) ∘
+      (λ post '((al, i) -:: z -:: bl), ∃k: fin n, z = k ∧
+        ∀ i' (a': 𝔄), read_proph i' π = a' →
+          @read_proph (vecₛ _ _) i π = vinsert k a' al →
+            tr π post ((al !!! k, i') -:: bl)))%type.
+  Proof.
+    iIntros (? Ex ?) "?".
+    iApply type_let; [by apply type_idx_uniq_array_instr|solve_typing| |done].
+    move: Ex=> [Htrx _]??. apply Htrx; [ done |]. by case=> [?[??]].
+  Qed.
 End array_idx.
 
 Global Hint Resolve tctx_extract_split_own_array
-  tctx_extract_idx_shr_array
-  (* TODO: [VL] *)
-  (* tctx_extract_split_uniq_array **) | 5 : lrust_typing.
+  tctx_extract_idx_shr_array tctx_extract_split_uniq_array | 5 : lrust_typing.
 Global Hint Resolve tctx_extract_merge_own_array | 60 : lrust_typing_merge.

@@ -194,6 +194,14 @@ Lemma pmap_app {A} {F G: A → Type} {Xl Yl} (f: ∀X, F X → G X)
   f -<$> (xl -++ yl) = (f -<$> xl) -++ (f -<$> yl).
 Proof. move: xl. elim Xl; [done|]=>/= ?? IH [??]. by rewrite IH. Qed.
 
+Lemma pmap_proper {A} {F G: A → Type} {Xl} (μ μ': ∀X, F X → G X) (l: plist F Xl) :
+  (∀ X (x: F X), μ X x = μ' X x) →
+  pmap μ l = pmap μ' l.
+Proof.
+  intros Eq. induction Xl; destruct l; [ done |].
+  by rewrite /= IHXl Eq.
+Qed.
+
 Fixpoint papply {A} {F: A → Type} {B Xl}
          (fl: plist (λ X, B → F X) Xl) (x: B) : plist F Xl :=
   match Xl, fl with
