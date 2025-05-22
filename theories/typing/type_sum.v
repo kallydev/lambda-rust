@@ -51,7 +51,6 @@ Section type_sum.
       rewrite shift_loc_assoc_nat. iApply freeable_sz_eq; [|done]. lia.
   Qed.
 
-  (* TODO: [JHJ] *)
   Lemma type_case_own_outer {𝔄 𝔄l 𝔅l ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅l)
       (T': tctx ℭl) n p (el: list expr) (el': plistc _ (𝔄 :: 𝔄l)) trx E L (C: cctx 𝔇) :
     IntoPlistc el el' →
@@ -62,23 +61,24 @@ Section type_sum.
       (λ π, (trx π) ∘ (λ post '(s -:: cl), let 'xinj i _ := to_xsum s in
         (trl -!! i) π post (s -:: cl)))%type.
   Proof.
-    (* move=> ->. iIntros (?) "el". iApply typed_body_tctx_incl; [done|]. *)
-    (* iIntros (?[??]?) "LFT TIME PROPH UNIQ E Na L C [p T] #?". *)
-    (* wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ own"=>//. *)
-    (* iDestruct "own" as "[(%& >↦ & big) †]". *)
-    (* iMod (bi.later_exist_except_0 with "big") as (?) "big". *)
-    (* iMod (bi.later_exist_except_0 with "big") as (aπ ??) "[>(->&->&%) ty]". *)
-    (* rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[↦i ↦]". wp_read. wp_case. *)
-    (* { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. } *)
-    (* rewrite big_sepHL_2_lookup. iApply ("el" $! _ ((λ π, _) -:: _) with *)
-    (*   "LFT TIME PROPH UNIQ E Na L C [-] []"); last first. *)
-    (* { iApply proph_obs_impl; [|done]=>/= ?. by rewrite to_xsum_pinj. } *)
-    (* iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ †". iNext. *)
-    (* iExists (_::_). rewrite heap_mapsto_vec_cons. iFrame "↦ ↦i". *)
-    (* iExists _, _, _, _. by iFrame "ty". *)
-  Admitted.
+    Opaque plistc_to_vec length to_xsum.
+    move=> ->. iIntros (?) "el". iApply typed_body_tctx_incl; [done|].
+    iIntros (?[??]?) "LFT TIME PROPH UNIQ E Na L C /=[p T] #?".
+    wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ own"=>//.
+    iDestruct "own" as "[(%& >↦ & big) †]".
+    iMod (bi.later_exist_except_0 with "big") as (?) "big".
+    iMod (bi.later_exist_except_0 with "big") as (aπ ??) "[>(->&->&%) ty]".
+    rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[↦i ↦]". wp_read. wp_case.
+    { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
+    rewrite big_sepHL_2_lookup. iApply ("el" $! _ ((λ π, _) -:: _) with
+      "LFT TIME PROPH UNIQ E Na L C [-] []"); last first.
+    { iApply proph_obs_impl; [|done]=>/= ?. by rewrite to_xsum_pinj. }
+    iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ †". iNext.
+    iExists (_::_). rewrite heap_mapsto_vec_cons. iFrame "↦ ↦i".
+    iExists _, _, _, _. by iFrame "ty".
+    Transparent plistc_to_vec length to_xsum.
+  Qed.
 
-  (* TODO: [VL] *)
   Lemma type_case_own {𝔄 𝔄l 𝔅l ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅l)
       (T': tctx ℭl) n p el (el': plistc _ (𝔄 :: 𝔄l)) trx E L (C: cctx 𝔇) :
     IntoPlistc el el' →
@@ -95,6 +95,7 @@ Section type_sum.
         | inr itr => itr π post (Z.of_nat i -:: a -:: () -:: cl)
         end)).
   Proof.
+    Opaque to_xsum.
     iIntros (??) "el". iApply typed_body_tctx_incl; [done|]. via_tr_impl.
     { iApply (type_case_own_outer _ (pbyidx (λ i π post '(s -:: cl),
         match trl -!! i with inl otr => otr π post (s -:: cl) | inr itr => _ end
@@ -106,8 +107,9 @@ Section type_sum.
       move=>/= ??[??]. exact id. }
     move=> ??[s ?]. unfold compose, const, id. case (to_xsum s) as [i ?] eqn: Eq. rewrite pbyidx_plookup.
     move: (trl -!! i). case; [done|]=>/= ??. eexists _. split; [|done].
-    move: Eq=> /(f_equal of_xsum)=>/= <-. Fail rewrite semi_iso'.
-  Admitted.
+    move: Eq=> /(f_equal of_xsum)=>/= <-. by rewrite semi_iso'.
+    Transparent to_xsum.
+  Qed.
 
   Lemma type_case_own_inner {𝔄 𝔄l 𝔅l ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅l)
       (T': tctx ℭl) n p el (el': plistc _ (𝔄 :: 𝔄l)) trx E L (C: cctx 𝔇) :
@@ -144,7 +146,6 @@ Section type_sum.
     iApply proph_obs_impl; [|done]=> ?[?[Eq ?]]. apply pinj_Inj in Eq. by subst.
   Qed.
 
-  (* TODO: [VL] *)
   Lemma type_case_shr_outer {𝔄 𝔄l 𝔅l ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅l)
       (T': tctx ℭl) κ p el (el': plistc _ (𝔄 :: 𝔄l)) trx E L (C: cctx 𝔇) :
     IntoPlistc el el' →
@@ -155,22 +156,23 @@ Section type_sum.
       (λ π, (trx π) ∘ (λ post '(s -:: cl), let 'xinj i _ := to_xsum s in
         (trl -!! i) π post (s -:: cl)))%type.
   Proof.
-    (* move=> ->. iIntros (? Alv) "el". iApply typed_body_tctx_incl; [done|]. *)
-    (* iIntros (?[??]?) "#LFT TIME PROPH UNIQ #E Na L C [p T] #?". *)
-    (* wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ sum"=>//. *)
-    (* iDestruct "sum" as (??->) "[#Bor ty]". *)
-    (* iMod (Alv with "E L") as (?) "[κ ToL]"; [done|]. *)
-    (* iMod (frac_bor_acc with "LFT Bor κ") as (?) "[[>↦i ↦p] Toκ]"; [done|]. *)
-    (* wp_read. iMod ("Toκ" with "[$↦i $↦p]") as "κ". iMod ("ToL" with "κ") as "L". *)
-    (* wp_case. { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. } *)
-    (* rewrite big_sepHL_2_lookup. iApply ("el" $! _ ((λ π, _) -:: _) with *)
-    (*   "LFT TIME PROPH UNIQ E Na L C [-] []"); last first. *)
-    (* { iApply proph_obs_impl; [|done]=>/= ?. by rewrite to_xsum_pinj. } *)
-    (* iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖". iExists _, _. *)
-    (* by iFrame "Bor ty". *)
-  Admitted.
+    Opaque length to_xsum.
+    move=> ->. iIntros (? Alv) "el". iApply typed_body_tctx_incl; [done|].
+    iIntros (?[??]?) "#LFT TIME PROPH UNIQ #E Na L C [p T] #?".
+    wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ sum"=>//.
+    iDestruct "sum" as (??->) "[#Bor ty]".
+    iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
+    iMod (frac_bor_acc with "LFT Bor κ") as (?) "[[>↦i ↦p] Toκ]"; [done|].
+    wp_read. iMod ("Toκ" with "[$↦i $↦p]") as "κ". iMod ("ToL" with "κ") as "L".
+    wp_case. { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
+    rewrite big_sepHL_2_lookup. iApply ("el" $! _ ((λ π, _) -:: _) with
+      "LFT TIME PROPH UNIQ E Na L C [-] []"); last first.
+    { iApply proph_obs_impl; [|done]=>/= ?. by rewrite to_xsum_pinj. }
+    iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖". iExists _, _.
+    by iFrame "Bor ty".
+    Transparent length to_xsum.
+  Qed.
 
-  (* TODO: [VL] *)
   Lemma type_case_shr {𝔄 𝔄l 𝔅l ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅l)
       (T': tctx ℭl) κ p el (el': plistc _ (𝔄 :: 𝔄l)) trx E L (C: cctx 𝔇) :
     IntoPlistc el el' →
@@ -185,6 +187,7 @@ Section type_sum.
         | inr itr => itr π post (a -:: cl)
         end)).
   Proof.
+    Opaque to_xsum.
     iIntros (???) "el". iApply typed_body_tctx_incl; [done|]. via_tr_impl.
     { iApply (type_case_shr_outer _ (pbyidx (λ i π post '(s -:: cl),
         match trl -!! i with inl otr => otr π post (s -:: cl) | inr itr => _ end
@@ -197,8 +200,9 @@ Section type_sum.
     move=> ??[s ?]. unfold compose, const, id.
     case (to_xsum s) as [i ?] eqn: Eq. rewrite pbyidx_plookup.
     move: (trl -!! i). case; [done|]=>/= ??. eexists _. split; [|done].
-    move: Eq=> /(f_equal of_xsum)=>/= <-. Fail by rewrite semi_iso'.
-  Admitted.
+    move: Eq=> /(f_equal of_xsum)=>/= <-. by rewrite semi_iso'.
+    Transparent to_xsum.
+  Qed.
 
   Lemma type_case_shr_inner {𝔄 𝔄l 𝔅l ℭl 𝔇} (tyl: typel (𝔄 :: 𝔄l)) trl (T: tctx 𝔅l)
       (T': tctx ℭl) κ p el (el': plistc _ (𝔄 :: 𝔄l)) trx E L (C: cctx 𝔇) :
@@ -220,15 +224,15 @@ Section type_sum.
 
   (** * Unique References *)
 
-  (* TODO: [VL] *)
-  (* Lemma tctx_unwrap_uniq_xsum {𝔄l 𝔅l} i (tyl: typel 𝔄l) κ p (T: tctx 𝔅l) E L : *)
+  (* TODO: [VL] case *)
+  (* Lemma tctx_unwrap_uniq_xsum {𝔄 𝔄l 𝔅l} k (tyl: typel (𝔄 :: 𝔄l)) κ p (T: tctx 𝔅l) E L : *)
   (*   lctx_lft_alive E L κ → *)
-  (*   tctx_incl E L (p ◁ &uniq{κ} (Σ! tyl) +:: T) (p +ₗ #1 ◁ &uniq{κ} (tyl +!! i) +:: T) *)
-  (*     (λ post '((s, s') -:: bl), ∃a: 𝔄l !!ₗ i, s = pinj i a ∧ *)
-  (*       ∀a': 𝔄l !!ₗ i, s' = pinj i a' → post ((a, a') -:: bl)). *)
+  (*   tctx_incl E L (p ◁ &uniq{κ} (Σ! tyl) +:: T) (p +ₗ #1 ◁ &uniq{κ} (tyl +!! k) +:: T) *)
+  (*     (λ π post '((s, i) -:: bl), ∃a: (𝔄 :: 𝔄l) !!ₗ k, s = pinj k a ∧ *)
+  (*       ∀i', @read_proph (xsumₛ 𝔄 𝔄l) i π = pinj k (read_proph i π) → post ((a, i') -:: bl)). *)
   (* Proof. *)
   (*   move=> Alv. split. *)
-  (*   { move=>/= ???[[??]?]. do 3 f_equiv. by do 2 (apply forall_proper=> ?). } *)
+  (*   { move=>/= ??????[[??]?]. do 3 f_equiv. (apply forall_proper => ?). set_solver. } *)
   (*   iIntros (??[vπ ?]?) "LFT #PROPH UNIQ E L /=[p T] #Obs". *)
   (*   iDestruct "p" as ([[]|]? Ev) "(_&#?& uniq)"=>//. *)
   (*   iDestruct "uniq" as (? ξi [? Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi. *)
@@ -238,7 +242,7 @@ Section type_sum.
   (*   rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i') "big". *)
   (*   iMod (bi.later_exist_except_0 with "big") as (aπ) "(>->& ↦ip &%& >↦ & ty)". *)
   (*   iMod (uniq_strip_later with "Vo Pc") as (Eq1 <-) "[Vo Pc]". *)
-  (*   have ->: vπ = λ π, (pinj i' (aπ π), π ξ). *)
+  (*   have ->: vπ = λ π, (pinj i' (aπ π), ξi). *)
   (*   { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. } *)
   (*   iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|]. *)
   (*   apply pinj_inj in Eq. move: Eq=> [? _]. subst. *)

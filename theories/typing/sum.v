@@ -240,7 +240,7 @@ Section typing.
     HForall (λ _ ty, resolve E L ty (const (const True))) tyl → resolve E L (Σ! tyl) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  (* TODO: [VL] To be removed *)
+  (* TODO: [VL] real: To be removed *)
   Lemma xsum_real {𝔄 𝔄l 𝔅 𝔅l} E L (tyl: typel (𝔄 :: 𝔄l)) (fl: plist2 _ (𝔄 :: 𝔄l) (𝔅 :: 𝔅l)) :
     reall E L tyl fl → real (𝔅 := Σ! _ _) E L (Σ! tyl) (psum_map fl).
   Proof.
