@@ -125,7 +125,7 @@ Section mutex.
 
   (* In order to prove [mutex_resolve] with a non-trivial postcondition,
     we need to modify the model of [resolve] to use [⧖d] inside [ty_own] *)
-  Lemma mutex_resolve {𝔄} (ty: type 𝔄) E L : resolve E L (mutex ty) (const True).
+  Lemma mutex_resolve {𝔄} (ty: type 𝔄) E L : resolve E L (mutex ty) (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma mutex_real {𝔄} (ty: type 𝔄) E L : real E L (mutex ty) id.
@@ -164,8 +164,9 @@ Section mutex.
       delete [ #ty.(ty_size); "x"];; return: ["m"].
 
   Lemma mutex_new_type {𝔄} Φ (ty: type 𝔄) :
-    typed_val (mutex_new ty) (fn(∅; ty) → mutex ty)
-      (λ post '-[a], Φ a ∧ post Φ).
+    typed_val (mutex_new ty)
+      ((fn(∅; ty) → mutex ty)
+        (λ _ post '-[a], Φ a ∧ post Φ)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[x[]]. simpl_subst.
     iIntros (?[?[]]?) "_ _ _ _ _ Na L C /=[x _] #Obs".
@@ -195,8 +196,9 @@ Section mutex.
       delete [ #(mutex ty).(ty_size); "m"];; return: ["x"].
 
   Lemma mutex_into_inner_type {𝔄} (ty: type 𝔄) :
-    typed_val (mutex_into_inner ty) (fn(∅; mutex ty) → ty)
-      (λ post '-[Φ], ∀a: 𝔄, Φ a → post a).
+    typed_val (mutex_into_inner ty)
+      ((fn(∅; mutex ty) → ty)
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= _ ??[m[]]. simpl_subst.
     iIntros (?[?[]]?) "_ _ _ _ _ Na L C /=[m _] Obs". rewrite tctx_hasty_val.
@@ -225,8 +227,10 @@ Section mutex.
   (* The final invariant of [&uniq{α} (mutex ty)] should be trivial,
     because [&uniq{α} ty] does not restrict the target value *)
   Lemma mutex_get_uniq_type {𝔄} (ty: type 𝔄) :
-    typed_val mutex_get_uniq (fn<α>(∅; &uniq{α} (mutex ty)) → &uniq{α} ty)
-      (λ post '-[(Φ, Φ')], ∀a a': 𝔄, Φ a → Φ' = const True → post (a, a')).
+    typed_val mutex_get_uniq
+      ((fn<α>(∅; &uniq{α} (mutex ty)) → &uniq{α} ty)
+        (λ π post '-[(Φ, i)], ∀ (a: 𝔄) i', Φ a →
+           @read_proph (predₛ 𝔄) i π = const True → post (a, i'))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[m[]]. simpl_subst.
     iIntros (?[vπ[]]?) "LFT TIME #PROPH UNIQ E Na L C /=[m _] Obs".
@@ -247,10 +251,10 @@ Section mutex.
     set ζ := PrVar _ ζj.
     iMod ("ToBor" with "[↦b ToPc] [↦ty Pc']") as "[Bor α]"; last first.
     - rewrite cctx_interp_singleton. iMod ("ToL" with "α L") as "L".
-      iApply ("C" $! [# #_] -[λ π, (aπ π, π ζ)] with "Na L [-] []"); last first.
+      iApply ("C" $! [# #_] -[λ π, (aπ π, ζj)] with "Na L [-] []"); last first.
       { iApply proph_obs_impl; [|done]=>/= π.
         move: (equal_f Eq1 π) (equal_f Eq2 π)=>/=.
-        case (vπ π)=>/= ??->->[->[Imp ?]]. by apply Imp. }
+        case (vπ π)=>/= ??->->[?[Imp ?]]. by apply Imp. }
       rewrite/= right_id (tctx_hasty_val #_). iExists _. iFrame "⧖S".
       rewrite/= freeable_sz_full. iFrame "†m". iNext. rewrite split_mt_uniq_bor.
       iFrame "In". iExists _, _, _. by iFrame.

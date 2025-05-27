@@ -138,7 +138,7 @@ Section mutexguard.
   (* In order to prove [mutexguard_resolve] with a non-trivial postcondition,
     we need to modify the model of [resolve] to use [⧖d] inside [ty_own] *)
   Lemma mutexguard_resolve {𝔄} κ (ty: type 𝔄) E L :
-    resolve E L (mutexguard κ ty) (const True).
+    resolve E L (mutexguard κ ty) (const (const True)).
   Proof. apply resolve_just. Qed.
 
   Lemma mutexguard_real {𝔄} κ (ty: type 𝔄) E L : real E L (mutexguard κ ty) id.
@@ -197,8 +197,9 @@ Section mutexguard.
 
   (* Rust's Mutex::lock *)
   Lemma mutex_lock_type {𝔄} (ty: type 𝔄) :
-    typed_val mutex_lock (fn<α>(∅; &shr{α} (mutex ty)) → mutexguard α ty)
-      (λ post '-[Φ], post Φ).
+    typed_val mutex_lock
+      ((fn<α>(∅; &shr{α} (mutex ty)) → mutexguard α ty)
+        (λ _ post '-[Φ], post Φ)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[bm[]]. simpl_subst.
     iIntros (?[?[]]?) "#LFT TIME _ _ E Na L C /=[bm _] #Obs". rewrite tctx_hasty_val.
@@ -228,8 +229,8 @@ Section mutexguard.
   (* Rust's MutexGuard::deref_mut *)
   Lemma mutexguard_deref_uniq_type {𝔄} Ψ (ty: type 𝔄) :
     typed_val mutexguard_deref
-      (fn<(α, β)>(∅; &uniq{α} (mutexguard β ty)) → &uniq{α} (!{Ψ} ty))
-      (λ post '-[(Φ, Φ')], Φ ≡ Ψ ∧ ∀a a': 𝔄, Φ a → Φ' = Φ → post (a, a')).
+      ((fn<(α, β)>(∅; &uniq{α} (mutexguard β ty)) → &uniq{α} (!{Ψ} ty))
+        (λ π post '-[(Φ, i)], Φ ≡ Ψ ∧ ∀ i' (a: 𝔄), Φ a → @read_proph (predₛ 𝔄) i π = Φ → post (a, i'))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= αβ ??[g[]]. case αβ=> α β. simpl_subst.
     iIntros (?[vπ[]]?) "#LFT TIME #PROPH #UNIQ E Na L C /=[g _] Obs".
@@ -250,7 +251,7 @@ Section mutexguard.
     iMod (bor_exists with "LFT Bor") as (Φ) "Bor"; [done|].
     iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|].
     iMod (bor_sep_persistent with "LFT Bor α") as "(>%Eq' & Bor & α)"; [done|].
-    have ->: vπ = λ π, (Φ, π ξ). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
+    have ->: vπ = λ π, (Φ, ξi). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
     iMod (uniq_resolve ξ [] 1%Qp (const Φ) with "PROPH Vo Pc [//]")
       as "(Obs' & Pc &_)"; [done|done|]. iCombine "Obs' Obs" as "Obs".
     iMod ("Toα₊" with "Pc") as "[_ α₊]". iCombine "α α₊" as "α".
@@ -276,8 +277,8 @@ Section mutexguard.
     set ζ := PrVar _ ζj. iMod ("ToBor" with "[] [Pc' ↦ ty]") as "[Bor κ']"; last first.
     - iMod ("Toα" with "κ'") as "α". iMod ("ToL" with "α L") as "L".
       rewrite cctx_interp_singleton.
-      iApply ("C" $! [# #_] -[λ π, (aπ π, π ζ)] with "Na L [-] []"); last first.
-      { iApply proph_obs_impl; [|done]=>/= ?[[->[? Imp]]?]. by apply Imp. }
+      iApply ("C" $! [# #_] -[λ π, (aπ π, ζj)] with "Na L [-] []"); last first.
+      { iApply proph_obs_impl; [|done]=>/= ?[[?[? Imp]]?]. by apply Imp. }
       rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
       iFrame "⧖S †r". iNext. rewrite split_mt_uniq_bor. iSplit.
       { iApply lft_incl_trans; [iApply "α⊑βty"|]. iApply lft_intersect_incl_r. }
@@ -293,8 +294,8 @@ Section mutexguard.
   (* Rust's MutexGuard::deref *)
   Lemma mutexguard_deref_shr_type {𝔄} (ty: type 𝔄) :
     typed_val mutexguard_deref
-      (fn<(α, β)>(∅; &shr{α} (mutexguard β ty)) → &shr{α} ty)
-      (λ post '-[Φ], ∀a: 𝔄, Φ a → post a).
+      ((fn<(α, β)>(∅; &shr{α} (mutexguard β ty)) → &shr{α} ty)
+        (λ _ post '-[Φ], ∀a: 𝔄, Φ a → post a)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= αβ ??[g[]]. case αβ=> α β. simpl_subst.
     iIntros (?[?[]]?) "LFT #TIME _ _ #E Na L C /=[g _] Obs". rewrite tctx_hasty_val.
@@ -335,8 +336,9 @@ Section mutexguard.
 
   (* Rust's MutexGuard::drop *)
   Lemma mutexguard_drop_type {𝔄} (ty: type 𝔄) :
-    typed_val mutexguard_drop (fn<α>(∅; mutexguard α ty) → ())
-      (λ post '-[_], post ()).
+    typed_val mutexguard_drop
+      ((fn<α>(∅; mutexguard α ty) → ())
+        (λ _ post '-[_], post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[g[]]. simpl_subst.
     iIntros (?[?[]]?) "#LFT _ _ _ E Na L C /=[g _] #Obs". rewrite tctx_hasty_val.
