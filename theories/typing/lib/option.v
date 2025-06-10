@@ -121,29 +121,33 @@ Section option.
     fn: ["o"] :=
       case: !"o" of
       [ let: "panic" := panic in
-        letcall: "emp" := "panic" [] in case: !"emp" of []
+        let: "from_never" := from_never in
+        letcall: "emp" := "panic" [] in letcall: "r" := "from_never" ["emp"] in
+        delete [ #(S ty.(ty_size)); "o"];; return: ["r"]
       ; letalloc: "r" <-{ty.(ty_size)} !("o" +ₗ #1) in
         delete [ #(S ty.(ty_size)); "o"];; return: ["r"]].
 
   (* Rust's Option::unwrap *)
-  (* TODO: [VL] empty type *)
   Lemma option_unwrap_type {𝔄} (ty: type 𝔄) :
     typed_val (option_unwrap ty)
       ((fn(∅; option_ty ty) → ty)
         (λ _ post '-[o], match o with Some a => post a | None => False end)) tt.
   Proof.
-    eapply type_fn; [apply _|]=>/= ???[?[]]. simpl_subst. via_tr_impl.
+    eapply type_fn; [apply _|]=>/= ? ϝ ? [?[]]. simpl_subst. via_tr_impl.
     { iApply (type_case_own +[_;_] -[inl _; inr _]); [solve_extract|].
       rewrite/= right_id. iSplitL.
-      - admit.
-        (* iApply type_val; [by apply panic_type|]. intro_subst. *)
-        (* iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|]. *)
-        (* intro_subst. iApply (type_case_own +[] -[]); [solve_extract|done]. *)
+      - iApply type_val; [by apply panic_type|]. intro_subst.
+        iApply type_val; [by apply (from_never_type ty) |]. intro_subst.
+        iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|].
+        intro_subst. iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|].
+        intro_subst.
+        iApply (type_delete (Σ! +[(); ty])%T); [solve_extract|simpl; lia..|].
+        iApply type_jump; [solve_typing|solve_extract|solve_typing].
       - iApply type_letalloc_n; [solve_extract|solve_typing|]. intro_subst.
         iApply (type_delete (Π! +[int;↯ _;_]%T)); [solve_extract|simpl; lia..|].
         iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
     move=>/= ??[[?|][]]//=.
-  Admitted.
+  Qed.
 End option.
 
 Global Hint Resolve option_resolve | 5 : lrust_typing.
