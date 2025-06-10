@@ -212,7 +212,7 @@ Section product_split.
       { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π).
         rewrite/= /aπ /bπ. case (vπ π). case => /= ??.
         intros ? -> [Imp Eq'].
-        by apply Imp; unfold read_proph; rewrite Eq'. }
+        by apply Imp; rewrite /read_proph Eq'. }
       rewrite lft_intersect_list_app.
       iSplitL "ζVo Bor"; [|iSplit; [|done]]; iExists _, _; iFrame "⧖";
       (iSplit; [by rewrite/= Ev|]); [rewrite shift_loc_0|];
