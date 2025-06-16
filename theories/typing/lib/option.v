@@ -62,34 +62,37 @@ Section option.
       delete [ #1; "o"];; return: ["r"].
 
   (* Rust's Option::as_mut *)
-  (* TODO: [VL] type_case_uniq_inner *)
   Lemma option_as_uniq_type {𝔄} (ty: type 𝔄) :
     typed_val option_as_uniq
       ((fn<α>(∅; &uniq{α} (option_ty ty)) → option_ty (&uniq{α} ty))
         (λ π (post: pred' (optionₛ (_*_))) '-[a], match a with
-          | (Some a, i) => ∀ i', @read_proph 𝔄 i π = read_proph i' π → post (Some (a, i'))
+          | (Some a, i) => ∀ i', @read_proph (optionₛ 𝔄) i π = Some (read_proph i' π) → post (Some (a, i'))
           | (None, _) => post None
           end)) tt.
   Proof.
-    (* eapply type_fn; [apply _|]=>/= ???[o[]]. simpl_subst. via_tr_impl. *)
-    (* { iApply type_deref; [solve_extract|solve_typing..|]. intro_subst. *)
-    (*   iApply type_new; [solve_typing..|]. intro_subst_as (r). *)
-    (*   iApply (type_cont_norec [] (λ _, +[o ◁ box _; r ◁ box _])). *)
-    (*   { intro_subst. via_tr_impl. *)
-    (*     { iApply (type_case_uniq_inner +[_;_] -[_;_]); [solve_extract|solve_typing|]. *)
-    (*       rewrite/= right_id. iSplitL. *)
-    (*       - iApply (type_sum_unit +[(); &uniq{_} _]%T 0%fin); *)
-    (*           [done|solve_extract|solve_typing..|]. *)
-    (*         iApply type_jump; [solve_typing|solve_extract|solve_typing]. *)
-    (*       - iApply (type_sum_assign +[(); &uniq{_} _]%T 1%fin); *)
-    (*           [done|solve_extract|solve_typing..|]. *)
-    (*         iApply type_jump; [solve_typing|solve_extract|solve_typing]. } *)
-    (*     move=>/= ??. exact id. } *)
-    (*   iIntros (? vl). inv_vec vl. simpl_subst. *)
-    (*   iApply type_delete; [solve_extract|solve_typing..|]. *)
-    (*   iApply type_jump; [solve_typing|solve_extract|solve_typing]. } *)
-    (* move=>/= ?[[[?|][?|]][]]//=. by move=> ??[=<-]. *)
-  Admitted.
+    eapply type_fn; [apply _|]=>/= ϝ ??[o[]]. simpl_subst. via_tr_impl.
+    { iApply type_deref; [solve_extract|solve_typing..|]. intro_subst.
+      iApply type_new; [solve_typing..|]. intro_subst_as (r).
+      iApply (type_cont_norec [] (λ _, +[o ◁ box _; r ◁ box _])).
+      { intro_subst. via_tr_impl.
+        { iApply (type_case_uniq_inner +[_;_] -[_;_]); [solve_extract|solve_typing|].
+          rewrite/= right_id. iSplitL.
+          - iApply (type_sum_unit +[(); &uniq{ϝ} _]%T 0%fin);
+              [done|solve_extract|solve_typing..|].
+            iApply type_jump; [solve_typing|solve_extract|solve_typing].
+          - iApply (type_sum_assign +[(); &uniq{_} _]%T 1%fin);
+              [done|solve_extract|solve_typing..|].
+            iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
+        move=>/= ???. exact id. }
+      iIntros (? vl). inv_vec vl. simpl_subst.
+      iApply type_delete; [solve_extract|solve_typing..|].
+      iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
+
+    move=>/= π ?[[[?|] i][]] Imp ? Hπ ? //= Hπ'.
+    apply Imp. rewrite -Hπ in Hπ'.
+    destruct (read_proph i π) eqn:Heq; inversion Hπ' as [Heq'].
+    by rewrite -Heq'.
+  Qed.
 
   Definition option_unwrap_or {𝔄} (ty: type 𝔄) : val :=
     fn: ["o"; "def"] :=
