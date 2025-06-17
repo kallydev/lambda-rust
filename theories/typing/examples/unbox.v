@@ -12,8 +12,12 @@ Section unbox.
       delete [ #1; "b"];; return: ["r"].
 
   Lemma unbox_type :
-    typed_val unbox (fn<α>(∅; &uniq{α} (box (int * int))) → &uniq{α} int)
-      (λ post '-[((z, w), (z', w'))], w' = w → post (z, z')).
+    typed_val unbox
+      ((fn<α>(∅; &uniq{α} (box (int * int))) → &uniq{α} int)
+        (λ π post '-[((a, b), i)],
+          ∀ j,
+            let (a', b') := @read_proph (Zₛ * Zₛ) i π in
+            @read_proph Zₛ j π = a' → b' = b → post (a, j))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= ???[?[]]. simpl_fp_E. simpl_subst.
     via_tr_impl.
@@ -22,6 +26,8 @@ Section unbox.
       iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_delete; [solve_extract|done|done|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=> ?[[[??][??]][]]/=.
+    move=> π ?[[[??]i][]] /= Imp ? Hπ ?? Hπ' ?.
+    destruct (read_proph i π). rewrite -Hπ' in Hπ; simplify_eq.
+    by apply Imp.
   Qed.
 End unbox.

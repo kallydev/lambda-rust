@@ -17,8 +17,9 @@ Section rebor.
       delete [ #2; "t1"];; delete [ #2; "t2"];; return: ["r"].
 
   Lemma rebor_type :
-    typed_val rebor (fn(∅; int * int, int * int) → int)
-      (λ post '-[(z, _); _], post z).
+    typed_val rebor
+      ((fn(∅; int * int, int * int) → int)
+        (λ _ post '-[(z, _); _], post z)) tt.
   Proof.
     eapply type_fn; [apply _|]=> _??[?[?[]]]. simpl_subst. via_tr_impl.
     { iApply (type_newlft []). iIntros (α).
@@ -33,7 +34,7 @@ Section rebor.
       { iApply type_endlft; [solve_resolve_unblock|solve_typing|].
         do 2 (iApply type_delete; [solve_extract|done|done|]).
         iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-      move=>/= ??. exact id. }
-    by move=>/= ?[[??][?[]]]?[??]_ _ _.
+      move=>/= ???. exact id. }
+    by move =>/= ??[[??][[??][]]].
   Qed.
 End rebor.

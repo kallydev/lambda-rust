@@ -20,8 +20,12 @@ Section code.
   .
 
   Lemma projection_toggle_type {𝔄} (ty : type 𝔄) :
-    typed_val (projection_toggle ty) (fn<α>(∅; &uniq{α} (ty * ty), bool_ty) → &uniq{α} ty)
-      (λ post '-[(p, p'); b], if b then p'.2 = p.2 → post (p.1, p'.1) else p'.1 = p.1 → post (p.2, p'.2)).
+    typed_val (projection_toggle ty)
+      ((fn<α>(∅; &uniq{α} (ty * ty), bool_ty) → &uniq{α} ty)
+        (λ π post '-[(p, i); b],
+          let p' := @read_proph (𝔄 * 𝔄) i π in
+          if b then p'.2 = p.2 → (∀ i', read_proph i' π = p'.1 → post (p.1, i'))
+               else p'.1 = p.1 → (∀ i', read_proph i' π = p'.2 → post (p.2, i')))) tt.
   Proof.
     eapply type_fn; [apply _|] => /= x ϝ k [? [? []]]. simpl_subst. via_tr_impl.
 
@@ -31,11 +35,13 @@ Section code.
     - via_tr_impl.
       iApply type_assign; [solve_extract| solve_typing| solve_typing| ].
       iApply type_jump; [solve_typing| solve_extract| simpl; solve_typing].
-      move =>/= ??. exact id.
+      move =>/= ???. exact id.
     - via_tr_impl.
       iApply type_assign; [solve_extract| solve_typing| solve_typing| ].
       iApply type_jump; [solve_typing| solve_extract| simpl; solve_typing].
-      move =>/= ??. exact id.
-    - move => ? [[[? ?] [? ?]] [[|] []]] //=.
+      move =>/= ???. exact id.
+    - move => ?? [[p ?] [[]]] [].
+      all: destruct p => Imp ?? Eq Hπ /=.
+      all: apply Imp => /=; try rewrite -Hπ; by rewrite -Eq.
   Qed.
 End code.

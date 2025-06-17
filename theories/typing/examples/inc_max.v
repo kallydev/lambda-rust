@@ -16,9 +16,10 @@ Section inc_max.
         "oub" <- "ub";; delete [ #1; "oua"];; return: ["oub"].
 
   Lemma take_max_type :
-    typed_val take_max (fn<α>(∅; &uniq{α} int, &uniq{α} int) → &uniq{α} int)
-      (λ (post: pred' (_*_)) '-[(a, a'); (b, b')], if bool_decide (b ≤ a)
-        then b' = b → post (a, a') else a' = a → post (b, b')).
+    typed_val take_max
+      ((fn<α>(∅; &uniq{α} int, &uniq{α} int) → &uniq{α} int)
+        (λ π (post: pred' (_*_)) '-[(a, ia); (b, ib)], if bool_decide (b ≤ a)
+          then @read_proph Zₛ ib π = b → post (a, ia) else @read_proph Zₛ ia π = a → post (b, ib))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= ???[?[?[]]]. simpl_subst. via_tr_impl.
     { do 2 (iApply type_deref; [solve_extract|solve_typing|done|]; intro_subst).
@@ -28,8 +29,8 @@ Section inc_max.
         ( iApply type_assign; [solve_extract|solve_typing|solve_typing|];
           iApply type_delete; [solve_extract|done|done|];
           iApply type_jump; [solve_typing|solve_extract|solve_typing] ). }
-      move=> ??/=. exact id. }
-    by move=> ?[[??][[??][]]]/=.
+      move=> ???/=. exact id. }
+    by move=> ??[[??][[??][]]].
   Qed.
 
   Definition inc_max: val :=
@@ -44,10 +45,11 @@ Section inc_max.
       delete [ #1; "oa"];; delete [ #1; "ob"];; return: ["od"].
 
   Lemma inc_max_type :
-    typed_val inc_max (fn(∅; int, int) → int)
-      (λ (post: pred' _) _, ∀n, n ≠ 0 → post n).
+    typed_val inc_max
+      ((fn(∅; int, int) → int)
+        (λ _ (post: pred' _) _, ∀n, n ≠ 0 → post n)) tt.
   Proof.
-    eapply type_fn; [apply _|]=>/= _ ??[?[?[]]]. simpl_fp_E. simpl_subst.
+    eapply type_fn; [apply _|]=>/= _ ϝ ?[?[?[]]]. simpl_fp_E. simpl_subst.
     via_tr_impl.
     { iApply (type_newlft []). iIntros (α).
       do 2 (iApply (type_letalloc_1 (&uniq{α} _)); [solve_extract|done|]; intro_subst).
@@ -63,9 +65,9 @@ Section inc_max.
           iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
           do 2 (iApply type_delete; [solve_extract|done|done|]).
           iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-        move=> ??/=. exact id. }
-      move=> ??/=. exact id. }
-    move=> ?[a[b[]]] Imp ??/=.
+        move=> ???/=. exact id. }
+      move=> ???/=. exact id. }
+    move=> ??[a[b[]]] Imp ??/=.
     case Le: (bool_decide (b ≤ a))=> ->->; apply Imp; move: Le;
     [rewrite bool_decide_eq_true|rewrite bool_decide_eq_false]; lia.
   Qed.
