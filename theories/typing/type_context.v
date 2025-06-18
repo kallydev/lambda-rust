@@ -621,8 +621,7 @@ Global Hint Extern 0 (real_tctx _ _ _ _) =>
     eapply real_tctx_cons : lrust_typing.
 
 Global Hint Resolve tctx_extract_elt_here_copy | 1 : lrust_typing.
-Global Hint Extern 2 (tctx_extract_elt _ _ (?pl ◁ _) ((?pl ◁ _) +:: _) _ _) =>
-  notypeclasses refine ((@tctx_extract_elt_here_exact _ _ _ _ _ _ _ _)): lrust_typing.
+Global Hint Resolve tctx_extract_elt_here_exact | 2 : lrust_typing.
 Global Hint Resolve tctx_extract_elt_here | 20 : lrust_typing.
 (* We need [eapply] to use [tctx_extract_elt_further] *)
 Global Hint Extern 50 (tctx_extract_elt _ _ _ _ _ _) =>

@@ -245,7 +245,6 @@ Section cell.
   (* In this rule, we lose the prophecy information of the input.
     We need a stronger model of prophecy to know that
     the prophetic value of the input satisfies [Φ']. *)
-  (* TODO: [JHJ] from_mut *)
   Lemma cell_from_uniq_type {𝔄} (Φ: pred' 𝔄) ty :
     typed_val cell_from_uniq
       ((fn<α>(∅; &uniq{α} ty) → &uniq{α} (cell ty))
@@ -494,9 +493,7 @@ Section cell.
         (λ _ post '-[(a, _)], Φ a ∧ post Φ)) tt.
   Proof.
     eapply type_fn; [apply _|]=> ???[?[]]. simpl_subst. via_tr_impl.
-    { iApply type_let; [apply (cell_from_uniq_type Φ)|solve_extract| |].
-      (* TODO: Why reflexivity doesn't work here ? *)
-      { apply Equivalence.pointwise_reflexive. apply _. }
+    { iApply type_let; [apply (cell_from_uniq_type Φ)|solve_extract|apply reflexivity|].
       intro_subst. iApply type_letcall; [solve_typing|solve_extract|solve_typing|].
       intro_subst. iApply type_deref; [solve_extract|solve_typing|done|].
       intro_subst. iApply type_share; [solve_extract|solve_typing|].

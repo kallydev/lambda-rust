@@ -252,7 +252,7 @@ Section typing.
   (** Explicit resolution of a path *)
   Lemma type_resolve_instr {𝔄} p (ty: type 𝔄) Φ E L :
     resolve E L ty Φ →
-    typed_instr E L +[p ◁ ty] Skip (λ _, +[]) (λ π post '(a -:: _), Φ a π → post -[]).
+    typed_instr E L +[p ◁ ty] Skip (λ _, +[]) (λ π post '-[a], Φ a π → post -[]).
   Proof.
     iIntros (Rslv ??[?[]]) "LFT TIME PROPH _ E $ L /=[(%&%&%& ⧖ & ty) _] Obs".
     iDestruct (Rslv ⊤ with "LFT PROPH E L ty") as "Upd"; [done|].

@@ -29,6 +29,9 @@ Global Instance proph_asn_equiv: Equiv proph_asn :=
 Global Instance proph_equiv A : Equiv A → Equiv (proph A) :=
   fun x => pointwise_relation _ (x).
 
+Global Instance proph_equiv_equivalence `{Equiv A} : Equivalence (@equiv A _) → Equivalence (@equiv (proph A) _).
+Proof. by apply Equivalence.pointwise_equivalence. Qed.
+
 
 (** * Prophecy Dependency *)
 

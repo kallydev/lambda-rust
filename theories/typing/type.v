@@ -4,7 +4,7 @@ From lrust.util Require Export basic vector update fancy_lists.
 From lrust.prophecy Require Export prophecy.
 From lrust.lifetime Require Export frac_borrow.
 From lrust.lang Require Export proofmode notation.
-From lrust.typing Require Export base uniq_cmra.
+From lrust.typing Require Export uniq_cmra.
 From lrust.typing Require Export lft_contexts.
 Set Default Proof Using "Type".
 
@@ -1233,10 +1233,11 @@ End type_util.
 Global Hint Resolve ty_outlives_E_elctx_sat tyl_outlives_E_elctx_sat : lrust_typing.
 Global Hint Resolve resolve'_post | 5 : lrust_typing.
 Global Hint Resolve resolvel_nil resolve'_just plain_type_real reall_nil
-  subtype_refl eqtype_refl subtypel_nil eqtypel_nil : lrust_typing.
+  eqtype_refl subtypel_nil eqtypel_nil : lrust_typing.
 (* We use [Hint Extern] instead of [Hint Resolve] here, because
   [resolvel_cons], [reall_cons], [subtypel_cons] and [eqtypel_cons]
   work with [apply] but not with [simple apply] *)
+Global Hint Extern 0 (subtype _ _ ?ty ?ty' _) => unify ty ty'; apply: subtype_refl : lrust_typing.
 Global Hint Extern 0 (resolvel _ _ _ _) => apply resolvel_cons : lrust_typing.
 Global Hint Extern 0 (reall _ _ _ _) => apply reall_cons : lrust_typing.
 Global Hint Extern 0 (subtypel _ _ _ _ _) => apply subtypel_cons : lrust_typing.

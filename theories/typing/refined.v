@@ -67,7 +67,6 @@ Section typing.
     by [iApply (Rlo with "LFT E L ty")|iApply (Rls with "LFT E L ty")].
   Qed.
 
-  (* NOTE: [VL] Maybe a proph here. *)
   Lemma refined_subtype {𝔄 𝔅} (Φ Ψ: _ → Prop) (f: 𝔄 → 𝔅) ty ty' E L :
     subtype E L ty ty' f → (∀a, Φ a → Ψ (f a)) →
     subtype E L (!{Φ} ty) (!{Ψ} ty') f.
