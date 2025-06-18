@@ -18,7 +18,9 @@ Section lazy_lft.
       let: "r" := new [ #0] in
       delete [ #1; "f"];; delete [ #1; "g"];; return: ["r"].
 
-  Lemma lazy_lft_type : typed_val lazy_lft (fn(∅) → ()) (λ post _, post ()).
+  Lemma lazy_lft_type :
+    typed_val lazy_lft
+      ((fn(∅) → ()) (λ _ post _, post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> _??[]. simpl_subst. via_tr_impl.
     { iApply (type_newlft []). iIntros (α).
@@ -40,9 +42,9 @@ Section lazy_lft.
             iApply (type_new_subtype ()); [done|solve_typing|].
             intro_subst. do 2 (iApply type_delete; [solve_extract|done|done|]).
             iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-          move=> ??/=. exact id. }
-        move=> ??/=. exact id. }
-      move=> ??/=. exact id. }
-    by move=> ?[]? _ _ _ _/=.
+          move=> ???/=. exact id. }
+        move=> ???/=. exact id. }
+      move=> ???/=. exact id. }
+    by move=> ??[]? _ _ _ _/=.
   Qed.
 End lazy_lft.

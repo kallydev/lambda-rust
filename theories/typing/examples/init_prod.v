@@ -13,8 +13,9 @@ Section init_prod.
       delete [ #1; "x"];; delete [ #1; "y"];; return: ["r"].
 
   Lemma init_prod_type:
-    typed_val init_prod (fn(∅; int, int) → int * int)
-      (λ post '-[z; z'], post (z, z')).
+    typed_val init_prod
+      ((fn(∅; int, int) → int * int)
+        (λ _ post '-[z; z'], post (z, z'))) tt.
   Proof.
     eapply type_fn; [apply _|]=> _ ??[?[?[]]]. simpl_subst. via_tr_impl.
     { do 2 (iApply type_deref; [solve_extract|solve_typing|done|]; intro_subst).
@@ -24,6 +25,6 @@ Section init_prod.
       iApply type_assign; [solve_extract|solve_typing|solve_typing|].
       do 2 (iApply type_delete; [solve_extract|done|done|]).
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    by move=> ?[?[?[]]]/=.
+    by move=> ??[?[?[]]]/=.
   Qed.
 End init_prod.

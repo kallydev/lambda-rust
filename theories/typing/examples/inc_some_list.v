@@ -28,22 +28,28 @@ Section inc_some_list.
       Endlft;;
       let: "r" := "sum'" - "sum" in letalloc: "box" <- "r" in return: ["box"].
 
-  Definition inc_some_list_inv: predl_trans' [listₛ Zₛ * listₛ Zₛ]%ST (Zₛ * Zₛ) :=
-    λ post '-[(al, al')], ∀a, post (a, a + (sum_listZ al' - sum_listZ al)).
+  Definition inc_some_list_inv: proph (predl_trans' [listₛ Zₛ * positiveₛ]%ST (Zₛ * positiveₛ)) :=
+    λ π post '-[(al, i)],
+      let al' := @read_proph (listₛ Zₛ) i π in
+      ∀ (a: Zₛ) (i': positive), @read_proph Zₛ i' π = a + (sum_listZ al' - sum_listZ al) → post (a, i').
 
-  Global Instance inc_some_list_inv_mono : MonoTrans' inc_some_list_inv.
-  Proof. move=>/= ?? Imp [[??][]]??. by apply Imp. Qed.
+  Global Instance inc_some_list_inv_mono π : MonoTrans' (inc_some_list_inv π).
+  Proof. move=>/= ?? Imp [[??][]] Inv ????. apply Imp. by apply Inv. Qed.
 
-  Lemma inc_some_list_inv_fp post al :
-    inc_some_list_inv post al → (@take_some_list_tr Zₛ) inc_some_list_inv post al.
+  Lemma inc_some_list_inv_fp π post al :
+    (inc_some_list_inv π) post al → (@take_some_list_tr Zₛ π) (inc_some_list_inv π) post al.
   Proof.
-    move: al=> [[[|a ?][|??]][]]//=. move=> Post. split.
-    - move=> ?. subst. eapply eq_ind; [apply (Post a)|]. f_equal. lia.
-    - move=> a' ?. subst. eapply eq_ind; [apply (Post a')|]. f_equal. lia.
+    move: al=> [[[|a ?]i][]]//=. move=> Post.
+    destruct (read_proph i π); [ done |].
+    split.
+    - move=> ???. subst. apply Post. rewrite Z.add_shuffle3 /=. lia.
+    - move=> ??????. subst. apply Post. rewrite Z.add_shuffle3 /=. lia.
   Qed.
 
   Lemma inc_some_list_type {𝔄} :
-    typed_val inc_some_list (fn(∅; list_ty int) → int) (λ post '-[_], post 1).
+    typed_val inc_some_list
+      ((fn(∅; list_ty int) → int)
+         (λ _ post '-[_], post 1)) tt.
    Proof.
     eapply type_fn; [apply _|]=>/= _ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_val; [apply get_sum_list_type|]. intro_subst.
@@ -77,14 +83,14 @@ Section inc_some_list.
                   iApply type_minus; [solve_extract|]. intro_subst.
                   iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
                   iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-                move=>/= ??. exact id. }
-              move=>/= ??. exact id. }
-            move=>/= ??. exact id. }
-          move=>/= ??. exact id. }
-        move=>/= ??. exact id. }
-      move=>/= ??. exact id. }
-    move=>/= ?[?[]]??<-?. exists inc_some_list_inv. split; [apply _|].
-    split; [apply inc_some_list_inv_fp|]. move=>/= ????.
+                move=>/= ???. exact id. }
+              move=>/= ???. exact id. }
+            move=>/= ???. exact id. }
+          move=>/= ???. exact id. }
+        move=>/= ???. exact id. }
+      move=>/= ???. exact id. }
+    move=>/= π ?[?[]]??<-?. exists (inc_some_list_inv π). split; [apply _|].
+    split; [apply inc_some_list_inv_fp|]. move=>/= ??????.
     eapply eq_ind; [done|]. lia.
   Qed.
 End inc_some_list.

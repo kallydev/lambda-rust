@@ -13,35 +13,35 @@ Section rules.
   Lemma ty_box_write {𝔄 𝔅} E L p (ty: type 𝔄) p' (ty': type 𝔅):
     ty.(ty_size) = ty'.(ty_size) →
     typed_instr E L +[p ◁ box ty; p' ◁ ty'] (p <- p') (λ _, +[p ◁ box ty'])
-      (λ post '-[_; b], post -[b]).
+      (λ _ post '-[_; b], post -[b]).
   Proof.
     move=> Eq. rewrite /box Eq.
-    eapply (type_assign_instr _ _ _ _ _ _ (λ _ post, post));
+    eapply (type_assign_instr _ _ _ _ _ _ (λ _ _ post, post));
       [solve_typing|eapply resolve'_just, resolve_just].
   Qed.
 
   Lemma ty_uniq_ref_write {𝔄} E L κ (ty: type 𝔄) p p' :
     lctx_lft_alive E L κ →
     typed_instr E L +[p ◁ &uniq{κ} ty; p' ◁ ty] (p <- p')
-      (λ _, +[p ◁ &uniq{κ} ty]) (λ post '-[aa; b], post -[(b, aa.2)] ).
+      (λ _, +[p ◁ &uniq{κ} ty]) (λ _ post '-[aa; b], post -[(b, aa.2)] ).
   Proof.
     move=> ?. eapply (type_assign_instr (&uniq{κ} ty) ty (&uniq{κ} ty) ty
-      fst (λ v w, (w, v.2)) (λ _ post, post)); [solve_typing|].
+      fst (λ v w, (w, v.2)) (λ _ _ post, post)); [solve_typing|].
     eapply resolve'_just, resolve_just.
   Qed.
 
   Lemma ty_uniq_ref_read {𝔄} E L κ (ty: type 𝔄) p :
     lctx_lft_alive E L κ → Copy ty → ty.(ty_size) = 1%nat →
     typed_instr E L +[p ◁ &uniq{κ} ty] (!p)
-      (λ x, +[x ◁ ty; p ◁ &uniq{κ} ty]) (λ post '-[aa], post -[aa.1; aa] ).
+      (λ x, +[x ◁ ty; p ◁ &uniq{κ} ty]) (λ _ post '-[aa], post -[aa.1; aa] ).
   Proof. move=> ???. eapply type_deref_instr; solve_typing. Qed.
 
   Lemma ty_uniq_ref_bye {𝔄} E L (ty: type 𝔄) κ p :
     lctx_lft_alive E L κ →
     typed_instr E L +[p ◁ &uniq{κ} ty] (drop: p) (λ _, +[])
-      (λ post '-[aa], aa.2 = aa.1 → post -[]).
+      (λ π post '-[aa], read_proph aa.2 π = aa.1 → post -[]).
   Proof.
-    move=> ?. eapply type_resolve_instr. eapply resolve_impl; [solve_typing|].
+    move=> ?. apply type_resolve_instr. eapply resolve_impl; [solve_typing|].
     by case.
   Qed.
 
@@ -50,12 +50,12 @@ Section rules.
     (∀v: val, typed_body E L C
       (v ◁ &uniq{κ} ty +:: p ◁{κ} box ty +:: T) (subst' x v e) tr) -∗
     typed_body E L C (p ◁ box ty +:: T) (let: x := &uniq{κ} p in e)
-      (λ post '(a -:: t), (∀ a', tr post ((a, a') -:: a' -:: t)))%type.
+      (λ π post '(a -:: t), (∀ i, tr π post ((a, i) -:: read_proph i π -:: t)))%type.
   Proof.
     iIntros (??) "?". via_tr_impl.
     { iApply typed_body_tctx_incl.
       { eapply (tctx_incl_frame_r +[_]). by eapply tctx_borrow. }
-      iApply type_letpath; [solve_typing|done]. }
-    by move=> ?[??].
+      iApply type_letpath => /=; [solve_typing|done]. }
+    by move=> ??[??].
   Qed.
 End rules.

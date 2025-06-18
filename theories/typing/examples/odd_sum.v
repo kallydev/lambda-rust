@@ -19,8 +19,9 @@ Section odd_sum.
         return: ["br"].
 
   Lemma odd_sum_type :
-    typed_val odd_sum (fn(∅; int) → int)
-      (λ post '-[z], let z' := 0 `max` z in post (z' * z')).
+    typed_val odd_sum
+      ((fn(∅; int) → int)
+        (λ _ post '-[z], let z' := 0 `max` z in post (z' * z'))) tt.
   Proof.
     eapply type_fnrec; [apply _|]=>/= _ ???[?[]]. simpl_subst. via_tr_impl.
     { iApply type_deref; [solve_extract|solve_typing..|]. intro_subst.
@@ -37,8 +38,8 @@ Section odd_sum.
           iApply type_plus; [solve_extract|]. intro_subst.
           iApply type_assign; [solve_extract|solve_typing..|].
           iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-        move=>/= ??. exact id. }
-    move=>/= ?[?[z[]]][-> Post]. case Le: (bool_decide (z ≤ 0)); move: Post;
+        move=>/= ???. exact id. }
+    move=>/= ??[[][z][]] Imp. case Le: (bool_decide (z ≤ 0)); move: Imp;
     move: Le; [rewrite bool_decide_eq_true|rewrite bool_decide_eq_false]=> ??;
     (eapply eq_ind; [done|]); [lia|]. have ->: 0 `max` (z - 1) = z - 1; lia.
   Qed.

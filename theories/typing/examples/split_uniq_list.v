@@ -24,8 +24,11 @@ Section split_uniq_list.
 
   Lemma split_uniq_list_type {𝔄} (ty: type 𝔄) :
     typed_val (split_uniq_list ty)
-      (fn<α>(∅; &uniq{α} (list_ty ty)) → list_ty (&uniq{α} ty))
-      (λ post '-[(la, la')], length la' = length la → post (zip la la')).
+      ((fn<α>(∅; &uniq{α} (list_ty ty)) → list_ty (&uniq{α} ty))
+        (λ π post '-[(la, i)],
+          ∀ (la': list positive),
+            (∀ k, @read_proph (listₛ 𝔄) i π !! k = (λ i, read_proph i π) <$> (la' !! k)) →
+            length la' = length la → post (zip la la'))) tt.
   Proof.
     eapply type_fnrec; [apply _|]=>/= α ϝ ??[?[]]. simpl_subst. via_tr_impl.
     { iApply type_deref; [solve_extract|solve_typing..|]. intro_subst.
@@ -33,7 +36,7 @@ Section split_uniq_list.
       iApply type_new; [done|]. intro_subst.
       iApply (type_case_uniq_inner +[_;_] -[_;_]); [solve_extract|solve_typing|].
       iSplitL; [|iSplitL; [|done]].
-      - iApply (type_sum_unit +[(); list_cons_ty (&uniq{_} _)]%T 0%fin);
+      - iApply (type_sum_unit +[(); list_cons_ty (&uniq{α} _)]%T 0%fin);
           [done|solve_extract|solve_typing..|].
         iApply type_jump; [solve_typing|solve_extract|solve_typing].
       - iApply type_letpath; [solve_extract|]. intro_subst.
@@ -48,11 +51,18 @@ Section split_uniq_list.
               _ (own_ptr 2 (list_cons_ty (&uniq{α} ty))));
               [done|eapply tctx_extract_ctx_elt; solve_typing|solve_typing..|].
             iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-          move=>/= ??. exact id. }
-        move=>/= ??. exact id. }
-    move=>/= ?[?[[[|??]al'][]]]/=.
-    - move=> [_ +][]. case al'=>// Post _ _. by apply Post.
-    - move=> [->+]. case al'=>//= ?? Post [??][=<-<-]?. apply Post. by f_equal.
-    (* FIXME: The last QED check takes ~80 seconds. *)
+          move=>/= ???. exact id. }
+        move=>/= ???. exact id. }
+    move=> /= π ? [[] [[[| ? la] i] []]] Imp i' Hπi /=.
+    - move=> ???. specialize (Imp $ []). apply Imp; [| done ].
+      by destruct (read_proph i π), (read_proph i' π).
+    - move=> ? Hπi' ib ? Hibic ? Hic la' ??.
+      specialize (Imp $ (ib :: la')).
+      apply Imp => /=; [| lia ].
+      destruct (read_proph i π); rewrite Hπi' in Hπi; inversion Hπi as [Heq].
+      rewrite -Hibic in Heq; simplify_eq.
+      induction k; [ done |] => /=.
+      by rewrite -Hic.
+    (* FIXME: The last QED check takes ~30 seconds. *)
   Qed.
 End split_uniq_list.

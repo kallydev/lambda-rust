@@ -23,8 +23,6 @@ Section get_x.
       iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_delete; [solve_extract|done|done|].
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-    move=> ??[[[??]?][]] Imp /= ?? Hπ ???? /=.
-    apply Imp. simplify_eq.
-    rewrite -Hπ. by f_equal.
+    move=> ??[[[??]?][]] Imp ? /=. by apply Imp.
   Qed.
 End get_x.

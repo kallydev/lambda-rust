@@ -19,8 +19,9 @@ Section inc_cell.
       return: ["bu"].
 
   Lemma inc_cell_type :
-    typed_val inc_cell (fn<α>(∅; &shr{α} (cell int), int) → ())
-      (λ post '-[Φ; i], (∀z, Φ z → Φ (z + i)) ∧ post ()).
+    typed_val inc_cell
+      ((fn<α>(∅; &shr{α} (cell int), int) → ())
+        (λ _ post '-[Φ; i], (∀z, Φ z → Φ (z + i)) ∧ post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= ???[?[?[]]]. simpl_subst. via_tr_impl.
     { do 2 (iApply type_deref; [solve_extract|solve_typing|done|]; intro_subst).
@@ -34,8 +35,8 @@ Section inc_cell.
       { iApply type_val; [apply cell_set_type|]. intro_subst.
         iApply type_letcall; [solve_typing|solve_extract|solve_typing|]. intro_subst.
         iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-      move=>/= ??. exact id. }
-    move=> ?[?[?[]]]/= [Imp ?]??. split; by [apply Imp|].
+      move=>/= ???. exact id. }
+    move=> ??[?[?[]]]/= [Imp ?]??. split; by [apply Imp|].
   Qed.
 
   Definition inc_cell_repeat: val :=
@@ -53,8 +54,9 @@ Section inc_cell.
         return: ["bu"].
 
   Lemma inc_cell_repeat_type :
-    typed_val inc_cell_repeat (fn<α>(∅; &shr{α} (cell int), int) → ())
-      (λ post '-[Φ; i], (∀z, Φ z → Φ (z + i)) ∧ post ()).
+    typed_val inc_cell_repeat
+      ((fn<α>(∅; &shr{α} (cell int), int) → ())
+        (λ _ post '-[Φ; i], (∀z, Φ z → Φ (z + i)) ∧ post ())) tt.
   Proof.
     eapply type_fnrec; [apply _|]=>/= ????[?[?[]]]. simpl_subst. via_tr_impl.
     { iApply type_nd_bool. intro_subst. iApply type_if; [solve_extract|..].
@@ -68,8 +70,8 @@ Section inc_cell.
       via_tr_impl.
       { iApply type_letcall; [solve_typing|solve_extract|solve_typing|]. intro_subst.
         iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-      move=>/= ??. exact id. }
-    move=> ?[?[?[?[]]]]/=[->[Imp ?]]. by case.
+      move=>/= ???. exact id. }
+    move=> ??[?[?[?[]]]]/= [??]. by case.
   Qed.
 
   Definition inc_cell_use: val :=
@@ -89,8 +91,9 @@ Section inc_cell.
       return: ["ba"].
 
   Lemma inc_cell_use_type :
-    typed_val inc_cell_use (fn(∅; int) → int)
-      (λ post '-[i], ∀z, (∃k, z = k * i) → post z).
+    typed_val inc_cell_use
+      ((fn(∅; int) → int)
+        (λ _ post '-[i], ∀z, (∃k, z = k * i) → post z)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= ???[bi[]]. simpl_subst. via_tr_impl.
     { iApply type_int. intro_subst.
@@ -110,9 +113,9 @@ Section inc_cell.
           iApply type_val; [eapply cell_into_inner_type|]. intro_subst.
           iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|].
           intro_subst. iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
-        move=>/= ??. exact id. }
-      move=>/= ??. exact id. }
-    move=> ?[?[]]/= Imp. split. { exists 0. lia. }
+        move=>/= ???. exact id. }
+      move=>/= ???. exact id. }
+    move=> ??[?[]]/= Imp. split. { exists 0. lia. }
     move=> ?->. split; [|done]=> ?[k ->]. exists (k + 1). lia.
   Qed.
 End inc_cell.
