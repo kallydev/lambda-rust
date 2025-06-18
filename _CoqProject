@@ -48,7 +48,6 @@ theories/typing/type_context.v
 theories/typing/cont_context.v
 theories/typing/uninit.v
 theories/typing/never.v
-theories/typing/base_type.v
 theories/typing/mod_ty.v
 theories/typing/refined.v
 theories/typing/own.v

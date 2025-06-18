@@ -2,7 +2,6 @@ From iris.proofmode Require Import proofmode.
 From lrust.lang Require Import memcpy.
 From lrust.typing Require Import int uninit uniq_bor shr_bor own sum.
 From lrust.typing Require Import lft_contexts type_context programs product.
-From lrust.typing Require Import base_type.
 
 Set Default Proof Using "Type".
 Open Scope nat.

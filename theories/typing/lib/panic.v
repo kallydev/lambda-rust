@@ -18,7 +18,7 @@ Section panic.
   Definition panic: val := fn: [] := stuck_term.
 
   (* Rust's panic! *)
-  Lemma panic_type: typed_val panic ((fn(∅) → !) (λ _ _ _, False)) tt.
+  Lemma panic_type {𝔄} : typed_val panic ((fn(∅) → (@never_ty _ _ 𝔄)) (λ _ _ _, False)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= *.
     iIntros (???) "_ _ PROPH _ _ _ _ _ _ Obs".

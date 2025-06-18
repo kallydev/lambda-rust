@@ -139,7 +139,7 @@ Section option.
     eapply type_fn; [apply _|]=>/= ? ϝ ? [?[]]. simpl_subst. via_tr_impl.
     { iApply (type_case_own +[_;_] -[inl _; inr _]); [solve_extract|].
       rewrite/= right_id. iSplitL.
-      - iApply type_val; [by apply panic_type|]. intro_subst.
+      - iApply type_val; [by apply (@panic_type _ _ 𝔄) |]. intro_subst.
         iApply type_val; [by apply (from_never_type ty) |]. intro_subst.
         iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|].
         intro_subst. iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|].

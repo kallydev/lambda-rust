@@ -1,6 +1,6 @@
 From lrust.lang Require Import proofmode.
 From lrust.typing Require Export lft_contexts type bool.
-From lrust.typing Require Import base_type.
+From lrust.typing Require Import never.
 Import uPred.
 Set Default Proof Using "Type".
 
@@ -11,7 +11,7 @@ Module fix_defs.
 Section S.
   Context `{!typeG Σ} {𝔄} (T: type 𝔄 → type 𝔄) {HT: TypeContractive T}.
 
-  Definition Tn n := Nat.iter (S n) T base.
+  Definition Tn n := Nat.iter (S n) T (!)%T.
 
   Lemma Tn_ty_lft_const n n' : ⊢ ty_lft (Tn n) ≡ₗ ty_lft (Tn n').
   Proof using HT.
@@ -208,7 +208,7 @@ Section fix_ty.
       { rewrite /Tn. elim (S (3 + n)); [done|]=> ? IH. by rewrite !Nat.iter_succ IH Eq. }
       etrans; [apply conv_compl|]. etrans; [|symmetry; apply conv_compl].
       split; repeat move=> ? /=; apply Eq''. }
-    split=>/=; try apply Eq; try apply Eq'. by rewrite /Tn /= (Eq base) Eq.
+    split=>/=; try apply Eq; try apply Eq'. by rewrite /Tn /= (Eq (!)%T) Eq.
   Qed.
 
   Lemma fix_type_ne {𝔄 𝔅} (T : type 𝔄 → type 𝔅 → type 𝔅)
@@ -297,7 +297,7 @@ Section fix_ty.
     (∀ty, resolve E L ty Φ → resolve E L (T ty) Φ) → resolve E L (fix_ty T) Φ.
   Proof.
     move=> Loop. have Rslv: ∀n, resolve E L (Tn T n) Φ.
-    { elim=> [|? H]; apply Loop; [apply base_resolve|apply H]. }
+    { elim=> [|? H]; apply Loop; [apply never_resolve|apply H]. }
     rewrite /fix_ty=> > /=. eapply @limit_preserving; [|move=> ?; apply Rslv].
     apply limit_preserving_forall=> ?.
     apply limit_preserving_entails; [done|]=> ??? Eq. do 5 f_equiv. apply Eq.
@@ -307,7 +307,11 @@ Section fix_ty.
     (∀ty, real E L ty f → real E L (T ty) f) → real E L (fix_ty T) f.
   Proof.
     move=> Loop. have Rl: ∀n, real E L (Tn T n) f.
-    { elim=> [|? H]; apply Loop; [apply base_real|apply H]. }
+    { elim=> [|? H]; apply Loop.
+      { split.
+        - iIntros "*% _ _ _ (%&_&[])".
+        - iIntros "*% _ _ _ (%&_& own) !>!>". iDestruct "own" as (?) "[_[]]". }
+      apply H. }
     rewrite /fix_ty. split=>/= >; (
       eapply @limit_preserving; [|move=> ?; apply Rl];
       apply limit_preserving_forall=> ?;
