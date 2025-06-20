@@ -9,14 +9,14 @@ Section refined.
   Context `{!typeG Σ}.
 
   Lemma split_mt_refined {𝔄} Φ (ty: type 𝔄) vπ d tid l :
-    (l ↦∗: λ vl, ⟨π, Φ (vπ π)⟩ ∗ ty.(ty_own) vπ d tid vl) ⊣⊢
-    ⟨π, Φ (vπ π)⟩ ∗ l ↦∗: ty.(ty_own) vπ d tid.
+    (l ↦∗: λ vl, ⟨π, Φ vπ⟩ ∗ ty.(ty_own) vπ d tid vl) ⊣⊢
+    ⟨π, Φ vπ⟩ ∗ l ↦∗: ty.(ty_own) vπ d tid.
   Proof. iSplit; [|iIntros "[$$]"]. iIntros "(%&?&$&?)". iExists _. iFrame. Qed.
 
   Program Definition refined {𝔄} (Φ: pred' 𝔄) (ty: type 𝔄) :={|
     ty_size := ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-    ty_own vπ d tid vl := ⟨π, Φ (vπ π)⟩ ∗ ty.(ty_own) vπ d tid vl;
-    ty_shr vπ d κ tid l := ⟨π, Φ (vπ π)⟩ ∗ ty.(ty_shr) vπ d κ tid l;
+    ty_own vπ d tid vl := ⟨π, Φ vπ⟩ ∗ ty.(ty_own) vπ d tid vl;
+    ty_shr vπ d κ tid l := ⟨π, Φ vπ⟩ ∗ ty.(ty_shr) vπ d κ tid l;
   |}%I.
   Next Obligation. iIntros "* [_ ?]". by rewrite ty_size_eq. Qed.
   Next Obligation. iIntros "*% [$?]". by iApply ty_own_depth_mono. Qed.
@@ -26,12 +26,6 @@ Section refined.
     iIntros "*% #LFT In Bor κ". rewrite split_mt_refined.
     iMod (bor_sep_persistent with "LFT Bor κ") as "(>$& Bor & κ)"; [done|].
     by iApply (ty_share with "LFT In Bor κ").
-  Qed.
-  Next Obligation.
-    iIntros "*% LFT In [$ ty] κ". by iApply (ty_own_proph with "LFT In ty κ").
-  Qed.
-  Next Obligation.
-    iIntros "*% LFT In In' [_ ty] κ". by iApply (ty_shr_proph with "LFT In In' ty κ").
   Qed.
 
   Global Instance refined_ne {𝔄} (Φ: 𝔄 → _) : NonExpansive (refined Φ).
@@ -58,13 +52,6 @@ Section typing.
     resolve E L ty Ψ → resolve E L (!{Φ} ty) Ψ.
   Proof.
     iIntros (Rslv) "* LFT PROPH E L [_ ty]". by iApply (Rslv with "LFT PROPH E L ty").
-  Qed.
-
-  Lemma refined_real {𝔄 𝔅} Φ (f: 𝔄 → 𝔅) ty E L :
-    real E L ty f → real E L (!{Φ} ty) f.
-  Proof.
-    move=> [Rlo Rls]. split; iIntros "*% LFT E L [$ ty]";
-    by [iApply (Rlo with "LFT E L ty")|iApply (Rls with "LFT E L ty")].
   Qed.
 
   Lemma refined_subtype {𝔄 𝔅} (Φ Ψ: _ → Prop) (f: 𝔄 → 𝔅) ty ty' E L :
@@ -162,5 +149,5 @@ Section typing.
   Qed.
 End typing.
 
-Global Hint Resolve refined_resolve refined_real refined_subtype refined_eqtype
+Global Hint Resolve refined_resolve refined_subtype refined_eqtype
   : lrust_typing.

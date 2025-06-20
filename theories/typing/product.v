@@ -18,17 +18,7 @@ Section product.
   Next Obligation. done. Qed.
   Next Obligation. done. Qed.
   Next Obligation. auto. Qed.
-  Next Obligation. iIntros. iApply step_fupdN_full_intro. iIntros "!>!> {$∗}". Qed.
-  Next Obligation.
-    iIntros. iApply step_fupdN_full_intro. subst. iIntros "!>!> {$∗}".
-    iExists [], 1%Qp. iSplit; [|by simpl]. iPureIntro. apply proph_dep_singleton.
-    by intros [][].
-  Qed.
-  Next Obligation.
-    iIntros "**!>!>!>". iApply step_fupdN_full_intro. iFrame.
-    iExists [], 1%Qp. iSplitL; [|by simpl]. iPureIntro. apply proph_dep_singleton.
-    by intros [][].
-  Qed.
+  Next Obligation. iIntros. iApply step_fupdN_full_intro. iIntros "!> {$∗}". Qed.
 
   Global Instance unit0_copy : Copy unit0.
   Proof.
@@ -45,12 +35,6 @@ Section product.
 
   Lemma unit0_resolve E L : resolve E L unit0 (const (const True)).
   Proof. apply resolve_just. Qed.
-
-  Lemma unit0_real E L : real E L unit0 id.
-  Proof.
-    split; iIntros (?? vπ) "*% _ _ $ %"; iApply step_fupdN_full_intro;
-    iPureIntro; [split; [|done]|]; exists -[]; fun_ext=>/= π; by case (vπ π).
-  Qed.
 
   Lemma split_mt_prod {𝔄 𝔅} vπ d vπ' d' tid (ty: type 𝔄) (ty': type 𝔅) l :
     (l ↦∗: λ vl, ∃wl wl', ⌜vl = wl ++ wl'⌝ ∗
@@ -71,9 +55,9 @@ Section product.
     ty_size := ty.(ty_size) + ty'.(ty_size);
     ty_lfts := ty.(ty_lfts) ++ ty'.(ty_lfts);  ty_E := ty.(ty_E) ++ ty'.(ty_E);
     ty_own vπ d tid vl := ∃wl wl', ⌜vl = wl ++ wl'⌝ ∗
-      ty.(ty_own) (fst ∘ vπ) d tid wl ∗ ty'.(ty_own) (snd ∘ vπ) d tid wl';
-    ty_shr vπ d κ tid l := ty.(ty_shr) (fst ∘ vπ) d κ tid l ∗
-      ty'.(ty_shr) (snd ∘ vπ) d κ tid (l +ₗ ty.(ty_size))
+      ty.(ty_own) (fst vπ) d tid wl ∗ ty'.(ty_own) (snd vπ) d tid wl';
+    ty_shr vπ d κ tid l := ty.(ty_shr) (fst vπ) d κ tid l ∗
+      ty'.(ty_shr) (snd vπ) d κ tid (l +ₗ ty.(ty_size))
   |}%I.
   Next Obligation.
     iIntros "* (%&%&->& H)". rewrite length_app !ty_size_eq. by iDestruct "H" as "[->->]".
@@ -93,42 +77,7 @@ Section product.
     { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
       iApply lft_intersect_incl_r. }
     iCombine "ty ty'" as "ty2". iApply (step_fupdN_wand with "ty2").
-    by iIntros "!> [>[$$] >[$$]]".
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "#LFT #? (%wl & %wl' &->& ty & ty') [κ κ₊]".
-    iDestruct (ty_own_proph with "LFT [] ty κ") as ">Toty"; [done| |].
-    { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
-      iApply lft_intersect_incl_l. }
-    iDestruct (ty_own_proph with "LFT [] ty' κ₊") as ">Toty'"; [done| |].
-    { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
-      iApply lft_intersect_incl_r. }
-    iCombine "Toty Toty'" as "Toty2". iApply (step_fupdN_wand with "Toty2").
-    iIntros "!> [Toty Toty']". iMod "Toty" as (???) "[ξl Toty]".
-    iMod "Toty'" as (???) "[ξl' Toty']".
-    iDestruct (proph_tok_combine with "ξl ξl'") as (?) "[ξl Toξl]".
-    iExists _, _. iModIntro. iSplit.
-    - iPureIntro. by apply proph_dep_prod.
-    - iIntros "{$ξl}ξl". iDestruct ("Toξl" with "ξl") as "[ξl ξl']".
-      iMod ("Toty" with "ξl") as "[?$]". iMod ("Toty'" with "ξl'") as "[?$]".
-      iModIntro. iExists wl, wl'. iSplit; [done|]. iFrame.
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "#LFT #In #? [ty ty'] [κ κ₊]".
-    iDestruct (ty_shr_proph with "LFT In [] ty κ") as "> Toκ"; first done.
-    { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
-      iApply lft_intersect_incl_l. }
-    iDestruct (ty_shr_proph with "LFT In [] ty' κ₊") as "> Toκ₊"; first done.
-    { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
-      iApply lft_intersect_incl_r. }
-    iIntros "!>!>". iMod "Toκ". iMod "Toκ₊". iCombine "Toκ Toκ₊" as "Toκ2".
-    iApply (step_fupdN_wand with "Toκ2"). iIntros "!> [Toκ Toκ₊]".
-    iMod "Toκ" as (ξl q ?) "[ξl Toκ]". iMod "Toκ₊" as (ξl' q' ?) "[ξl' Toκ₊]".
-    iDestruct (proph_tok_combine with "ξl ξl'") as (q0) "[ξl Toξl]".
-    iExists (ξl ++ ξl'), q0. iModIntro. iSplit.
-    - iPureIntro. by apply proph_dep_prod.
-    - iIntros "{$ξl}ξl". iDestruct ("Toξl" with "ξl") as "[ξl ξl']".
-      iMod ("Toκ" with "ξl") as "$". by iMod ("Toκ₊" with "ξl'") as "$".
+    by iIntros "!> [[$$] [$$]]".
   Qed.
 
   Global Instance prod_ty_ne {𝔄 𝔅} : NonExpansive2 (@prod_ty 𝔄 𝔅).
@@ -164,15 +113,6 @@ Section typing.
 
   Lemma unit_resolve E L : resolve E L () (const (const True)).
   Proof. apply resolve_just. Qed.
-
-  Hint Resolve unit0_real : lrust_typing.
-  Lemma unit_real E L : real E L () id.
-  Proof.
-    eapply real_eq.
-    { apply mod_ty_real; [apply _|].
-      apply (real_compose (𝔅:=Π![]) (ℭ:=()) (const ())). solve_typing. }
-    fun_ext. by case.
-  Qed.
 
   Global Instance prod_lft_morphism {𝔄 𝔅 ℭ} (T: type 𝔄 → type 𝔅) (T': type 𝔄 → type ℭ):
     TypeLftMorphism T → TypeLftMorphism T' → TypeLftMorphism (λ ty, T ty * T' ty)%T.
@@ -279,7 +219,7 @@ Section typing.
     iMod (Rslv' with "LFT PROPH E L' ty'") as "ToObs'"; [done|].
     iCombine "ToObs ToObs'" as "ToObs". iApply (step_fupdN_wand with "ToObs").
     iIntros "!> [>[Obs $] >[Obs' $]] !>". iCombine "Obs Obs'" as "?".
-    iApply proph_obs_eq; [|done]=>/= π. by case (vπ π).
+    iApply proph_obs_eq; [|done]=>/= π. by case vπ.
   Qed.
 
   Lemma prod_resolve_just {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅) E L :
@@ -303,40 +243,6 @@ Section typing.
     resolve E L (Π! tyl) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  Lemma prod_real {𝔄 𝔅 ℭ 𝔇} ty ty' (f: 𝔄 → ℭ) (g: 𝔅 → 𝔇) E L :
-    real E L ty f → real E L ty' g →
-    real (𝔅:=_*_) E L (ty * ty') (prod_map f g).
-  Proof.
-    move=> [Rlo Rls][Rlo' Rls']. split.
-    - iIntros (?? vπ) "*% #LFT #E [L L₊] (%&%&->& ty & ty')".
-      iMod (Rlo with "LFT E L ty") as "Upd"; [done|].
-      iMod (Rlo' with "LFT E L₊ ty'") as "Upd'"; [done|].
-      iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand with "Upd").
-      iIntros "!>[>(%Eq &$&?) >(%Eq' &$&?)] !>".
-      iSplit; last first. { iExists _, _. by iFrame. }
-      iPureIntro. move: Eq=> [a Eq]. move: Eq'=> [b Eq']. exists (a, b).
-      fun_ext=>/= π. move: (equal_f Eq π) (equal_f Eq' π)=>/=.
-      by case (vπ π)=>/= ??<-<-.
-    - iIntros (?? vπ) "*% #LFT #E [L L₊] [ty ty']".
-      iMod (Rls with "LFT E L ty") as "Upd"; [done|].
-      iMod (Rls' with "LFT E L₊ ty'") as "Upd'"; [done|]. iIntros "!>!>".
-      iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand with "Upd").
-      iIntros "!> [>(%Eq &$&$) >(%Eq' &$&$)] !%".
-      move: Eq=> [a Eq]. move: Eq'=> [b Eq']. exists (a, b).
-      fun_ext=>/= π. move: (equal_f Eq π) (equal_f Eq' π)=>/=.
-      by case (vπ π)=>/= ??<-<-.
-  Qed.
-
-  Hint Resolve prod_real : lrust_typing.
-  Lemma xprod_real {𝔄l 𝔅l} tyl (fl: plist2 _ 𝔄l 𝔅l) E L :
-    reall E L tyl fl → real (𝔅:=Π! _) E L (Π! tyl) (plist_map fl).
-  Proof.
-    elim; [solve_typing|]=>/= > Rl _ Rl'. eapply real_eq.
-    { apply mod_ty_real; [by apply _|].
-      apply (real_compose (𝔅:=_*Π!_) (ℭ:=Π!(_::_)) to_cons_prod). solve_typing. }
-    fun_ext=>/=. by case.
-  Qed.
-
   Lemma prod_subtype {𝔄 𝔅 𝔄' 𝔅'} E L f g
                      (ty1: type 𝔄) (ty2: type 𝔅) (ty1': type 𝔄') (ty2': type 𝔅') :
     subtype E L ty1 ty1' f → subtype E L ty2 ty2' g →
@@ -353,6 +259,7 @@ Section typing.
       iSplitL "ty"; by [iApply "InOwn"|iApply "InOwn'"].
     - iIntros "* #[??]". rewrite Eq. iSplit; by [iApply "InShr"|iApply "InShr'"].
   Qed.
+
   Lemma prod_eqtype {𝔄 𝔅 𝔄' 𝔅'} E L (f: 𝔄 → 𝔄') f' (g: 𝔅 → 𝔅') g'
         (ty1: type 𝔄) (ty2: type  𝔅) (ty1': type 𝔄') (ty2': type 𝔅') :
     eqtype E L ty1 ty1' f f' → eqtype E L ty2 ty2' g g' →
@@ -366,6 +273,7 @@ Section typing.
     { apply mod_ty_subtype; [apply _|]. by apply prod_subtype. }
     fun_ext. by case.
   Qed.
+
   Lemma xprod_eqtype {𝔄l 𝔅l} E L (tyl: typel 𝔄l) (tyl': typel 𝔅l) fl gl :
     eqtypel E L tyl tyl' fl gl →
     eqtype E L (Π! tyl) (Π! tyl') (plist_map fl) (plist_map gl).
@@ -376,11 +284,11 @@ Section typing.
   Lemma prod_ty_assoc {𝔄 𝔅 ℭ} E L (ty1: type 𝔄) (ty2: type 𝔅) (ty3: type ℭ) :
     eqtype E L (ty1 * (ty2 * ty3)) ((ty1 * ty2) * ty3) prod_assoc prod_assoc'.
   Proof.
-    have Eq: ∀vπ: proph (𝔄 * (𝔅 * ℭ)),
-      fst ∘ (fst ∘ (prod_assoc ∘ vπ)) = fst ∘ vπ ∧
-      snd ∘ (fst ∘ (prod_assoc ∘ vπ)) = fst ∘ (snd ∘ vπ) ∧
-      snd ∘ (prod_assoc ∘ vπ) = snd ∘ (snd ∘ vπ).
-    { move=> vπ. split; [|split]; fun_ext=>/= π; by case (vπ π)=> [?[??]]. }
+    have Eq: ∀vπ: (𝔄 * (𝔅 * ℭ)),
+      fst (fst (prod_assoc vπ)) = fst vπ ∧
+      snd (fst (prod_assoc vπ)) = fst (snd vπ) ∧
+      snd (prod_assoc vπ) = snd (snd vπ).
+    { move=> vπ. split; [|split]; by case vπ=> [?[??]]. }
     apply eqtype_unfold; [apply _|]. iIntros "*_!>_/=". iSplit; [iPureIntro; lia|].
     iSplit; [rewrite (assoc (++)); by iApply lft_equiv_refl|].
     iSplit; iIntros "!>" (vπ) "*"; move: (Eq vπ)=> [->[->->]]; [iSplit|].
@@ -396,17 +304,16 @@ Section typing.
   Proof.
     apply eqtype_unfold; [apply _|]. iIntros "*_!>_/=". iSplit; [done|].
     iSplit; [by iApply lft_equiv_refl|].
-    have Eq: ∀vπ: proph (_ * 𝔄), prod_left_id ∘ vπ = snd ∘ vπ.
-    { move=> vπ. fun_ext=>/= π. by case (vπ π)=> [[]?]. }
+    have Eq: ∀vπ: (_ * 𝔄), prod_left_id vπ = snd vπ.
+    { move=> vπ. by case vπ=> [[]?]. }
     iSplit; iIntros "!>*"; rewrite Eq.
     - iSplit.
       + by iDestruct 1 as ([|] ? -> (?&?&?)) "?".
       + iIntros. iExists [], _. iFrame. iPureIntro.
-        split; [done|]. exists (λ _, -[]). split; [|done].
-        fun_ext=>? /=. by destruct fst.
+        split; [done|]. exists -[]. split; [|done].
+        by destruct fst.
     - rewrite shift_loc_0. iSplit; [by iIntros "[? $]"|iIntros "$"].
-      iPureIntro. exists (const -[]). rewrite right_id. fun_ext=>? /=.
-      by destruct fst.
+      iPureIntro. exists -[]. rewrite right_id. by destruct fst.
   Qed.
 
   Lemma prod_ty_right_id {𝔄} E L (ty: type 𝔄) :
@@ -414,15 +321,14 @@ Section typing.
   Proof.
     apply eqtype_unfold; [apply _|]. iIntros "*_!>_/=".
     rewrite !right_id. iSplit; [done|]. iSplit; [by iApply lft_equiv_refl|].
-    have Eq: ∀vπ: proph (𝔄 * _), prod_right_id ∘ vπ = fst ∘ vπ.
-    { move=> vπ. fun_ext=>/= π. by case (vπ π)=> [?[]]. }
+    have Eq: ∀vπ: (𝔄 * _), prod_right_id vπ = fst vπ.
+    { move=> vπ. by case vπ=> [?[]]. }
     iSplit; iIntros "!>*"; rewrite Eq; [iSplit|].
     - iDestruct 1 as (?[|]->) "[? %H]"; [by rewrite right_id|naive_solver].
     - iIntros. iExists _, []. iFrame. iPureIntro. rewrite right_id.
-      split; [done|]. exists (const -[]). split; [|done]. fun_ext=>? /=.
-      by destruct snd.
-    - iSplit; [by iIntros "[$ ?]"|iIntros "$"]. iPureIntro. exists (const -[]).
-      rewrite right_id. fun_ext=>? /=. by destruct snd.
+      split; [done|]. exists -[]. split; [|done]. by destruct snd.
+    - iSplit; [by iIntros "[$ ?]"|iIntros "$"]. iPureIntro. exists -[].
+      rewrite right_id. by destruct snd.
   Qed.
 
   Lemma xprod_ty_app_prod {𝔄l 𝔅l} E L (tyl: typel 𝔄l) (tyl': typel 𝔅l) :
@@ -457,6 +363,5 @@ End typing.
 
 Global Hint Resolve prod_resolve xprod_resolve | 5 : lrust_typing.
 Global Hint Resolve unit_resolve prod_resolve_just xprod_resolve_just
-  unit_real prod_real xprod_real
   prod_subtype prod_eqtype xprod_subtype xprod_eqtype
   xprod_outlives_E_elctx_sat : lrust_typing.

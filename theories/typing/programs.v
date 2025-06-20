@@ -14,7 +14,7 @@ Section typing.
     (e: expr) (tr: proph (predl_trans' 𝔄l 𝔅)) : iProp Σ := ∀tid vπl postπ,
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
-      ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
+      ⟨π, tr π (postπ π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
   Global Arguments typed_body {_ _} _ _ _ _ _%_E _%_type.
 
   Global Instance typed_body_proper 𝔄l 𝔅 E L C T e :
@@ -45,8 +45,8 @@ Section typing.
     (T: tctx 𝔄l) (e: expr) (T': val → tctx 𝔅l) (tr: proph (predl_trans 𝔄l 𝔅l)) : Prop :=
     ∀tid postπ vπl, lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid T vπl -∗
-      ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
-        llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, (postπ π) (vπl' -$ π)⟩ }}.
+      ⟨π, tr π (postπ π) vπl⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
+        llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, (postπ π) vπl'⟩ }}.
   Global Arguments typed_instr {_ _} _ _ _ _%_E _ _%_type.
 
   (** Writing and Reading *)
@@ -56,9 +56,9 @@ Section typing.
     tyb.(ty_size) = tyb'.(ty_size) ∧ ∀vπ d v tid qL,
     lft_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
     llctx_interp L qL -∗ ty.(ty_own) vπ d tid [v] ={⊤}=∗ ∃l: loc,
-      ⌜v = #l⌝ ∗ ▷ l ↦∗: tyb.(ty_own) (gt ∘ vπ) d tid ∗
+      ⌜v = #l⌝ ∗ ▷ l ↦∗: tyb.(ty_own) (gt vπ) d tid ∗
       ∀wπ db', ▷ l ↦∗: tyb'.(ty_own) wπ db' tid -∗ ⧖(S db') ={⊤}=∗
-        llctx_interp L qL ∗ ty'.(ty_own) (st ∘ vπ ⊛ wπ) (S db') tid [v].
+        llctx_interp L qL ∗ ty'.(ty_own) (st vπ wπ) (S db') tid [v].
   Global Arguments typed_write {_ _ _ _} _ _ _%_T _%_T _%_T _%_T _%_type _%_type.
 
   (* Technically speaking, we could remove the vl quantifiaction here and use
@@ -70,8 +70,8 @@ Section typing.
     (ty': type 𝔄') (gt: 𝔄 → 𝔅) (st: 𝔄 → 𝔄') : Prop := ∀vπ d v tid qL,
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp L qL -∗
     ty.(ty_own) vπ d tid [v] ={⊤}=∗ ∃(l: loc) vl q, ⌜v = #l⌝ ∗
-      l ↦∗{q} vl ∗ ▷ tyb.(ty_own) (gt ∘ vπ) d tid vl ∗ (l ↦∗{q} vl ={⊤}=∗
-        na_own tid ⊤ ∗ llctx_interp L qL ∗ ty'.(ty_own) (st ∘ vπ) d tid [v]).
+      l ↦∗{q} vl ∗ ▷ tyb.(ty_own) (gt vπ) d tid vl ∗ (l ↦∗{q} vl ={⊤}=∗
+        na_own tid ⊤ ∗ llctx_interp L qL ∗ ty'.(ty_own) (st vπ) d tid [v]).
   Global Arguments typed_read {_ _ _} _ _ _%_T _%_T _%_T _ _%_type.
 
   Definition typed_instr_ty {𝔄l 𝔅} (E: elctx) (L: llctx)
@@ -94,7 +94,7 @@ Section typing.
     typed_body E L C T e tr -∗
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
-    ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP e {{ _, cont_postcondition }}.
+    ⟨π, tr π (postπ π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
   Proof.
     iIntros "Bd LFT TIME PROPH UNIQ E Na L C T Obs".
     iApply ("Bd" with "LFT TIME PROPH UNIQ E Na L C T Obs").
@@ -111,44 +111,45 @@ Section typing.
     iApply ("e" with "LFT TIME PROPH UNIQ [$E $In $In'] Na L C T").
   Qed.
 
-  (* [type_dep_cond] lets typing deduction depend on dynamic values,
-    requiring some precondition on them *)
-  Lemma type_dep_cond {𝔄l A 𝔅l ℭl 𝔇} (Φ: proph (pred' A)) (Tx: tctx 𝔄l) (f: _ → A)
-      E L (T: tctx 𝔅l) (T': tctx ℭl) (C: cctx 𝔇) e trx tr :
-    Closed [] e → tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f →
-    (∀ π a, ⌜Φ π a⌝ -∗ typed_body E L C (Tx h++ T') e (λ π, tr π a)) -∗
-    typed_body E L C T (Skip;; e) (λ π, (trx π) ∘ (λ post acl,
-      let a := f (psepl acl) in Φ π a ∧ tr π a post acl))%type.
-  Proof.
-    iIntros (?? Rl) "e". iApply (typed_body_tctx_incl trx); [done|].
-    iIntros (? acπl ?) "#LFT #TIME #PROPH UNIQ #E Na L C".
-    move: (papp_ex acπl)=> [aπl[cπl->]]. iIntros "[Tx T'] #Obs".
-    iMod (Rl with "LFT E L Tx") as (?) "[⧖ Upd]". wp_bind Skip.
-    iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]")=>//.
-    { iApply step_fupdN_with_emp. by rewrite difference_empty_L /=. }
-    wp_seq. iIntros "(%Eq & L & Tx) !>". move: Eq=> [a Eq]. wp_seq.
-    iMod (proph_obs_sat with "PROPH Obs") as %[π₀ Obs]; [done|].
-    move: (equal_f Eq π₀) Obs=>/= + [+_]. rewrite papply_app papp_sepl=>/= -> Φa.
-    iApply ("e" $! π₀ a Φa _ (_-++_)  with "LFT TIME PROPH UNIQ E Na L C [$Tx $T'] []").
-    iApply proph_obs_impl; [|done]=>/= π[_ +]. move: (equal_f Eq π)=>/= <-.
-    by rewrite papply_app papp_sepl.
-  Qed.
+  (* TODO: [VL] type_dep_cond *)
+  (* (* [type_dep_cond] lets typing deduction depend on dynamic values, *)
+  (*   requiring some precondition on them *) *)
+  (* Lemma type_dep_cond {𝔄l A 𝔅l ℭl 𝔇} (Φ: proph (pred' A)) (Tx: tctx 𝔄l) (f: _ → A) *)
+  (*     E L (T: tctx 𝔅l) (T': tctx ℭl) (C: cctx 𝔇) e trx tr : *)
+  (*   Closed [] e → tctx_extract_ctx E L Tx T T' trx → *)
+  (*   (∀ π a, ⌜Φ π a⌝ -∗ typed_body E L C (Tx h++ T') e (λ π, tr π a)) -∗ *)
+  (*   typed_body E L C T (Skip;; e) (λ π, (trx π) ∘ (λ post acl, *)
+  (*     let a := f (psepl acl) in Φ π a ∧ tr π a post acl))%type. *)
+  (* Proof. *)
+  (*   iIntros (??) "e". iApply (typed_body_tctx_incl trx); [done|]. *)
+  (*   iIntros (? acπl ?) "#LFT #TIME #PROPH UNIQ #E Na L C". *)
+  (*   move: (papp_ex acπl)=> [aπl[cπl->]]. iIntros "[Tx T'] #Obs". *)
+  (*   iMod (Rl with "LFT E L Tx") as (?) "[⧖ Upd]". wp_bind Skip. *)
+  (*   iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [Upd]")=>//. *)
+  (*   { iApply step_fupdN_with_emp. by rewrite difference_empty_L /=. } *)
+  (*   wp_seq. iIntros "(%Eq & L & Tx) !>". move: Eq=> [a Eq]. wp_seq. *)
+  (*   iMod (proph_obs_sat with "PROPH Obs") as %[π₀ Obs]; [done|]. *)
+  (*   move: (equal_f Eq π₀) Obs=>/= + [+_]. rewrite papply_app papp_sepl=>/= -> Φa. *)
+  (*   iApply ("e" $! π₀ a Φa _ (_-++_)  with "LFT TIME PROPH UNIQ E Na L C [$Tx $T'] []"). *)
+  (*   iApply proph_obs_impl; [|done]=>/= π[_ +]. move: (equal_f Eq π)=>/= <-. *)
+  (*   by rewrite papply_app papp_sepl. *)
+  (* Qed. *)
 
-  (* [type_dep] lets typing deduction depend on dynamic values;
-    it is derived from [type_dep_cond] *)
-  Lemma type_dep {𝔄l A 𝔅l ℭl 𝔇} (Tx: tctx 𝔄l) (f: _ → A)
-      E L (T: tctx 𝔅l) (T': tctx ℭl) (C: cctx 𝔇) e trx tr :
-    Closed [] e → tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f →
-    (∀a: A, typed_body E L C (Tx h++ T') e (λ π, tr π a)) -∗
-    typed_body E L C T (Skip;; e) (λ π, (trx π) ∘ (λ post acl,
-      let a := f (psepl acl) in tr π a post acl))%type.
-  Proof.
-    iIntros (???) "e". iApply (typed_body_tctx_incl trx); [done|].
-    iApply typed_body_impl; last first.
-    { iApply (type_dep_cond (const (const True))); [apply tctx_incl_refl|done|].
-      iIntros (? a ??). iApply ("e" $! a). }
-    move=>/= ???. by split.
-  Qed.
+  (* (* [type_dep] lets typing deduction depend on dynamic values; *)
+  (*   it is derived from [type_dep_cond] *) *)
+  (* Lemma type_dep {𝔄l A 𝔅l ℭl 𝔇} (Tx: tctx 𝔄l) (f: _ → A) *)
+  (*     E L (T: tctx 𝔅l) (T': tctx ℭl) (C: cctx 𝔇) e trx tr : *)
+  (*   Closed [] e → tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f → *)
+  (*   (∀a: A, typed_body E L C (Tx h++ T') e (λ π, tr π a)) -∗ *)
+  (*   typed_body E L C T (Skip;; e) (λ π, (trx π) ∘ (λ post acl, *)
+  (*     let a := f (psepl acl) in tr π a post acl))%type. *)
+  (* Proof. *)
+  (*   iIntros (???) "e". iApply (typed_body_tctx_incl trx); [done|]. *)
+  (*   iApply typed_body_impl; last first. *)
+  (*   { iApply (type_dep_cond (const (const True))); [apply tctx_incl_refl|done|]. *)
+  (*     iIntros (? a ??). iApply ("e" $! a). } *)
+  (*   move=>/= ???. by split. *)
+  (* Qed. *)
 
   Lemma type_let' {𝔄l 𝔅l ℭl 𝔇} (T1: tctx 𝔄l) (T2: val → tctx 𝔅l) tr tr'
       (T: tctx ℭl) (C: cctx 𝔇) xb e e' E L :
@@ -161,10 +162,10 @@ Section typing.
     iIntros "#LFT #TIME #PROPH #UNIQ #E Na L C [T1 T] Obs". wp_bind e.
     iApply (wp_wand with "[Na L T1 Obs]").
     { iApply (Inst with "LFT TIME PROPH UNIQ E Na L T1").
-      iApply proph_obs_eq; [|done]=> ?. by rewrite /trans_upper papply_app papp_sepl. }
+      iApply proph_obs_eq; [|done]=> ?. by rewrite /trans_upper papp_sepl. }
     iIntros "% (%& Na & L & T2 &?)". wp_let. iCombine "T2 T" as "T2T".
     iApply ("e'" with "LFT TIME PROPH UNIQ E Na L C T2T").
-    iApply proph_obs_eq; [|done]=>/= ?. by rewrite papply_app papp_sepr.
+    iApply proph_obs_eq; [|done]=>/= ?. by rewrite papp_sepr.
   Qed.
 
   Lemma type_let {𝔄l 𝔅l ℭl 𝔇l 𝔈} (T1: tctx 𝔄l) (T2: val → tctx 𝔅l)
@@ -187,24 +188,25 @@ Section typing.
     iIntros (? Val) "?". iApply type_let; [apply Val|solve_typing|done..].
   Qed.
 
-  (* [type_val_dep] lets the obtained value depend on dynamic values;
-    it is derived from [type_dep] and [type_val] *)
-  Lemma type_val_dep {𝔄 𝔅l B ℭl 𝔇l 𝔈} (a: B → 𝔄) ty (Tx: tctx 𝔅l)
-      E L (C: cctx 𝔈) (T: tctx ℭl) (T': tctx 𝔇l) v xb e trx tr f :
-    Closed (xb :b: []) e → (∀b, typed_val v ty (a b)) →
-    tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f →
-    (∀v': val, typed_body E L C (v' ◁ ty +:: Tx h++ T') (subst' xb v' e) tr) -∗
-    typed_body E L C T (Skip;; let: xb := v in e) (λ π, (trx π) ∘
-      (λ post bdl, let '(bl, dl) := psep bdl in tr π post (a (f bl) -:: bdl))).
-  Proof.
-    iIntros (? Val ??) "e". iApply typed_body_impl; last first.
-    { iApply type_dep; [ |done|done|].
-      (* TODO: make [solve_closed] work here *)
-      { rewrite /Closed /= !andb_True. split; [done|]. split; [|done].
-        apply is_closed_of_val. }
-      iIntros (b). iApply type_val; by [exact (Val b)|]. }
-    by move=>/= ??.
-  Qed.
+  (* TODO: [VL] type_val_dep *)
+  (* (* [type_val_dep] lets the obtained value depend on dynamic values; *)
+  (*   it is derived from [type_dep] and [type_val] *) *)
+  (* Lemma type_val_dep {𝔄 𝔅l B ℭl 𝔇l 𝔈} (a: B → 𝔄) ty (Tx: tctx 𝔅l) *)
+  (*     E L (C: cctx 𝔈) (T: tctx ℭl) (T': tctx 𝔇l) v xb e trx tr f : *)
+  (*   Closed (xb :b: []) e → (∀b, typed_val v ty (a b)) → *)
+  (*   tctx_extract_ctx E L Tx T T' trx → real_tctx E L Tx f → *)
+  (*   (∀v': val, typed_body E L C (v' ◁ ty +:: Tx h++ T') (subst' xb v' e) tr) -∗ *)
+  (*   typed_body E L C T (Skip;; let: xb := v in e) (λ π, (trx π) ∘ *)
+  (*     (λ post bdl, let '(bl, dl) := psep bdl in tr π post (a (f bl) -:: bdl))). *)
+  (* Proof. *)
+  (*   iIntros (? Val ??) "e". iApply typed_body_impl; last first. *)
+  (*   { iApply type_dep; [ |done|done|]. *)
+  (*     (* TODO: make [solve_closed] work here *) *)
+  (*     { rewrite /Closed /= !andb_True. split; [done|]. split; [|done]. *)
+  (*       apply is_closed_of_val. } *)
+  (*     iIntros (b). iApply type_val; by [exact (Val b)|]. } *)
+  (*   by move=>/= ??. *)
+  (* Qed. *)
 
   Lemma type_seq {𝔄l 𝔅l ℭl 𝔇l 𝔈} (T1: tctx 𝔄l) (T2: tctx 𝔅l)
     (T: tctx ℭl) (T': tctx 𝔇l) E L (C: cctx 𝔈) e e' tr tr' trx tr_res :
@@ -240,13 +242,13 @@ Section typing.
     iSpecialize ("To†" with "κ'"). wp_seq. wp_bind Skip.
     iApply wp_mask_mono; [|iApply (wp_step_fupd with "To†")]; [set_solver..|].
     wp_seq. iIntros "† !>". wp_seq. wp_bind Skip.
-    iMod (Un with "LFT E L [†] T'") as (??) "[⧖ ToT']".
+    iMod (Un with "LFT E L [†] T'") as (?) "[⧖ ToT']".
     { simpl in *. subst. rewrite -lft_dead_or. by iRight. }
     iApply (wp_step_fupdN_persistent_time_receipt _ _ ∅ with "TIME ⧖ [ToT']")=>//.
     { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
     wp_seq. iIntros "(L & T'' & Obs') !>". wp_seq. iCombine "Obs Obs'" as "Obs".
     iApply ("e" with "LFT TIME PROPH UNIQ E Na L C T'' [Obs]").
-    by iApply proph_obs_impl; [|done]=>/= ?[?<-].
+    by iApply proph_obs_impl; [|done]=>/= ?[??].
   Qed.
 
   (** Explicit resolution of a path *)
@@ -313,7 +315,7 @@ Section typing.
     wp_write. iIntros "#⧖S [Obs' $]". iCombine "Obs Obs'" as "Obs".
     iMod ("Toty'" with "[↦ tyb'] ⧖S") as "[$ ty']".
     { iExists [vb]. rewrite -heap_mapsto_vec_singleton. iFrame. }
-    iExists -[st ∘ vπ ⊛ wπ]. iSplitR "Obs".
+    iExists -[st vπ wπ]. iSplitR "Obs".
     - rewrite right_id tctx_hasty_val'; [|done]. iExists (S db). by iFrame.
     - iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp.
   Qed.
@@ -343,7 +345,7 @@ Section typing.
     iDestruct (ty_size_eq with "tyb") as "#>%Len". rewrite Sz in Len.
     case vl as [|v[|]]=>//. rewrite heap_mapsto_vec_singleton. iApply wp_fupd.
     wp_read. iMod ("Toty'" with "↦") as "($&$& ty')". iModIntro.
-    iExists -[gt ∘ vπ; st ∘ vπ]. iSplit; [|done]. rewrite right_id
+    iExists -[gt vπ; st vπ]. iSplit; [|done]. rewrite right_id
     tctx_hasty_val tctx_hasty_val'; [|done]. iSplitL "tyb"; iExists d; by iSplit.
   Qed.
 

@@ -98,11 +98,11 @@ Section type_context.
   Qed.
 
   (** Type Context Element Interpretation *)
-  Definition tctx_elt_interp {𝔄} (tid: thread_id) (t: tctx_elt 𝔄) (vπ: proph 𝔄)
+  Definition tctx_elt_interp {𝔄} (tid: thread_id) (t: tctx_elt 𝔄) (vπ: 𝔄)
     : iProp Σ := match t with
     | p ◁ ty => ∃v d, ⌜eval_path p = Some v⌝ ∗ ⧖d ∗ ty.(ty_own) vπ d tid [v]
     | p ◁{κ} ty => ∃v, ⌜eval_path p = Some v⌝ ∗
-        ([†κ] ={⊤}=∗ ∃vπ' d, ▷(vπ :== vπ') ∗ ⧖d ∗ ty.(ty_own) vπ' d tid [v]) end%I.
+        ([†κ] ={⊤}=∗ ∃d, ⧖d ∗ ty.(ty_own) vπ d tid [v]) end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when t is a constructor. *)
   Global Arguments tctx_elt_interp : simpl never.
@@ -156,7 +156,7 @@ Section lemmas.
     ∀F q tid vπl, ↑lftN ∪ ↑prophN ⊆ F → lft_ctx -∗ proph_ctx -∗
       elctx_interp E -∗ llctx_interp L q -∗ tctx_interp tid T vπl ={F}=∗
         ∃d, ⧖d ∗ |={F}▷=>^d |={F}=>
-          ⟨π, ∀φ, Φ (vπl -$ π) φ π → φ π⟩ ∗ llctx_interp L q.
+          ⟨π, ∀φ, Φ vπl φ π → φ π⟩ ∗ llctx_interp L q.
 
   Lemma resolve_tctx_just {𝔄l} E L (T: tctx 𝔄l) : resolve_tctx E L T (const id).
   Proof.
@@ -196,52 +196,15 @@ Section lemmas.
     resolve_tctx E L T Φ → resolve_tctx E L (p ◁{κ} ty +:: T) (λ '(_ -:: bl), Φ bl).
   Proof. apply resolve_tctx_cons_just. Qed.
 
-  (** Taking Out the Real Part of a Type Context *)
-
-  Definition real_tctx {𝔄l B} (E: elctx) (L: llctx) (T: tctx 𝔄l)
-      (f: plist of_syn_type 𝔄l → B) : Prop :=
-    ∀q tid vπl, lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-      tctx_interp tid T vπl ={⊤}=∗ ∃d, ⧖d ∗ |={⊤}▷=>^d |={⊤}=>
-        ⌜∃vl, f ∘ papply vπl = const vl⌝ ∗ llctx_interp L q ∗ tctx_interp tid T vπl.
-
-  Lemma real_tctx_nil E L : real_tctx E L +[] id.
-  Proof.
-    iIntros (???) "_ _ $ _". iMod persistent_time_receipt_0 as "⧖".
-    iExists 0%nat. iFrame "⧖". iPureIntro. by exists -[].
-  Qed.
-
-  Lemma real_tctx_cons {𝔄 𝔅l ℭ D} E L p ty (f: 𝔄 → ℭ) T (g: plist _ 𝔅l → D) :
-    real E L ty f → real_tctx E L T g →
-    real_tctx E L (p ◁ ty +:: T) (λ '(a -:: bl), f a -:: g bl).
-  Proof.
-    iIntros ([Rl _] Rl' ??[??]) "#LFT #E [L L₊] /=[(%&%&%& ⧖ & ty) T]".
-    iMod (Rl with "LFT E L ty") as "Upd"; [done|].
-    iMod (Rl' with "LFT E L₊ T") as (?) "[⧖' Upd']". iCombine "⧖ ⧖'" as "#⧖".
-    iCombine "Upd Upd'" as "Upd". iFrame "⧖".
-    iApply (step_fupdN_wand with "Upd").
-    iIntros "!> [>(%Eq &$& ty) >(%Eq' &$&$)] !>". iSplit; last first.
-    { iDestruct (ty_own_depth_mono with "ty") as "ty"; [|by iFrame]. lia. }
-    iPureIntro. move: Eq=> [b Eq]. move: Eq'=> [bl Eq']. exists (b -:: bl).
-    fun_ext=> π. by move: (equal_f Eq π) (equal_f Eq' π)=>/= <-<-.
-  Qed.
-
-  Lemma real_tctx_cons_blocked {𝔄 𝔅l C} E L p (ty: type 𝔄) T (g: plist _ 𝔅l → C) κ :
-    real_tctx E L T g → real_tctx E L (p ◁{κ} ty +:: T) (λ '(_ -:: bl), g bl).
-  Proof.
-    iIntros (Rl ??[??]) "LFT E L /=[$ T]".
-    iMod (Rl with "LFT E L T") as (?) "[⧖ Upd]". iExists _. iFrame "⧖".
-    iApply (step_fupdN_wand with "Upd"). by iIntros "!> >($&$&$)".
-  Qed.
-
   (** Type Context Inclusion *)
   Definition tctx_incl {𝔄l 𝔅l} (E: elctx) (L: llctx) (T: tctx 𝔄l) (T': tctx 𝔅l)
     (tr: proph (predl_trans 𝔄l 𝔅l)) : Prop :=
     Proper ((≡) ==> (≡) ==> (≡)) tr ∧
     ∀q tid vπl postπ,
       lft_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) (vπl -$ π)⟩
+      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) vπl⟩
       ={⊤}=∗
-      ∃vπl', llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π (vπl' -$ π)⟩.
+      ∃vπl', llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π vπl'⟩.
 
   Lemma tctx_incl_impl {𝔄l 𝔅l} (T: tctx 𝔄l) (T': tctx 𝔅l)
                        (tr tr': proph (predl_trans 𝔄l 𝔅l)) E L :
@@ -298,10 +261,10 @@ Section lemmas.
     iIntros "#LFT #PROPH #UNIQ #E L [T1 T2] Obs".
     iMod (In1 with "LFT PROPH UNIQ E L T1 [Obs]") as (wπl) "(L & T1' & Obs)".
     { iApply proph_obs_eq; [|done]=> ?.
-      by rewrite /trans_app papply_app papp_sepl papp_sepr. }
+      by rewrite /trans_app papp_sepl papp_sepr. }
     iMod (In2 with "LFT PROPH UNIQ E L T2 Obs") as (wπl') "(L & T2' &?)".
     iExists (wπl -++ wπl'). iFrame "L T1' T2'".
-    iApply proph_obs_eq; [|done]=>/= ?. by rewrite papply_app.
+    by iApply proph_obs_eq.
   Qed.
 
   Lemma tctx_incl_frame_l {𝔄l 𝔅l ℭl} (T: tctx 𝔄l) (T': tctx 𝔅l) (Tf: tctx ℭl) tr E L :
@@ -347,7 +310,7 @@ Section lemmas.
     split; [by intros ???????|].
     move=> ?? abπl ?. move: (papp_ex abπl)=> [aπl[?->]].
     iIntros "_ _ _ _ $ [T _] ? !>". iExists aπl. iFrame "T".
-    iApply proph_obs_eq; [|done]=> ?. by rewrite/= papply_app papp_sepl.
+    iApply proph_obs_eq; [|done]=> ?. by rewrite/= papp_sepl.
   Qed.
 
   Definition tctx_equiv {𝔄l} (T T': tctx 𝔄l) : Prop :=
@@ -402,7 +365,7 @@ Section lemmas.
     intros Sub. split; [by intros ?????? [??]|].
     iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%v & %d &%&?& ty) T] Obs /=".
     iDestruct (Sub with "L E") as "#(_ & _ & #InOwn & _)". iModIntro.
-    iExists (f ∘ vπ -:: wπl). iFrame "L T Obs". iExists v, d.
+    iExists (f vπ -:: wπl). iFrame "L T Obs". iExists v, d.
     do 2 (iSplit; [done|]). by iApply "InOwn".
   Qed.
 
@@ -415,12 +378,12 @@ Section lemmas.
     intros Sub InLft. split; [by intros ?????? [??]|].
     iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%v &%& Toty) T] Obs".
     iDestruct (Sub with "L E") as "#(_&_& #InOwn &_)".
-    iDestruct (InLft with "L E") as "#κ⊑κ'". iModIntro. iExists (f ∘ vπ -:: wπl).
+    iDestruct (InLft with "L E") as "#κ⊑κ'". iModIntro. iExists (f vπ -:: wπl).
     iFrame "L Obs T". iExists v. iSplit; [done|]. iIntros "†κ'".
     iMod (lft_incl_dead with "κ⊑κ' †κ'") as "†κ"; [done|].
-    iMod ("Toty" with "†κ") as (vπ' d) "(?& ⧖ & ty)". iModIntro.
-    iExists (f ∘ vπ'), d. iFrame "⧖".
-    iSplitR "ty"; by [iApply proph_eqz_constr|iApply "InOwn"].
+    iMod ("Toty" with "†κ") as (d) "(⧖ & ty)". iModIntro.
+    iExists d. iFrame "⧖".
+    by iApply "InOwn".
   Qed.
 
   (* Extracting from a type context. *)
@@ -497,9 +460,9 @@ Section lemmas.
   Definition resolve_unblock_tctx {𝔄l 𝔅l} (E: elctx) (L: llctx) (κ: lft)
       (T: tctx 𝔄l) (T': tctx 𝔅l) (tr: proph (predl_trans 𝔄l 𝔅l)) : Prop :=
     ∀q tid vπl (postπ: proph (predl 𝔅l)), lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) (vπl -$ π)⟩ ={⊤}=∗
+      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) vπl⟩ ={⊤}=∗
         ∃d vπl', ⧖d ∗ |={⊤}▷=>^d |={⊤}=>
-          llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π (vπl' -$ π)⟩.
+          llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π vπl'⟩.
 
   Lemma resolve_unblock_tctx_impl {𝔄l 𝔅l} (tr tr': proph (predl_trans 𝔄l 𝔅l)) T T' E L κ :
     resolve_unblock_tctx E L κ T T' tr' → (∀π post al, tr π post al → tr' π post al) →
@@ -513,7 +476,7 @@ Section lemmas.
   Lemma resolve_unblock_tctx_nil κ E L : resolve_unblock_tctx E L κ +[] +[] (const id).
   Proof.
     iIntros (??[]?) "/= _ _ _ $ _ $". iMod persistent_time_receipt_0 as "⧖".
-    iExists 0%nat, -[]. by iFrame "⧖".
+    iExists 0%nat. by iFrame "⧖".
   Qed.
 
   Lemma resolve_unblock_tctx_cons_resolve {𝔄 𝔅l ℭl} (ty: type 𝔄) p Φ
@@ -547,12 +510,12 @@ Section lemmas.
 
   Definition unblock_tctx {𝔄l} (E: elctx) (L: llctx) (κ: lft) (T T': tctx 𝔄l) : Prop :=
     ∀q tid vπl, lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗ [†κ] -∗
-      tctx_interp tid T vπl ={⊤}=∗ ∃d vπl', ⧖d ∗ |={⊤}▷=> |={⊤}▷=>^d |={⊤}=>
-        llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, vπl -$ π = vπl' -$ π⟩.
+      tctx_interp tid T vπl ={⊤}=∗ ∃d, ⧖d ∗ |={⊤}▷=> |={⊤}▷=>^d |={⊤}=>
+        llctx_interp L q ∗ tctx_interp tid T' vπl ∗ ⟨π, True⟩.
 
   Lemma unblock_tctx_nil κ E L : unblock_tctx E L κ +[] +[].
   Proof.
-    iIntros (??[]) "_ _ $ _ _". iMod persistent_time_receipt_0 as "⧖". iExists 0%nat, -[].
+    iIntros (??[]) "_ _ $ _ _". iMod persistent_time_receipt_0 as "⧖". iExists 0%nat.
     iIntros "{$⧖}!>!>!>!>!>". iSplit; [done|]. by iApply proph_obs_true.
   Qed.
 
@@ -561,28 +524,22 @@ Section lemmas.
     unblock_tctx E L κ (p ◁{κ} ty +:: T) (p ◁ ty +:: T').
   Proof.
     iIntros (Alv Un ??[??]) "#LFT #E [L L'] #†κ /=[(%v &%& Upd) T]".
-    iMod ("Upd" with "†κ") as (vπ' dp) "(Eqz & #⧖dp & ty)".
-    iMod (Un with "LFT E L †κ T") as (dT vπl') "[⧖dT >ToT']".
+    iMod ("Upd" with "†κ") as (dp) "(#⧖dp & ty)".
+    iMod (Un with "LFT E L †κ T") as (dT) "[⧖dT >ToT']".
     iMod (Alv with "E L'") as (?) "[lft ToL']"; [done|].
-    iMod (ty_own_proph with "LFT [] ty lft") as "Toty";
-      [done|by iApply lft_incl_refl|].
-    iExists _, (vπ' -:: vπl'). iCombine "⧖dp ⧖dT" as "$". iIntros "!>!>!>". iMod "ToT'".
-    iModIntro. iCombine "Toty ToT'" as "Big". iApply (step_fupdN_wand with "Big").
-    iIntros "[>(%&%&%& ξl & Toty) >($&$& Obs')]".
-    iMod ("Eqz" with "[] ξl") as "[Obs ξl]"; [done|]. iCombine "Obs Obs'" as "?".
-    iMod ("Toty" with "ξl") as "[ty lft]". iMod ("ToL'" with "lft") as "$".
-    iModIntro. iSplit.
-    - iExists v, dp. iSplit; [done|]. by iFrame.
-    - by iApply proph_obs_impl; [|done]=> ?[->->].
+    iExists dT. iFrame. iIntros "!>!>!>". iMod "ToT'".
+    iModIntro. iApply (step_fupdN_wand with "ToT'").
+    iIntros ">($ & $ & Obs)". iMod ("ToL'" with "lft") as "$".
+    iModIntro. by repeat iSplit.
   Qed.
 
   Lemma unblock_tctx_cons_just {𝔄 𝔄l} (t: tctx_elt 𝔄) (T T': tctx 𝔄l) κ E L :
     unblock_tctx E L κ T T' → unblock_tctx E L κ (t +:: T) (t +:: T').
   Proof.
     iIntros (Un ??[vπ ?]) "LFT E L †κ /=[t T]".
-    iMod (Un with "LFT E L †κ T") as (d vπl') "[⧖ Upd]". iModIntro.
-    iExists d, (vπ -:: vπl'). iFrame "⧖". iApply (step_fupdN_wand with "Upd").
-    iIntros "!> >($&$&?) !>". iFrame "t". by iApply proph_obs_impl; [|done]=>/= ?->.
+    iMod (Un with "LFT E L †κ T") as (d) "[⧖ Upd]". iModIntro.
+    iExists d. iFrame "⧖". iApply (step_fupdN_wand with "Upd").
+    iIntros "!> >($&$&?) !>". by iFrame.
   Qed.
 
   Lemma unblock_tctx_cons_just_hasty {𝔄 𝔄l} p (ty: type 𝔄) (T T': tctx 𝔄l) κ E L :
@@ -613,12 +570,6 @@ Global Hint Extern 0 (resolve_tctx _ _ _ _) =>
   simple apply resolve_tctx_cons_just_hasty : lrust_typing.
 Global Hint Extern 0 (resolve_tctx _ _ _ _) =>
   simple apply resolve_tctx_cons_just_blocked : lrust_typing.
-
-Global Hint Resolve real_tctx_nil real_tctx_cons_blocked
-  : lrust_typing.
-(* We need [eapply] to use [real_tctx_cons] *)
-Global Hint Extern 0 (real_tctx _ _ _ _) =>
-    eapply real_tctx_cons : lrust_typing.
 
 Global Hint Resolve tctx_extract_elt_here_copy | 1 : lrust_typing.
 Global Hint Resolve tctx_extract_elt_here_exact | 2 : lrust_typing.

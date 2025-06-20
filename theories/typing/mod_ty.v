@@ -8,8 +8,8 @@ Section mod_ty.
   Context `{!typeG Σ}.
 
   Lemma split_mt_mod_ty {𝔄 𝔅} (f: 𝔄 → 𝔅) ty vπ' d tid l :
-    (l ↦∗: λ vl, ∃vπ, ⌜vπ' = f ∘ vπ⌝ ∗ ty.(ty_own) vπ d tid vl) ⊣⊢
-    ∃vπ, ⌜vπ' = f ∘ vπ⌝ ∗ l ↦∗: ty.(ty_own) vπ d tid.
+    (l ↦∗: λ vl, ∃vπ, ⌜vπ' = f vπ⌝ ∗ ty.(ty_own) vπ d tid vl) ⊣⊢
+    ∃vπ, ⌜vπ' = f vπ⌝ ∗ l ↦∗: ty.(ty_own) vπ d tid.
   Proof.
     iSplit.
     - iIntros "(%vl &?& %vπ &->&?)". iExists vπ. iSplit; [done|]. iExists vl. iFrame.
@@ -19,8 +19,8 @@ Section mod_ty.
 
   Program Definition mod_ty {𝔄 𝔅} (f: 𝔄 → 𝔅) (ty: type 𝔄) : type 𝔅 := {|
     ty_size := ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-    ty_own vπ d tid vl := ∃vπ', ⌜vπ = f ∘ vπ'⌝ ∗ ty.(ty_own) vπ' d tid vl;
-    ty_shr vπ d κ tid l := ∃vπ', ⌜vπ = f ∘ vπ'⌝ ∗ ty.(ty_shr) vπ' d κ tid l;
+    ty_own vπ d tid vl := ∃vπ', ⌜vπ = f vπ'⌝ ∗ ty.(ty_own) vπ' d tid vl;
+    ty_shr vπ d κ tid l := ∃vπ', ⌜vπ = f vπ'⌝ ∗ ty.(ty_shr) vπ' d κ tid l;
   |}%I.
   Next Obligation. move=> *. iIntros "[%[%?]]". by iApply ty_size_eq. Qed.
   Next Obligation.
@@ -40,22 +40,7 @@ Section mod_ty.
     iMod (bor_exists_tok with "LFT Bor κ") as (vπ) "[Bor κ]"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ") as "(>-> & Bor & κ)"; [done|].
     iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >[? $] !>". iExists vπ. by iSplit.
-  Qed.
-  Next Obligation.
-    move=> */=. iIntros "#LFT In [%vπ[->ty]] κ".
-    iMod (ty_own_proph with "LFT In ty κ") as "Upd"; [done|]. iModIntro.
-    iApply (step_fupdN_wand with "Upd"). iMod 1 as (ξl q ?) "[ξl Toty]".
-    iModIntro. iExists ξl, q. iSplit; [iPureIntro; by apply (proph_dep_constr _)|].
-    iIntros "{$ξl}ξl". iMod ("Toty" with "ξl") as "[? $]".
-    iModIntro. iExists vπ. by iSplit.
-  Qed.
-  Next Obligation.
-    move=> */=. iIntros "#LFT In In' [%vπ[->ty]] κ".
-    iMod (ty_shr_proph with "LFT In In' ty κ") as "Upd"; [done|]. iIntros "!>!>".
-    iApply (step_fupdN_wand with "Upd"). iMod 1 as (ξl q ?) "[ξl Toκ]".
-    iModIntro. iExists ξl, q. iSplit; [iPureIntro; by apply (proph_dep_constr _)|].
-    iIntros "{$ξl}ξl". by iMod ("Toκ" with "ξl").
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> [? $]". iExists vπ. by iSplit.
   Qed.
 
   Global Instance mod_ty_ne {𝔄 𝔅} (f: 𝔄 → 𝔅) : NonExpansive (mod_ty f).
@@ -68,22 +53,34 @@ Section typing.
   Context `{!typeG Σ}.
 
   Lemma mod_ty_own' {𝔄 𝔅} g f `{!@SemiIso 𝔄 𝔅 f g} ty vπ d tid vl :
-    (<{f}> ty).(ty_own) vπ d tid vl ⊢ ty.(ty_own) (g ∘ vπ) d tid vl.
-  Proof. iIntros "[%[->?]]". by rewrite compose_assoc semi_iso. Qed.
+    (<{f}> ty).(ty_own) vπ d tid vl ⊢ ty.(ty_own) (g vπ) d tid vl.
+  Proof.
+    iIntros "[%[->?]]".
+    change (g (f vπ')) with ((g ∘ f) vπ').
+    by rewrite compose_assoc semi_iso.
+  Qed.
+
   Lemma mod_ty_own {𝔄 𝔅} g f `{!@Iso 𝔄 𝔅 f g} ty vπ d tid vl :
-    (<{f}> ty).(ty_own) vπ d tid vl ⊣⊢ ty.(ty_own) (g ∘ vπ) d tid vl.
+    (<{f}> ty).(ty_own) vπ d tid vl ⊣⊢ ty.(ty_own) (g vπ) d tid vl.
   Proof.
     iSplit; [by iApply mod_ty_own'|]. iIntros "ty". iExists _. iFrame "ty".
+    change (f (g vπ)) with ((f ∘ g) vπ).
     by rewrite compose_assoc semi_iso.
   Qed.
 
   Lemma mod_ty_shr' {𝔄 𝔅} g f `{!@SemiIso 𝔄 𝔅 f g} ty vπ d κ tid l :
-    (<{f}> ty).(ty_shr) vπ d κ tid l ⊢ ty.(ty_shr) (g ∘ vπ) d κ tid l.
-  Proof. iIntros "[%[->?]]". by rewrite compose_assoc semi_iso. Qed.
+    (<{f}> ty).(ty_shr) vπ d κ tid l ⊢ ty.(ty_shr) (g vπ) d κ tid l.
+  Proof.
+    iIntros "[%[->?]]".
+    change (g (f vπ')) with ((g ∘ f) vπ').
+    by rewrite compose_assoc semi_iso.
+  Qed.
+
   Lemma mod_ty_shr {𝔄 𝔅} g f `{!@Iso 𝔄 𝔅 f g} ty vπ d κ tid l :
-    (<{f}> ty).(ty_shr) vπ d κ tid l ⊣⊢ ty.(ty_shr) (g ∘ vπ) d κ tid l.
+    (<{f}> ty).(ty_shr) vπ d κ tid l ⊣⊢ ty.(ty_shr) (g vπ) d κ tid l.
   Proof.
     iSplit; [by iApply mod_ty_shr'|]. iIntros "ty". iExists _. iFrame "ty".
+    change (f (g vπ)) with ((f ∘ g) vπ).
     by rewrite compose_assoc semi_iso.
   Qed.
 
@@ -125,18 +122,6 @@ Section typing.
     resolve E L ty (const (const True)) → resolve E L (<{f}> ty) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  Lemma mod_ty_real {𝔄 𝔅 ℭ} E L f g `{!@Iso 𝔄 𝔅 f g} (h: _ → ℭ) ty :
-    real E L ty h → real E L (<{f}> ty) (h ∘ g).
-  Proof.
-    move=> [Rlo Rls]. split.
-    - iIntros "*% LFT E L ty". rewrite mod_ty_own.
-      iMod (Rlo with "LFT E L ty") as "Upd"; [done|].
-      iApply (step_fupdN_wand with "Upd"). by iIntros "!> >($&$&$)".
-    - iIntros "*% LFT E L ty". rewrite mod_ty_shr.
-      iMod (Rls with "LFT E L ty") as "Upd"; [done|]. iIntros "!>!>".
-      iApply (step_fupdN_wand with "Upd"). by iIntros ">($&$&$)".
-  Qed.
-
   Lemma mod_ty_id {𝔄} (ty: type 𝔄) : <{id}>%T ty ≡ ty.
   Proof. split; move=>// *; by [rewrite mod_ty_own|rewrite mod_ty_shr]. Qed.
 
@@ -145,7 +130,7 @@ Section typing.
   Proof.
     split=>// *; (iSplit=>/=; [
       iIntros "(%&->& %vπ &->&?)"; iExists vπ; by iFrame|
-      iIntros "[%vπ[->?]]"; iExists (f ∘ vπ); (iSplit; [done|]); iExists vπ; by iFrame
+      iIntros "[%vπ[->?]]"; iExists (f vπ); (iSplit; [done|]); iExists vπ; by iFrame
     ]).
   Qed.
 
@@ -159,7 +144,9 @@ Section typing.
     subtype E L (<{f}> ty) ty g.
   Proof.
     iIntros "*_!>_". iSplit; [done|]. iSplit; [by iApply lft_incl_refl|].
-    iSplit; iIntros "!>*/=[%[->?]]"; by rewrite compose_assoc semi_iso.
+    iSplit; iIntros "!>*/=[%[->?]]";
+      change (g (f vπ')) with ((g ∘ f) vπ');
+      by rewrite compose_assoc semi_iso.
   Qed.
 
   Lemma mod_ty_inout {𝔄 𝔅} E L f g `{!@SemiIso 𝔄 𝔅 f g} ty :

@@ -86,20 +86,8 @@ Section uninit.
   Next Obligation. by iIntros. Qed.
   Next Obligation. iIntros "* #In shr". by iApply uninit_shr_shorten. Qed.
   Next Obligation.
-    iIntros "*% #LFT _ Bor κ !>". iApply step_fupdN_full_intro.
+    iIntros "*% #LFT _ Bor κ". iApply step_fupdN_full_intro.
     by iApply (bor_to_uninit_shr with "LFT Bor κ").
-  Qed.
-  Next Obligation.
-    iIntros "*% _ _ $$ !>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. iSplit.
-    { iPureIntro. apply proph_dep_singleton. by case=> [][]. }
-    iSplit; [done|]. by iIntros.
-  Qed.
-  Next Obligation.
-    iIntros "*% _ _ _ _ $ !>!>!>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. iSplit.
-    { iPureIntro. apply proph_dep_singleton. by case=> [][]. }
-    iSplit; [done|]. by iIntros.
   Qed.
 End uninit.
 
@@ -125,12 +113,6 @@ Section typing.
   Lemma uninit_resolve n E L : resolve E L (↯ n) (const (const True)).
   Proof. apply resolve_just. Qed.
 
-  Lemma uninit_real n E L : real E L (↯ n) id.
-  Proof.
-    split; iIntros (?? vπ) "*% _ _ $$ !>"; iApply step_fupdN_full_intro;
-    iPureIntro; exists (); fun_ext=>/= π; by case (vπ π).
-  Qed.
-
   Lemma uninit_unit E L : eqtype E L (↯ 0) () id id.
   Proof.
     apply eqtype_id_unfold. iIntros (?) "_!>_". iSplit; [done|].
@@ -138,8 +120,10 @@ Section typing.
     - iIntros (??? vl). rewrite unit_ty_own. by case vl.
     - iIntros. by rewrite unit_ty_shr.
   Qed.
+
   Lemma uninit_unit_1 E L : subtype E L (↯ 0) () id.
   Proof. eapply proj1, uninit_unit. Qed.
+
   Lemma uninit_unit_2 E L : subtype E L () (↯ 0) id.
   Proof. eapply proj2, uninit_unit. Qed.
 
@@ -154,13 +138,16 @@ Section typing.
       iIntros (?) "!%". by apply length_app_ex.
     - iIntros. rewrite -uninit_shr_add. iSplit; by iIntros.
   Qed.
+
   Lemma uninit_plus_prod_1 E L m n :
     subtype E L (↯ (m + n)) (↯ m * ↯ n) (const ((), ())).
   Proof. eapply proj1, uninit_plus_prod. Qed.
+
   Lemma uninit_plus_prod_2 E L m n :
     subtype E L (↯ m * ↯ n) (↯ (m + n)) (const ()).
   Proof. eapply proj2, uninit_plus_prod. Qed.
+
 End typing.
 
-Global Hint Resolve uninit_resolve uninit_real uninit_unit_1 uninit_unit_2
+Global Hint Resolve uninit_resolve uninit_unit_1 uninit_unit_2
   uninit_plus_prod_1 uninit_plus_prod_2 : lrust_typing.

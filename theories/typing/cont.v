@@ -31,8 +31,8 @@ Section typing.
     { iApply step_fupdN_with_emp. by rewrite difference_empty_L. }
     wp_seq. iIntros "[Obs' L] !>". iCombine "Obs Obs'" as "#?". wp_seq.
     iApply ("C" with "[%//] Na L T' []"). iApply proph_obs_impl; [|done]=>/= π.
-    rewrite papply_app papp_sepl papp_sepr. case=> H Imp.
-    by apply (Imp (λ _, tr π (postπ π) (_ -$ π))).
+    rewrite papp_sepl papp_sepr. case=> H Imp.
+    by apply (Imp (λ _, tr π (postπ π) _)).
   Qed.
 
   Lemma type_cont {𝔄l 𝔅l ℭ} bl (T': vec val (length bl) → tctx 𝔅l) trk L'

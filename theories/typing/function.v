@@ -128,13 +128,13 @@ Section typing.
         (fn (λ x, FP (E x) (IT x ty') (OT x ty')) tr).(ty_own) vπ 0 xH vl); last first.
     { split; [|done| |].
       - apply (type_lft_morphism_const _ static [])=>//= ?. apply lft_equiv_refl.
-      - move=> *. by apply Eq.
-      - move=>/= n *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
+      - move=> ???????? vπ *. by apply Eq with (vπ := vπ).
+      - move=>/= n ??????? vπ *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
         apply uPred_primitive.later_contractive. destruct n; [by apply dist_later_0|].
-        apply dist_later_S, Eq; try done.
+        apply dist_later_S, Eq with (vπ := vπ); try done.
         * intros. destruct n; [by apply dist_later_0|]. by apply dist_later_S.
         * intros. eapply dist_later_dist_lt; [|done]. lia. }
-    move=>/= n ty ty' *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
+    move=>/= n ty ty' *.
     do 5 apply bi.exist_ne=> ?. f_equiv. f_contractive. (do 2 f_equiv)=> x.
     (do 5 f_equiv)=> wl. rewrite /typed_body. (do 3 f_equiv)=> aπl. do 2 f_equiv.
     have EqBox: ∀𝔄 (T: type ℭ → type 𝔄), TypeNonExpansive T → ∀vπ d tid vl,
@@ -211,13 +211,12 @@ Section typing.
     iIntros (x ϝ ? wl' ? aπl' postπ') "!> LFT TIME PROPH UNIQ #Efp' Na L C T Obs".
     rewrite subst_plv_renew. set wl := plistc_renew _ wl'.
     iDestruct ("Big" with "[$E $Efp']") as "(Efp & InIl & InO)".
-    iApply ("fn" $! _ _ _ _ _
-      (plist_map_with (λ _ _ f g x, f (g x)) fl aπl') (λ π b, postπ' π (g b))
+    iApply ("fn" $! _ _ _ _ _ (plist_map fl aπl') (λ π b, postπ' π (g b))
       with "LFT TIME PROPH UNIQ Efp Na L [C] [T] [Obs]").
     - rewrite !cctx_interp_singleton. iRevert "InO C". iClear "#".
       iIntros "#(_&_& InO &_) C". iIntros (?[??]) "Na L /=[(%&%&%& ⧖ & oty) _] Obs".
-      iApply ("C" $! _ -[_] with "Na L [⧖ oty] Obs"). iSplitL; [|done].
-      iExists _, _. iSplitR; [done|]. iFrame "⧖". by iApply "InO".
+      iApply ("C" $! _ -[_] with "Na L [⧖ oty] [Obs]"); [| by destruct ptl ].
+      iSplitL; [|done]. iExists _, _. iSplitR; [done|]. iFrame "⧖". by iApply "InO".
     - iRevert "InIl T". iClear "#". iIntros "?". iStopProof. rewrite /wl.
       move: (fp x).(fp_ityl) (fp' x).(fp_ityl)=> tyl tyl'. clear.
       move: 𝔄l 𝔄l' tyl tyl' fl eq wl' aπl'. fix FIX 1. case=> [|??]; case=> [|??]//=
@@ -225,8 +224,7 @@ Section typing.
       iIntros (????[]?[][]) "/= #[(_&_& In &_) ?] [t ?]".
       iSplitL "t"; [|by iApply FIX]. iDestruct "t" as (???) "[⧖ ?]".
       iExists _, _. iSplit; [done|]. iFrame "⧖". by iApply "In".
-    - iApply proph_obs_eq; [|done]=>/= ?. rewrite Tr. f_equal. clear. move: 𝔄l 𝔄l' fl aπl'.
-      fix FIX 1. case=> [|??]; case=>//= ??[??][??]. f_equal. apply FIX.
+    - iApply proph_obs_eq; [|done]=>/= ?. rewrite Tr. f_equal.
   Qed.
 
   Lemma fn_subtype_specialize {A B 𝔄l 𝔅} (σ: A → B)
@@ -267,9 +265,9 @@ Section typing.
     na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
     tctx_elt_interp tid (p ◁ fn fp trπ) phd -∗
     tctx_interp tid (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql') vπl -∗
-    ⟨π, trπ π (postπ π) (vπl -$ π)⟩ -∗
+    ⟨π, trπ π (postπ π) vπl⟩ -∗
     (∀(ret: val) wπ, na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
-      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π (wπ π)⟩ -∗
+      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π wπ⟩ -∗
       WP k [of_val ret] {{ _, cont_postcondition }}) -∗
     WP (call: p ql → k) {{ _, cont_postcondition }}.
   Proof.
@@ -283,7 +281,7 @@ Section typing.
       iSplit. { iApply lft_incl_trans; [done|]. iApply lft_intersect_incl_l. }
       iApply "IH". iModIntro. iApply lft_incl_trans; [done|].
       iApply lft_intersect_incl_r. }
-    wp_apply (wp_hasty with "p"). iIntros "*% _". iDestruct 1 as (? _ ?????[=->]) "e".
+    wp_apply (wp_hasty with "p"). iIntros "*% _". iDestruct 1 as (?????[=->]) "e".
     have ->: (λ: ["_r"], Skip;; k' ["_r"])%E = (λ: ["_r"], Skip;; k' ["_r"])%V by unlock.
     iApply (wp_app_hasty_box [] with "ql")=>/=. iIntros (?) "ityl". wp_rec.
     iApply ("e" with "LFT TIME PROPH UNIQ Efp Na [ϝ] [Toκl L k] ityl Obs"); first 2 last.
@@ -293,7 +291,7 @@ Section typing.
     rewrite -Eq. wp_rec. wp_bind Skip. iSpecialize ("To†ϝ" with "ϝ").
     iApply (wp_mask_mono _ (↑lftN ∪ ↑lft_userN)); [done|].
     iApply (wp_step_fupd with "To†ϝ"); [set_solver|]. wp_seq. iIntros "†ϝ !>".
-    wp_seq. iMod ("Toκl" with "†ϝ") as "> κl". iApply ("k" with "Na L κl oty Obs").
+    wp_seq. iMod ("Toκl" with "†ϝ") as "> κl". destruct ptl. iApply ("k" with "Na L κl oty Obs").
   Qed.
 
   Lemma type_call_iris {A 𝔄l 𝔅} x vπl κl qκl postπ (fp: A → fn_params 𝔄l 𝔅)
@@ -303,9 +301,9 @@ Section typing.
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     qκl.[lft_intersect_list κl] -∗ tctx_elt_interp tid (p ◁ fn fp trπ) phd -∗
     tctx_interp tid (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql') vπl -∗
-    ⟨π, trπ π (postπ π) (vπl -$ π)⟩ -∗
+    ⟨π, trπ π (postπ π) vπl⟩ -∗
     (∀(ret: val) wπ, na_own tid ⊤ -∗ qκl.[lft_intersect_list κl] -∗
-      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π (wπ π)⟩ -∗
+      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π wπ⟩ -∗
       WP k [of_val ret] {{ _, cont_postcondition }}) -∗
     WP (call: p ql → k) {{ _, cont_postcondition }}.
   Proof.
@@ -331,7 +329,7 @@ Section typing.
     iIntros "#LFT TIME #PROPH #UNIQ #E Na L C /=(p & ql & T') Obs".
     iMod (lctx_lft_alive_tok_list with "E L") as (?) "(κL & L & ToL)"; [done|done|].
     iApply (type_call_iris' with "LFT TIME PROPH UNIQ E Na L κL p ql [Obs]"); [done|..].
-    { iApply proph_obs_eq; [|done]=>/= ?. by rewrite papply_app papp_sepl papp_sepr. }
+    { iApply proph_obs_eq; [|done]=>/= ?. by rewrite papp_sepl papp_sepr. }
     iIntros (ret ?) "Na L κL ret Obs". iMod ("ToL" with "κL L") as "L".
     iMod (proj2 (InTk _) _ _ (_-::_) with "LFT PROPH UNIQ E L [$ret $T'] Obs")
       as (?) "(L & Tk & Obs)".
@@ -390,12 +388,11 @@ Section typing.
     move: Cl. rewrite Into. iIntros (? Body ?????) "_ _ _ _ _ $$ _ Obs".
     iMod persistent_time_receipt_0 as "#⧖". iApply wp_value. iExists -[_].
     iFrame "Obs". iSplit; [|done]. iLöb as "IH". iExists _, 0%nat.
-    iSplit; [by rewrite/= decide_True_pi|]. iFrame "⧖". iExists _.
-    iSplit; [done|]. iExists fb, "return", bl', e, _. iSplit; [done|].
+    iSplit; [by rewrite/= decide_True_pi|]. iFrame "⧖".
+    iExists fb, "return", bl', e, _. iSplit; [done|].
     iIntros "!>!> *%%% LFT TIME PROPH UNIQ Efp Na L C T ?".
-    iApply (Body _ _ (RecV _ _ _) $! _ (_-::_) with
+    by unshelve iApply (Body _ _ (RecV _ _ _) $! _ (_-::_) with
       "LFT TIME PROPH UNIQ Efp Na L C [$T $IH]").
-    by iApply proph_obs_impl; [|done]=>/= ??.
   Qed.
 
   Lemma type_fn {A 𝔄l 𝔅} tr (fp: A → fn_params 𝔄l 𝔅) e bl bl'

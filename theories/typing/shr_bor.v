@@ -18,16 +18,6 @@ Section shr_bor.
     move=> ???[|?][|?]*; try (by iIntros); [lia|]. rewrite/= !by_just_loc_ex.
     do 3 f_equiv. apply ty_shr_depth_mono. lia.
   Qed.
-  Next Obligation.
-    move=> ?????[|?]*/=; [by iIntros|]. rewrite {1}by_just_loc_ex.
-    iIntros "#LFT #? (%&->& #ty) κ' !>/=".
-    iDestruct (ty_shr_proph with "LFT [] [] ty κ'") as "Upd"; first done.
-    { iApply lft_incl_trans; by [|iApply lft_intersect_incl_l]. }
-    { iApply lft_incl_trans; by [|iApply lft_intersect_incl_r]. }
-    iApply (step_fupdN_wand with "Upd"). iNext. iMod 1 as (ξl q ?) "[ξl Upd]".
-    iModIntro. iExists ξl, q. iSplit; [done|]. iIntros "{$ξl}ξl".
-    by iMod ("Upd" with "ξl") as "$".
-  Qed.
 
   Global Instance shr_ne {𝔄} κ : NonExpansive (@shr_bor 𝔄 κ).
   Proof. solve_ne_type. Qed.
@@ -53,14 +43,6 @@ Section typing.
 
   Lemma shr_resolve {𝔄} κ (ty: type 𝔄) E L : resolve E L (&shr{κ} ty) (const (const True)).
   Proof. apply resolve_just. Qed.
-
-  Lemma shr_real {𝔄 𝔅} κ ty E L (f: 𝔄 → 𝔅) :
-    real E L ty f → real E L (&shr{κ} ty) f.
-  Proof.
-    move=> [_ Rl]. apply simple_type_real=>/=.
-    iIntros (???[|]?[|[[]|][]]?) "LFT E L ty //=".
-    by iMod (Rl with "LFT E L ty") as "$".
-  Qed.
 
   Lemma shr_type_incl {𝔄 𝔅} κ κ' (f: 𝔄 → 𝔅) ty ty' :
     κ' ⊑ κ -∗ type_incl ty ty' f -∗ type_incl (&shr{κ} ty) (&shr{κ'} ty') f.

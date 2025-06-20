@@ -20,7 +20,7 @@ Section cont_context.
     (postπ: proph (pred' 𝔄)) (c: cctx_elt 𝔄) : iProp Σ :=
     let 'CCtxe k L T tr := c in ∀vl vπl,
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid (T vl) vπl -∗
-        ⟨π, tr π (postπ π) (vπl -$ π)⟩ -∗ WP k (map of_val vl) {{ _, cont_postcondition }}.
+        ⟨π, tr π (postπ π) vπl⟩ -∗ WP k (map of_val vl) {{ _, cont_postcondition }}.
 
   Definition cctx_interp {𝔄} (tid: thread_id)
     (postπ: proph (pred' 𝔄)) (C: list (cctx_elt 𝔄)) : iProp Σ :=

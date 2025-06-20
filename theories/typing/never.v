@@ -52,12 +52,12 @@ Section typing.
     iIntros (?[vπ[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] #Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[⧖ box]"=>//.
     case x as [[|x|]|]=>//=.
-    by iDestruct "box" as "[(% & _ & % & _ & >%) _]".
+    by iDestruct "box" as "[(% & _ & >%) _]".
   Qed.
 
   Lemma never_resolve {𝔄} E L Φ :
     resolve E L (@never_ty _ _ 𝔄) Φ.
-  Proof. by iIntros "* _ _ _ _ (% & _ & %)". Qed.
+  Proof. by iIntros "* _ _ _ _ ? /=". Qed.
 
   Lemma never_subtype {𝔄 𝔅} (f: 𝔄 → 𝔅) E L : subtype E L (!)%T (!)%T f.
   Proof.

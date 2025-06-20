@@ -6,18 +6,18 @@ Implicit Type 𝔄 𝔅: syn_type.
 Section uniq_util.
   Context `{!typeG Σ}.
 
-  Definition uniq_body {𝔄} (ty: type 𝔄) (vπ: proph 𝔄) (ξi: positive) (d: nat)
+  Definition uniq_body {𝔄} (ty: type 𝔄) (vπ: 𝔄) (ξi: positive) (d: nat)
       (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
     let ξ := PrVar 𝔄 ξi in
-    .VO[ξ] vπ d ∗
-    &{κ} (∃vπ' d', ⧖(S d') ∗ .PC[ξ] vπ' d' ∗ l ↦∗: ty.(ty_own) vπ' d' tid).
+    .VO[ξ] (const vπ) d ∗
+    &{κ} (∃vπ' d', ⧖(S d') ∗ .PC[ξ] (const vπ') d' ∗ l ↦∗: ty.(ty_own) vπ' d' tid).
 
   Lemma ty_share_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
     &{κ'} (uniq_body ty vπ ξi d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
       &{κ'} 1:[PrVar 𝔄 ξi] ∗ ty.(ty_shr) vπ d κ' tid l ∗ q.[κ'].
   Proof.
-    set ξ := PrVar _ ξi. have ?: Inhabited 𝔄 := populate (vπ inhabitant).
+    set ξ := PrVar _ ξi.
     iIntros (?) "#LFT #In #In' Bor κ'".
     iMod (bor_sep with "LFT Bor") as "[BorVo Bor]"; [done|].
     iMod (bor_unnest with "LFT Bor") as "Bor"; [done|]. iIntros "!>!>!>".
@@ -28,12 +28,12 @@ Section uniq_util.
     iMod (bor_sep with "LFT Bor") as "[BorPc Borty]"; [done|].
     iMod (bor_combine with "LFT BorVo BorPc") as "Bor"; [done|].
     iMod (bor_acc_cons with "LFT Bor κ'") as "[[Vo Pc] ToBor]"; [done|].
-    iMod (uniq_strip_later with "Vo Pc") as (<-<-) "[Vo Pc]".
+    iMod (uniq_strip_later with "Vo Pc") as (Eq <-) "[Vo Pc]".
     iDestruct (uniq_proph_tok with "Vo Pc") as "(Vo & ξ & ToPc)".
     iMod ("ToBor" with "[Vo ToPc] ξ") as "[Borξ κ']".
     { iIntros "!> >ξ !>!>". iFrame "Vo". by iApply "ToPc". }
     iMod (ty_share with "LFT [] Borty κ'") as "Upd"; [done..|].
-    iApply (step_fupdN_wand with "Upd"). by iIntros "!> >[$$]".
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> [?$]".
   Qed.
 
   Lemma ty_own_proph_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l κ' q E :

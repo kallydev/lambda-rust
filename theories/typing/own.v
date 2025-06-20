@@ -78,23 +78,8 @@ Section own.
     iMod (bor_sep with "LFT Bor") as "[Bor _]"; [done|].
     iMod (bor_later_tok with "LFT Bor κ") as "Bor"; [done|].
     iIntros "!>!>!>". iMod "Bor" as "[Bor κ]".
-    iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|]. iModIntro.
-    iApply (step_fupdN_wand with "Upd"). iIntros ">[?$] !>". iExists _. iFrame.
-  Qed.
-  Next Obligation.
-    move=> ?????[|?]*; [by iIntros|]. rewrite/= {1}by_just_loc_ex.
-    iIntros "#LFT #In (%&->& [%[↦ ty]] & †) κ !>!>!>".
-    iDestruct (ty_own_proph with "LFT In ty κ") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros ">(%ξl & %q &%& ξl & Toty) !>".
-    iExists ξl, q. iSplit; [done|]. iIntros "{$† $ξl}ξl".
-    iMod ("Toty" with "ξl") as "[?$]". iExists vl. by iFrame.
-  Qed.
-  Next Obligation.
-    move=> ?????[|?]*/=; [by iIntros|]. iIntros "#LFT #In #In' [%l[↦ ty]] κ !>!>".
-    iDestruct (ty_shr_proph with "LFT In In' ty κ") as "> Upd"; [done|].
-    iIntros "!>!>!>". iApply (step_fupdN_wand with "Upd").
-    iIntros ">(%ξl & %q &%& ξl & Toκ) !>". iExists ξl, q. iSplit; [done|].
-    iIntros "{$ξl}ξl". by iMod ("Toκ" with "ξl").
+    iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|].
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> [?$]". iExists _. iFrame.
   Qed.
 
   Global Instance own_ne {𝔄} n : NonExpansive (@own_ptr 𝔄 n).
@@ -122,21 +107,6 @@ Section own.
     iIntros (Rslv ???[|]?[|[[]|][]]?) "LFT PROPH E L own //".
     iIntros "/=!>!>!>". iDestruct "own" as "[(%& _ & ty) _]".
     by iApply (Rslv with "LFT PROPH E L").
-  Qed.
-
-  Lemma own_real {𝔄 𝔅} E L n ty (f: 𝔄 → 𝔅) :
-    real E L ty f → real E L (own_ptr n ty) f.
-  Proof.
-    move=> [Rlo Rls]. split.
-    - iIntros (???[|]?[|[[]|][]]?) "LFT E L own //". iIntros "/=!>!>!>".
-      iDestruct "own" as "[(%& ↦ & ty) $]".
-      iMod (Rlo with "LFT E L ty") as "Upd"; [done|].
-      iApply (step_fupdN_wand with "Upd"). iIntros "!> >($&$&?) !>!>".
-      iExists _. iFrame.
-    - iIntros (???[|]????) "LFT E L own //". iDestruct "own" as (?) "[Bor ty]".
-      iIntros "!>!>". iMod (Rls with "LFT E L ty") as "Upd"; [done|].
-      iIntros "/=!>!>!>". iApply (step_fupdN_wand with "Upd").
-      iIntros ">($&$& ?) !>". iExists _. iFrame.
   Qed.
 
   Lemma own_type_incl {𝔄 𝔅} n (f: 𝔄 → 𝔅) ty1 ty2 :
@@ -235,7 +205,7 @@ Section typing.
   Proof.
     iIntros (?????) "_ TIME _ _ _ $$ _ ?". iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
-    iApply wp_new=>//. iIntros "!>" (l) "(† & ↦) #⧖". iExists -[const ()].
+    iApply wp_new=>//. iIntros "!>" (l) "(† & ↦) #⧖". iExists -[()].
     iSplit; [|done]. rewrite/= right_id (tctx_hasty_val #l).
     iExists 1%nat. iFrame "⧖". rewrite/= freeable_sz_full Z2Nat.id; [|done].
     iFrame "†". iNext. iExists _. iFrame "↦". rewrite repeat_length. auto.
@@ -343,7 +313,7 @@ Section typing.
   Qed.
 End typing.
 
-Global Hint Resolve own_resolve own_real own_subtype own_eqtype
+Global Hint Resolve own_resolve own_subtype own_eqtype
   box_subtype box_eqtype write_own read_own_copy : lrust_typing.
 (* By setting the priority high, we make sure copying is tried before
    moving. *)

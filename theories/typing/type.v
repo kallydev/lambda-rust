@@ -26,13 +26,11 @@ Definition thread_id := na_inv_pool_name.
 
 (** * Type *)
 
-(* TODO: [VL] Delete |={E}▷=>^d *)
 Record type `{!typeG Σ} 𝔄 := {
   ty_size: nat;  ty_lfts: list lft;  ty_E: elctx;
 
-  (* TODO: [VL] Change (proph 𝔄) into 𝔄 *)
-  ty_own: proph 𝔄 → nat → thread_id → list val → iProp Σ;
-  ty_shr: proph 𝔄 → nat → lft → thread_id → loc → iProp Σ;
+  ty_own: 𝔄 → nat → thread_id → list val → iProp Σ;
+  ty_shr: 𝔄 → nat → lft → thread_id → loc → iProp Σ;
 
   ty_shr_persistent vπ d κ tid l : Persistent (ty_shr vπ d κ tid l);
 
@@ -59,17 +57,7 @@ Record type `{!typeG Σ} 𝔄 := {
     *)
   ty_share E vπ d κ l tid q : ↑lftN ⊆ E → lft_ctx -∗
     κ ⊑ lft_intersect_list ty_lfts -∗ &{κ} (l ↦∗: ty_own vπ d tid) -∗ q.[κ]
-    ={E}=∗ |={E}▷=>^d |={E}=> ty_shr vπ d κ tid l ∗ q.[κ];
-
-  (* TODO: [VL] Delete these constraints *)
-  ty_own_proph E vπ d tid vl κ q : ↑lftN ⊆ E → lft_ctx -∗
-    κ ⊑ lft_intersect_list ty_lfts -∗ ty_own vπ d tid vl -∗ q.[κ]
-    ={E}=∗ |={E}▷=>^d |={E}=> ∃ξl q', ⌜vπ ./ ξl⌝ ∗
-      q':+[ξl] ∗ (q':+[ξl] ={E}=∗ ty_own vπ d tid vl ∗ q.[κ]);
-  ty_shr_proph E vπ d κ tid l κ' q : ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗
-    κ' ⊑ lft_intersect_list ty_lfts -∗ ty_shr vπ d κ tid l -∗ q.[κ']
-    ={E}▷=∗ |={E}▷=>^d |={E}=> ∃ξl q', ⌜vπ ./ ξl⌝ ∗
-      q':+[ξl] ∗ (q':+[ξl] ={E}=∗ q.[κ']);
+    ={E}=∗ |={E}▷=>^d ty_shr vπ d κ tid l ∗ q.[κ];
 }.
 Global Existing Instance ty_shr_persistent.
 Global Instance: Params (@ty_size) 3 := {}.
@@ -87,19 +75,10 @@ Arguments ty_own_depth_mono {_ _ _}.
 Arguments ty_shr_depth_mono {_ _ _}.
 Arguments ty_shr_lft_mono {_ _ _}.
 Arguments ty_share {_ _ _}.
-Arguments ty_own_proph {_ _ _}.
-Arguments ty_shr_proph {_ _ _}.
 
 Notation ty_lft ty := (lft_intersect_list ty.(ty_lfts)).
 
 Notation typel := (hlist type).
-
-Lemma ty_own_mt_depth_mono `{!typeG Σ} {𝔄} (ty: type 𝔄) d d' vπ tid l :
-  (d ≤ d')%nat → l ↦∗: ty.(ty_own) vπ d tid -∗ l ↦∗: ty.(ty_own) vπ d' tid.
-Proof.
-  iIntros (Le) "[%vl[↦ ?]]". iExists vl. iFrame "↦".
-  iApply ty_own_depth_mono; by [apply Le|].
-Qed.
 
 Definition ty_outlives_E `{!typeG Σ} {𝔄} (ty: type 𝔄) (κ: lft) : elctx :=
   (λ α, κ ⊑ₑ α) <$> ty.(ty_lfts).
@@ -169,15 +148,11 @@ Qed.
 
 Record simple_type `{!typeG Σ} 𝔄 := {
   st_size: nat;  st_lfts: list lft;  st_E: elctx;
-  st_own: proph 𝔄 → nat → thread_id → list val → iProp Σ;
+  st_own: 𝔄 → nat → thread_id → list val → iProp Σ;
   st_own_persistent vπ d tid vl : Persistent (st_own vπ d tid vl);
   st_size_eq vπ d tid vl : st_own vπ d tid vl ⊢ ⌜length vl = st_size⌝;
   st_own_depth_mono d d' vπ tid vl :
     (d ≤ d')%nat → st_own vπ d tid vl ⊢ st_own vπ d' tid vl;
-  st_own_proph E vπ d tid vl κ q : ↑lftN ⊆ E → lft_ctx -∗
-    κ ⊑ lft_intersect_list st_lfts -∗ st_own vπ d tid vl -∗ q.[κ]
-    ={E}=∗ |={E}▷=>^d |={E}=> ∃ξl q', ⌜vπ ./ ξl⌝ ∗
-      q':+[ξl] ∗ (q':+[ξl] ={E}=∗ st_own vπ d tid vl ∗ q.[κ]);
 }.
 Global Existing Instance st_own_persistent.
 Global Instance: Params (@st_size) 3 := {}.
@@ -210,15 +185,7 @@ Next Obligation.
   iMod (bor_sep with "LFT Bor") as "[Bor st]"; [done|].
   iMod (bor_persistent with "LFT st κ") as "[? $]"; [done|].
   iMod (bor_fracture (λ q, _ ↦∗{q} vl)%I with "LFT Bor") as "?"; [done|].
-  iApply step_fupdN_full_intro. iIntros "!>!>". iExists vl. iFrame.
-Qed.
-Next Obligation. move=> >. apply st_own_proph. Qed.
-Next Obligation.
-  move=> *. iIntros "#LFT _ In [%vl[? st]]". iIntros "κ !>!>".
-  iMod (st_own_proph with "LFT In st κ") as "Upd"; [done|].
-  iModIntro. iApply (step_fupdN_wand with "Upd").
-  iIntros ">(%&%&%& ξl & Toκ) !>". iExists _, _. iSplit; [done|]. iIntros "{$ξl}ξl".
-  by iMod ("Toκ" with "ξl") as "[_ $]".
+  iApply step_fupdN_full_intro. iExists vl. by iFrame.
 Qed.
 
 Coercion ty_of_st: simple_type >-> type.
@@ -228,8 +195,8 @@ Coercion ty_of_st: simple_type >-> type.
 Record plain_type `{!typeG Σ} 𝔄 := {
   pt_size: nat;
   pt_own: 𝔄 → thread_id → list val → iProp Σ;
-  pt_own_persistent v tid vl : Persistent (pt_own v tid vl);
-  pt_size_eq v tid vl : pt_own v tid vl -∗ ⌜length vl = pt_size⌝;
+  pt_own_persistent vπ tid vl : Persistent (pt_own vπ tid vl);
+  pt_size_eq vπ tid vl : pt_own vπ tid vl -∗ ⌜length vl = pt_size⌝;
 }.
 Global Existing Instance pt_own_persistent.
 Global Instance: Params (@pt_size) 3 := {}.
@@ -239,15 +206,10 @@ Arguments pt_own {_ _ _} _ _ _ _ / : simpl nomatch.
 
 Program Definition st_of_pt `{!typeG Σ} {𝔄} (pt: plain_type 𝔄) : simple_type 𝔄 := {|
   st_size := pt.(pt_size);  st_lfts := [];  st_E := [];
-  st_own vπ d tid vl := ∃v, ⌜vπ = const v⌝ ∗ pt.(pt_own) v tid vl;
+  st_own vπ d tid vl := pt.(pt_own) vπ tid vl;
 |}%I.
-Next Obligation. move=> >. iIntros "[%[_?]]". by iApply pt_size_eq. Qed.
+Next Obligation. move=> >. iIntros "?". by iApply pt_size_eq. Qed.
 Next Obligation. eauto. Qed.
-Next Obligation.
-  move=> * /=. iIntros "_ _[%[->?]]". iIntros "$ !>".
-  iApply step_fupdN_full_intro. iModIntro. iExists [], 1%Qp.
-  do 2 (iSplit; [done|]). iIntros "_!>". iExists v. by iSplit.
-Qed.
 
 Coercion st_of_pt: plain_type >-> simple_type.
 
@@ -282,8 +244,8 @@ Section ofe.
 
   Definition type_unpack {𝔄} (ty: type 𝔄)
     : prodO (prodO (prodO (prodO natO (listO lftO)) (listO (prodO lftO lftO)))
-      (proph 𝔄 -d> nat -d> thread_id -d> list val -d> iPropO Σ))
-      (proph 𝔄 -d> nat -d> lft -d> thread_id -d> loc -d> iPropO Σ) :=
+      (𝔄 -d> nat -d> thread_id -d> list val -d> iPropO Σ))
+      (𝔄 -d> nat -d> lft -d> thread_id -d> loc -d> iPropO Σ) :=
     (ty.(ty_size), ty.(ty_lfts), ty.(ty_E), ty.(ty_own), ty.(ty_shr)).
 
   Definition type_ofe_mixin {𝔄} : OfeMixin (type 𝔄).
@@ -443,9 +405,7 @@ Section ofe_lemmas.
   Proof. move=> ?? Eqv ??->??->??->. apply Eqv. Qed.
 
   Global Instance st_of_pt_ne {𝔄} : NonExpansive (@st_of_pt _ _ 𝔄).
-  Proof.
-    move=> ??? [? Eqv]. split=>//= *. do 3 f_equiv. by rewrite Eqv.
-  Qed.
+  Proof. move=> ??? [? Eqv]. split=>//= *. Qed.
   Global Instance st_of_pt_proper {𝔄} : Proper ((≡) ==> (≡)) (st_of_pt (𝔄:=𝔄)).
   Proof. apply (ne_proper _). Qed.
 End ofe_lemmas.
@@ -787,7 +747,7 @@ End traits.
 Definition resolve `{!typeG Σ} {𝔄} (E: elctx) (L: llctx) (ty: type 𝔄) (Φ: 𝔄 → proph Prop) : Prop :=
   ∀F qL vπ d tid vl, ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗
-    ty.(ty_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Φ (vπ π) π⟩ ∗ llctx_interp L qL.
+    ty.(ty_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Φ vπ π⟩ ∗ llctx_interp L qL.
 Global Instance: Params (@resolve) 3 := {}.
 
 Definition resolvel `{!typeG Σ} {𝔄l} (E: elctx) (L: llctx) (tyl: typel 𝔄l)
@@ -831,75 +791,13 @@ Section resolve.
   Proof. move=> _. by eapply resolve_impl; [apply resolve_just|]=>/=. Qed.
 End resolve.
 
-(** * Real *)
-(** It is for taking the prophecy-independent part of a value *)
-
-Definition real `{!typeG Σ} {𝔄 𝔅} (E: elctx) (L: llctx) (ty: type 𝔄) (f: 𝔄 → 𝔅) : Prop :=
-  (∀F qL vπ d tid vl, ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗
-    ty.(ty_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=>
-      ⌜∃v, f ∘ vπ = const v⌝ ∗ llctx_interp L qL ∗ ty.(ty_own) vπ d tid vl) ∧
-  (∀F qL vπ d κ tid l, ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗
-    ty.(ty_shr) vπ d κ tid l ={F}▷=∗ |={F}▷=>^d |={F}=>
-      ⌜∃v, f ∘ vπ = const v⌝ ∗ llctx_interp L qL ∗ ty.(ty_shr) vπ d κ tid l).
-
-Definition reall `{!typeG Σ} {𝔄l 𝔅l} E L (tyl: typel 𝔄l)
-    (fl: plist2 (λ 𝔄 𝔅, 𝔄 → 𝔅) 𝔄l 𝔅l) : Prop :=
-  HForall_1' (λ _ _ ty f, real E L ty f) tyl fl.
-
-Section real.
-  Context `{!typeG Σ}.
-
-  Lemma simple_type_real {𝔄 𝔅} (st: simple_type 𝔄) (f: _ → 𝔅) E L :
-    (∀F qL vπ d tid vl, ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗
-      st.(st_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=>
-        ⌜∃v, f ∘ vπ = const v⌝ ∗ llctx_interp L qL ∗ st.(st_own) vπ d tid vl) →
-    real E L st f.
-  Proof.
-    move=> H. split; iIntros "*%"; [by iApply H|].
-    iIntros "LFT E L (%& bor & st) !>!>". iMod (H with "LFT E L st") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >($&$&?) !>". iExists _. iFrame.
-  Qed.
-
-  Lemma plain_type_real {𝔄} (pt: plain_type 𝔄) E L : real E L pt id.
-  Proof.
-    apply simple_type_real. iIntros "*% _ _ $ (%&%& pt)".
-    iApply step_fupdN_full_intro. iIntros "!>!>". iSplit; iExists _; by [|iFrame].
-  Qed.
-
-  Lemma real_compose {𝔄 𝔅 ℭ} (g: _ → ℭ) (f: 𝔄 → 𝔅) ty E L :
-    real E L ty f → real E L ty (g ∘ f).
-  Proof.
-    move=> [Rlo Rls]. split.
-    - iIntros "*% LFT E L ty". iMod (Rlo with "LFT E L ty") as "Upd"; [done|].
-      iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%Eq &$&$) !%".
-      move: Eq=> [b Eq]. exists (g b). fun_ext=>/= ?. f_equal. apply (equal_f Eq).
-    - iIntros "*% LFT E L ty". iMod (Rls with "LFT E L ty") as "Upd"; [done|].
-      iIntros "!>!>". iApply (step_fupdN_wand with "Upd"). iIntros ">(%Eq &$&$) !%".
-      move: Eq=> [b Eq]. exists (g b). fun_ext=>/= ?. f_equal. apply (equal_f Eq).
-  Qed.
-
-  Lemma real_eq {𝔄 𝔅} (f g: 𝔄 → 𝔅) ty E L :
-    real E L ty f → f = g → real E L ty g.
-  Proof. by move=> ?<-. Qed.
-
-  (** List *)
-
-  Lemma reall_nil E L : reall (𝔅l := []) E L +[] -[].
-  Proof. constructor. Qed.
-
-  Lemma reall_cons {𝔄 𝔅 𝔄l 𝔅l} ty tyl (f: 𝔄 → 𝔅) (fl: plist2 _ 𝔄l 𝔅l) E L :
-    real E L ty f → reall E L tyl fl →
-    reall E L (ty +:: tyl) (f -:: fl: plist2 (λ 𝔄 𝔅, 𝔄 → 𝔅) (_::_) (_::_)).
-  Proof. by constructor. Qed.
-End real.
-
 (** * Subtyping *)
 
 Definition type_incl `{!typeG Σ} {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅) (f: 𝔄 → 𝔅)
   : iProp Σ :=
   ⌜ty.(ty_size) = ty'.(ty_size)⌝ ∗ (ty_lft ty' ⊑ ty_lft ty) ∗
-  (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl -∗ ty'.(ty_own) (f ∘ vπ) d tid vl) ∗
-  (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l -∗ ty'.(ty_shr) (f ∘ vπ) d κ tid l).
+  (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl -∗ ty'.(ty_own) (f vπ) d tid vl) ∗
+  (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l -∗ ty'.(ty_shr) (f vπ) d κ tid l).
 Global Instance: Params (@type_incl) 4 := {}.
 
 Definition subtype `{!typeG Σ} {𝔄 𝔅} E L (ty: type 𝔄) (ty': type 𝔅) (f: 𝔄 → 𝔅)
@@ -931,8 +829,8 @@ Section subtyping.
     eqtype E L ty ty' f g ↔
     ∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜ty.(ty_size) = ty'.(ty_size)⌝ ∗ ty_lft ty ≡ₗ ty_lft ty' ∗
-      (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl ↔ ty'.(ty_own) (f ∘ vπ) d tid vl) ∗
-      (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ↔ ty'.(ty_shr) (f ∘ vπ) d κ tid l)).
+      (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl ↔ ty'.(ty_own) (f vπ) d tid vl) ∗
+      (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ↔ ty'.(ty_shr) (f vπ) d κ tid l)).
   Proof.
     split.
     - iIntros ([Sub Sub'] ?) "L". iDestruct (Sub with "L") as "#Sub".
@@ -942,13 +840,13 @@ Section subtyping.
       iSplit; iIntros "!>*"; iSplit; iIntros "Res";
       [by iApply "InOwn"| |by iApply "InShr"|];
       [iDestruct ("InOwn'" with "Res") as "?"|iDestruct ("InShr'" with "Res") as "?"];
-      by rewrite compose_assoc semi_iso.
+      change (g (f vπ)) with ((g ∘ f) vπ); by rewrite semi_iso.
     - move=> Eqt. split; iIntros (?) "L";
       iDestruct (Eqt with "L") as "#Eqt"; iIntros "!> #E";
       iDestruct ("Eqt" with "E") as (?) "[[??][EqOwn EqShr]]";
       do 2 (iSplit; [done|]); iSplit; iIntros "!>* X";
       [by iApply "EqOwn"|by iApply "EqShr"| |]; [iApply "EqOwn"|iApply "EqShr"];
-      by rewrite compose_assoc semi_iso.
+      change (f (g vπ)) with ((f ∘ g) vπ); by rewrite semi_iso.
   Qed.
 
   Lemma eqtype_id_unfold {𝔄} E L (ty ty': type 𝔄) :
@@ -1089,7 +987,7 @@ Section subtyping.
 
   Lemma type_incl_simple_type {𝔄 𝔅} f (st: simple_type 𝔄) (st': simple_type 𝔅):
     st.(st_size) = st'.(st_size) → ty_lft st' ⊑ ty_lft st -∗
-    □ (∀vπ d tid vl, st.(st_own) vπ d tid vl -∗ st'.(st_own) (f ∘ vπ) d tid vl) -∗
+    □ (∀vπ d tid vl, st.(st_own) vπ d tid vl -∗ st'.(st_own) (f vπ) d tid vl) -∗
     type_incl st st' f.
   Proof.
     move=> ?. iIntros "#InLft #InOwn". do 2 (iSplit; [done|]).
@@ -1100,7 +998,7 @@ Section subtyping.
   Lemma subtype_simple_type {𝔄 𝔅} E L f (st: simple_type 𝔄) (st': simple_type 𝔅) :
     (∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜st.(st_size) = st'.(st_size)⌝ ∗ ty_lft st' ⊑ ty_lft st ∗
-      (∀vπ d tid vl, st.(st_own) vπ d tid vl -∗ st'.(st_own) (f ∘ vπ) d tid vl))) →
+      (∀vπ d tid vl, st.(st_own) vπ d tid vl -∗ st'.(st_own) (f vπ) d tid vl))) →
     subtype E L st st' f.
   Proof.
     move=> Sub ?. iIntros "L". iDestruct (Sub with "L") as "#Incl".
@@ -1112,19 +1010,18 @@ Section subtyping.
 
   Lemma type_incl_plain_type {𝔄 𝔅} f (pt: plain_type 𝔄) (pt': plain_type 𝔅):
     pt.(pt_size) = pt'.(pt_size) → ty_lft pt' ⊑ ty_lft pt -∗
-    □ (∀v tid vl, pt.(pt_own) v tid vl -∗ pt'.(pt_own) (f v) tid vl) -∗
+    □ (∀vπ tid vl, pt.(pt_own) vπ tid vl -∗ pt'.(pt_own) (f vπ) tid vl) -∗
     type_incl pt pt' f.
   Proof.
     move=> ?. iIntros "#InLft #InOwn". do 2 (iSplit; [done|]). iSplit; iIntros "!>*/=".
-    - iIntros "[%v[->?]]". iExists (f v). iSplit; [done|]. by iApply "InOwn".
-    - iIntros "[%vl[Bor pt]]". iExists vl. iFrame "Bor". iNext.
-      iDestruct "pt" as (v->) "?". iExists (f v). iSplit; [done|]. by iApply "InOwn".
+    - iIntros "?". by iApply "InOwn".
+    - iIntros "[%vl[Bor pt]]". iExists vl. iFrame "Bor". iNext. by iApply "InOwn".
   Qed.
 
   Lemma subtype_plain_type {𝔄 𝔅} E L f (pt: plain_type 𝔄) (pt': plain_type 𝔅) :
     (∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜pt.(pt_size) = pt'.(pt_size)⌝ ∗ ty_lft pt' ⊑ ty_lft pt ∗
-      (∀v tid vl, pt.(pt_own) v tid vl -∗ pt'.(pt_own) (f v) tid vl))) →
+      (∀vπ tid vl, pt.(pt_own) vπ tid vl -∗ pt'.(pt_own) (f vπ) tid vl))) →
     subtype E L pt pt' f.
   Proof.
     move=> Sub ?. iIntros "L". iDestruct (Sub with "L") as "#Sub".
@@ -1232,15 +1129,13 @@ End type_util.
 
 Global Hint Resolve ty_outlives_E_elctx_sat tyl_outlives_E_elctx_sat : lrust_typing.
 Global Hint Resolve resolve'_post | 5 : lrust_typing.
-Global Hint Resolve resolvel_nil resolve'_just plain_type_real reall_nil
-  eqtype_refl subtypel_nil eqtypel_nil : lrust_typing.
+Global Hint Resolve resolvel_nil resolve'_just eqtype_refl subtypel_nil eqtypel_nil : lrust_typing.
 (* We use [Hint Extern] instead of [Hint Resolve] here, because
   [resolvel_cons], [reall_cons], [subtypel_cons] and [eqtypel_cons]
   work with [apply] but not with [simple apply] *)
 Global Hint Extern 0 (subtype _ _ ?ty ?ty' _) => unify ty ty'; apply: subtype_refl : lrust_typing.
 Global Hint Extern 0 (resolvel _ _ _ _) => apply resolvel_cons : lrust_typing.
-Global Hint Extern 0 (reall _ _ _ _) => apply reall_cons : lrust_typing.
 Global Hint Extern 0 (subtypel _ _ _ _ _) => apply subtypel_cons : lrust_typing.
 Global Hint Extern 0 (eqtypel _ _ _ _ _ _) => apply eqtypel_cons : lrust_typing.
 
-Global Hint Opaque resolve resolve' real subtype eqtype : lrust_typing.
+Global Hint Opaque resolve resolve' subtype eqtype : lrust_typing.

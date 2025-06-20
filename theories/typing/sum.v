@@ -76,25 +76,6 @@ Section sum.
     iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I with "LFT ↦") as "?"; [done|].
     iModIntro. iExists i, vπ'. iSplit; [done|]. iFrame.
   Qed.
-  Next Obligation.
-    move=> *. iIntros "#LFT #?". iDestruct 1 as (i vπ' vl' vl'' (->&->&->)) "ty".
-    iIntros "κ". iMod (ty_own_proph with "LFT [] ty κ") as "Upd"; [done| |].
-    { iApply lft_incl_trans; by [|iApply ty_lfts_lookup_incl]. }
-    iModIntro. iApply (step_fupdN_wand with "Upd"). iMod 1 as (ξl q' ?) "[ξl Toty]".
-    iModIntro. iExists ξl, q'. iSplit.
-    - iPureIntro. by apply proph_dep_constr.
-    - iIntros "{$ξl}ξl". iMod ("Toty" with "ξl") as "[?$]".
-      iModIntro. iExists i, vπ', vl', vl''. by iSplit.
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "#LFT #In #? (%i & %vπ' &->& Bor & ty) κ".
-    iMod (ty_shr_proph with "LFT In [] ty κ") as "Upd"; [done| |].
-    { iApply lft_incl_trans; by [|iApply ty_lfts_lookup_incl]. }
-    iIntros "!>!>". iApply (step_fupdN_wand with "Upd"). iMod 1 as (ξl q' ?) "[ξl Toκ]".
-    iModIntro. iExists ξl, q'. iSplit.
-    - iPureIntro. by apply proph_dep_constr.
-    - iIntros "{$ξl}ξl". by iMod ("Toκ" with "ξl").
-  Qed.
 
   Global Instance xsum_ty_ne {𝔄 𝔄l} : NonExpansive (@xsum_ty 𝔄 𝔄l).
   Proof.
