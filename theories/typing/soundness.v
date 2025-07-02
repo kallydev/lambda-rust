@@ -53,10 +53,9 @@ Section type_soundness.
     clear Hrtc Hmain main. iIntros (main) "Hmain".
     iDestruct "Hmain" as ([vπ []]) "/= (Htl & ? & [Hmain _] & ?)".
     iDestruct "Hmain" as (??) "(EQ & ? & Hmain)". rewrite eval_path_of_val.
-    iDestruct "EQ" as %[= <-]. iDestruct "Hmain" as (?) "/= (-> & Hmain)".
-    iDestruct "Hmain" as (f k _ e ?) "(EQ & Hmain)". iDestruct "EQ" as %[= ->].
-    wp_rec.
-    iMod (lft_create with "LFT") as (ϝ) "Hϝ"; first done.
+    iDestruct "EQ" as %[= <-].
+    iDestruct "Hmain" as (f k ? e ?) "(EQ & Hmain)". iDestruct "EQ" as %[= ->].
+    wp_rec. iMod (lft_create with "LFT") as (ϝ) "Hϝ"; first done.
     iApply ("Hmain" $! () ϝ exit_cont -[] tid -[] (λ π _, True) with "LFT TIME PROPH UNIQ [] Htl [Hϝ] [] [$] [$]").
     { by rewrite /elctx_interp /=. }
     { rewrite /llctx_interp /=. iSplit; last done. iExists ϝ. iFrame. by rewrite /= left_id. }

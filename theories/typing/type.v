@@ -8,7 +8,7 @@ From lrust.typing Require Export uniq_cmra.
 From lrust.typing Require Export lft_contexts.
 Set Default Proof Using "Type".
 
-Implicit Type (𝔄 𝔅 ℭ: syn_type) (𝔄l 𝔅l: syn_typel).
+Implicit Type (𝔄 𝔅 ℭ: syn_type).
 
 Class typeG Σ := TypeG {
   type_lrustGS :: lrustGS Σ;
@@ -57,7 +57,7 @@ Record type `{!typeG Σ} 𝔄 := {
     *)
   ty_share E vπ d κ l tid q : ↑lftN ⊆ E → lft_ctx -∗
     κ ⊑ lft_intersect_list ty_lfts -∗ &{κ} (l ↦∗: ty_own vπ d tid) -∗ q.[κ]
-    ={E}=∗ |={E}▷=>^d ty_shr vπ d κ tid l ∗ q.[κ];
+    ={E}=∗ |={E}▷=>^d |={E}=> ty_shr vπ d κ tid l ∗ q.[κ];
 }.
 Global Existing Instance ty_shr_persistent.
 Global Instance: Params (@ty_size) 3 := {}.
@@ -1131,7 +1131,7 @@ Global Hint Resolve ty_outlives_E_elctx_sat tyl_outlives_E_elctx_sat : lrust_typ
 Global Hint Resolve resolve'_post | 5 : lrust_typing.
 Global Hint Resolve resolvel_nil resolve'_just eqtype_refl subtypel_nil eqtypel_nil : lrust_typing.
 (* We use [Hint Extern] instead of [Hint Resolve] here, because
-  [resolvel_cons], [reall_cons], [subtypel_cons] and [eqtypel_cons]
+  [resolvel_cons], [subtypel_cons] and [eqtypel_cons]
   work with [apply] but not with [simple apply] *)
 Global Hint Extern 0 (subtype _ _ ?ty ?ty' _) => unify ty ty'; apply: subtype_refl : lrust_typing.
 Global Hint Extern 0 (resolvel _ _ _ _) => apply resolvel_cons : lrust_typing.

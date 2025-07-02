@@ -15,9 +15,9 @@ Section sum.
 
   Lemma split_mt_sum {𝔄l} (tyl: typel 𝔄l) vπ d l tid :
     (l ↦∗: λ vl, ∃i vπ' vl' vl'',
-      ⌜vπ = pinj i ∘ vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
+      ⌜vπ = pinj i vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
       (tyl +!! i).(ty_own) vπ' d tid vl') ⊣⊢
-    ∃i vπ', ⌜vπ = pinj i ∘ vπ'⌝ ∗
+    ∃i vπ', ⌜vπ = pinj i vπ'⌝ ∗
       (l ↦ #i ∗ (l +ₗ S (tyl +!! i).(ty_size)) ↦∗: is_sum_pad i tyl) ∗
       (l +ₗ 1) ↦∗: (tyl +!! i).(ty_own) vπ' d tid.
   Proof. iSplit.
@@ -48,11 +48,11 @@ Section sum.
     ty_size := S (max_ty_size tyl);
     ty_lfts := tyl_lfts tyl;  ty_E := tyl_E tyl;
 
-    ty_own vπ d tid vl := ∃i (vπ': proph ((𝔄 :: 𝔄l) !!ₗ i)) vl' vl'',
-      ⌜vπ = pinj i ∘ vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
+    ty_own vπ d tid vl := ∃i (vπ': ((𝔄 :: 𝔄l) !!ₗ i)) vl' vl'',
+      ⌜vπ = pinj i vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
       (tyl +!! i).(ty_own) vπ' d tid vl';
 
-    ty_shr vπ d κ tid l := ∃i (vπ': proph ((𝔄 :: 𝔄l) !!ₗ i)), ⌜vπ = pinj i ∘ vπ'⌝ ∗
+    ty_shr vπ d κ tid l := ∃i (vπ': ((𝔄 :: 𝔄l) !!ₗ i)), ⌜vπ = pinj i vπ'⌝ ∗
       &frac{κ} (λ q, l ↦{q} #i ∗
         (l +ₗ S (tyl +!! i).(ty_size)) ↦∗{q}: is_sum_pad i tyl) ∗
       (tyl +!! i).(ty_shr) vπ' d κ tid (l +ₗ 1)
@@ -221,25 +221,6 @@ Section typing.
     HForall (λ _ ty, resolve E L ty (const (const True))) tyl → resolve E L (Σ! tyl) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  (* TODO: [VL] real: To be removed *)
-  Lemma xsum_real {𝔄 𝔄l 𝔅 𝔅l} E L (tyl: typel (𝔄 :: 𝔄l)) (fl: plist2 _ (𝔄 :: 𝔄l) (𝔅 :: 𝔅l)) :
-    reall E L tyl fl → real (𝔅 := Σ! _ _) E L (Σ! tyl) (psum_map fl).
-  Proof.
-    (* move=> Rl. split. *)
-    (* - iIntros "*% LFT E L (%i &%&%&%&[->%]&ty)". eapply HForall_1'_lookup in Rl. *)
-    (*   iMod (proj1 Rl with "LFT E L ty") as "Upd"; [done|]. *)
-    (*   iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%Eq &$&?) !>". *)
-    (*   iSplit; last first. { iExists _, _, _, _. by iFrame. } *)
-    (*   iPureIntro. move: Eq=> [b Eq]. exists (pinj _ b). fun_ext=>/= π. *)
-    (*   move: (equal_f Eq π)=>/= <-. by rewrite psum_map_pinj. *)
-    (* - iIntros "*% LFT E L (%&%&->&?& ty)". eapply HForall_1'_lookup in Rl. *)
-    (*   iMod (proj2 Rl with "LFT E L ty") as "Upd"; [done|]. iIntros "!>!>". *)
-    (*   iApply (step_fupdN_wand with "Upd"). iIntros ">(%Eq &$&?) !>". *)
-    (*   iSplit; last first. { iExists _, _. by iFrame. } *)
-    (*   iPureIntro. move: Eq=> [b Eq]. exists (pinj _ b). fun_ext=>/= π. *)
-    (*   move: (equal_f Eq π)=>/= <-. by rewrite psum_map_pinj. *)
-  Admitted.
-
   Lemma xsum_subtype {𝔄 𝔄l 𝔅 𝔅l} E L (tyl: typel (𝔄 :: 𝔄l)) (tyl': typel (𝔅 :: 𝔅l)) fl :
     subtypel E L tyl tyl' fl → subtype E L (Σ! tyl) (Σ! tyl') (psum_map fl).
   Proof.
@@ -263,14 +244,13 @@ Section typing.
     iSplit; iModIntro; iIntros "*".
     - unfold ty_own, xsum_ty.
       iDestruct 1 as (i vπ' vl' vl'' (->&->&->)) "?".
-      iExists (fin_renew_by_plist2 fl i), (_ ∘ vπ'), vl', vl''. rewrite EqSz. iSplit.
-      { iPureIntro. split; [|by rewrite fin_to_nat_fin_renew]. fun_ext=> ?.
-        unfold compose. by rewrite psum_map_pinj. }
+      iExists (fin_renew_by_plist2 fl i), (_ vπ'), vl', vl''. rewrite EqSz. iSplit.
+      { iPureIntro. split; [|by rewrite fin_to_nat_fin_renew]. by rewrite psum_map_pinj. }
       iDestruct ("InTyl" $! i) as (_) "[_[InOwn _]]". by iApply "InOwn".
     - iDestruct 1 as (i vπ' ->) "[??]".
-      iExists (fin_renew_by_plist2 fl i), (fl -2!! i ∘ vπ').
+      iExists (fin_renew_by_plist2 fl i), _.
       rewrite /is_sum_pad EqSz. iDestruct ("InTyl" $! i) as (->) "[_[_ InShr]]".
-      iSplit. { iPureIntro. fun_ext=> ?. unfold compose. by rewrite psum_map_pinj. }
+      iSplit. { iPureIntro. by rewrite psum_map_pinj. }
       iSplit; [by rewrite fin_to_nat_fin_renew|by iApply "InShr"].
   Qed.
 
@@ -283,4 +263,4 @@ Section typing.
 End typing.
 
 Global Hint Resolve xsum_resolve | 5 : lrust_typing.
-Global Hint Resolve xsum_resolve_just xsum_real xsum_subtype xsum_eqtype: lrust_typing.
+Global Hint Resolve xsum_resolve_just xsum_subtype xsum_eqtype: lrust_typing.

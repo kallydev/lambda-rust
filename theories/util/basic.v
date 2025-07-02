@@ -2,6 +2,17 @@ Require Export Equality FunctionalExtensionality.
 From iris.algebra Require Import ofe.
 From iris.proofmode Require Import proofmode.
 
+(** * Utility for general use *)
+
+Lemma const_inj {A B} `{Inhabited B} (x y: A) : @const A B x = @const A B y ↔ x = y.
+Proof.
+  have b: B; [ apply inhabitant |].
+  split; intros Eq.
+  - change x with ((const x) b). by rewrite Eq.
+  - by f_equal.
+Qed.
+
+
 (** * Utility for Point-Free Style *)
 
 Ltac fun_ext := apply functional_extensionality.

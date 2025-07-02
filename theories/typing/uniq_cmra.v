@@ -150,12 +150,11 @@ Proof.
   iDestruct (vo_vo2 with "Vo2") as "[$?]". iLeft. iFrame.
 Qed.
 
-Lemma uniq_resolve ξ ζl q vπ d vπ' d' E : ↑prophN ⊆ E → vπ ./ ζl →
-  proph_ctx -∗ .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' -∗ q:+[ζl] ={E}=∗
-    ⟨π, π ξ = vπ π⟩ ∗ .PC[ξ] vπ d ∗ q:+[ζl].
+Lemma uniq_resolve ξ vπ d vπ' d' E : ↑prophN ⊆ E → vπ ./ [] →
+  proph_ctx -∗ .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' ={E}=∗ ⟨π, π ξ = vπ π⟩ ∗ .PC[ξ] vπ d.
 Proof.
-  iIntros (??) "PROPH Vo Pc ζl". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]".
-  iMod (proph_resolve with "PROPH ξ ζl") as "[#? $]"; [done|done|].
+  iIntros (??) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]".
+  iMod (proph_resolve _ _ vπ _ 1 with "PROPH ξ []") as "[#? ?]"; [ done.. |].
   iModIntro. iSplitR; [done|]. iRight. iSplitL; [by iExists vπ, d|].
   by iApply proph_eqz_obs.
 Qed.

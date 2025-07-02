@@ -3,7 +3,7 @@ From lrust.typing Require Import lft_contexts mod_ty function programs.
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 (* [never] is also used for the base case of the fixpoint type. *)
 

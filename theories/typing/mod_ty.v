@@ -2,7 +2,7 @@ From lrust.util Require Import basic.
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅 ℭ: syn_type.
+Implicit Type (𝔄 𝔅 ℭ: syn_type).
 
 Section mod_ty.
   Context `{!typeG Σ}.
@@ -40,7 +40,7 @@ Section mod_ty.
     iMod (bor_exists_tok with "LFT Bor κ") as (vπ) "[Bor κ]"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ") as "(>-> & Bor & κ)"; [done|].
     iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> [? $]". iExists vπ. by iSplit.
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> >[? $] !>". iExists vπ. by iSplit.
   Qed.
 
   Global Instance mod_ty_ne {𝔄 𝔅} (f: 𝔄 → 𝔅) : NonExpansive (mod_ty f).

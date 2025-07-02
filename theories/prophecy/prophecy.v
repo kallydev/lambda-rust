@@ -7,6 +7,8 @@ From iris.base_logic Require Import invariants.
 From lrust.util Require Import basic vector discrete_fun.
 From lrust.prophecy Require Export syn_type.
 
+Implicit Type (𝔄: syn_type).
+
 (** * Basic Notions *)
 
 Record proph_var := PrVar { pv_ty: syn_type; pv_id: positive }.
@@ -184,7 +186,7 @@ Proof. exists (inhabitant ! L). by apply proph_ok_modify_sat. Qed.
 
 (** * Prophecy Camera *)
 
-Local Definition proph_itemR (𝔄: syn_type) :=
+Local Definition proph_itemR 𝔄 :=
   csumR fracR (agreeR (leibnizO (proph 𝔄))).
 Local Definition proph_gmapUR 𝔄 := gmapUR positive (proph_itemR 𝔄).
 Local Definition proph_smryUR := discrete_funUR proph_gmapUR.

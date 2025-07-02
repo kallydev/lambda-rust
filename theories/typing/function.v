@@ -3,7 +3,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import own programs cont.
 Set Default Proof Using "Type".
 
-Implicit Type (𝔄 𝔅: syn_type) (𝔄l 𝔅l: syn_typel).
+Implicit Type (𝔄 𝔅: syn_type) (𝔄l 𝔅l: syn_typel) (𝔄b 𝔅b: syn_typeb) (𝔄bl 𝔅bl: syn_typebl).
 
 Fixpoint subst_plv {𝔄l} (bl: plistc binder 𝔄l) (vl: plistc val 𝔄l) (e: expr) : expr :=
   match 𝔄l, bl, vl with
@@ -55,23 +55,18 @@ Section fn.
     apply (ty_outlives_E_elctx_sat_mono ϝ'); solve_typing.
   Qed.
 
-  Definition tr_ret {𝔄} : predl_trans' [𝔄] 𝔄 := λ post '-[a], post a.
+  Definition tr_ret {𝔄} : predbl_trans' [(𝔄, false)] 𝔄 := λ post '-[a], post a.
 
-  Program Definition fn (fp: A → fn_params) (tr: proph (predl_trans' 𝔄l 𝔅)) : type (unitₛ) :=
-    {| (* FIXME : The definition of ty_lfts is less restrictive than the one
-          used in Rust. In Rust, the type of parameters are taken into account
-          for well-formedness, and all the liftime constrains relating a
-          generalized liftime are ignored. For simplicity, we ignore all of
-          them, but this is not very faithful. *)
-      pt_size := 1;
+  Program Definition fn (fp: A → fn_params) (tr: proph (pred' 𝔅 → predl 𝔄l)) : type (unitₛ) :=
+    {| pt_size := 1;
       pt_own _ tid vl := tc_opaque
         (∃fb kb (bl: plistc _ _) e H, ⌜vl = [@RecV fb (kb :: bl) e H]⌝ ∗
           ▷ □ ∀x ϝ k (wl: plistc _ _),
             typed_body (fp_E (fp x) ϝ) [ϝ ⊑ₗ []]
               [k ◁cont{[ϝ ⊑ₗ []], λ v: vec _ 1, +[vhd v ◁ box (fp x).(fp_oty)] } (λ _, tr_ret)]
-              (hzip_with (λ _ ty (w: val), w ◁ box ty) (fp x).(fp_ityl) wl)
+              (htrans (hzip_with (λ _ ty (w: val), w ◁ box ty) (fp x).(fp_ityl) wl))
               (subst' fb (RecV fb (kb :: bl) e) $ subst' kb k $ subst_plv bl wl e)
-              tr)
+              (λ π post vπl, tr π post (ptrans' vπl)))
     |}%I.
   Next Obligation. rewrite /tc_opaque. apply _. Qed.
   Next Obligation. move=> *. by iDestruct 1 as (?????->) "?". Qed.
@@ -211,7 +206,8 @@ Section typing.
     iIntros (x ϝ ? wl' ? aπl' postπ') "!> LFT TIME PROPH UNIQ #Efp' Na L C T Obs".
     rewrite subst_plv_renew. set wl := plistc_renew _ wl'.
     iDestruct ("Big" with "[$E $Efp']") as "(Efp & InIl & InO)".
-    iApply ("fn" $! _ _ _ _ _ (plist_map fl aπl') (λ π b, postπ' π (g b))
+    iApply ("fn" $! _ _ _ _ _ (ptrans (F := λ 𝔄, (𝔄, false)) (G := tctx_elt_type) (plist_map fl (ptrans' aπl')))
+              (λ π b, postπ' π (g b))
       with "LFT TIME PROPH UNIQ Efp Na L [C] [T] [Obs]").
     - rewrite !cctx_interp_singleton. iRevert "InO C". iClear "#".
       iIntros "#(_&_& InO &_) C". iIntros (?[??]) "Na L /=[(%&%&%& ⧖ & oty) _] Obs".
@@ -224,7 +220,7 @@ Section typing.
       iIntros (????[]?[][]) "/= #[(_&_& In &_) ?] [t ?]".
       iSplitL "t"; [|by iApply FIX]. iDestruct "t" as (???) "[⧖ ?]".
       iExists _, _. iSplit; [done|]. iFrame "⧖". by iApply "In".
-    - iApply proph_obs_eq; [|done]=>/= ?. rewrite Tr. f_equal.
+    - iApply proph_obs_eq; [|done]=>/= ?. by rewrite Tr ptrans_ptrans'_id.
   Qed.
 
   Lemma fn_subtype_specialize {A B 𝔄l 𝔅} (σ: A → B)
@@ -238,9 +234,10 @@ Section typing.
 
   Local Lemma wp_app_hasty_box {𝔄l} vl r (f: val)
     (pl: plistc _ 𝔄l) tyl vπl tid (Φ: val → iProp Σ) :
-    tctx_interp tid (hzip_with (λ _ ty q, q ◁ box ty) tyl pl) vπl -∗
+    tctx_interp tid
+      (htrans (hzip_with (λ _ ty q, q ◁ box ty) tyl pl)) vπl -∗
     (∀wl: plistc _ _,
-      tctx_interp tid (hzip_with (λ _ ty (w: val), w ◁ box ty) tyl wl) vπl -∗
+      tctx_interp tid (htrans (hzip_with (λ 𝔄 ty (w: val), TCtx_hasty (𝔄 := 𝔄) w (box ty)) tyl wl)) vπl -∗
       WP f (of_val r :: map of_val (vl ++ wl)) {{ Φ }}) -∗
     WP f (of_val r :: map of_val vl ++ pl) {{ Φ }}.
   Proof.
@@ -264,8 +261,8 @@ Section typing.
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
     na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
     tctx_elt_interp tid (p ◁ fn fp trπ) phd -∗
-    tctx_interp tid (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql') vπl -∗
-    ⟨π, trπ π (postπ π) vπl⟩ -∗
+    tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vπl -∗
+    ⟨π, trπ π (postπ π) (ptrans' vπl)⟩ -∗
     (∀(ret: val) wπ, na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
       tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π wπ⟩ -∗
       WP k [of_val ret] {{ _, cont_postcondition }}) -∗
@@ -300,8 +297,8 @@ Section typing.
     (∀ϝ, elctx_sat (map (λ κ, ϝ ⊑ₑ κ) κl ++ E) [] (fp_E (fp x) ϝ)) →
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
     qκl.[lft_intersect_list κl] -∗ tctx_elt_interp tid (p ◁ fn fp trπ) phd -∗
-    tctx_interp tid (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql') vπl -∗
-    ⟨π, trπ π (postπ π) vπl⟩ -∗
+    tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vπl -∗
+    ⟨π, trπ π (postπ π) (ptrans' vπl)⟩ -∗
     (∀(ret: val) wπ, na_own tid ⊤ -∗ qκl.[lft_intersect_list κl] -∗
       tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π wπ⟩ -∗
       WP k [of_val ret] {{ _, cont_postcondition }}) -∗
@@ -317,12 +314,12 @@ Section typing.
       trp trk tri E L (C: cctx 𝔉) (T: tctx ℭl) (T': tctx 𝔇l) (Tk: vec val 1 → tctx 𝔈l) :
     IntoPlistc ql ql' → Forall (lctx_lft_alive E L) L.*1 →
     tctx_extract_ctx E L (p ◁ fn fp trp +::
-      hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql') T T' trx →
+      htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) T T' trx →
     (∀ϝ, elctx_sat (map (λ κ, ϝ ⊑ₑ κ) L.*1 ++ E) L (fp_E (fp x) ϝ)) →
     k ◁cont{L, Tk} trk ∈ C →
     (∀ret: val, tctx_incl E L (ret ◁ box (fp x).(fp_oty) +:: T') (Tk [#ret]) tri) →
     ⊢ typed_body E L C T (call: p ql → k) (λ π, (trx π) ∘ (λ post '(_ -:: adl),
-      let '(al, dl) := psep adl in trp π (λ b: 𝔅, tri π (trk π post) (b -:: dl)) al)).
+      let '(al, dl) := psep adl in trp π (λ b: 𝔅, tri π (trk π post) (b -:: dl)) (ptrans' al))).
   Proof.
     move=> ? Alv ??? InTk. iApply typed_body_tctx_incl; [done|].
     iIntros (?[? adπl]postπ). move: (papp_ex adπl)=> [aπl[dπl->]].
@@ -342,12 +339,12 @@ Section typing.
                      `{!IntoPlistc ql ql', !Closed (b :b: []) e, !Closed [] p} :
     TCForall (Closed []) ql → Forall (lctx_lft_alive E L) L.*1 →
     tctx_extract_ctx E L (p ◁ fn fp tr +::
-      hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql') T T' trx →
+      htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) T T' trx →
     (∀ϝ, elctx_sat (map (λ κ, ϝ ⊑ₑ κ) L.*1 ++ E) L (fp_E (fp x) ϝ)) →
     (∀ret: val, typed_body E L C
       (ret ◁ box (fp x).(fp_oty) +:: T') (subst' b ret e) tr') -∗
     typed_body E L C T (letcall: b := p ql in e) (λ π, (trx π) ∘ (λ post '(_ -:: adl),
-      let '(al, dl) := psep adl in tr π (λ b, tr' π post (b -:: dl)) al)).
+      let '(al, dl) := psep adl in tr π (λ b, tr' π post (b -:: dl)) (ptrans' al))).
   Proof.
     move=> Clql ???. iIntros "e". iApply type_cont_norec.
     - (* TODO : make [solve_closed] work here. *)
@@ -380,9 +377,9 @@ Section typing.
     (∀x ϝ (f: val) k (wl: plistc _ 𝔄l),
         ⊢ typed_body (fp_E (fp x) ϝ) [ϝ ⊑ₗ []]
             [k ◁cont{[ϝ ⊑ₗ []], λ v: vec _ 1, +[vhd v ◁ box (fp x).(fp_oty)] } (λ _, tr_ret)]
-            (f ◁ fn fp tr +:: hzip_with (λ _ ty (v: val), v ◁ box ty) (fp x).(fp_ityl) wl)
+            (f ◁ fn fp tr +:: htrans (hzip_with (λ _ ty (v: val), v ◁ box ty) (fp x).(fp_ityl) wl))
             (subst' fb f $ subst "return" k $ subst_plv bl' wl e)
-            (λ π post '(_ -:: al), tr π post al)%type) →
+            (λ π post '(_ -:: al), tr π post (ptrans' al))%type) →
     typed_val (fnrec: fb bl := e)%V (fn fp tr) tt.
   Proof.
     move: Cl. rewrite Into. iIntros (? Body ?????) "_ _ _ _ _ $$ _ Obs".
@@ -400,8 +397,8 @@ Section typing.
     (∀x ϝ k (wl: plistc _ 𝔄l),
         ⊢ typed_body (fp_E (fp x) ϝ) [ϝ ⊑ₗ []]
             [k ◁cont{[ϝ ⊑ₗ []], λ v: vec _ 1, +[vhd v ◁ box (fp x).(fp_oty)] } (λ _, tr_ret)]
-            (hzip_with (λ _ ty (v: val), v ◁ box ty) (fp x).(fp_ityl) wl)
-            (subst "return" k $ subst_plv bl' wl e) tr) →
+            (htrans (hzip_with (λ _ ty (v: val), v ◁ box ty) (fp x).(fp_ityl) wl))
+            (subst "return" k $ subst_plv bl' wl e) (λ π post vπl, tr π post (ptrans' vπl))) →
     typed_val (fn: bl := e)%V (fn fp tr) tt.
   Proof.
     move=> Body. eapply type_fnrec; [apply _|]=> *.

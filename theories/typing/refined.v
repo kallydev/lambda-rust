@@ -3,7 +3,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import type_context own shr_bor.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅 ℭ: syn_type.
+Implicit Type (𝔄 𝔅 ℭ: syn_type).
 
 Section refined.
   Context `{!typeG Σ}.

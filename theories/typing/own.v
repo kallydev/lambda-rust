@@ -3,7 +3,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import uninit type_context programs.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section own.
   Context `{!typeG Σ}.
@@ -79,7 +79,7 @@ Section own.
     iMod (bor_later_tok with "LFT Bor κ") as "Bor"; [done|].
     iIntros "!>!>!>". iMod "Bor" as "[Bor κ]".
     iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> [?$]". iExists _. iFrame.
+    iApply (step_fupdN_wand with "Upd"). iIntros "!> >[?$] !>". iExists _. iFrame.
   Qed.
 
   Global Instance own_ne {𝔄} n : NonExpansive (@own_ptr 𝔄 n).

@@ -35,8 +35,7 @@ Section uniq_array_util.
     lft_ctx -∗ proph_ctx -∗ κ ⊑ ty_lft ty -∗ elctx_interp E -∗ llctx_interp L q -∗
     ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i))
       ={F}=∗ |={F}▷=>^(S d) |={F}=>
-      let φπ π := lforall (λ vπξi,
-        let ξ := PrVar 𝔄 vπξi.2 in π ξ = vπξi.1 π) vπξil in
+      let φπ (π: ∀ x, pv_ty x) := lforall (λ vπξi, π (PrVar 𝔄 vπξi.2) = vπξi.1) vπξil in
       .⟨φπ⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (??) "#LFT #PROPH #In #E L uniqs". iInduction vπξil as [|] "IH" forall (q l).
@@ -47,27 +46,6 @@ Section uniq_array_util.
     simpl. iMod "Upd". iMod "Upd'". iIntros "!>!>!>". iMod "Upd". iMod "Upd'".
     iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ _ with "Upd").
     iIntros "!> [>[Obs $] >[Obs' $]]". by iCombine "Obs Obs'" as "$".
-  Qed.
-
-  Lemma real_big_sepL_uniq_body {𝔄 𝔅} (ty: type 𝔄) n (vπξil: vec _ n)
-      d κ tid l E L (f: _ → 𝔅) q F :
-    lctx_lft_alive E L κ → real E L ty f → ↑lftN ⊆ F →
-    lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-    ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i))
-      ={F}=∗ |={F}▷=>^(S d) |={F}=>
-      ⌜∃v, vapply (vmap ((f ∘.) ∘ fst) vπξil) = const v⌝ ∗ llctx_interp L q ∗
-      ([∗ list] i ↦ vπξi ∈ vπξil, uniq_body ty vπξi.1 vπξi.2 d κ tid (l +ₗ[ty] i)).
-  Proof.
-    iIntros (???) "#LFT #E L uniqs". iInduction vπξil as [|] "IH" forall (q l).
-    { iApply step_fupdN_full_intro. iIntros "!>!>". iFrame "L".
-      iSplit; [|done]. by iExists [#]. }
-    iDestruct "uniqs" as "[uniq uniqs]". iDestruct "L" as "[L L₊]"=>/=.
-    iMod (real_uniq_body with "LFT E L uniq") as "Upd"; [done..|].
-    setoid_rewrite <-shift_loc_assoc_nat. iMod ("IH" with "L₊ uniqs") as "Upd'".
-    simpl. iMod "Upd". iMod "Upd'". iIntros "!>!>!>". iMod "Upd". iMod "Upd'".
-    iCombine "Upd Upd'" as "Upd". iApply (step_fupdN_wand _ _ _ with "Upd").
-    iIntros "!> [>([%v ->]&$&$) >([%vl %Eq]&$&$)] !%". exists (v ::: vl).
-    fun_ext=>/= ?. by rewrite Eq.
   Qed.
 
   Lemma incl_big_sepL_uniq_body {𝔄} (ty ty': type 𝔄) vπξil d κ κ' tid l :
@@ -122,10 +100,10 @@ Section uniq_array_util.
       (vπl: vec _ n) ξil (ty: type 𝔄) d tid l :
     ⧖(S d) -∗
     ([∗ list] vπξi ∈ vzip vπl ξil,
-      .PC[PrVar 𝔄 vπξi.2] vπξi.1 d) -∗
+      .PC[PrVar 𝔄 vπξi.2] (const vπξi.1) d) -∗
     ([∗ list] i ↦ vπ ∈ vπl, (l +ₗ[ty] i) ↦∗: ty.(ty_own) vπ d tid) -∗
     [∗ list] i ↦ vπξi ∈ vzip vπl ξil, ∃vπ' d', ⧖(S d') ∗
-      .PC[PrVar 𝔄 vπξi.2] vπ' d' ∗
+      .PC[PrVar 𝔄 vπξi.2] (const vπ') d' ∗
       (l +ₗ[ty] i) ↦∗: ty.(ty_own) vπ' d' tid.
   Proof.
     iIntros "#⧖ Pcs ↦tys". iInduction vπl as [|] "IH" forall (l); inv_vec ξil=>//= ??.
@@ -135,14 +113,14 @@ Section uniq_array_util.
   Qed.
 
   Lemma split_big_sepL_proph_ctrl_mt_ty_own {𝔄 n}
-      (vπξil: vec (proph 𝔄 * _) n) (ty: type 𝔄) dex tid l :
+      (vπξil: vec (𝔄 * _) n) (ty: type 𝔄) dex tid l :
     proph_ctx -∗ ⧖(S dex) -∗
     ([∗ list] i ↦ vπξi ∈ vπξil, ∃vπ' d', ⧖(S d') ∗
-      .PC[PrVar 𝔄 vπξi.2] vπ' d' ∗
+      .PC[PrVar 𝔄 vπξi.2] (const vπ') d' ∗
       (l +ₗ[ty] i) ↦∗: ty.(ty_own) vπ' d' tid) -∗
     ∃wπl d, ⧖(S d) ∗
       ([∗ list] vπξiwπ ∈ vzip vπξil wπl,
-        (.$ PrVar 𝔄 vπξiwπ.1.2) :== vπξiwπ.2) ∗
+        (.$ PrVar 𝔄 vπξiwπ.1.2) :== const vπξiwπ.2) ∗
       ([∗ list] i ↦ wπ ∈ wπl, (l +ₗ[ty] i) ↦∗: ty.(ty_own) wπ d tid).
   Proof.
     iIntros "#PROPH #⧖ex Pc↦tys". iInduction vπξil as [|] "IH" forall (l).

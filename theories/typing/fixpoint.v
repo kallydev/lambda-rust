@@ -68,8 +68,8 @@ Section S.
   Qed.
   Program Definition own_shr_chain :=
     {| chain_car n := ((Tn (3 + n)).(ty_own), (Tn (3 + n)).(ty_shr)) :
-        prodO (proph 𝔄 -d> nat -d> thread_id -d> list val -d> iPropO Σ)
-          (proph 𝔄 -d> nat -d> lft -d> thread_id -d> loc -d> iPropO Σ) |}.
+        prodO (𝔄 -d> nat -d> thread_id -d> list val -d> iPropO Σ)
+          (𝔄 -d> nat -d> lft -d> thread_id -d> loc -d> iPropO Σ) |}.
   Next Obligation.
     move=> n i Hni. split=>/=.
     - move=> >. apply (Tn_cauchy (S _)); lia.
@@ -88,14 +88,6 @@ Section S.
   Next Obligation. move=> >. apply ty_shr_lft_mono. Qed.
   Next Obligation.
     move=> n *. iIntros "#LFT #?". iApply (ty_share with "LFT"); [done|].
-    iApply lft_incl_trans; [done|]. iDestruct (Tn_ty_lft_const n 0) as "[_ $]".
-  Qed.
-  Next Obligation.
-    move=> n *. iIntros "#LFT #?". iApply (ty_own_proph with "LFT"); [done|].
-    iApply lft_incl_trans; [done|]. iDestruct (Tn_ty_lft_const n 0) as "[_ $]".
-  Qed.
-  Next Obligation.
-    move=> n *. iIntros "#LFT #? #?". iApply (ty_shr_proph with "LFT"); [done|done|].
     iApply lft_incl_trans; [done|]. iDestruct (Tn_ty_lft_const n 0) as "[_ $]".
   Qed.
 
@@ -126,15 +118,6 @@ Section S.
   Next Obligation.
     move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_share (Tn' _))].
     apply limit_preserving_entails; [done|]=> ??? Eq. do 7 f_equiv; [|f_equiv]; apply Eq.
-  Qed.
-  Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_own_proph (Tn' _))].
-    apply limit_preserving_entails; [done|]=> ??? Eq.
-    do 3 f_equiv; [|do 13 f_equiv]; apply Eq.
-  Qed.
-  Next Obligation.
-    move=> *. apply @limit_preserving; [|move=> ?; by apply (ty_shr_proph (Tn' _))].
-    apply limit_preserving_entails; [done|]=> ??? Eq. do 4 f_equiv. apply Eq.
   Qed.
 
   Lemma fix_ty_Tn'_dist n : fix_ty ≡{n}≡ Tn' (3 + n).
@@ -301,22 +284,6 @@ Section fix_ty.
     rewrite /fix_ty=> > /=. eapply @limit_preserving; [|move=> ?; apply Rslv].
     apply limit_preserving_forall=> ?.
     apply limit_preserving_entails; [done|]=> ??? Eq. do 5 f_equiv. apply Eq.
-  Qed.
-
-  Lemma fix_real {𝔅} E L (f: _ → 𝔅) :
-    (∀ty, real E L ty f → real E L (T ty) f) → real E L (fix_ty T) f.
-  Proof.
-    move=> Loop. have Rl: ∀n, real E L (Tn T n) f.
-    { elim=> [|? H]; apply Loop.
-      { split.
-        - iIntros "*% _ _ _ (%&_&[])".
-        - iIntros "*% _ _ _ (%&_& own) !>!>". iDestruct "own" as (?) "[_[]]". }
-      apply H. }
-    rewrite /fix_ty. split=>/= >; (
-      eapply @limit_preserving; [|move=> ?; apply Rl];
-      apply limit_preserving_forall=> ?;
-      apply limit_preserving_entails; [done|]=> ??? Eq;
-      do 4 f_equiv; [apply Eq|]; do 5 f_equiv); [|do 2 f_equiv]; apply Eq.
   Qed.
 End fix_ty.
 

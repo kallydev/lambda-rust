@@ -9,8 +9,11 @@ Inductive syn_type := positiveₛ | Zₛ | boolₛ | unitₛ | Propₛ
 | prodₛ (_ _: syn_type) | sumₛ (_ _: syn_type) | funₛ (_ _: syn_type)
 | xprodₛ (_: list syn_type) | xsumₛ (_: syn_type) (_: list syn_type).
 
+Notation syn_typeb := (syn_type * bool)%type.
 Notation syn_typel := (list syn_type).
-Implicit Type (𝔄 𝔅: syn_type) (𝔄l 𝔅l: syn_typel).
+Notation syn_typebl := (list syn_typeb).
+
+Implicit Type (𝔄 𝔅: syn_type).
 
 Declare Scope syn_type_scope.
 Bind Scope syn_type_scope with syn_type.
@@ -25,7 +28,7 @@ Infix "→" := funₛ : syn_type_scope.
 Notation "Π!" := xprodₛ : syn_type_scope.
 Notation "Σ!" := xsumₛ : syn_type_scope.
 
-Fixpoint of_syn_type (𝔄: syn_type) : Type :=
+Fixpoint of_syn_type 𝔄 : Type :=
   match 𝔄 with
   | positiveₛ => positive
   | Zₛ => Z

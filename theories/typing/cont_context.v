@@ -3,7 +3,7 @@ From lrust.lang Require Import notation.
 From lrust.typing Require Import type lft_contexts type_context.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄: syn_type.
+Implicit Type (𝔄: syn_type).
 
 Section cont_context.
   Context `{!typeG Σ}.
@@ -11,8 +11,8 @@ Section cont_context.
   Definition cont_postcondition: iProp Σ := True%I.
 
   Record cctx_elt 𝔄 := CCtxe {
-    cctxe_k: val;  cctxe_L: llctx;  cctxe_Al: syn_typel;  cctxe_n: nat;
-    cctxe_T: vec val cctxe_n → tctx cctxe_Al;  cctxe_tr: proph (predl_trans' cctxe_Al 𝔄);
+    cctxe_k: val;  cctxe_L: llctx;  cctxe_Al: syn_typebl;  cctxe_n: nat;
+    cctxe_T: vec val cctxe_n → tctx cctxe_Al;  cctxe_tr: proph (predbl_trans' cctxe_Al 𝔄);
   }.
   Global Arguments CCtxe {_} _ _ {_ _} _ _.
 

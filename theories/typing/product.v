@@ -5,7 +5,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import mod_ty.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅 ℭ 𝔇: syn_type.
+Implicit Type (𝔄 𝔅 ℭ: syn_type).
 
 Section product.
   Context `{!typeG Σ}.
@@ -18,7 +18,7 @@ Section product.
   Next Obligation. done. Qed.
   Next Obligation. done. Qed.
   Next Obligation. auto. Qed.
-  Next Obligation. iIntros. iApply step_fupdN_full_intro. iIntros "!> {$∗}". Qed.
+  Next Obligation. iIntros. iApply step_fupdN_full_intro. iIntros "!>!> {$∗}". Qed.
 
   Global Instance unit0_copy : Copy unit0.
   Proof.
@@ -77,7 +77,7 @@ Section product.
     { iApply lft_incl_trans; [done|]. rewrite lft_intersect_list_app.
       iApply lft_intersect_incl_r. }
     iCombine "ty ty'" as "ty2". iApply (step_fupdN_wand with "ty2").
-    by iIntros "!> [[$$] [$$]]".
+    by iIntros "!> [>[$$] >[$$]]".
   Qed.
 
   Global Instance prod_ty_ne {𝔄 𝔅} : NonExpansive2 (@prod_ty 𝔄 𝔅).

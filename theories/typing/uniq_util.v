@@ -1,7 +1,7 @@
 From lrust.typing Require Export type.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section uniq_util.
   Context `{!typeG Σ}.
@@ -33,71 +33,26 @@ Section uniq_util.
     iMod ("ToBor" with "[Vo ToPc] ξ") as "[Borξ κ']".
     { iIntros "!> >ξ !>!>". iFrame "Vo". by iApply "ToPc". }
     iMod (ty_share with "LFT [] Borty κ'") as "Upd"; [done..|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> [?$]".
-  Qed.
-
-  Lemma ty_own_proph_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l κ' q E :
-    ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
-    uniq_body ty vπ ξi d κ tid l -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      let ξ := PrVar 𝔄 ξi in
-      ∃ζl q', ⌜vπ ./ ζl⌝ ∗ q':+[ζl ++ [ξ]] ∗
-        (q':+[ζl ++ [ξ]] ={E}=∗ uniq_body ty vπ ξi d κ tid l ∗ q.[κ']).
-  Proof.
-    set ξ := PrVar _ ξi. have ?: Inhabited 𝔄 := populate (vπ inhabitant).
-    iIntros (?) "#LFT #Inκ #? [Vo Bor] [κ' κ'₊]".
-    iMod (lft_incl_acc with "Inκ κ'") as (?) "[κ' Toκ']"; [done|].
-    iMod (bor_acc with "LFT Bor κ'") as "[Big ToBor]"; [done|].
-    iIntros "!>!>!>". iDestruct "Big" as (??) "(#⧖ & Pc & %vl & ↦ & ty)".
-    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    iDestruct (uniq_proph_tok with "Vo Pc") as "(Vo & ξ & ToPc)".
-    iMod (ty_own_proph with "LFT [] ty κ'₊") as "Upd"; [done..|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%&%&%& ζl & Toty) !>".
-    rewrite proph_tok_singleton.
-    iDestruct (proph_tok_combine with "ζl ξ") as (?) "[ζlξ Toζlξ]".
-    iExists _, _. iSplit; [done|]. iIntros "{$ζlξ}ζlξ".
-    iDestruct ("Toζlξ" with "ζlξ") as "[ζl ξ]".
-    iMod ("Toty" with "ζl") as "[ty $]". iDestruct ("ToPc" with "ξ") as "Pc".
-    iMod ("ToBor" with "[Pc ↦ ty]") as "[Bor κ']".
-    { iNext. iExists _, _. iFrame "Pc ⧖". iExists _. iFrame. }
-    iMod ("Toκ'" with "κ'") as "$". by iFrame.
+    iApply (step_fupdN_wand with "Upd").
+    rewrite const_inj in Eq; subst. by iIntros "!> >$".
   Qed.
 
   Lemma resolve_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l E L q F :
     lctx_lft_alive E L κ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ κ ⊑ ty_lft ty -∗ elctx_interp E -∗ llctx_interp L q -∗
     uniq_body ty vπ ξi d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
-      ⟨π, π (PrVar 𝔄 ξi) = vπ π⟩ ∗ llctx_interp L q.
+      ⟨π, π (PrVar 𝔄 ξi) = vπ⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (Alv ?) "#LFT PROPH In E L [Vo Bor] /=".
     iMod (Alv with "E L") as (?) "[[κ κ₊] ToL]"; [solve_ndisj|].
-    iMod (bor_acc with "LFT Bor κ") as "[(%&%& ⧖ & Pc &%& ↦ & ty) ToBor]";
-      [solve_ndisj|]. iIntros "!>!>!>".
-    iMod (ty_own_proph with "LFT In ty κ₊") as "Upd"; [solve_ndisj|].
-    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%&%&%& ξl & Toty)".
-    iMod (uniq_resolve with "PROPH Vo Pc ξl") as "($& Pc & ξl)"; [solve_ndisj..|].
-    iMod ("Toty" with "ξl") as "[ty κ₊]".
+    iMod (bor_acc with "LFT Bor κ") as "[(%&%& ⧖ & Pc &%& ↦ & ty) ToBor]"; [solve_ndisj|].
+    iIntros "!>!>!>". iDestruct (uniq_agree with "Vo Pc") as %[Eq <-].
+    rewrite const_inj in Eq; subst.
+    iMod (uniq_resolve with "PROPH Vo Pc") as "($ & Pc)"; [ set_solver | done.. |].
     iMod ("ToBor" with "[⧖ Pc ↦ ty]") as "[_ κ]".
     { iNext. iExists _, _. iFrame "⧖ Pc". iExists _. iFrame. }
-    iApply "ToL". iFrame.
-  Qed.
-
-  Lemma real_uniq_body {𝔄 𝔅} (ty: type 𝔄) vπ ξi d κ tid l E L (f: _ → 𝔅) q F :
-    lctx_lft_alive E L κ → real E L ty f → ↑lftN ⊆ F →
-    lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-    uniq_body ty vπ ξi d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
-      ⌜∃v, f ∘ vπ = const v⌝ ∗ llctx_interp L q ∗ uniq_body ty vπ ξi d κ tid l.
-  Proof.
-    iIntros (Alv [Rlo _] ?) "#LFT #E [L L₊] [Vo Bor] /=".
-    iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
-    iMod (bor_acc with "LFT Bor κ") as "[big ToBor]"; [done|].
-    iIntros "!>!>!>". iDestruct "big" as (??) "(⧖' & Pc &%& ↦ & ty)".
-    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    iMod (Rlo with "LFT E L₊ ty") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >($&$& ty)".
-    iMod ("ToBor" with "[⧖' Pc ↦ ty]") as "[Bor κ]".
-    { iNext. iExists _, _. iFrame "⧖' Pc". iExists _. iFrame. }
-    iMod ("ToL" with "κ") as "$". by iFrame.
+    iApply step_fupdN_full_intro.
+    iApply "ToL". by iFrame.
   Qed.
 
   Lemma incl_uniq_body {𝔄} (ty ty': type 𝔄) vπ ξi d κ κ' tid l :

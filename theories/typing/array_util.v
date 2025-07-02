@@ -67,7 +67,7 @@ Section array_util.
     resolve E L ty Φ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
     ([∗ list] i ↦ aπwl ∈ vzip aπl wll, ty.(ty_own) aπwl.1 d tid aπwl.2)
-      ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, lforall (λ x, Φ x π) (lapply aπl π)⟩ ∗ llctx_interp L q.
+      ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, lforall (λ x, Φ x π) aπl⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (Rslv ?) "#LFT #PROPH #E L tys".
     iInduction aπl as [|] "IH" forall (q).
@@ -81,45 +81,42 @@ Section array_util.
 
   Lemma real_big_sepL_ty_own {𝔄 𝔅} (ty: type 𝔄) (f: 𝔄 → 𝔅) n
       (aπl: vec _ n) wll d tid E L F q :
-    real E L ty f → ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
+    ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
     ([∗ list] aπwl ∈ vzip aπl wll, ty.(ty_own) aπwl.1 d tid aπwl.2)
       ={F}=∗ |={F}▷=>^d |={F}=>
-        ⌜∃bl, vmap f ∘ vapply aπl = const bl⌝ ∗ llctx_interp L q ∗
+        ⌜∃bl, vmap f aπl = bl⌝ ∗ llctx_interp L q ∗
         [∗ list] aπwl ∈ vzip aπl wll, ty.(ty_own) aπwl.1 d tid aπwl.2.
   Proof.
-    iIntros ([Rl _]?) "#LFT #E L tys". iInduction aπl as [|] "IH" forall (q).
+    iIntros (?) "#LFT #E L tys". iInduction aπl as [|] "IH" forall (q).
     { iApply step_fupdN_full_intro. iFrame "L tys". iPureIntro. by exists [#]. }
     inv_vec wll=>/= ??. iDestruct "tys" as "[ty tys]". iDestruct "L" as "[L L₊]".
-    iMod (Rl with "LFT E L ty") as "Upd"; [done|].
-    iMod ("IH" with "L₊ tys") as "Upd'". iCombine "Upd Upd'" as "Upd".
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> [>(%Eq &$&$) >(%Eq' &$&$)] !%".
-    move: Eq=> [b Eq]. move: Eq'=> [bl Eq']. exists (b ::: bl).
-    fun_ext=>/= π. by move: (equal_f Eq π) (equal_f Eq' π)=>/= <-<-.
+    iMod ("IH" with "L₊ tys") as "Upd". 
+    iApply (step_fupdN_wand with "Upd"). iFrame. iIntros "!> >(%Eq & $ & $) !%".
+    move: Eq=> [bl Eq]. eexists (_ ::: bl). by f_equal.
   Qed.
 
   Lemma real_big_sepL_ty_shr {𝔄 𝔅} (ty: type 𝔄) (f: 𝔄 → 𝔅) n
       (aπl: vec _ n) d κ tid l E L F q :
-    real E L ty f → ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
+    ↑lftN ⊆ F → lft_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
     ([∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d κ tid (l +ₗ[ty] i))
       ={F}▷=∗ |={F}▷=>^d |={F}=>
-        ⌜∃bl, vmap f ∘ vapply aπl = const bl⌝ ∗ llctx_interp L q ∗
+        ⌜∃bl, vmap f aπl = bl⌝ ∗ llctx_interp L q ∗
         [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d κ tid (l +ₗ[ty] i).
   Proof.
-    iIntros ([_ Rl]?) "#LFT #E L tys". iInduction aπl as [|] "IH" forall (l q)=>/=.
+    iIntros (?) "#LFT #E L tys". iInduction aπl as [|] "IH" forall (l q)=>/=.
     { iApply step_fupdN_full_intro. iFrame "L". iPureIntro. by exists [#]. }
     iDestruct "tys" as "[ty tys]". iDestruct "L" as "[L L₊]".
-    setoid_rewrite <-shift_loc_assoc_nat. iMod (Rl with "LFT E L ty") as "Upd"; [done|].
-    iMod ("IH" with "L₊ tys") as "Upd'". iIntros "!>!>". iMod "Upd". iMod "Upd'". iCombine "Upd Upd'" as "Upd".
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> [>(%Eq &$&$) >(%Eq' &$&$)] !%".
-    move: Eq=> [b Eq]. move: Eq'=> [bl Eq']. exists (b ::: bl).
-    fun_ext=>/= π. by move: (equal_f Eq π) (equal_f Eq' π)=>/= <-<-.
+    setoid_rewrite <-shift_loc_assoc_nat.
+    iMod ("IH" with "L₊ tys") as "Upd". iIntros "!>!>". iMod "Upd".
+    iApply (step_fupdN_wand with "Upd"). iFrame. iIntros "!> >(%Eq & $ & $) !%".
+    move: Eq=> [bl Eq]. eexists (_ ::: bl). by f_equal.
   Qed.
 
   Lemma incl_big_sepL_ty_own {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅)
       f n (aπl: vec _ n) wll d tid :
-    □ (∀aπ d tid vl, ty.(ty_own) aπ d tid vl -∗ ty'.(ty_own) (f ∘ aπ) d tid vl) -∗
+    □ (∀aπ d tid vl, ty.(ty_own) aπ d tid vl -∗ ty'.(ty_own) (f aπ) d tid vl) -∗
     ([∗ list] aπwl ∈ vzip aπl wll, ty.(ty_own) aπwl.1 d tid aπwl.2) -∗
-    [∗ list] bπwl ∈ vzip (vmap (f ∘.) aπl) wll, ty'.(ty_own) bπwl.1 d tid bπwl.2.
+    [∗ list] bπwl ∈ vzip (vmap f aπl) wll, ty'.(ty_own) bπwl.1 d tid bπwl.2.
   Proof.
     iIntros "#In tys". iInduction aπl as [|] "IH"; inv_vec wll; [done|]=>/= ??.
     iDestruct "tys" as "[ty tys]". iSplitL "ty"; by [iApply "In"|iApply "IH"].
@@ -128,9 +125,9 @@ Section array_util.
   Lemma incl_big_sepL_ty_shr {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅)
       f n (aπl: vec _ n) d κ tid l :
     ty.(ty_size) = ty'.(ty_size) →
-    □ (∀aπ d κ tid l', ty.(ty_shr) aπ d κ tid l' -∗ ty'.(ty_shr) (f ∘ aπ) d κ tid l') -∗
+    □ (∀aπ d κ tid l', ty.(ty_shr) aπ d κ tid l' -∗ ty'.(ty_shr) (f aπ) d κ tid l') -∗
     ([∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d κ tid (l +ₗ[ty] i)) -∗
-    [∗ list] i ↦ bπ ∈ vmap (f ∘.) aπl, ty'.(ty_shr) bπ d κ tid (l +ₗ[ty'] i).
+    [∗ list] i ↦ bπ ∈ vmap f aπl, ty'.(ty_shr) bπ d κ tid (l +ₗ[ty'] i).
   Proof.
     iIntros (->) "#In tys". iInduction aπl as [|] "IH" forall (l); [done|]=>/=.
     iDestruct "tys" as "[ty tys]". setoid_rewrite <-shift_loc_assoc_nat.
@@ -145,4 +142,5 @@ Section array_util.
     iDestruct "tys" as "[ty tys]". setoid_rewrite <-shift_loc_assoc_nat.
     iSplitL "ty"; by [iApply ty_shr_lft_mono|iApply "IH"].
   Qed.
+
 End array_util.

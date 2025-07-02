@@ -42,6 +42,10 @@ Fixpoint hcmap {Y} (f: ∀X, F X → Y) {Xl} (xl: hlist F Xl)
   : list Y :=
   match xl with +[] => [] | x +:: xl' => f _ x :: hcmap f xl' end.
 
+Fixpoint htrans {A B} {F: A → B} {G Xl}
+    (xl: hlist (λ X, G (F X)) Xl): hlist G (map F Xl) :=
+  match xl with +[] => +[] | x +:: xl' => x +:: htrans xl' end.
+
 Fixpoint hlookup {Xl} : ∀(xl: hlist F Xl) i, F (Xl !!ₗ i) :=
   match Xl with
   | [] => λ _, fin_0_inv _
@@ -234,9 +238,20 @@ Notation pzip := (pzip_with (λ _, pair)).
 
 (* We don't use [∘] here because [∘] is universe-monomorphic
   and thus causes universe inconsistency *)
-Fixpoint ptrans {A B} {F: A → B} {G Xl} (xl: plist (λ X, G (F X)) Xl)
-    : plist G (map F Xl) :=
+Fixpoint ptrans {A B} {F: A → B} {G Xl}
+    (xl: plist (λ X, G (F X)) Xl): plist G (map F Xl) :=
   match Xl, xl with [], _ => -[] | _::_, x -:: xl' => x -:: ptrans xl' end.
+
+Fixpoint ptrans' {A B} {F: A → B} {G Xl}
+    (xl: plist G (map F Xl)): plist (λ X, G (F X)) Xl :=
+  match Xl, xl with [], _ => -[] | _::_, x -:: xl' => x -:: ptrans' xl' end.
+
+Lemma ptrans_ptrans'_id {A B} {F: A → B} {G Xl} (xl: plist (λ X, G (F X)) Xl):
+  ptrans' (ptrans xl) = xl.
+Proof.
+  induction Xl, xl => /=; [ done |].
+  f_equal. apply IHXl.
+Qed.
 
 Fixpoint pbyidx {A} {F: A → Type} {Xl} : (∀i, F (Xl !!ₗ i)) → plist F Xl :=
   match Xl with
