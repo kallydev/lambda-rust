@@ -160,6 +160,10 @@ Proof.
   inv_vec xl=>/= ??. f_equiv. apply IH.
 Qed.
 
+Lemma vinsert_backmid_funext {A B n} (xl: vec A n) i (f: B → A) :
+  (λ π, vinsert i (f π) xl) = (λ π, vbackmid (vtake i xl) (f π) (vdrop' i xl)).
+Proof. fun_ext => ?. apply vinsert_backmid. Qed.
+
 Lemma vapply_insert_backmid {A B n} (fl: vec (B → A) n) i g :
   vapply (vinsert i g fl) =
     vbackmid ∘ vapply (vtake i fl) ⊛ g ⊛ vapply (vdrop' i fl).

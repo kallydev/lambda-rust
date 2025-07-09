@@ -522,4 +522,12 @@ Proof.
   iIntros "Eqz". rewrite !vapply_insert_backmid.
   iApply (proph_eqz_constr3 with "[] Eqz []"); iApply proph_eqz_refl.
 Qed.
+
+Lemma proph_eqz_vinsert_left {A n} xπ yπ (zπl: vec A n) i :
+  xπ :== (const yπ) -∗ (λ π, vinsert i (xπ π) zπl) :== const (vinsert i yπ zπl).
+Proof.
+  iIntros "Eqz". rewrite vinsert_backmid vinsert_backmid_funext.
+  iApply (proph_eqz_constr3 with "[] Eqz []"); iApply proph_eqz_refl.
+Qed.
+
 End proph_eqz.
