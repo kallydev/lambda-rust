@@ -37,8 +37,9 @@ Section swap.
     iMod (bor_acc with "LFT Bor' α₊") as "[big' ToBor']"; [done|]. wp_seq.
     iDestruct "big" as (??) "(#⧖ & Pc &%& ↦ & ty)".
     iDestruct "big'" as (??) "(#⧖' & Pc' &%& ↦' & ty')".
-    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    iDestruct (uniq_agree with "Vo' Pc'") as %[<-<-].
+    iDestruct (uniq_agree with "Vo Pc") as %[Eq1 <-].
+    iDestruct (uniq_agree with "Vo' Pc'") as %[Eq2 <-].
+    rewrite const_inj in Eq1. rewrite const_inj in Eq2. subst.
     iDestruct (ty_size_eq with "ty") as %?. iDestruct (ty_size_eq with "ty'") as %?.
     wp_apply (wp_swap with "[$↦ $↦']"); [lia..|]. iIntros "[↦ ↦']". wp_seq.
     iMod (uniq_update with "UNIQ Vo Pc") as "[Vo Pc]"; [done|].
@@ -48,8 +49,7 @@ Section swap.
     iMod ("ToBor'" with "[Pc' ↦' ty]") as "[Bor' α₊]".
     { iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame. }
     iMod ("ToL" with "[$α $α₊] L") as "L".
-    set wπ := λ π, ((vπ' π).1, (vπ π).2).
-    set wπ' := λ π, ((vπ π).1, (vπ' π).2).
+    set wπ := (vπ'.1, vπ.2). set wπ' := (vπ.1, vπ'.2).
     iApply (type_type +[#a ◁ &uniq{α} ty; #b ◁ &uniq{α} ty] -[wπ; wπ']
       with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
@@ -61,6 +61,6 @@ Section swap.
       + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖ In".
         iExists _, _. iFrame.
         by iPureIntro.
-    - iApply proph_obs_impl; [|done]=>/= π. by case (vπ π), (vπ' π).
+    - iApply proph_obs_impl; [|done]=>/= π. by case vπ, vπ'.
   Qed.
 End swap.

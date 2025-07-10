@@ -2,16 +2,16 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section maybe_uninit.
   Context `{!typeG Σ}.
 
   Local Lemma maybe_uninit_mt {𝔄} (ty: type 𝔄) vπ d tid l q :
-    (l ↦∗{q}: λ vl, ⌜vπ = const None ∧ length vl = ty.(ty_size)⌝ ∨
-      ∃vπ', ⌜vπ = Some ∘ vπ'⌝ ∗ ty.(ty_own) vπ' d tid vl) ⊣⊢
-    ⌜vπ = const None⌝ ∗ l ↦∗{q}: (λ vl, ⌜length vl = ty.(ty_size)⌝) ∨
-      ∃vπ', ⌜vπ = Some ∘ vπ'⌝ ∗ l ↦∗{q}: ty.(ty_own) vπ' d tid.
+    (l ↦∗{q}: λ vl, ⌜vπ = None ∧ length vl = ty.(ty_size)⌝ ∨
+      ∃vπ', ⌜vπ = Some vπ'⌝ ∗ ty.(ty_own) vπ' d tid vl) ⊣⊢
+    ⌜vπ = None⌝ ∗ l ↦∗{q}: (λ vl, ⌜length vl = ty.(ty_size)⌝) ∨
+      ∃vπ', ⌜vπ = Some vπ'⌝ ∗ l ↦∗{q}: ty.(ty_own) vπ' d tid.
   Proof.
     iSplit.
     - iIntros "(%vl &?&[[%%]|(%vπ' &%&?)])".
@@ -26,11 +26,11 @@ Section maybe_uninit.
   Program Definition maybe_uninit {𝔄} (ty: type 𝔄) : type (optionₛ 𝔄) := {|
     ty_size := ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
     ty_own vπ d tid vl :=
-      ⌜vπ = const None ∧ length vl = ty.(ty_size)⌝ ∨
-      ∃vπ': proph 𝔄, ⌜vπ = Some ∘ vπ'⌝ ∗ ty.(ty_own) vπ' d tid vl;
+      ⌜vπ = None ∧ length vl = ty.(ty_size)⌝ ∨
+      ∃vπ': 𝔄, ⌜vπ = Some vπ'⌝ ∗ ty.(ty_own) vπ' d tid vl;
     ty_shr vπ d κ tid l :=
-      ⌜vπ = const None⌝ ∗ uninit_shr κ l ty.(ty_size) 0 ∨
-      ∃vπ': proph 𝔄, ⌜vπ = Some ∘ vπ'⌝ ∗ ty.(ty_shr) vπ' d κ tid l;
+      ⌜vπ = None⌝ ∗ uninit_shr κ l ty.(ty_size) 0 ∨
+      ∃vπ': 𝔄, ⌜vπ = Some vπ'⌝ ∗ ty.(ty_shr) vπ' d κ tid l;
   |}%I.
   Next Obligation. iIntros "* [[_$]|(%&_&?)]". by rewrite ty_size_eq. Qed.
   Next Obligation.
@@ -57,26 +57,6 @@ Section maybe_uninit.
     iMod (ty_share with "LFT In Bor κ") as "Upd"; [done|].
     iApply (step_fupdN_wand with "Upd"). iIntros "!> >[?$] !>". iRight.
     iExists vπ. by iFrame.
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "LFT In [[->%]|(%vπ &->& ty)] κ".
-    { iApply step_fupdN_full_intro. iIntros "!>!>". iExists [], 1%Qp.
-      do 2 (iSplit; [done|]). iIntros "_!>". iFrame "κ". by iLeft. }
-    iMod (ty_own_proph with "LFT In ty κ") as "Upd"; [done|].
-    iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%ξl & %q &%& ξl & Toty) !>".
-    iExists ξl, q. iSplit; [iPureIntro; by apply proph_dep_constr|].
-    iIntros "{$ξl}ξl". iMod ("Toty" with "ξl") as "[?$]".
-    iRight. iExists vπ. by iFrame.
-  Qed.
-  Next Obligation.
-    move=> *. iIntros "LFT In In' [[-> ?]|(%vπ &->& ty)] κ".
-    { iApply step_fupdN_full_intro. iIntros "!>!>!>!>". iExists [], 1%Qp.
-      do 2 (iSplit; [done|]). by iIntros. }
-    iMod (ty_shr_proph with "LFT In In' ty κ") as "Upd"; [done|].
-    iIntros "!>!>". iApply (step_fupdN_wand with "Upd").
-    iIntros ">(%ξl&%q&%& ξl & Toκ) !>". iExists ξl, q.
-    iSplit; [iPureIntro; by apply proph_dep_constr|]. iIntros "{$ξl}ξl".
-    by iMod ("Toκ" with "ξl").
   Qed.
 
   Global Instance maybe_uninit_ne {𝔄} : NonExpansive (@maybe_uninit 𝔄).
@@ -125,39 +105,17 @@ Section typing.
     resolve E L ty (const (const True)) → resolve E L (? ty) (const (const True)).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  Lemma maybe_uninit_real {𝔄 𝔅} ty E L (f: 𝔄 → 𝔅) :
-    real E L ty f → real (𝔅:=optionₛ _) E L (? ty) (option_map f).
-  Proof.
-    move=> [Rlo Rls]. split.
-    - iIntros "*% LFT E L [[->%]|(%&->& ty)]".
-      { iApply step_fupdN_full_intro. iIntros "!>!>". iFrame "L".
-        iSplit; by [iExists _|iLeft]. }
-      iMod (Rlo with "LFT E L ty") as "Upd"; [done|].
-      iApply (step_fupdN_wand with "Upd"). iIntros "!> >(%Eq &$&?) !>".
-      iSplit; last first. { iRight. iExists _. by iFrame. }
-      iPureIntro. move: Eq=> [b Eq]. exists (Some b). fun_ext=>/= π.
-      by move: (equal_f Eq π)=>/= <-.
-    - iIntros "*% LFT E L [[-> ?]|(%&->& ty)]".
-      { iApply step_fupdN_full_intro. iIntros "!>!>!>!>". iFrame "L".
-        iSplit; by [iExists _|iLeft; iFrame]. }
-      iMod (Rls with "LFT E L ty") as "Upd"; [done|]. iIntros "!>!>".
-      iApply (step_fupdN_wand with "Upd"). iIntros ">(%Eq &$&?) !>".
-      iSplit; last first. { iRight. iExists _. by iFrame. }
-      iPureIntro. move: Eq=> [b Eq]. exists (Some b). fun_ext=>/= π.
-      by move: (equal_f Eq π)=>/= <-.
-  Qed.
-
   Lemma maybe_uninit_subtype {𝔄 𝔅} (f: 𝔄 → 𝔅) ty ty' E L :
     subtype E L ty ty' f → subtype E L (? ty) (? ty') (option_map f).
   Proof.
     move=> Sub ?. iIntros "L". iDestruct (Sub with "L") as "#Sub".
     iIntros "!> E". iDestruct ("Sub" with "E") as "(%EqSz &?& #InOwn & #InShr)".
     do 2 (iSplit; [done|]). iSplit; iIntros "!>*/=".
-    - iIntros "[[->->]|(%vπ' &->&?)]"; [by iLeft|]. iRight. iExists (f ∘ vπ').
+    - iIntros "[[->->]|(%vπ' &->&?)]"; [by iLeft|]. iRight. iExists (f vπ').
       iSplit; [done|]. by iApply "InOwn".
     - iIntros "[[-> ?]|(%vπ' &->&?)]".
       + iLeft. rewrite EqSz. by iFrame.
-      + iRight. iExists (f ∘ vπ'). iSplit; [done|]. by iApply "InShr".
+      + iRight. iExists (f vπ'). iSplit; [done|]. by iApply "InShr".
   Qed.
   Lemma maybe_uninit_eqtype {𝔄 𝔅} (f: 𝔄 → 𝔅) g ty ty' E L :
     eqtype E L ty ty' f g → eqtype E L (? ty) (? ty') (option_map f) (option_map g).
@@ -308,24 +266,24 @@ Section typing.
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]"; [done|].
     iMod (bi.later_exist_except_0 with "big") as (oπ ?) "(>#⧖ & Pc &%& >↦ & mty)".
     iMod (uniq_strip_later with "Vo Pc") as (Eq' <-) "[Vo Pc]".
-    have ->: vπ = λ π, (oπ π, ξi). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
+    have ->: vπ = (oπ, ξi). { rewrite const_inj in Eq'. subst. by destruct vπ. }
     iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
     iDestruct "mty" as "[[>-> _]|big]"=>//.
     iMod (bi.later_exist_except_0 with "big") as (aπ) "[>-> ty]"=>/=.
-    iMod (uniq_intro aπ with "PROPH UNIQ") as (ζj) "[Vo' Pc']" ; [done|].
+    iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζj) "[Vo' Pc']" ; [done|].
     set ζ := PrVar _ ζj. iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
-    iMod (uniq_preresolve ξ [ζ] (Some ∘ (.$ ζ)) with "PROPH Vo Pc [$ζ //]")
+    iMod (uniq_preresolve ξ [ζ] (λ π, Some (π ζ)) with "PROPH Vo Pc [$ζ //]")
       as "(Obs' & [ζ _] & ToPc)"; [done|apply proph_dep_constr, proph_dep_one|].
     iSpecialize ("Pc'" with "ζ"). iCombine "Obs' Obs" as "#?". iClear "Obs".
     iMod ("ToBor" with "[ToPc] [↦ ty Pc']") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ L") as "$". iModIntro.
-      iExists ((λ π, (aπ π, ζj)) -:: _). iFrame "T". iSplit; last first.
+      iExists ((aπ, ζj) -:: _). iFrame "T". iSplit; last first.
       { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
       iExists _, _. iSplit; [done|]. iFrame "⧖". iSplit; [done|]. iExists _, _.
       by iFrame.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
     - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
-      iExists _, _. iFrame "⧖'".
+      iExists (Some vπ'), _. iFrame "⧖'".
       iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz".
       iSplitL "Eqz ToPc". { iApply "ToPc". by iApply proph_eqz_constr. }
       iExists _. iFrame "↦". iRight. iExists _. by iFrame.
@@ -353,26 +311,27 @@ Section typing.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as
       "[(%&%& ⧖' & Pc &%& >↦' & uty) ToBor]"; [done|]. wp_seq.
-    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    set oπ := fst ∘ vπ.
-    have ->: vπ = pair ∘ oπ ⊛ (const ξi)=>/=.
-    { by rewrite (surjective_pairing_fun vπ) Eq. }
-    iMod (proph_obs_sat with "PROPH Obs") as %[??]; [done|].
-    iDestruct "uty" as "[[-> _]|(%aπ &->& ty)]"; [done|].
-    iMod (uniq_intro aπ with "PROPH UNIQ") as (ζj) "[Vo' Pc']" ; [done|].
+    iDestruct (uniq_agree with "Vo Pc") as %[Eq' <-].
+    rewrite const_inj in Eq'; rewrite -Eq'; clear Eq'.
+    have ->: vπ = (fst vπ, ξi) =>/=.
+    { subst. by destruct vπ. }
+    iMod (proph_obs_sat with "PROPH Obs") as %[? Hvπ]; [done|].
+    iDestruct "uty" as "[[%Eq' _]|(%aπ &->& ty)]".
+    { by rewrite Eq' in Hvπ. }
+    iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζj) "[Vo' Pc']" ; [done|].
     set ζ := PrVar _ ζj. iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
-    iMod (uniq_preresolve ξ [ζ] (Some ∘ (.$ ζ)) with "PROPH Vo Pc [$ζ //]")
+    iMod (uniq_preresolve ξ [ζ] (λ π, Some (π ζ)) with "PROPH Vo Pc [$ζ //]")
       as "(Obs' & [ζ _] & ToPc)"; [done|apply proph_dep_constr, proph_dep_one|].
     iSpecialize ("Pc'" with "ζ"). iCombine "Obs' Obs" as "#?". iClear "Obs".
     iMod ("ToBor" with "[ToPc] [⧖' ↦' ty Pc']") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
-      iApply ("C" $! [# #x] -[λ π, (_, ζj)] with "Na L [-] []"); last first.
+      iApply ("C" $! [# #x] -[(_, ζj)] with "Na L [-] []"); last first.
       { iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp. }
       iSplit; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖ †". iNext.
       rewrite split_mt_uniq_bor. iFrame "In". iExists _, _, _. by iFrame.
     - iNext. iExists _, _. iFrame "⧖' Pc'". iExists _. by iFrame.
-    - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
-      iExists _, _. iFrame "⧖'".
+    - iIntros "!> big !>!>". iDestruct "big" as (vππ ?) "(⧖' & Pc' &%& ↦ & ty)".
+      iExists (Some vππ), _. iFrame "⧖'".
       iDestruct (proph_ctrl_eqz with "PROPH Pc'") as "Eqz".
       iSplitL "Eqz ToPc". { iApply "ToPc". by iApply proph_eqz_constr. }
       iExists _. iFrame "↦". iRight. iExists _. by iFrame.
@@ -380,5 +339,4 @@ Section typing.
 End typing.
 
 Global Hint Resolve maybe_uninit_resolve | 5 : lrust_typing.
-Global Hint Resolve maybe_uninit_resolve_just maybe_uninit_real
-  maybe_uninit_subtype maybe_uninit_eqtype : lrust_typing.
+Global Hint Resolve maybe_uninit_resolve_just maybe_uninit_subtype maybe_uninit_eqtype : lrust_typing.

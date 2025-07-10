@@ -1,7 +1,7 @@
 From iris.algebra Require Import auth cmra functions gmap dfrac_agree.
 From iris.proofmode Require Import proofmode.
 From iris.base_logic Require Import invariants.
-From lrust.util Require Import discrete_fun.
+From lrust.util Require Import basic discrete_fun.
 From lrust.prophecy Require Import prophecy.
 From lrust.lifetime Require Import lifetime_sig.
 
@@ -150,12 +150,14 @@ Proof.
   iDestruct (vo_vo2 with "Vo2") as "[$?]". iLeft. iFrame.
 Qed.
 
-Lemma uniq_resolve ξ vπ d vπ' d' E : ↑prophN ⊆ E → vπ ./ [] →
-  proph_ctx -∗ .VO[ξ] vπ d -∗ .PC[ξ] vπ' d' ={E}=∗ ⟨π, π ξ = vπ π⟩ ∗ .PC[ξ] vπ d.
+Lemma uniq_resolve ξ vπ d vπ' d' E : ↑prophN ⊆ E →
+  proph_ctx -∗ .VO[ξ] (const vπ) d -∗ .PC[ξ] (const vπ') d' ={E}=∗
+    ⟨π, π ξ = vπ⟩ ∗ (∀ d'', .PC[ξ] (const vπ) d'').
 Proof.
-  iIntros (??) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (<-<-) "[? ξ]".
-  iMod (proph_resolve _ _ vπ _ 1 with "PROPH ξ []") as "[#? ?]"; [ done.. |].
-  iModIntro. iSplitR; [done|]. iRight. iSplitL; [by iExists vπ, d|].
+  iIntros (?) "PROPH Vo Pc". iDestruct (vo_pc with "Vo Pc") as (Eq <-) "[? ξ]".
+  rewrite const_inj in Eq. subst.
+  iMod (proph_resolve _ _ (const vπ') _ 1 with "PROPH ξ []") as "[#? _]"; [ done.. |].
+  iModIntro. iSplitR; [done|]. iIntros. iRight. iSplitL; [by iExists (const vπ'), d|].
   by iApply proph_eqz_obs.
 Qed.
 

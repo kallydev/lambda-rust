@@ -28,16 +28,6 @@ Section option.
     resolve E L ty (λ _ _, True) → resolve E L (option_ty ty) (λ _ _, True).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  Lemma option_real {𝔄 𝔅} (f: 𝔄 → 𝔅) ty E L :
-    real E L ty f → real (𝔅:=optionₛ _) E L (option_ty ty) (option_map f).
-  Proof.
-    move=> ?. eapply real_eq.
-    { apply mod_ty_real; [apply _|].
-      apply (real_compose (𝔅:=Σ! ()%ST [_]) (ℭ:=optionₛ _) psum_to_option).
-      solve_typing. }
-    fun_ext. by case.
-  Qed.
-
   Lemma option_subtype {𝔄 𝔅} E L (f: 𝔄 → 𝔅) ty ty' :
     subtype E L ty ty' f → subtype E L (option_ty ty) (option_ty ty') (option_map f).
   Proof. move=> ?. eapply subtype_eq; [solve_typing|]. fun_ext. by case. Qed.
@@ -154,5 +144,5 @@ Section option.
 End option.
 
 Global Hint Resolve option_resolve | 5 : lrust_typing.
-Global Hint Resolve option_resolve_just option_real option_subtype option_eqtype
+Global Hint Resolve option_resolve_just option_subtype option_eqtype
   : lrust_typing.

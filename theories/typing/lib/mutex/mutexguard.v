@@ -6,7 +6,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import typing option mutex.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 (* This type is an experiment in defining a Rust type on top of a non-typesysten-specific
    interface, like the one provided by lang.lib.lock.
@@ -29,9 +29,9 @@ Section mutexguard.
     }
   *)
 
-  Lemma split_mt_mutexguard {A B} φ (Φπ: proph A) Ψ l' :
-    (l' ↦∗: λ vl, ⌜φ⌝ ∗ [loc[l] := vl] ∃(Φ: A) (κ': B), ⌜Φπ = const Φ⌝ ∗ Ψ l Φ κ') ⊣⊢
-    ⌜φ⌝ ∗ ∃(l: loc) Φ κ', ⌜Φπ = const Φ⌝ ∗ l' ↦ #l ∗ Ψ l Φ κ'.
+  Lemma split_mt_mutexguard {A B} φ (Φπ: A) Ψ l' :
+    (l' ↦∗: λ vl, ⌜φ⌝ ∗ [loc[l] := vl] ∃(Φ: A) (κ': B), ⌜Φπ = Φ⌝ ∗ Ψ l Φ κ') ⊣⊢
+    ⌜φ⌝ ∗ ∃(l: loc) Φ κ', ⌜Φπ = Φ⌝ ∗ l' ↦ #l ∗ Ψ l Φ κ'.
   Proof.
     iSplit.
     - iIntros "(%vl & ↦ &$& big)". case vl as [|[[]|][]]=>//.
@@ -46,12 +46,12 @@ Section mutexguard.
     ty_size := 1;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
     (* One logical step is required for [ty_share] *)
     ty_own Φπ d tid vl := ⌜d > 0⌝ ∗ [loc[l] := vl] ∃Φ κ',
-      ⌜Φπ = const Φ⌝ ∗ κ ⊑ κ' ∗ κ' ⊑ ty_lft ty ∗
+      ⌜Φπ = Φ⌝ ∗ κ ⊑ κ' ∗ κ' ⊑ ty_lft ty ∗
       &at{κ, mutexN} (lock_proto l (mutex_body ty Φ κ' l tid)) ∗
       mutex_body ty Φ κ' l tid;
-    ty_shr Φπ _ κ' tid l := ∃Φ (l': loc) κᵢ (vπ: proph 𝔄) d,
-      ⌜Φπ = const Φ⌝ ∗ κ' ⊑ κᵢ ∗ κᵢ ⊑ ty_lft ty ∗
-      &frac{κ'}(λ q', l ↦{q'} #l') ∗ ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗
+    ty_shr Φπ _ κ' tid l := ∃Φ (l': loc) κᵢ (vπ: 𝔄) d,
+      ⌜Φπ = Φ⌝ ∗ κ' ⊑ κᵢ ∗ κᵢ ⊑ ty_lft ty ∗
+      &frac{κ'}(λ q', l ↦{q'} #l') ∗ ⟨_, Φ vπ⟩ ∗ ⧖(S d) ∗
       □ ∀E q, ⌜↑lftN ∪ ↑shrN ⊆ E⌝ -∗ q.[κᵢ]
         ={E,E∖↑shrN}=∗ |={E∖↑shrN}▷=>^(S d) |={E∖↑shrN,E}=>
           ty.(ty_shr) vπ d κᵢ tid (l' +ₗ 1) ∗ q.[κᵢ];
@@ -97,15 +97,6 @@ Section mutexguard.
     iApply (step_fupdN_wand with "Upd"). iIntros "!> >[#ty $]".
     iMod ("Close" with "[]"); by [iRight|].
   Qed.
-  Next Obligation.
-    iIntros (???????[|[[]|][]]) "*% _ _ [% big] //". iDestruct "big" as (??->) "?".
-    iIntros "$ !>". iApply step_fupdN_full_intro. iModIntro. iExists [], 1%Qp.
-    do 2 (iSplit; [done|]). iIntros "_!>". iSplit; [done|]. iExists _, _. by iFrame.
-  Qed.
-  Next Obligation.
-    iIntros "*% _ _ _ (%&%&%&%&%&->&?) $ !>!>!>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. do 2 (iSplit; [done|]). by iIntros.
-  Qed.
 
   Global Instance mutexguard_ne {𝔄} κ : NonExpansive (mutexguard (𝔄:=𝔄) κ).
   Proof. rewrite /mutexguard /mutex_body. solve_ne_type. Qed.
@@ -141,16 +132,6 @@ Section mutexguard.
     resolve E L (mutexguard κ ty) (const (const True)).
   Proof. apply resolve_just. Qed.
 
-  Lemma mutexguard_real {𝔄} κ (ty: type 𝔄) E L : real E L (mutexguard κ ty) id.
-  Proof.
-    split.
-    - iIntros (????? vl) "*% _ _ $ (%& big) !>". case vl as [|[[]|][]]=>//.
-      iDestruct "big" as (??->) "?". iApply step_fupdN_full_intro. iModIntro.
-      iSplit; [by iExists _|]. iSplit; [done|]. iExists _, _. by iFrame.
-    - iIntros "*% _ _ $ (%&%&%&%&%&->&?) !>!>!>". iApply step_fupdN_full_intro.
-      iModIntro. iSplit; [by iExists _|]. iExists _, _, _, _, _. by iFrame.
-  Qed.
-
   Lemma mutexguard_subtype {𝔄 𝔅} κ κ' f g `{!@Iso 𝔄 𝔅 f g} ty ty' E L :
     lctx_lft_incl E L κ' κ → eqtype E L ty ty' f g →
     subtype E L (mutexguard κ ty) (mutexguard κ' ty') (.∘ g).
@@ -166,8 +147,8 @@ Section mutexguard.
       iDestruct (mutex_body_iff with "InOwn") as "Iff". iSplit; [|by iApply "Iff"].
       iApply at_bor_shorten; [done|]. iApply (at_bor_iff with "[] At"). iNext.
       by iApply lock_proto_iff_proper.
-    - iIntros "* (%&%& %κᵢ &%&%&->&#?&#?&#?&#?&#?& #big)".
-      iExists _, _, κᵢ, (f ∘ _), _. do 2 (iSplit; [done|]).
+    - iIntros "* (%&%& %κᵢ &%vπ'&%&->&#?&#?&#?&#?&#?& #big)".
+      iExists _, _, κᵢ, (f vπ'), _. do 2 (iSplit; [done|]).
       iSplit; [by iApply lft_incl_trans|]. iSplit; [done|].
       iSplit. { iApply proph_obs_eq; [|done]=>/= ?. by rewrite semi_iso'. }
       iSplit; [done|]. iIntros "!>" (???) "κᵢ". iMod ("big" with "[//] κᵢ") as "Upd".
@@ -244,16 +225,16 @@ Section mutexguard.
     iMod (bor_sep_persistent with "LFT Bor α") as "(_& Bor & α)"; [done|].
     iMod (bor_sep with "LFT Bor") as "[BorPc Bor]"; [done|].
     iMod (bor_acc with "LFT BorPc α₊") as "[Pc Toα₊]"; [done|]. wp_let.
-    iDestruct (uniq_agree with "Vo Pc") as %[<-<-].
-    rewrite split_mt_mutexguard.
+    iDestruct (uniq_agree with "Vo Pc") as %[Eq' <-].
+    rewrite const_inj in Eq'. rewrite split_mt_mutexguard.
     iMod (bor_sep_persistent with "LFT Bor α") as "(>% & Bor & α)"; [done|].
     iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|].
     iMod (bor_exists with "LFT Bor") as (Φ) "Bor"; [done|].
     iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|].
-    iMod (bor_sep_persistent with "LFT Bor α") as "(>%Eq' & Bor & α)"; [done|].
-    have ->: vπ = λ π, (Φ, ξi). { by rewrite [vπ]surjective_pairing_fun Eq Eq'. }
-    iMod (uniq_resolve ξ [] 1%Qp (const Φ) with "PROPH Vo Pc [//]")
-      as "(Obs' & Pc &_)"; [done|done|]. iCombine "Obs' Obs" as "Obs".
+    iMod (bor_sep_persistent with "LFT Bor α") as "(>-> & Bor & α)"; [done|].
+    have ->: vπ = (Φ, ξi). { destruct vπ. by subst. }
+    iMod (uniq_resolve ξ Φ with "PROPH Vo Pc")
+      as "(Obs' & Pc)"; [done|]. iCombine "Obs' Obs" as "Obs".
     iMod ("Toα₊" with "Pc") as "[_ α₊]". iCombine "α α₊" as "α".
     iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
     iMod (bor_acc with "LFT Bor↦ α") as "[>↦l Toα]"; [done|]. wp_read.
@@ -273,11 +254,11 @@ Section mutexguard.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     rewrite -heap_mapsto_vec_singleton freeable_sz_full.
     iApply (wp_delete with "[$↦g $†g]"); [done|]. iIntros "!>_ #⧖S". do 3 wp_seq.
-    iMod (uniq_intro aπ with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζj. iMod ("ToBor" with "[] [Pc' ↦ ty]") as "[Bor κ']"; last first.
     - iMod ("Toα" with "κ'") as "α". iMod ("ToL" with "α L") as "L".
       rewrite cctx_interp_singleton.
-      iApply ("C" $! [# #_] -[λ π, (aπ π, ζj)] with "Na L [-] []"); last first.
+      iApply ("C" $! [# #_] -[(aπ, ζj)] with "Na L [-] []"); last first.
       { iApply proph_obs_impl; [|done]=>/= ?[[?[? Imp]]?]. by apply Imp. }
       rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
       iFrame "⧖S †r". iNext. rewrite split_mt_uniq_bor. iSplit.
@@ -361,5 +342,4 @@ Section mutexguard.
   (* TODO: Should we do try_lock? *)
 End mutexguard.
 
-Global Hint Resolve mutexguard_resolve mutexguard_real
-  mutexguard_subtype mutexguard_eqtype : lrust_typing.
+Global Hint Resolve mutexguard_resolve mutexguard_subtype mutexguard_eqtype : lrust_typing.

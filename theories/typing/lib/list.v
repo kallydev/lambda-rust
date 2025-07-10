@@ -39,16 +39,6 @@ Section typing.
     resolve E L ty (λ x _, True) → resolve E L (list_ty ty) (λ x _, True).
   Proof. move=> ?. apply resolve_just. Qed.
 
-  Lemma list_real {𝔄 𝔅} ty (f: 𝔄 → 𝔅) E L :
-    real E L ty f → real (𝔅:=listₛ _) E L (list_ty ty) (map f).
-  Proof.
-    move=> ?. apply fix_real=> ??. eapply real_eq.
-    { apply mod_ty_real; [apply _|].
-      apply (real_compose (𝔅:=Σ! () [(_*listₛ _)]%ST) (ℭ:=listₛ _) psum_to_list).
-      solve_typing. }
-    fun_ext. by case.
-  Qed.
-
   Lemma list_subtype {𝔄 𝔅} E L (f: 𝔄 → 𝔅) ty ty' :
     subtype E L ty ty' f → subtype E L (list_ty ty) (list_ty ty') (map f).
   Proof.
@@ -62,5 +52,5 @@ Section typing.
 End typing.
 
 Global Hint Resolve list_resolve | 5 : lrust_typing.
-Global Hint Resolve list_resolve_just list_real list_subtype list_eqtype
+Global Hint Resolve list_resolve_just list_subtype list_eqtype
   : lrust_typing.

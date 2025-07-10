@@ -50,7 +50,7 @@ Section uniq_util.
     rewrite const_inj in Eq; subst.
     iMod (uniq_resolve with "PROPH Vo Pc") as "($ & Pc)"; [ set_solver | done.. |].
     iMod ("ToBor" with "[⧖ Pc ↦ ty]") as "[_ κ]".
-    { iNext. iExists _, _. iFrame "⧖ Pc". iExists _. iFrame. }
+    { iNext. iExists _, _. iSpecialize ("Pc" $! d). iFrame "⧖ Pc". iExists _. iFrame. }
     iApply step_fupdN_full_intro.
     iApply "ToL". by iFrame.
   Qed.

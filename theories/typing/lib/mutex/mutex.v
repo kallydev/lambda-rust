@@ -6,7 +6,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import typing.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Definition mutexN := lrustN .@ "mutex".
 
@@ -28,26 +28,26 @@ Section mutex.
 
   Definition mutex_body {𝔄} (ty: type 𝔄) (Φ: pred' 𝔄) (κ: lft)
       (l: loc) (tid: thread_id) : iProp Σ :=
-    &{κ} (∃vπ d, ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: ty.(ty_own) vπ d tid).
+    &{κ} (∃vπ d, ⟨_, Φ vπ⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: ty.(ty_own) vπ d tid).
 
   Lemma mutex_body_iff {𝔄 𝔅} f g `{!@Iso 𝔄 𝔅 f g} ty ty' Φ κ l tid :
-    □ (∀vπ d tid vl, ty_own ty vπ d tid vl ↔ ty_own ty' (f ∘ vπ) d tid vl) -∗
+    □ (∀vπ d tid vl, ty_own ty vπ d tid vl ↔ ty_own ty' (f vπ) d tid vl) -∗
     □ (mutex_body ty Φ κ l tid ↔ mutex_body ty' (Φ ∘ g) κ l tid).
   Proof.
     iIntros "#EqOwn". iApply bor_iff_proper. iIntros "!>!>".
     iSplit; iIntros "(%&% & Obs & ⧖ &%& ↦ & ty)".
-    - iExists (f ∘ _), _. iFrame "⧖". iSplitL "Obs".
+    - iExists (f vπ), _. iFrame "⧖". iSplitL "Obs".
       { iApply proph_obs_eq; [|done]=>/= ?. by rewrite semi_iso'. }
       iExists _. iFrame "↦". by iApply "EqOwn".
-    - iExists (g ∘ _), _. iFrame "⧖ Obs". iExists _. iFrame "↦".
-      iApply "EqOwn". by rewrite compose_assoc semi_iso.
+    - iExists (g vπ), _. iFrame "⧖ Obs". iExists _. iFrame "↦".
+      iApply "EqOwn". by rewrite semi_iso'.
   Qed.
 
-  Lemma split_mt_mutex {𝔄} Ψ l (Φπ: proph (pred' 𝔄)) :
+  Lemma split_mt_mutex {𝔄} Ψ l (Φπ: pred' 𝔄) :
     (l ↦∗: λ vl, ∃Φ (b: bool) vl' vπ d,
-      ⌜vl = #b :: vl' ∧ Φπ = const Φ⌝ ∗ ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ Ψ vπ d vl') ⊣⊢
-    (∃Φ (b: bool) vπ d, ⌜Φπ = const Φ⌝ ∗
-      l ↦ #b ∗ ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: Ψ vπ d).
+      ⌜vl = #b :: vl' ∧ Φπ = Φ⌝ ∗ ⟨_, Φ vπ⟩ ∗ ⧖(S d) ∗ Ψ vπ d vl') ⊣⊢
+    (∃Φ (b: bool) vπ d, ⌜Φπ = Φ⌝ ∗
+      l ↦ #b ∗ ⟨_, Φ vπ⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: Ψ vπ d).
   Proof.
     iSplit.
     - iIntros "(%& ↦ &%&%&%&%&%&[->%]& Obs & ⧖ &?)". iExists _, _, _, _.
@@ -60,10 +60,10 @@ Section mutex.
   (* Rust's sync::Mutex<T> *)
   Program Definition mutex {𝔄} (ty: type 𝔄) : type (predₛ 𝔄) := {|
       ty_size := 1 + ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-      ty_own Φπ _ tid vl := ∃Φ (b: bool) vl' (vπ: proph 𝔄) d,
-        ⌜vl = #b :: vl' ∧ Φπ = const Φ⌝ ∗
-        ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ ty.(ty_own) vπ d tid vl';
-      ty_shr Φπ _ κ tid l := ∃Φ κ', ⌜Φπ = const Φ⌝ ∗ κ ⊑ κ' ∗ κ' ⊑ ty_lft ty ∗
+      ty_own Φπ _ tid vl := ∃Φ (b: bool) vl' (vπ: 𝔄) d,
+        ⌜vl = #b :: vl' ∧ Φπ = Φ⌝ ∗
+        ⟨_, Φ vπ⟩ ∗ ⧖(S d) ∗ ty.(ty_own) vπ d tid vl';
+      ty_shr Φπ _ κ tid l := ∃Φ κ', ⌜Φπ = Φ⌝ ∗ κ ⊑ κ' ∗ κ' ⊑ ty_lft ty ∗
         &at{κ, mutexN} (lock_proto l (mutex_body ty Φ κ' l tid));
     |}%I.
   Next Obligation.
@@ -81,7 +81,7 @@ Section mutex.
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%&%& big) ToBor]"; [done|].
     iMod (bi.later_exist_except_0 with "big") as (??) "(>->& ↦b & >Obs & >⧖ & ↦ty)".
     iMod ("ToBor" $! ((∃b: bool, l ↦ #b) ∗
-      ∃vπ d, ⟨π, Φ (vπ π)⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: ty.(ty_own) vπ d tid)%I
+      ∃vπ d, ⟨_, Φ vπ⟩ ∗ ⧖(S d) ∗ (l +ₗ 1) ↦∗: ty.(ty_own) vπ d tid)%I
       with "[] [↦b Obs ⧖ ↦ty]") as "[Bor κ]".
     { iIntros "!> big !>!>". iDestruct "big" as "[[% ↦b] (%&%& Obs & ⧖ &%& ↦ &?)]".
       iExists _, _, _, _. iFrame "↦b Obs ⧖". iSplit; [done|]. iExists _. iFrame. }
@@ -95,15 +95,6 @@ Section mutex.
       iDestruct (lock_proto_destroy with "Proto") as (?) "[? _]". by iExists _. }
     iExists _, _. iMod (bor_share with "Bor") as "$"; [solve_ndisj|].
     iFrame "In". iSplitR; [done|]. iApply lft_incl_refl.
-  Qed.
-  Next Obligation.
-    iIntros "*% _ _ (%&%&%&%&%&[->->]&?) $ !>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. do 2 (iSplitR; [done|]). iIntros "_!>".
-    iExists _, _, _, _, _. by iFrame.
-  Qed.
-  Next Obligation.
-    iIntros "*% _ _ _ (%&%&->&?) $ !>!>!>". iApply step_fupdN_full_intro.
-    iModIntro. iExists [], 1%Qp. do 2 (iSplitR; [done|]). by iIntros.
   Qed.
 
   Global Instance mutex_ne {𝔄} : NonExpansive (@mutex 𝔄).
@@ -128,22 +119,13 @@ Section mutex.
   Lemma mutex_resolve {𝔄} (ty: type 𝔄) E L : resolve E L (mutex ty) (const (const True)).
   Proof. apply resolve_just. Qed.
 
-  Lemma mutex_real {𝔄} (ty: type 𝔄) E L : real E L (mutex ty) id.
-  Proof.
-    split.
-    - iIntros "*% _ _ $ (%&%&%&%&%&[->->]&?)". iApply step_fupdN_full_intro.
-      iSplitR; [by iExists _|]. iExists _, _, _, _, _. by iFrame.
-    - iIntros "*% _ _ $ (%&%&->&?)!>!>!>". iApply step_fupdN_full_intro.
-      iSplitR; [by iExists _|]. iExists _, _. by iFrame.
-  Qed.
-
   Lemma mutex_subtype {𝔄 𝔅} f g `{!@Iso 𝔄 𝔅 f g} ty ty' E L :
     eqtype E L ty ty' f g → subtype E L (mutex ty) (mutex ty') (.∘ g).
   Proof.
     move=> /eqtype_unfold Eq ?. iIntros "L". iDestruct (Eq with "L") as "#Eq".
     iIntros "!> E". iDestruct ("Eq" with "E") as "(%EqSz & [#? #?] & #EqOwn &_)".
     iSplit; [by rewrite/= EqSz|]. iSplit; [done|]. iSplit; iIntros "!> *".
-    - iDestruct 1 as (?????[->->]) "(?& ⧖ & ty)". iExists _, _, _, (f ∘ _), _.
+    - iDestruct 1 as (?????[->->]) "(?& ⧖ & ty)". iExists _, _, _, (f _), _.
       iSplit; [done|]. iFrame "⧖". iSplitR "ty"; [|by iApply "EqOwn"].
       iApply proph_obs_eq; [|done]=>/= ?. by rewrite semi_iso'.
     - iDestruct 1 as (??->) "(In & #In' & At)". iExists _, _. iSplit; [done|].
@@ -179,7 +161,7 @@ Section mutex.
     iIntros "[↦m ↦x]". wp_seq. wp_op. rewrite shift_loc_0. wp_rec. wp_write.
     wp_apply (wp_delete with "[$↦x †x]"); [lia| |]. { by rewrite freeable_sz_full Szvl. }
     iIntros "_". do 3 wp_seq. rewrite cctx_interp_singleton.
-    iApply ("C" $! [# #_] -[const Φ] with "Na L [-] []"); last first.
+    iApply ("C" $! [# #_] -[Φ] with "Na L [-] []"); last first.
     { by iApply proph_obs_impl; [|done]=>/= ?[_ ?]. }
     rewrite/= right_id (tctx_hasty_val #_). iExists _. iSplitR; [by iApply "⧖"|].
     rewrite/= freeable_sz_full. iFrame "†m". iNext. rewrite split_mt_mutex.
@@ -242,19 +224,20 @@ Section mutex.
     iMod (bor_acc_cons with "LFT Bor α") as "[big ToBor]"; [done|]. wp_let.
     iDestruct "big" as (??) "(_& Pc &%&%& %aπ &%&->& ↦b & Obs' & #⧖ & ↦ty)".
     iCombine "Obs Obs'" as "Obs". iDestruct (uniq_agree with "Vo Pc") as %[Eq2 _].
+    rewrite const_inj in Eq2; subst.
     wp_op. wp_bind (_ <- _)%E.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     wp_write. iIntros "#⧖S". do 3 wp_seq.
+    (* NOTE: [VL] uniq_resolve ici ? Car [] *)
     iMod (uniq_preresolve ξ [] (const (const True)) 1%Qp with "PROPH Vo Pc []")
       as "(Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs"=>/=.
-    iMod (uniq_intro aπ with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
+    iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζj.
     iMod ("ToBor" with "[↦b ToPc] [↦ty Pc']") as "[Bor α]"; last first.
     - rewrite cctx_interp_singleton. iMod ("ToL" with "α L") as "L".
-      iApply ("C" $! [# #_] -[λ π, (aπ π, ζj)] with "Na L [-] []"); last first.
+      iApply ("C" $! [# #_] -[(aπ, ζj)] with "Na L [-] []"); last first.
       { iApply proph_obs_impl; [|done]=>/= π.
-        move: (equal_f Eq1 π) (equal_f Eq2 π)=>/=.
-        case (vπ π)=>/= ??->->[?[Imp ?]]. by apply Imp. }
+        case vπ eqn:Heq =>/= [[?[Imp ?]]]. by apply Imp. }
       rewrite/= right_id (tctx_hasty_val #_). iExists _. iFrame "⧖S".
       rewrite/= freeable_sz_full. iFrame "†m". iNext. rewrite split_mt_uniq_bor.
       iFrame "In". iExists _, _, _. by iFrame.
@@ -265,5 +248,5 @@ Section mutex.
   Qed.
 End mutex.
 
-Global Hint Resolve mutex_resolve mutex_real mutex_subtype mutex_eqtype
+Global Hint Resolve mutex_resolve mutex_subtype mutex_eqtype
   : lrust_typing.

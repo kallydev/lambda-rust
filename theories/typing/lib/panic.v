@@ -29,9 +29,9 @@ Section panic.
     typed_instr E L +[p ◁ bool_ty] (assert: p) (const +[])
       (λ _ post '-[b], if b then post -[] else False).
   Proof.
-    iIntros (??[?[]]) "_ _ PROPH _ _ $$ [T _] Obs".
+    iIntros (??[b[]]) "_ _ PROPH _ _ $$ [T _] Obs".
     wp_bind p. iApply (wp_hasty with "T"). iIntros (???) "⧖ T".
-    iDestruct "T" as ([|]->) "%Eq"; move: Eq=> [=->]; wp_case.
+    iDestruct "T" as "%Eq". move: Eq. case b => [=->]; wp_case.
     - iExists -[]. iFrame.
     - iMod (proph_obs_false with "PROPH Obs") as "[]"; [done|move=> ?[]].
   Qed.
