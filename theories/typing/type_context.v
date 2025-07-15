@@ -539,7 +539,7 @@ Section lemmas.
     iIntros "{$⧖}!>!>!>!>!>". iSplit; [done|]. by iApply proph_obs_true.
   Qed.
 
-  Lemma unblock_tctx_cons_unblock {𝔄 𝔄bl} p (ty: type 𝔄) (T T': tctx 𝔄bl) f κ E L :
+  Lemma unblock_tctx_cons_unblock {𝔄 𝔄bl 𝔄bl'} p (ty: type 𝔄) (T: tctx 𝔄bl) (T': tctx 𝔄bl') f κ E L :
     lctx_lft_alive E L (ty_lft ty) → unblock_tctx E L κ T T' f →
     unblock_tctx E L κ (p ◁{κ} ty +:: T) (p ◁ ty +:: T')
       (λ π '(vπ -:: vπl), vπ π -:: f π vπl).
@@ -555,7 +555,7 @@ Section lemmas.
     by iApply proph_obs_impl; [| done ] => ? /= [->->].
   Qed.
 
-  Lemma unblock_tctx_cons_just {𝔄b 𝔄bl} (t: tctx_elt 𝔄b) (T T': tctx 𝔄bl) κ E L f :
+  Lemma unblock_tctx_cons_just {𝔄b 𝔄bl 𝔄bl'} (t: tctx_elt 𝔄b) (T: tctx 𝔄bl) (T': tctx 𝔄bl') κ E L f :
     unblock_tctx E L κ T T' f →
     unblock_tctx E L κ (t +:: T) (t +:: T') (λ π '(vπ -:: vπl), vπ -:: f π vπl).
   Proof.
@@ -566,13 +566,13 @@ Section lemmas.
     by iApply proph_obs_impl; [| done ] => ? /= ->.
   Qed.
 
-  Lemma unblock_tctx_cons_just_hasty {𝔄 𝔄bl} p (ty: type 𝔄) (T T': tctx 𝔄bl) κ E L f :
+  Lemma unblock_tctx_cons_just_hasty {𝔄 𝔄bl 𝔄bl'} p (ty: type 𝔄) (T: tctx 𝔄bl) (T': tctx 𝔄bl') κ E L f :
     unblock_tctx E L κ T T' f →
     unblock_tctx E L κ (p ◁ ty +:: T) (p ◁ ty +:: T')
       (λ π '(vπ -:: vπl), vπ -:: f π vπl).
   Proof. apply unblock_tctx_cons_just. Qed.
 
-  Lemma unblock_tctx_cons_just_blocked {𝔄 𝔄bl} p (ty: type 𝔄) (T T': tctx 𝔄bl) κ κ' E L f :
+  Lemma unblock_tctx_cons_just_blocked {𝔄 𝔄bl 𝔄bl'} p (ty: type 𝔄) (T: tctx 𝔄bl) (T': tctx 𝔄bl') κ κ' E L f :
     κ ≠ κ' → unblock_tctx E L κ T T' f →
     unblock_tctx E L κ (p ◁{κ'} ty +:: T) (p ◁{κ'} ty +:: T')
         (λ π '(vπ -:: vπl), vπ -:: f π vπl).

@@ -7,6 +7,13 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_bor.
   Context `{!typeG Σ}.
 
+  Definition read_proph {𝔄} (i: positive): proph 𝔄 :=
+    λ π, π (PrVar 𝔄 i).
+
+  Global Instance read_proph_proper {𝔄: syn_type} i:
+    Proper ((≡) ==> (=)) (@read_proph 𝔄 i).
+  Proof. unfold read_proph. by intros ?? <-. Qed.
+
   Lemma split_mt_uniq_bor l' P Φ Ψ :
     (l' ↦∗: (λ vl, P ∗ [loc[l] := vl]
       ∃(d: nat) (ξi: positive), ⌜Ψ d ξi⌝ ∗ Φ l d ξi)) ⊣⊢
@@ -18,13 +25,6 @@ Section uniq_bor.
     - iIntros "($&%&%&%&%& ↦ &?)". iExists [_]. rewrite heap_mapsto_vec_singleton.
       iFrame "↦". iExists _, _. by iFrame.
   Qed.
-
-  Definition read_proph {𝔄} (i: positive): proph 𝔄 :=
-    λ π, π (PrVar 𝔄 i).
-
-  Global Instance read_proph_proper {𝔄: syn_type} i:
-    Proper ((≡) ==> (=)) (@read_proph 𝔄 i).
-  Proof. unfold read_proph. by intros ?? <-. Qed.
 
   Program Definition uniq_bor {𝔄: syn_type} (κ: lft) (ty: type 𝔄) : type (𝔄 * positiveₛ) := {|
     ty_size := 1;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;

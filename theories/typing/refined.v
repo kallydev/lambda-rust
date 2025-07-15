@@ -9,14 +9,14 @@ Section refined.
   Context `{!typeG Σ}.
 
   Lemma split_mt_refined {𝔄} Φ (ty: type 𝔄) vπ d tid l :
-    (l ↦∗: λ vl, ⟨π, Φ vπ⟩ ∗ ty.(ty_own) vπ d tid vl) ⊣⊢
-    ⟨π, Φ vπ⟩ ∗ l ↦∗: ty.(ty_own) vπ d tid.
+    (l ↦∗: λ vl, ⟨_, Φ vπ⟩ ∗ ty.(ty_own) vπ d tid vl) ⊣⊢
+    ⟨_, Φ vπ⟩ ∗ l ↦∗: ty.(ty_own) vπ d tid.
   Proof. iSplit; [|iIntros "[$$]"]. iIntros "(%&?&$&?)". iExists _. iFrame. Qed.
 
   Program Definition refined {𝔄} (Φ: pred' 𝔄) (ty: type 𝔄) :={|
     ty_size := ty.(ty_size);  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-    ty_own vπ d tid vl := ⟨π, Φ vπ⟩ ∗ ty.(ty_own) vπ d tid vl;
-    ty_shr vπ d κ tid l := ⟨π, Φ vπ⟩ ∗ ty.(ty_shr) vπ d κ tid l;
+    ty_own vπ d tid vl := ⟨_, Φ vπ⟩ ∗ ty.(ty_own) vπ d tid vl;
+    ty_shr vπ d κ tid l := ⟨_, Φ vπ⟩ ∗ ty.(ty_shr) vπ d κ tid l;
   |}%I.
   Next Obligation. iIntros "* [_ ?]". by rewrite ty_size_eq. Qed.
   Next Obligation. iIntros "*% [$?]". by iApply ty_own_depth_mono. Qed.

@@ -35,7 +35,7 @@ Section slice_split.
     wp_read. wp_let. wp_op. wp_read. wp_let. rewrite !freeable_sz_full.
     wp_apply (wp_delete [_;_] with "[↦s ↦s' $†s]"); [done|..].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
-    iIntros "_". wp_seq. iDestruct "boxi" as "[(%& ↦bi &%&->&->) †bi]".
+    iIntros "_". wp_seq. iDestruct "boxi" as "[(% & ↦bi & ->) †bi]".
     rewrite heap_mapsto_vec_singleton. wp_read. wp_let.
     rewrite -heap_mapsto_vec_singleton. wp_apply (wp_delete with "[$↦bi $†bi]"); [done|].
     iIntros "_". wp_seq. wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let.
@@ -43,9 +43,9 @@ Section slice_split.
     iDestruct "↦r" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)".
     wp_write. wp_op. wp_write. do 3 wp_op. wp_write. do 2 wp_op. wp_write. do 2 wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& inat &->& Lt &_); [done|].
-    rewrite -vec_to_list_apply length_vec_to_list in Lt. set ifin := nat_to_fin Lt.
+    rewrite length_vec_to_list in Lt. set ifin := nat_to_fin Lt.
     have Eqi: inat = ifin by rewrite fin_to_nat_to_fin. rewrite cctx_interp_singleton.
-    iApply ("C" $! [# #_] -[λ π, (_, _)] with "Na L [-] []").
+    iApply ("C" $! [# #_] -[(_, _)] with "Na L [-] []").
     - iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖".
       rewrite -freeable_sz_full. iFrame "†r". iNext. iExists [_;_;_;_].
       rewrite !heap_mapsto_vec_cons heap_mapsto_vec_nil !shift_loc_assoc.
@@ -76,7 +76,7 @@ Section slice_split.
     wp_read. wp_let. wp_op. wp_read. wp_let. rewrite !freeable_sz_full.
     wp_apply (wp_delete [_;_] with "[↦s ↦s' $†s]"); [done|..].
     { rewrite heap_mapsto_vec_cons heap_mapsto_vec_singleton. iFrame. }
-    iIntros "_". wp_seq. iDestruct "boxi" as "[(%& ↦bi &%&->&->) †bi]".
+    iIntros "_". wp_seq. iDestruct "boxi" as "[(% & ↦bi & ->) †bi]".
     rewrite heap_mapsto_vec_singleton. wp_read. wp_let.
     rewrite -heap_mapsto_vec_singleton. wp_apply (wp_delete with "[$↦bi $†bi]"); [done|].
     iIntros "_". wp_seq. wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let.
@@ -84,9 +84,9 @@ Section slice_split.
     iDestruct "↦r" as "(↦₀ & ↦₁ & ↦₂ & ↦₃ &_)".
     wp_write. wp_op. wp_write. do 3 wp_op. wp_write. do 2 wp_op. wp_write. do 2 wp_seq.
     iMod (proph_obs_sat with "PROPH Obs") as %(?& inat &->& Lt &_); [done|].
-    rewrite -vec_to_list_apply length_vec_to_list in Lt. set ifin := nat_to_fin Lt.
+    rewrite length_vec_to_list in Lt. set ifin := nat_to_fin Lt.
     have Eqi: inat = ifin by rewrite fin_to_nat_to_fin. rewrite cctx_interp_singleton.
-    iApply ("C" $! [# #_] -[λ π, (_, _)] with "Na L [-] []").
+    iApply ("C" $! [# #_] -[(_, _)] with "Na L [-] []").
     - iSplitL; [|done]. rewrite tctx_hasty_val. iExists _. iFrame "⧖".
       rewrite -freeable_sz_full. iFrame "†r". iNext. iExists [_;_;_;_].
       rewrite !heap_mapsto_vec_cons heap_mapsto_vec_nil !shift_loc_assoc.

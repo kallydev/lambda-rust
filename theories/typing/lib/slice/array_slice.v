@@ -3,7 +3,7 @@ From lrust.typing Require Import uniq_array_util typing.
 From lrust.typing.lib Require Import slice.slice.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section array_slice.
   Context `{!typeG Σ}.
@@ -35,8 +35,7 @@ Section array_slice.
     rewrite cctx_interp_singleton.
     iApply ("C" $! [# #_] -[_] with "Na L [-] Obs"). iSplit; [|done].
     rewrite tctx_hasty_val. iExists (S _). rewrite/= split_mt_shr_slice.
-    rewrite freeable_sz_full. iFrame "⧖ †". iNext. iExists _, _, _. iFrame.
-    iPureIntro. by rewrite -vec_to_list_apply vapply_funsep.
+    rewrite freeable_sz_full. iFrame "⧖ †". iNext. iExists _, _, _. by iFrame.
   Qed.
 
   (* Rust's [T; n]::as_mut_slice *)
@@ -61,19 +60,15 @@ Section array_slice.
     iDestruct "big" as (vπ' ?) "(_ & Pc & ↦tys)". rewrite split_mt_array.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let.
     set ξ := PrVar _ ξi.
-    have ->: vπ' = vapply (vfunsep vπ') by rewrite semi_iso'.
-    move: (vfunsep vπ')=> aπl. rewrite semi_iso'.
     iDestruct (uniq_agree with "Vo Pc") as %[Eq1 <-].
-    have ->: vπ = λ π, (vapply aπl π, ξi).
-    { by rewrite [vπ]surjective_pairing_fun Eq1 Eq2. }
+    have ->: vπ = (vπ', ξi).
+    { rewrite const_inj in Eq1. subst. by destruct vπ. }
     rewrite !heap_mapsto_vec_cons. iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_write. wp_op. wp_write. do 2 wp_seq.
-    iMod (uniq_intro_vec aπl with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
-    iDestruct (uniq_proph_tok_vec with "VoPcs") as "[ζl VoPcs]".
-
+    iMod (uniq_intro_vec' vπ' with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
+    iDestruct (uniq_tok_vec with "VoPcs") as "[ζl VoPcs]".
     set aπζil := vzip _ _. set ζl := map _ aπζil.
     set aπl' := vmap (λ aπζi (π: proph_asn), π (PrVar 𝔄 aπζi.2): 𝔄) aπζil.
-    set aaπl := vmap (λ aπζi π, (aπζi.1 π, aπζi.2)) aπζil.
     iMod (uniq_preresolve ξ ζl (vapply aπl') with "PROPH Vo Pc ζl")
       as "(Obs' & ζl & ToPc)"; [done|apply proph_dep_prvars|].
     iCombine "Obs' Obs" as "#?". iSpecialize ("VoPcs" with "ζl").
@@ -81,24 +76,24 @@ Section array_slice.
     iMod ("ToBor" $! (big_sepL _ _) with "[ToPc] [↦tys Pcs]") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
       iMod (bor_big_sepL with "LFT Bor") as "Bors"; [done|].
-      iApply ("C" $! [# #_] -[lapply aaπl] with "Na L [-]").
+      iApply ("C" $! [# #_] -[vec_to_list aπζil] with "Na L [-]").
       + rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
         iFrame "⧖ †r". iNext. rewrite split_mt_uniq_slice. iFrame "In".
         iExists _, _, _, _. rewrite big_sepL_sep. by iFrame.
       + iApply proph_obs_impl; [|done]=>/= π [Eq Imp].
-        have ->: lapply aaπl π = zip (vapply aπl π) ζil.
-        { clear. induction aπl; inv_vec ζil=>//= *. by f_equal. }
+        have ->: vec_to_list aπζil = zip vπ' ζil.
+        { clear. induction vπ'; inv_vec ζil=>//= *. by f_equal. }
         apply Imp.
         { intros. unfold read_proph.
           by rewrite Eq !vlookup_map vlookup_zip_with. }
-        clear. induction aπl; inv_vec ζil=>//= *. by f_equal.
+        clear. induction vπ'; inv_vec ζil=>//= *. by f_equal.
     - iNext. iApply (merge_big_sepL_proph_ctrl_mt_ty_own with "[] Pcs ↦tys").
       iApply persistent_time_receipt_mono; [|done]. lia.
     - iIntros "!> big".
       iDestruct (split_big_sepL_proph_ctrl_mt_ty_own with "PROPH ⧖ big") as "big".
       iMod (bi.later_exist_except_0 with "big") as (wπl ?) "(>⧖' & Eqzs & ↦tys)".
-      iIntros "!>!>". iExists (vapply wπl), _. iFrame "⧖'". iSplitL "Eqzs ToPc".
+      iIntros "!>!>". iExists _, _. iFrame "⧖'". iSplitL "Eqzs ToPc".
       { iApply "ToPc". iApply (proph_eqz_prvars with "Eqzs"). }
-      rewrite split_mt_array semi_iso'. iFrame.
+      rewrite split_mt_array. iFrame.
   Qed.
 End array_slice.

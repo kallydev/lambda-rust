@@ -292,11 +292,11 @@ Section typing.
   Qed.
 
   Lemma type_call_iris {A 𝔄l 𝔅} x vπl κl qκl postπ (fp: A → fn_params 𝔄l 𝔅)
-      p ql ql' (k: expr) E trπ tid phd :
+      p ql ql' (k: expr) E trπ tid :
     AsVal k → IntoPlistc ql ql' →
     (∀ϝ, elctx_sat (map (λ κ, ϝ ⊑ₑ κ) κl ++ E) [] (fp_E (fp x) ϝ)) →
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    qκl.[lft_intersect_list κl] -∗ tctx_elt_interp tid (p ◁ fn fp trπ) phd -∗
+    qκl.[lft_intersect_list κl] -∗ tctx_elt_interp tid (p ◁ fn fp trπ) () -∗
     tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vπl -∗
     ⟨π, trπ π (postπ π) (ptrans' vπl)⟩ -∗
     (∀(ret: val) wπ, na_own tid ⊤ -∗ qκl.[lft_intersect_list κl] -∗

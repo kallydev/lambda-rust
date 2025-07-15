@@ -102,10 +102,8 @@ Section spawn.
           iSplit; [|by iApply proph_obs_impl; [|done]=>/= ?[_ ?]]. iSplitL; [|done].
           rewrite tctx_hasty_val. by iFrame. }
         iIntros (?) "/= fin". do 2 wp_let. iMod na_alloc as (tid') "Na".
-        (* TODO: [JHJ] Shelve *)
         iApply (type_call_iris (𝔄l:=[_]) () -[_] [] 1%Qp (const _) with
           "LFT TIME PROPH UNIQ E Na [] c [f] [Obs]"); [solve_typing|..].
-        Unshelve. 8: done. 5-7: shelve.
         { iApply lft_tok_static. }
         { rewrite/= right_id !tctx_hasty_val. iDestruct "f" as (?) "[??]".
           rewrite send_change_tid. iExists _. iFrame. }

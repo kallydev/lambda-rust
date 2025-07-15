@@ -228,7 +228,6 @@ Section mutex.
     wp_op. wp_bind (_ <- _)%E.
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     wp_write. iIntros "#⧖S". do 3 wp_seq.
-    (* NOTE: [VL] uniq_resolve ici ? Car [] *)
     iMod (uniq_preresolve ξ [] (const (const True)) 1%Qp with "PROPH Vo Pc []")
       as "(Obs' &_& ToPc)"; [done..|]. iCombine "Obs' Obs" as "#Obs"=>/=.
     iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζj) "[Vo' Pc']"; [done|].

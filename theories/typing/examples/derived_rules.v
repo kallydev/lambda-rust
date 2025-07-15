@@ -50,7 +50,7 @@ Section rules.
     (∀v: val, typed_body E L C
       (v ◁ &uniq{κ} ty +:: p ◁{κ} box ty +:: T) (subst' x v e) tr) -∗
     typed_body E L C (p ◁ box ty +:: T) (let: x := &uniq{κ} p in e)
-      (λ π post '(a -:: t), (∀ i, tr π post ((a, i) -:: read_proph i π -:: t)))%type.
+      (λ π post '(a -:: t), (∀ i, tr π post ((a, i) -:: (λ π, read_proph i π) -:: t)))%type.
   Proof.
     iIntros (??) "?". via_tr_impl.
     { iApply typed_body_tctx_incl.

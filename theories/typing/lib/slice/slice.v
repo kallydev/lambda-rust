@@ -2,7 +2,7 @@ From lrust.typing Require Export type.
 From lrust.typing Require Import typing uniq_array_util.
 Set Default Proof Using "Type".
 
-Implicit Type 𝔄 𝔅: syn_type.
+Implicit Type (𝔄 𝔅: syn_type).
 
 Section slice.
   Context `{!typeG Σ}.
@@ -36,9 +36,9 @@ Section slice.
   (* Rust's &'a [T] *)
   Program Definition shr_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ 𝔄) := {|
     st_size := 2;  st_lfts := κ :: ty.(ty_lfts);  st_E := ty.(ty_E) ++ ty_outlives_E ty κ;
-    st_own (alπ: proph (listₛ 𝔄)) d tid vl := [S(d') := d]
-      ∃(l: loc) (n: nat) (aπl: vec (proph 𝔄) n),
-        ⌜vl = [ #l; #n] ∧ alπ = lapply aπl⌝ ∗
+    st_own (alπ: listₛ 𝔄) d tid vl := [S(d') := d]
+      ∃(l: loc) (n: nat) (aπl: vec 𝔄 n),
+        ⌜vl = [ #l; #n] ∧ alπ = aπl⌝ ∗
         [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d' κ tid (l +ₗ[ty] i);
   |}%I.
   Next Obligation.
@@ -47,18 +47,6 @@ Section slice.
   Next Obligation.
     move=> ???[|?][|?]*/=; try (by iIntros); [lia|]=>/=. do 10 f_equiv.
     apply ty_shr_depth_mono. lia.
-  Qed.
-  Next Obligation.
-    move=> ?????[|?]*/=; [by iIntros|].
-    iIntros "#LFT #? (%&%&%&[->->]& #tys) κ' !>/=".
-    iDestruct (ty_shr_proph_big_sepL with "LFT [] [] tys κ'") as "Upd"; first done.
-    { iApply lft_incl_trans; by [|iApply lft_intersect_incl_l]. }
-    { iApply lft_incl_trans; by [|iApply lft_intersect_incl_r]. }
-    iApply (step_fupdN_wand with "Upd"). iNext. iMod 1 as (ξl q ?) "[ξl Upd]".
-    iModIntro. iExists ξl, q. iSplit.
-    { iPureIntro. rewrite -vec_to_list_apply. by apply proph_dep_constr. }
-    iIntros "{$ξl}ξl". iMod ("Upd" with "ξl") as "$". iModIntro.
-    iExists _, _, _. by iSplit.
   Qed.
 
   Global Instance shr_slice_ne {𝔄} κ : NonExpansive (@shr_slice 𝔄 κ).
@@ -84,15 +72,13 @@ Section slice.
     ty_size := 2;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
 
     ty_own vπ d tid vl := κ ⊑ ty_lft ty ∗
-      ∃(l: loc) (n d': nat) (aπξil: vec (proph 𝔄 * positive) n),
-        let aaπl := vmap
-          (λ aπξi π, (aπξi.1 π, aπξi.2)) aπξil in
-        ⌜vl = [ #l; #n] ∧ vπ = lapply aaπl ∧ (S d' ≤ d)%nat⌝ ∗
+      ∃(l: loc) (n d': nat) (aπξil: vec (𝔄 * positive) n),
+        ⌜vl = [ #l; #n] ∧ vπ = aπξil ∧ (S d' ≤ d)%nat⌝ ∗
         [∗ list] i ↦ aπξi ∈ aπξil, uniq_body ty aπξi.1 aπξi.2 d' κ tid (l +ₗ[ty] i);
 
     ty_shr vπ d κ' tid l' := [S(d') := d]
-      ∃(l: loc) (n: nat) (aπl: vec (proph 𝔄) n) ξl,
-        ⌜map fst ∘ vπ = lapply aπl⌝ ∗
+      ∃(l: loc) (n: nat) (aπl: vec 𝔄 n) ξl,
+        ⌜map fst vπ = aπl⌝ ∗
         &frac{κ'} (λ q, l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n) ∗ &frac{κ'} (λ q, q:+[ξl]) ∗
         ▷ [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d' κ' tid (l +ₗ[ty] i);
   |}%I.
@@ -126,13 +112,9 @@ Section slice.
     iSplit; last first.
     { iClear "#". iNext. iStopProof. do 3 f_equiv; [|done].
       iApply ty_shr_depth_mono. lia. }
-    iPureIntro.
-    fun_ext=>/= ?. by elim aπξil; [done|]=>/= ???->.
+    iPureIntro. Set Printing Coercions.
+    by elim aπξil; [ done |] => /= ???->.
   Qed.
-  Next Obligation.
-  Admitted.
-  Next Obligation.
-  Admitted.
 
   Global Instance uniq_slice_ne {𝔄} κ : NonExpansive (@uniq_slice 𝔄 κ).
   Proof. rewrite /uniq_slice /uniq_body. solve_ne_type. Qed.
