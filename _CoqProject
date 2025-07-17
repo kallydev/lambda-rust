@@ -66,6 +66,7 @@ theories/typing/function.v
 theories/typing/programs.v
 theories/typing/borrow.v
 theories/typing/cont.v
+theories/typing/snapshot.v
 theories/typing/fixpoint.v
 theories/typing/type_sum.v
 theories/typing/typing.v

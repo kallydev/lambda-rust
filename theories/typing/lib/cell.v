@@ -102,12 +102,14 @@ Section cell.
 
   (** Constructing a cell. *)
 
-  Lemma tctx_cell_new {𝔄 𝔅l} (ty: type 𝔄) Φ n p (T: tctx 𝔅l) E L :
-    tctx_incl E L (p ◁ own_ptr n ty +:: T) (p ◁ own_ptr n (cell ty) +:: T)
-      (λ _ post '(a -:: bl), Φ a ∧ post (Φ -:: bl)).
+  Lemma tctx_cell_new {𝔄} (ty: type 𝔄) n p ps E L :
+    tctx_incl E L
+      +[p ◁ own_ptr n ty; ps ◁ box (snapshot (mapping 𝔄))]
+      +[p ◁ own_ptr n (cell ty); ps ◁ box (snapshot (mapping 𝔄))]
+        (λ _ post '-[a; Φ], Φ a ∧ post -[Φ; Φ]).
   Proof.
-    split. { move=>/= ??????[??]/=. by f_equiv. }
-    iIntros (??[??]?) "_ _ _ _ $ /=[p T] ? !>". iExists (Φ -:: _).
+    split. { move=>/= ??????[?[?[]]]/=. by f_equiv. }
+    iIntros (??[?[Φ[]]]?) "_ _ _ _ $ /=[p T] ? !>". iExists -[Φ; Φ].
     iFrame "T". iSplit; [|by iApply proph_obs_impl; [|done]=> ?[_?]].
     iDestruct "p" as ([[]|][|]?) "[? own]"=>//. iExists _, _.
     do 2 (iSplit; [done|]). iDestruct "own" as "[(%& ↦ & ty) $]". iNext.
@@ -115,16 +117,21 @@ Section cell.
     iSplit; [by iApply proph_obs_impl; [|done]=> ?[? _]|]. iFrame.
   Qed.
 
-  Definition cell_new: val := fn: ["x"] := return: ["x"].
+  Definition cell_new: val := fn: ["x"; "s"] :=
+      delete [ #0; "s" ];;
+      return: ["x"].
 
   (* Rust's Cell::new *)
-  Lemma cell_new_type {𝔄} (ty: type 𝔄) Φ :
-    typed_val cell_new ((fn(∅; ty) → cell ty) (λ _ post '-[a], Φ a ∧ post Φ)) tt.
+  Lemma cell_new_type {𝔄} (ty: type 𝔄) :
+    typed_val cell_new
+      ((fn(∅; ty, snapshot (mapping 𝔄)) → cell ty)
+        (λ _ post '-[a; Φ], Φ a ∧ post Φ)) tt.
   Proof.
-    eapply type_fn; [apply _|]=> _ ??[?[]]. simpl_subst. via_tr_impl.
-    { iApply type_jump; [solve_typing| |solve_typing].
-      eapply tctx_extract_ctx_elt; [apply tctx_cell_new|solve_typing]. }
-    by move=> ??[?[]]?/=.
+    eapply type_fn; [apply _|]=> _ ??[?[]]??. simpl_subst. via_tr_impl.
+    { iApply typed_body_tctx_incl; [ apply tctx_cell_new |].
+      iApply type_delete; [ solve_extract | done.. |].
+      iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
+    by move=> ??[?[?[]]] [??] /=.
   Qed.
 
   (** The Other Direction: Getting Ownership out of a Cell. *)
@@ -297,28 +304,35 @@ Section cell.
 
   (** Updating the Invariant *)
 
-  Lemma tctx_cell_set_inv {𝔄 𝔅l} (Φ: pred' 𝔄) ty n p (T: tctx 𝔅l) E L :
-    tctx_incl E L (p ◁ own_ptr n (cell ty) +:: T) (p ◁ own_ptr n (cell ty) +:: T)
-      (λ _ post '(Φ' -:: bl), (∀a: 𝔄, Φ' a → Φ a) ∧ post (Φ -:: bl)).
+  Lemma tctx_cell_set_inv {𝔄} ty n p ps E L :
+    tctx_incl E L
+      +[p ◁ own_ptr n (cell ty); ps ◁ box(snapshot (mapping 𝔄))]
+      +[p ◁ own_ptr n (cell ty); ps ◁ box(snapshot (mapping 𝔄))]
+        (λ _ post '-[Φ; Φ'], (∀a: 𝔄, Φ a → Φ' a) ∧ post -[Φ'; Φ']).
   Proof.
     eapply tctx_incl_impl.
-    - eapply tctx_incl_trans; [apply tctx_cell_into_inner|apply (tctx_cell_new _ Φ)].
-    - move=> ?[??]?[Imp ?]??. split; by [apply Imp|].
-    - move=>/= ??????[??]. by f_equiv.
+    - eapply tctx_incl_trans; [apply tctx_cell_into_inner|].
+      { apply tctx_cell_new. }
+    - move=> ?[?[?[]]]?[Imp ?]??. split; by [apply Imp|].
+    - move=>/= ??????[?[?[]]]. by f_equiv.
   Qed.
 
   Definition cell_set_inv: val :=
-    fn: ["x"] := let: "r" := new [ #0] in delete [ #1; "x"];; return: ["r"].
+    fn: ["x"; "s"] :=
+      (* delete [ #0; "s" ];; *)
+      let: "r" := new [ #0] in
+      delete [ #1; "x"];;
+      return: ["r"].
 
-  Lemma cell_set_inv_type {𝔄} (Φ: pred' 𝔄) ty :
+  Lemma cell_set_inv_type {𝔄} ty :
     typed_val cell_set_inv
-      ((fn<α>(∅; &uniq{α} (cell ty)) → ())
-        (λ π post '-[(Φ', i)], (∀a: 𝔄, Φ' a → Φ a) ∧ (@read_proph (predₛ _) i π = Φ → post ()))) tt.
+      ((fn<α>(∅; &uniq{α} (cell ty), snapshot (mapping 𝔄)) → ())
+        (λ π post '-[(Φ', i); Φ], (∀a: 𝔄, Φ' a → Φ a) ∧ (@read_proph (predₛ _) i π = Φ → post ()))) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[vπ[]]?) "LFT _ PROPH UNIQ E Na L C /=[x _] Obs".
+    iIntros (?[]?[vπ[Φ[]]]?) "LFT _ PROPH UNIQ E Na L C /=[x _] Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[_ box]"=>//.
-    case x as [[|x|]|]=>//. iDestruct "box" as "[(%& ↦x & [_ uniq]) †x]".
+    case x as [[|x|]|]=>//. iDestruct "box" as "[(%& ↦x & [_ uniq]) †x]". simpl_subst.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_seq. case vl as [|[[]|][]]=>//.
     iDestruct "uniq" as (? i [? Eq]) "[Vo Bor]". set ξ := PrVar _ i.
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].

@@ -76,9 +76,10 @@ Section inc_cell.
 
   Definition inc_cell_use: val :=
     fn: ["bi"] :=
-      let: "a" := #0 in letalloc: "ba" <- "a" in Skip;;
+      let: "a" := #0 in letalloc: "ba" <- "a" in
+      let: "s" := snapshot! in
       let: "cell_new" := cell_new in
-      letcall: "bc" := "cell_new" ["ba"] in
+      letcall: "bc" := "cell_new" ["ba"; "s"] in
       Newlft;;
       let: "sc" := "bc" in Share;;
       letalloc: "bsc" <- "sc" in
@@ -98,9 +99,10 @@ Section inc_cell.
     eapply type_fn; [apply _|]=>/= ???[bi[]]. simpl_subst. via_tr_impl.
     { iApply type_int. intro_subst.
       iApply type_letalloc_1; [solve_extract|solve_typing|]. intro_subst.
-      iApply (type_dep +[bi ◁ box int]); [solve_extract|solve_typing|].
+      iApply (type_take_snapshot +[bi ◁ box int] (mapping Zₛ) (λ '-[i'], λ z, ∃k, z = k * i'));
+        [ solve_typing |].
       iIntros (i'). via_tr_impl.
-      { iApply type_val; [eapply (cell_new_type int (λ z, ∃k, z = k * phd i'))|].
+      { simpl_subst. iApply type_val; [eapply (cell_new_type int)|].
         intro_subst. iApply (type_letcall ()); [solve_typing|solve_extract|solve_typing|].
         intro_subst. iApply type_newlft. iIntros (α).
         iApply (type_letpath (&uniq{α} _)); [solve_extract|]. intro_subst.

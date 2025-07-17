@@ -473,7 +473,7 @@ Section lemmas.
     done.
   Qed.
 
-  (** resolveing for Unblocking *)
+  (** resolving for Unblocking *)
 
   (* [κ] is a dummy parameter for automation *)
   Definition resolve_unblock_tctx {𝔄bl 𝔅bl} (E: elctx) (L: llctx) (κ: lft)
