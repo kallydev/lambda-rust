@@ -84,8 +84,8 @@ Proof.
     rewrite /lft_bor_alive. iExists (<[i:=Bor_rebor κ' V0]>B).
     rewrite /to_borUR !fmap_insert. iFrame "Hbox HB●".
     rewrite big_sepM_delete //. simpl. iDestruct "HB" as "[% HB]".
-    rewrite (big_sepM_delete _ (<[_:=_]>_) i); last by rewrite lookup_insert.
-    rewrite -insert_delete_insert delete_insert ?lookup_delete //=. iFrame. auto. }
+    rewrite (big_sepM_delete _ (<[_:=_]>_) i); last by rewrite lookup_insert_eq.
+    rewrite -insert_delete_eq delete_insert_id ?lookup_delete_eq //=. iFrame. auto. }
   clear B HB Pb' Pi'.
   rewrite {1}/lft_bor_alive. iDestruct "Hκalive'" as (B) "[[Hbox >HB●] HB]".
   set (P' := ((monPred_in V ∨ ⎡P V0⎤) ∧ (monPred_in V0 → P))%I).
@@ -148,7 +148,7 @@ Proof.
     iIntros (_). rewrite lft_inv_alive_unfold.
     iExists Pb', Pi'. iFrame "Hvs' Hinh". rewrite /lft_bor_alive.
     iExists (<[i:=Bor_in VP]>B'). rewrite /to_borUR !fmap_insert. iFrame.
-    rewrite -insert_delete_insert big_sepM_insert ?lookup_delete //=. iFrame. auto. }
+    rewrite -insert_delete_eq big_sepM_insert ?lookup_delete_eq //=. iFrame. auto. }
   rewrite -[S n]Nat.add_1_l -nat_op auth_frag_op own_cnt_op. by iFrame.
 Qed.
 
@@ -187,7 +187,7 @@ Proof.
   { by rewrite elem_of_difference not_elem_of_singleton; eauto using strict_ne. }
   iDestruct "Hinv" as "[Hinvκ Hclose']".
   iDestruct (slice_delete_empty with "Hs' Hbox") as (Pb') "[#HeqPb' Hbox]";
-    [by apply lookup_insert|].
+    [by apply lookup_insert_eq|].
   iMod (own_bor_update_2 with "H● Hbor") as "H●".
   { apply auth_update_dealloc, delete_singleton_local_update. apply _. }
   iAssert (▷ ⌜V' ⊑ Vκ⌝)%I with "[#]" as ">%".
@@ -199,7 +199,7 @@ Proof.
   { iIntros "!>!>!>". by iDestruct  "HP'V" as "#HP'V". }
   { rewrite /lft_bor_alive (big_sepM_delete _ B i') //. iDestruct "HB" as "[_ HB]".
     iExists (delete i' B). rewrite -fmap_delete. iFrame.
-    rewrite fmap_delete -insert_delete_insert delete_insert ?lookup_delete //=. }
+    rewrite fmap_delete -insert_delete_eq delete_insert_id ?lookup_delete_eq //=. }
   { iModIntro. iModIntro. iApply (lft_vs_cons with "[] Hvs").
     iIntros "%% [??] %% _ !>". iNext. iRewrite "HeqPb'". iFrame. }
   iDestruct "HH" as "([HI Hinvκ] & Hb & Halive & Hvs)".

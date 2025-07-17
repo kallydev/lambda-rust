@@ -174,10 +174,10 @@ Section typing.
     iDestruct ("Hcons" with "[$]") as "#(HE & Htys & Hty)".
     iApply ("Hf" with "LFT HE Htl HL [HC] [HT]").
     - unfold cctx_interp. iIntros (elt) "Helt".
-      iDestruct "Helt" as %->%elem_of_list_singleton. iIntros (ret) "Htl HL HT".
+      iDestruct "Helt" as %->%list_elem_of_singleton. iIntros (ret) "Htl HL HT".
       unfold cctx_elt_interp.
       iApply ("HC" $! (_ ◁cont(_, _)) with "[%] Htl HL [> -]").
-      { by apply elem_of_list_singleton. }
+      { by apply list_elem_of_singleton. }
       rewrite /tctx_interp !big_sepL_singleton /=.
       iDestruct "HT" as (v) "[HP Hown]". iExists v. iFrame "HP".
       iDestruct (box_type_incl with "[$Hty]") as "(_ & #Hincl & _)".
@@ -284,7 +284,7 @@ Section typing.
       + iApply "HE'". iFrame "HE".
         iIntros "{$# Hf Hend HE' LFT HE %}". subst ϝ.
         iApply big_sepL_forall.
-        iIntros (i [κ1 κ2] [κ [Hpair Helem]]%elem_of_list_lookup_2%elem_of_list_fmap).
+        iIntros (i [κ1 κ2] [κ [Hpair Helem]]%list_elem_of_lookup_2%list_elem_of_fmap).
         injection Hpair as -> ->. iPureIntro. simpl.
         eapply lft_incl_syn_trans; first by apply lft_intersect_incl_syn_r.
         apply lft_intersect_list_elem_of_incl_syn.
@@ -294,7 +294,7 @@ Section typing.
         { apply Qp.lt_nge. done. }
         subst ϝ. rewrite -!lft_tok_sep. iFrame. iIntros "[Htk1 _]".
         rewrite -lft_dead_or. rewrite -bi.or_intro_l. iApply "Hend". iFrame.
-      + iIntros (y) "IN {Hend}". iDestruct "IN" as %->%elem_of_list_singleton.
+      + iIntros (y) "IN {Hend}". iDestruct "IN" as %->%list_elem_of_singleton.
         iIntros (args) "Htl [Hϝ _] [Hret _]". inv_vec args=>r.
         iDestruct "Hϝ" as  (κ') "(EQ & Htk & _)". iDestruct "EQ" as %EQ.
         rewrite /= left_id in EQ. subst κ' ϝ.
@@ -341,7 +341,7 @@ Section typing.
     iMod (lctx_lft_alive_tok_list _ _ κs with "HE HL") as (q) "(Hκs & HL & Hclose)"; [done..|].
     iApply (type_call_iris' with "LFT HE Htl HL Hκs Hf Hargs"); [done|].
     iIntros (r) "Htl HL Hκs Hret". iMod ("Hclose" with "Hκs HL") as "HL".
-    iSpecialize ("HC" with "[]"); first by (iPureIntro; apply elem_of_list_singleton).
+    iSpecialize ("HC" with "[]"); first by (iPureIntro; apply list_elem_of_singleton).
     iApply ("HC" $! [#r] with "Htl HL").
     rewrite tctx_interp_cons tctx_hasty_val. iFrame.
   Qed.
@@ -362,7 +362,7 @@ Section typing.
     intros Hfn HL HE HTT' HC HT'T''.
     iApply typed_body_mono; [| |done|by iApply type_call']; simpl.
     - etrans.
-      + eapply (incl_cctx_incl _ [_]); by intros ? ->%elem_of_list_singleton.
+      + eapply (incl_cctx_incl _ [_]); by intros ? ->%list_elem_of_singleton.
       + apply cctx_incl_cons; first done. intros args. by inv_vec args.
     - etrans; last by apply (tctx_incl_frame_l [_]).
       apply copy_elem_of_tctx_incl; last done. apply _.

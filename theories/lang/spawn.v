@@ -135,7 +135,7 @@ Proof.
     rewrite view_at_view_join. iNext. rewrite mp_inv_reclaim'_eq.
     iExists _, true, t, _. iSplitL "Pts'"; first by iFrame.
     iExists t1, V1. iSplit.
-    { iPureIntro. split; [|done]. apply MAX. rewrite lookup_insert. by eexists. }
+    { iPureIntro. split; [|done]. apply MAX. rewrite lookup_insert_eq. by eexists. }
     iExists v. by iFrame. }
   iIntros "!>". by iApply "HΦ".
 Qed.
@@ -170,11 +170,11 @@ Proof.
         iPureIntro.
         rewrite Eqζ' in Sub2. apply (lookup_weaken _ _ _ _ Eqt') in Sub2.
         rewrite lookup_insert_ne in Sub2.
-        + rewrite lookup_insert in Sub2. by inversion Sub2.
+        + rewrite lookup_insert_eq in Sub2. by inversion Sub2.
         + clear -Lt1. intros ?. subst. lia.
       - iDestruct "Own" as %Eqζ'. iPureIntro.
         rewrite Eqζ' in Sub2. apply (lookup_weaken _ _ _ _ Eqt') in Sub2.
-        rewrite lookup_insert in Sub2. by inversion Sub2. }
+        rewrite lookup_insert_eq in Sub2. by inversion Sub2. }
     (* then simply keep looping *)
     (* first close the invariant *)
     rewrite bi.and_elim_l.
@@ -198,7 +198,7 @@ Proof.
     have ? : t' = t1.
     { case (decide (t' = t1)) => [//|NEqt1].
       exfalso. by rewrite !lookup_insert_ne // in Sub2. }
-    subst t'. rewrite lookup_insert in Sub2. inversion Sub2. subst v' V'.
+    subst t'. rewrite lookup_insert_eq in Sub2. inversion Sub2. subst v' V'.
 
     rewrite view_join_view_at.
     iDestruct (view_at_elim with "[SV'] Own") as (v) "(Hc1 & HΨ & vTok1)".

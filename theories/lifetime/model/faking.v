@@ -72,7 +72,7 @@ Proof.
       + rewrite !option_guard_True; [done|set_solver].
       + rewrite !option_guard_False; [done|set_solver]. }
   iExists A', (<[κ:=γs]> I). iFrame "HA". iModIntro.
-  iSplit; first by rewrite elem_of_dom lookup_insert; eauto.
+  iSplit; first by rewrite elem_of_dom lookup_insert_eq; eauto.
   rewrite /own_ilft_auth /to_ilftUR fmap_insert dom_insert_L. iFrame "HI".
   iNext. iApply @big_sepS_insert; first by apply not_elem_of_dom. iSplitR "Hinv".
   - destruct (lft_alive_or_dead_in A' κ) as [(Λ&?&HAΛ)|Haliveordead].
