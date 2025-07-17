@@ -57,20 +57,20 @@ Proof.
         (alloc_singleton_local_update _ Λ (Cinr ())); last done.
       by rewrite lookup_fmap HAΛ. }
     iModIntro. iExists (<[Λ:=false]>A), (<[κ:=γs]> I).
-    iSplit; first rewrite lookup_insert; eauto.
+    iSplit; first rewrite lookup_insert_eq; eauto.
     rewrite /own_ilft_auth /own_alft_auth /to_ilftUR /to_alftUR !fmap_insert.
     iFrame "HA HI". rewrite dom_insert_L big_sepS_insert ?not_elem_of_dom //.
     iSplitR "Hinv".
     { rewrite /lft_inv. iNext. iRight. iSplit.
       { by iDestruct "Hdeadandalive" as "[? _]". }
-      iPureIntro. exists Λ. rewrite lookup_insert; auto. }
+      iPureIntro. exists Λ. rewrite lookup_insert_eq; auto. }
     iNext. iApply (@big_sepS_impl with "[$Hinv]").
     rewrite /lft_inv. iIntros "!>"; iIntros (κ' ?%elem_of_dom)
       "[[HA HA']|[HA HA']]"; iDestruct "HA'" as %HA.
     + iLeft. iFrame "HA". iPureIntro. by apply lft_alive_in_insert.
     + iRight. iFrame "HA". iPureIntro. by apply lft_dead_in_insert.
   - iModIntro. iExists A, (<[κ:=γs]> I).
-    iSplit; first rewrite lookup_insert; eauto.
+    iSplit; first rewrite lookup_insert_eq; eauto.
     rewrite /own_ilft_auth /to_ilftUR fmap_insert. iFrame "HA HI".
     rewrite dom_insert_L.
     iApply @big_sepS_insert; first by apply not_elem_of_dom.

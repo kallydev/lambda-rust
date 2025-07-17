@@ -241,7 +241,7 @@ Lemma lft_dead_in_insert_false A κ Λ :
   lft_dead_in A κ → lft_dead_in (<[Λ:=false]> A) κ.
 Proof.
   intros (Λ'&?&HΛ'). destruct (decide (Λ = Λ')) as [<-|].
-  - exists Λ. by rewrite lookup_insert.
+  - exists Λ. by rewrite lookup_insert_eq.
   - exists Λ'. by rewrite lookup_insert_ne.
 Qed.
 Lemma lft_dead_in_union_false A κ Λs :
@@ -256,7 +256,7 @@ Proof.
     + by rewrite lookup_gset_to_gmap_None.
 Qed.
 Lemma lft_dead_in_insert_false' A κ Λ : Λ ∈ κ → lft_dead_in (<[Λ:=false]> A) κ.
-Proof. exists Λ. by rewrite lookup_insert. Qed.
+Proof. exists Λ. by rewrite lookup_insert_eq. Qed.
 Lemma lft_dead_in_union_false' A κ Λs Λ :
   Λ ∈ κ → Λ ∈ Λs → lft_dead_in (gset_to_gmap false Λs ∪ A) κ.
 Proof.
@@ -281,7 +281,7 @@ Proof.
   iIntros ((Λ & HΛκ & EQΛ)) "HA". unfold own_alft_auth, lft_dead.
   assert (({[Λ := Cinr ()]} ⋅ to_alftUR A) = to_alftUR A) as HAinsert.
   { unfold_leibniz=>Λ'. destruct (decide (Λ = Λ')) as [<-|Hne].
-    + rewrite lookup_op lookup_fmap EQΛ lookup_singleton /=. done.
+    + rewrite lookup_op lookup_fmap EQΛ lookup_singleton_eq /=. done.
     + rewrite lookup_op lookup_fmap !lookup_insert_ne // lookup_empty left_id -lookup_fmap. done. }
   iMod (own_update _ ((● to_alftUR A)) with "HA") as "HA".
   { eapply (auth_update_alloc _ _ ({[Λ := Cinr ()]}⋅∅)), op_local_update_discrete.
@@ -550,7 +550,7 @@ Proof.
   iModIntro. iExists Q''. iSplit; first done.
   iNext. rewrite /lft_inh. iExists (PE ∖ {[γE]}). iFrame "HE".
   rewrite {1}(union_difference_L {[ γE ]} PE); last set_solver.
-  rewrite gset_to_gmap_union_singleton delete_insert // lookup_gset_to_gmap_None.
+  rewrite gset_to_gmap_union_singleton delete_insert_id // lookup_gset_to_gmap_None.
   set_solver.
 Qed.
 

@@ -34,8 +34,8 @@ Proof.
       by iApply "HPbPb'". }
     iMod (slice_split _ _ true with "Hslice Hbox")
       as (γ1 γ2) "(Hγ1 & Hγ2 & % & Hs1 & Hs2 & Hbox)"; first solve_ndisj.
-    { by rewrite lookup_insert. }
-    rewrite delete_insert //. iDestruct "Hγ1" as %Hγ1. iDestruct "Hγ2" as %Hγ2.
+    { by rewrite lookup_insert_eq. }
+    rewrite delete_insert_id //. iDestruct "Hγ1" as %Hγ1. iDestruct "Hγ2" as %Hγ2.
     iMod (own_bor_update_2 with "Hown Hbor") as "Hbor".
     { etrans; last etrans.
       - apply auth_update_dealloc. by apply delete_singleton_local_update, _.

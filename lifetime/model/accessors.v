@@ -30,7 +30,7 @@ Proof.
     - by apply (exclusive_local_update _ (1%Qp, to_agree (Bor_open q))). }
   rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
   iExists _. iFrame "∗".
-  rewrite -insert_delete_insert big_sepM_insert ?lookup_delete // big_sepM_delete /=; last done.
+  rewrite -insert_delete_eq big_sepM_insert ?lookup_delete_eq // big_sepM_delete /=; last done.
   iDestruct "HB" as "[_ $]". auto.
 Qed.
 
@@ -55,7 +55,7 @@ Proof.
   rewrite own_bor_op -fmap_insert. iDestruct "Hbor" as "[Hown $]".
   rewrite big_sepM_delete //. simpl. iDestruct "HB" as "[>$ HB]".
   iExists _. iFrame "Hbox Hown".
-  rewrite -insert_delete_insert big_sepM_insert ?lookup_delete //. simpl. by iFrame.
+  rewrite -insert_delete_eq big_sepM_insert ?lookup_delete_eq //. simpl. by iFrame.
 Qed.
 
 Lemma add_vs Pb Pb' P Q Pi κ :
@@ -138,11 +138,11 @@ Proof.
     iDestruct ("HPP'" with "HP'") as "HP".
     iMod "Hclose" as "_". iMod (slice_fill _ _ true with "Hs HP Hbox") as "Hbox";
       first solve_ndisj.
-    { by rewrite lookup_insert. }
+    { by rewrite lookup_insert_eq. }
     iFrame.
     iApply "Hclose'". iFrame. rewrite big_sepS_later.
     iApply "Hclose''". iLeft. iFrame "% ∗".
-    rewrite insert_insert -(fmap_insert _ _ _ Bor_in) insert_id //.
+    rewrite insert_insert_eq -(fmap_insert _ _ _ Bor_in) insert_id //.
   - iRight. iMod (lft_dead_in_tok with "HA") as "[HA #H†]"; first done.
     iMod ("Hclose'" with "[-Hbor]") as "_".
     + iFrame. rewrite big_sepS_later. iApply "Hclose''". eauto.
