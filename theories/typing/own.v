@@ -49,10 +49,10 @@ Section own.
 
   Program Definition own_ptr {𝔄} (n: nat) (ty: type 𝔄) : type 𝔄 := {|
     ty_size := 1;  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
-    ty_own vπ d tid vl := [S(d') := d] [loc[l] := vl]
-      ▷ l ↦∗: ty.(ty_own) vπ d' tid ∗ freeable_sz n ty.(ty_size) l;
-    ty_shr vπ d κ tid l := [S(d') := d]
-      ∃l': loc, &frac{κ}(λ q', l ↦{q'} #l') ∗ ▷ ty.(ty_shr) vπ d' κ tid l';
+    ty_own v d tid vl := [S(d') := d] [loc[l] := vl]
+      ▷ l ↦∗: ty.(ty_own) v d' tid ∗ freeable_sz n ty.(ty_size) l;
+    ty_shr v d κ tid l := [S(d') := d]
+      ∃l': loc, &frac{κ}(λ q', l ↦{q'} #l') ∗ ▷ ty.(ty_shr) v d' κ tid l';
   |}%I.
   Next Obligation.
     move=> ????[|?]*; [by iIntros|]. rewrite/= by_just_loc_ex. by iIntros "[%[->?]]".

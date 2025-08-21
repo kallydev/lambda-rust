@@ -22,7 +22,7 @@ Section array_slice.
         (λ _ post '-[al], post al)) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
-    iIntros (?(vπ &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] #Obs".
+    iIntros (?(? &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] #Obs".
     rewrite tctx_hasty_val. iDestruct "ba" as ([|d]) "[#⧖ box]"=>//.
     case ba as [[|ba|]|]=>//=. rewrite split_mt_ptr.
     case d as [|]; [by iDestruct "box" as "[>[] _]"|]=>/=.
@@ -49,7 +49,7 @@ Section array_slice.
            length il = length al → post (zip al il))) tt.
   Proof.
     eapply type_fn; [apply _|]=>/= α ??[ba[]]. simpl_subst.
-    iIntros (?(vπ &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] Obs".
+    iIntros (?(v &[])?) "#LFT #TIME #PROPH UNIQ E Na L C /=[ba _] Obs".
     rewrite tctx_hasty_val. iDestruct "ba" as ([|]) "[#⧖ box]"=>//.
     case ba as [[|ba|]|]=>//=. rewrite split_mt_uniq_bor.
     iDestruct "box" as "[(#In &%&%& %ξi &>[% %Eq2]& ↦ba & Vo & Bor) †ba]".
@@ -57,18 +57,18 @@ Section array_slice.
     wp_apply (wp_delete with "[$↦ba $†ba]"); [done|]. iIntros "_".
     iMod (lctx_lft_alive_tok α with "E L") as (?) "(α & L & ToL)"; [solve_typing..|].
     iMod (bor_acc_cons with "LFT Bor α") as "[big ToBor]"; [done|]. wp_seq.
-    iDestruct "big" as (vπ' ?) "(_ & Pc & ↦tys)". rewrite split_mt_array.
+    iDestruct "big" as (v' ?) "(_ & Pc & ↦tys)". rewrite split_mt_array.
     wp_apply wp_new; [done..|]. iIntros (?) "[†r ↦r]". wp_let.
     set ξ := PrVar _ ξi.
     iDestruct (uniq_agree with "Vo Pc") as %[Eq1 <-].
-    have ->: vπ = (vπ', ξi).
-    { rewrite const_inj in Eq1. subst. by destruct vπ. }
+    have ->: v = (v', ξi).
+    { rewrite const_inj in Eq1. subst. by destruct v. }
     rewrite !heap_mapsto_vec_cons. iDestruct "↦r" as "(↦r & ↦r' &_)".
     wp_write. wp_op. wp_write. do 2 wp_seq.
-    iMod (uniq_intro_vec' vπ' with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
+    iMod (uniq_intro_vec' v' with "PROPH UNIQ") as (ζil) "VoPcs"; [done|].
     iDestruct (uniq_tok_vec with "VoPcs") as "[ζl VoPcs]".
-    set aπζil := vzip _ _. set ζl := map _ aπζil.
-    set aπl' := vmap (λ aπζi (π: proph_asn), π (PrVar 𝔄 aπζi.2): 𝔄) aπζil.
+    set aζil := vzip _ _. set ζl := map _ aζil.
+    set aπl' := vmap (λ aζi (π: proph_asn), π (PrVar 𝔄 aζi.2): 𝔄) aζil.
     iMod (uniq_preresolve ξ ζl (vapply aπl') with "PROPH Vo Pc ζl")
       as "(Obs' & ζl & ToPc)"; [done|apply proph_dep_prvars|].
     iCombine "Obs' Obs" as "#?". iSpecialize ("VoPcs" with "ζl").
@@ -76,22 +76,22 @@ Section array_slice.
     iMod ("ToBor" $! (big_sepL _ _) with "[ToPc] [↦tys Pcs]") as "[Bor α]"; last first.
     - iMod ("ToL" with "α L") as "L". rewrite cctx_interp_singleton.
       iMod (bor_big_sepL with "LFT Bor") as "Bors"; [done|].
-      iApply ("C" $! [# #_] -[vec_to_list aπζil] with "Na L [-]").
+      iApply ("C" $! [# #_] -[vec_to_list aζil] with "Na L [-]").
       + rewrite/= right_id (tctx_hasty_val #_) -freeable_sz_full. iExists _.
         iFrame "⧖ †r". iNext. rewrite split_mt_uniq_slice. iFrame "In".
         iExists _, _, _, _. rewrite big_sepL_sep. by iFrame.
       + iApply proph_obs_impl; [|done]=>/= π [Eq Imp].
-        have ->: vec_to_list aπζil = zip vπ' ζil.
-        { clear. induction vπ'; inv_vec ζil=>//= *. by f_equal. }
+        have ->: vec_to_list aζil = zip v' ζil.
+        { clear. induction v'; inv_vec ζil=>//= *. by f_equal. }
         apply Imp.
         { intros. unfold read_proph.
           by rewrite Eq !vlookup_map vlookup_zip_with. }
-        clear. induction vπ'; inv_vec ζil=>//= *. by f_equal.
+        clear. induction v'; inv_vec ζil=>//= *. by f_equal.
     - iNext. iApply (merge_big_sepL_proph_ctrl_mt_ty_own with "[] Pcs ↦tys").
       iApply persistent_time_receipt_mono; [|done]. lia.
     - iIntros "!> big".
       iDestruct (split_big_sepL_proph_ctrl_mt_ty_own with "PROPH ⧖ big") as "big".
-      iMod (bi.later_exist_except_0 with "big") as (wπl ?) "(>⧖' & Eqzs & ↦tys)".
+      iMod (bi.later_exist_except_0 with "big") as (wl ?) "(>⧖' & Eqzs & ↦tys)".
       iIntros "!>!>". iExists _, _. iFrame "⧖'". iSplitL "Eqzs ToPc".
       { iApply "ToPc". iApply (proph_eqz_prvars with "Eqzs"). }
       rewrite split_mt_array. iFrame.

@@ -6,16 +6,16 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_util.
   Context `{!typeG Σ}.
 
-  Definition uniq_body {𝔄} (ty: type 𝔄) (vπ: 𝔄) (ξi: positive) (d: nat)
+  Definition uniq_body {𝔄} (ty: type 𝔄) (v: 𝔄) (ξi: positive) (d: nat)
       (κ: lft) (tid: thread_id) (l: loc) : iProp Σ :=
     let ξ := PrVar 𝔄 ξi in
-    .VO[ξ] (const vπ) d ∗
-    &{κ} (∃vπ' d', ⧖(S d') ∗ .PC[ξ] (const vπ') d' ∗ l ↦∗: ty.(ty_own) vπ' d' tid).
+    .VO[ξ] (const v) d ∗
+    &{κ} (∃v' d', ⧖(S d') ∗ .PC[ξ] (const v') d' ∗ l ↦∗: ty.(ty_own) v' d' tid).
 
-  Lemma ty_share_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l κ' q E :
+  Lemma ty_share_uniq_body {𝔄} (ty: type 𝔄) v ξi d κ tid l κ' q E :
     ↑lftN ⊆ E → lft_ctx -∗ κ' ⊑ κ -∗ κ' ⊑ ty_lft ty -∗
-    &{κ'} (uniq_body ty vπ ξi d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
-      &{κ'} 1:[PrVar 𝔄 ξi] ∗ ty.(ty_shr) vπ d κ' tid l ∗ q.[κ'].
+    &{κ'} (uniq_body ty v ξi d κ tid l) -∗ q.[κ'] ={E}=∗ |={E}▷=>^(S d) |={E}=>
+      &{κ'} 1:[PrVar 𝔄 ξi] ∗ ty.(ty_shr) v d κ' tid l ∗ q.[κ'].
   Proof.
     set ξ := PrVar _ ξi.
     iIntros (?) "#LFT #In #In' Bor κ'".
@@ -37,11 +37,11 @@ Section uniq_util.
     rewrite const_inj in Eq; subst. by iIntros "!> >$".
   Qed.
 
-  Lemma resolve_uniq_body {𝔄} (ty: type 𝔄) vπ ξi d κ tid l E L q F :
+  Lemma resolve_uniq_body {𝔄} (ty: type 𝔄) v ξi d κ tid l E L q F :
     lctx_lft_alive E L κ → ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ κ ⊑ ty_lft ty -∗ elctx_interp E -∗ llctx_interp L q -∗
-    uniq_body ty vπ ξi d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
-      ⟨π, π (PrVar 𝔄 ξi) = vπ⟩ ∗ llctx_interp L q.
+    uniq_body ty v ξi d κ tid l ={F}=∗ |={F}▷=>^(S d) |={F}=>
+      ⟨π, π (PrVar 𝔄 ξi) = v⟩ ∗ llctx_interp L q.
   Proof.
     iIntros (Alv ?) "#LFT PROPH In E L [Vo Bor] /=".
     iMod (Alv with "E L") as (?) "[[κ κ₊] ToL]"; [solve_ndisj|].
@@ -55,13 +55,13 @@ Section uniq_util.
     iApply "ToL". by iFrame.
   Qed.
 
-  Lemma incl_uniq_body {𝔄} (ty ty': type 𝔄) vπ ξi d κ κ' tid l :
-    κ' ⊑ κ -∗ □ (∀vπ d tid vl, ty.(ty_own) vπ d tid vl ↔ ty'.(ty_own) vπ d tid vl) -∗
-    uniq_body ty vπ ξi d κ tid l -∗ uniq_body ty' vπ ξi d κ' tid l.
+  Lemma incl_uniq_body {𝔄} (ty ty': type 𝔄) v ξi d κ κ' tid l :
+    κ' ⊑ κ -∗ □ (∀v d tid vl, ty.(ty_own) v d tid vl ↔ ty'.(ty_own) v d tid vl) -∗
+    uniq_body ty v ξi d κ tid l -∗ uniq_body ty' v ξi d κ' tid l.
   Proof.
     iIntros "#InLft #EqOwn [$ Pc]". iApply (bor_shorten with "InLft").
     iApply bor_iff; [|done]. iIntros "!>!>".
-    iSplit; iDestruct 1 as (vπ' d'') "(⧖ & Pc &%vl & ↦ & ?)"; iExists vπ', d'';
+    iSplit; iDestruct 1 as (v' d'') "(⧖ & Pc &%vl & ↦ & ?)"; iExists v', d'';
     iFrame "⧖ Pc"; iExists vl; iFrame "↦"; by iApply "EqOwn".
   Qed.
 End uniq_util.

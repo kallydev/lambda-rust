@@ -66,7 +66,7 @@ Section fn.
               [k ◁cont{[ϝ ⊑ₗ []], λ v: vec _ 1, +[vhd v ◁ box (fp x).(fp_oty)] } (λ _, tr_ret)]
               (htrans (hzip_with (λ _ ty (w: val), w ◁ box ty) (fp x).(fp_ityl) wl))
               (subst' fb (RecV fb (kb :: bl) e) $ subst' kb k $ subst_plv bl wl e)
-              (λ π post vπl, tr π post (ptrans' vπl)))
+              (λ π post vl, tr π post (ptrans' vl)))
     |}%I.
   Next Obligation. rewrite /tc_opaque. apply _. Qed.
   Next Obligation. move=> *. by iDestruct 1 as (?????->) "?". Qed.
@@ -76,13 +76,13 @@ Section fn.
   Proof.
     move=> fp fp' Eq ? ? <-. apply ty_of_st_ne, st_of_pt_ne. split; [done|]=>/= ???.
     do 5 apply bi.exist_ne=> ?. do 3 f_equiv. f_equiv=> x. (do 5 f_equiv)=> wl.
-    rewrite /typed_body. (do 3 f_equiv)=> vπl.
+    rewrite /typed_body. (do 3 f_equiv)=> vl.
     do 8 f_equiv; [by eapply fp_E_ne|]. do 2 f_equiv; [|f_equiv].
     - rewrite !cctx_interp_singleton /cctx_elt_interp. do 3 f_equiv.
       case=>/= [??]. rewrite /tctx_elt_interp. do 12 f_equiv. apply Eq.
     - move: (Eq x)=> [_[+ _]]. rewrite {1}/dist.
       move: (fp x).(fp_ityl) (fp' x).(fp_ityl)=> ??. clear=> Eq.
-      induction Eq; [done|]. case wl=> ??. case vπl=> ??/=.
+      induction Eq; [done|]. case wl=> ??. case vl=> ??/=.
       f_equiv; [|by apply IHEq]. rewrite /tctx_elt_interp. by do 8 f_equiv.
   Qed.
 End fn.
@@ -116,24 +116,24 @@ Section typing.
     move=> NeIT NeOT.
     have Eq: (∀n ty ty', ty.(ty_size) = ty'.(ty_size) → (⊢ ty_lft ty ≡ₗ ty_lft ty') →
       elctx_interp ty.(ty_E) ≡ elctx_interp ty'.(ty_E) →
-      (∀vπ d tid vl, dist_later n (ty.(ty_own) vπ d tid vl) (ty'.(ty_own) vπ d tid vl)) →
-      (∀vπ d κ tid l, (ty.(ty_shr) vπ d κ tid l) ≡{n}≡ (ty'.(ty_shr) vπ d κ tid l)) →
-      ∀vπ vl,
-        (fn (λ x, FP (E x) (IT x ty) (OT x ty)) tr).(ty_own) vπ 0 xH vl ≡{n}≡
-        (fn (λ x, FP (E x) (IT x ty') (OT x ty')) tr).(ty_own) vπ 0 xH vl); last first.
+      (∀v d tid vl, dist_later n (ty.(ty_own) v d tid vl) (ty'.(ty_own) v d tid vl)) →
+      (∀v d κ tid l, (ty.(ty_shr) v d κ tid l) ≡{n}≡ (ty'.(ty_shr) v d κ tid l)) →
+      ∀v vl,
+        (fn (λ x, FP (E x) (IT x ty) (OT x ty)) tr).(ty_own) v 0 xH vl ≡{n}≡
+        (fn (λ x, FP (E x) (IT x ty') (OT x ty')) tr).(ty_own) v 0 xH vl); last first.
     { split; [|done| |].
       - apply (type_lft_morphism_const _ static [])=>//= ?. apply lft_equiv_refl.
-      - move=> ???????? vπ *. by apply Eq with (vπ := vπ).
-      - move=>/= n ??????? vπ *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
+      - move=> ???????? v *. by apply Eq with (v := v).
+      - move=>/= n ??????? v *. apply bi.exist_ne=> ?. apply bi.sep_ne; [done|].
         apply uPred_primitive.later_contractive. destruct n; [by apply dist_later_0|].
-        apply dist_later_S, Eq with (vπ := vπ); try done.
+        apply dist_later_S, Eq with (v := v); try done.
         * intros. destruct n; [by apply dist_later_0|]. by apply dist_later_S.
         * intros. eapply dist_later_dist_lt; [|done]. lia. }
     move=>/= n ty ty' *.
     do 5 apply bi.exist_ne=> ?. f_equiv. f_contractive. (do 2 f_equiv)=> x.
-    (do 5 f_equiv)=> wl. rewrite /typed_body. (do 3 f_equiv)=> aπl. do 2 f_equiv.
-    have EqBox: ∀𝔄 (T: type ℭ → type 𝔄), TypeNonExpansive T → ∀vπ d tid vl,
-      (box (T ty)).(ty_own) vπ d tid vl ≡{n}≡ (box (T ty')).(ty_own) vπ d tid vl.
+    (do 5 f_equiv)=> wl. rewrite /typed_body. (do 3 f_equiv)=> al. do 2 f_equiv.
+    have EqBox: ∀𝔄 (T: type ℭ → type 𝔄), TypeNonExpansive T → ∀v d tid vl,
+      (box (T ty)).(ty_own) v d tid vl ≡{n}≡ (box (T ty')).(ty_own) v d tid vl.
     { move=> ?? Ne. apply box_type_contractive=> *.
       - by apply Ne.
       - by iApply type_lft_morphism_lft_equiv_proper.
@@ -154,7 +154,7 @@ Section typing.
         by iApply type_lft_morphism_lft_equiv_proper.
     - rewrite !cctx_interp_singleton /cctx_elt_interp. do 3 f_equiv. case=>/= ??.
       do 4 f_equiv. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
-    - clear -NeITl EqBox Hlt. induction NeITl, wl, aπl; [done|]=>/=.
+    - clear -NeITl EqBox Hlt. induction NeITl, wl, al; [done|]=>/=.
       f_equiv; [|done]. rewrite /tctx_elt_interp. do 6 f_equiv. eapply dist_le; [by apply EqBox|]. lia.
   Qed.
 
@@ -203,11 +203,11 @@ Section typing.
     have Eq: (bl: list _) = bl' by rewrite vec_to_list_plistc_renew.
     iExists fb, kb, bl', e, (rew [λ bl₀, _ (_:b:_:b: bl₀ +b+_) _] Eq in H).
     simpl_eq. iSplit; [done|]. iNext. rewrite /typed_body.
-    iIntros (x ϝ ? wl' ? aπl' postπ') "!> LFT TIME PROPH UNIQ #Efp' Na L C T Obs".
+    iIntros (x ϝ ? wl' ? al' post') "!> LFT TIME PROPH UNIQ #Efp' Na L C T Obs".
     rewrite subst_plv_renew. set wl := plistc_renew _ wl'.
     iDestruct ("Big" with "[$E $Efp']") as "(Efp & InIl & InO)".
-    iApply ("fn" $! _ _ _ _ _ (ptrans (F := λ 𝔄, (𝔄, false)) (G := tctx_elt_type) (plist_map fl (ptrans' aπl')))
-              (λ π b, postπ' π (g b))
+    iApply ("fn" $! _ _ _ _ _ (ptrans (F := λ 𝔄, (𝔄, false)) (G := tctx_elt_type) (plist_map fl (ptrans' al')))
+              (λ π b, post' π (g b))
       with "LFT TIME PROPH UNIQ Efp Na L [C] [T] [Obs]").
     - rewrite !cctx_interp_singleton. iRevert "InO C". iClear "#".
       iIntros "#(_&_& InO &_) C". iIntros (?[??]) "Na L /=[(%&%&%& ⧖ & oty) _] Obs".
@@ -215,7 +215,7 @@ Section typing.
       iSplitL; [|done]. iExists _, _. iSplitR; [done|]. iFrame "⧖". by iApply "InO".
     - iRevert "InIl T". iClear "#". iIntros "?". iStopProof. rewrite /wl.
       move: (fp x).(fp_ityl) (fp' x).(fp_ityl)=> tyl tyl'. clear.
-      move: 𝔄l 𝔄l' tyl tyl' fl eq wl' aπl'. fix FIX 1. case=> [|??]; case=> [|??]//=
+      move: 𝔄l 𝔄l' tyl tyl' fl eq wl' al'. fix FIX 1. case=> [|??]; case=> [|??]//=
       tyl tyl'; inv_hlist tyl; inv_hlist tyl'; [by iIntros|].
       iIntros (????[]?[][]) "/= #[(_&_& In &_) ?] [t ?]".
       iSplitL "t"; [|by iApply FIX]. iDestruct "t" as (???) "[⧖ ?]".
@@ -232,39 +232,39 @@ Section typing.
     iIntros "Big" (?). iApply "Big".
   Qed.
 
-  Local Lemma wp_app_hasty_box {𝔄l} vl r (f: val)
-    (pl: plistc _ 𝔄l) tyl vπl tid (Φ: val → iProp Σ) :
+  Local Lemma wp_app_hasty_box {𝔄l} (vll: list val) r (f: val)
+    (pl: plistc _ 𝔄l) tyl vl tid (Φ: val → iProp Σ) :
     tctx_interp tid
-      (htrans (hzip_with (λ _ ty q, q ◁ box ty) tyl pl)) vπl -∗
-    (∀wl: plistc _ _,
-      tctx_interp tid (htrans (hzip_with (λ 𝔄 ty (w: val), TCtx_hasty (𝔄 := 𝔄) w (box ty)) tyl wl)) vπl -∗
-      WP f (of_val r :: map of_val (vl ++ wl)) {{ Φ }}) -∗
-    WP f (of_val r :: map of_val vl ++ pl) {{ Φ }}.
+      (htrans (hzip_with (λ _ ty q, q ◁ box ty) tyl pl)) vl -∗
+    (∀wll: plistc _ _,
+      tctx_interp tid (htrans (hzip_with (λ 𝔄 ty (w: val), TCtx_hasty (𝔄 := 𝔄) w (box ty)) tyl wll)) vl -∗
+      WP f (of_val r :: map of_val (vll ++ wll)) {{ Φ }}) -∗
+    WP f (of_val r :: map of_val vll ++ pl) {{ Φ }}.
   Proof.
-    move: tyl pl vπl vl. elim=> [|???? IH].
+    move: tyl pl vl vll. elim=> [|???? IH].
     { iIntros "* _ Wp". iSpecialize ("Wp" $! -[] with "[//]"). by rewrite !right_id. }
-    iIntros ([p pl'][??]vl) "/= [p pl'] ToWp".
-    have ->: App f (of_val r :: map of_val vl ++ p :: pl') =
-      fill_item (AppRCtx f (r :: vl) pl') p by done.
+    iIntros ([p pl'][??]vll) "/= [p pl'] ToWp".
+    have ->: App f (of_val r :: map of_val vll ++ p :: pl') =
+      fill_item (AppRCtx f (r :: vll) pl') p by done.
     iApply wp_bind. iApply (wp_hasty with "p"). iIntros (w ? _) "⧖ p".
-    have ->: fill_item (AppRCtx f (r :: vl) pl') w =
-      App f (of_val r :: map of_val (vl ++ [w]) ++ pl') by rewrite map_app -assoc.
+    have ->: fill_item (AppRCtx f (r :: vll) pl') w =
+      App f (of_val r :: map of_val (vll ++ [w]) ++ pl') by rewrite map_app -assoc.
     iApply (IH with "pl'"). iIntros (?) "pl'". rewrite -assoc.
     iApply ("ToWp" $! (_-::_)). iFrame "pl'". iExists w, _. iFrame "⧖ p".
     by rewrite eval_path_of_val.
   Qed.
 
   Lemma type_call_iris' {A 𝔄l 𝔅} qL L κl x (fp: A → fn_params 𝔄l 𝔅)
-      p ql ql' (k: expr) E qκl vπl trπ phd tid postπ :
+      p ql ql' (k: expr) E qκl vl tr phd tid post :
     AsVal k → IntoPlistc ql ql' →
     (∀ϝ, elctx_sat (map (λ κ, ϝ ⊑ₑ κ) κl ++ E) L (fp_E (fp x) ϝ)) →
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
     na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
-    tctx_elt_interp tid (p ◁ fn fp trπ) phd -∗
-    tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vπl -∗
-    ⟨π, trπ π (postπ π) (ptrans' vπl)⟩ -∗
-    (∀(ret: val) wπ, na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
-      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π wπ⟩ -∗
+    tctx_elt_interp tid (p ◁ fn fp tr) phd -∗
+    tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vl -∗
+    ⟨π, tr π (post π) (ptrans' vl)⟩ -∗
+    (∀(ret: val) w, na_own tid ⊤ -∗ llctx_interp L qL -∗ qκl.[lft_intersect_list κl] -∗
+      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) w -∗ ⟨π, post π w⟩ -∗
       WP k [of_val ret] {{ _, cont_postcondition }}) -∗
     WP (call: p ql → k) {{ _, cont_postcondition }}.
   Proof.
@@ -291,16 +291,16 @@ Section typing.
     wp_seq. iMod ("Toκl" with "†ϝ") as "> κl". destruct ptl. iApply ("k" with "Na L κl oty Obs").
   Qed.
 
-  Lemma type_call_iris {A 𝔄l 𝔅} x vπl κl qκl postπ (fp: A → fn_params 𝔄l 𝔅)
-      p ql ql' (k: expr) E trπ tid :
+  Lemma type_call_iris {A 𝔄l 𝔅} x vl κl qκl post (fp: A → fn_params 𝔄l 𝔅)
+      p ql ql' (k: expr) E tr tid :
     AsVal k → IntoPlistc ql ql' →
     (∀ϝ, elctx_sat (map (λ κ, ϝ ⊑ₑ κ) κl ++ E) [] (fp_E (fp x) ϝ)) →
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    qκl.[lft_intersect_list κl] -∗ tctx_elt_interp tid (p ◁ fn fp trπ) () -∗
-    tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vπl -∗
-    ⟨π, trπ π (postπ π) (ptrans' vπl)⟩ -∗
-    (∀(ret: val) wπ, na_own tid ⊤ -∗ qκl.[lft_intersect_list κl] -∗
-      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) wπ -∗ ⟨π, postπ π wπ⟩ -∗
+    qκl.[lft_intersect_list κl] -∗ tctx_elt_interp tid (p ◁ fn fp tr) () -∗
+    tctx_interp tid (htrans (hzip_with (λ _ ty q, q ◁ box ty) (fp x).(fp_ityl) ql')) vl -∗
+    ⟨π, tr π (post π) (ptrans' vl)⟩ -∗
+    (∀(ret: val) w, na_own tid ⊤ -∗ qκl.[lft_intersect_list κl] -∗
+      tctx_elt_interp tid (ret ◁ box (fp x).(fp_oty)) w -∗ ⟨π, post π w⟩ -∗
       WP k [of_val ret] {{ _, cont_postcondition }}) -∗
     WP (call: p ql → k) {{ _, cont_postcondition }}.
   Proof.
@@ -322,7 +322,7 @@ Section typing.
       let '(al, dl) := psep adl in trp π (λ b: 𝔅, tri π (trk π post) (b -:: dl)) (ptrans' al))).
   Proof.
     move=> ? Alv ??? InTk. iApply typed_body_tctx_incl; [done|].
-    iIntros (?[? adπl]postπ). move: (papp_ex adπl)=> [aπl[dπl->]].
+    iIntros (?[? adl]post). move: (papp_ex adl)=> [al[dl->]].
     iIntros "#LFT TIME #PROPH #UNIQ #E Na L C /=(p & ql & T') Obs".
     iMod (lctx_lft_alive_tok_list with "E L") as (?) "(κL & L & ToL)"; [done|done|].
     iApply (type_call_iris' with "LFT TIME PROPH UNIQ E Na L κL p ql [Obs]"); [done|..].
@@ -398,7 +398,7 @@ Section typing.
         ⊢ typed_body (fp_E (fp x) ϝ) [ϝ ⊑ₗ []]
             [k ◁cont{[ϝ ⊑ₗ []], λ v: vec _ 1, +[vhd v ◁ box (fp x).(fp_oty)] } (λ _, tr_ret)]
             (htrans (hzip_with (λ _ ty (v: val), v ◁ box ty) (fp x).(fp_ityl) wl))
-            (subst "return" k $ subst_plv bl' wl e) (λ π post vπl, tr π post (ptrans' vπl))) →
+            (subst "return" k $ subst_plv bl' wl e) (λ π post vl, tr π post (ptrans' vl))) →
     typed_val (fn: bl := e)%V (fn fp tr) tt.
   Proof.
     move=> Body. eapply type_fnrec; [apply _|]=> *.

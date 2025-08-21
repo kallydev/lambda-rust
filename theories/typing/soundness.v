@@ -45,13 +45,13 @@ Section type_soundness.
     iMod proph_init as (?) "#PROPH". done.
     iMod uniq_init as (?) "#UNIQ". done. set (Htype := TypeG _ _ _ _ _ _ _).
     wp_bind (of_val main). iApply (wp_wand with "[Htl]").
-    iApply (Hmain Htype [] [] tid (λ _ '-[vπ], main_transformer (const True) -[]) -[]
+    iApply (Hmain Htype [] [] tid (λ _ '-[v], main_transformer (const True) -[]) -[]
       with "LFT TIME PROPH UNIQ [] Htl [] [$]").
     { by rewrite /elctx_interp. }
     { by rewrite /llctx_interp big_sepL_nil. }
     { by iApply proph_obs_true. }
     clear Hrtc Hmain main. iIntros (main) "Hmain".
-    iDestruct "Hmain" as ([vπ []]) "/= (Htl & ? & [Hmain _] & ?)".
+    iDestruct "Hmain" as ([v []]) "/= (Htl & ? & [Hmain _] & ?)".
     iDestruct "Hmain" as (??) "(EQ & ? & Hmain)". rewrite eval_path_of_val.
     iDestruct "EQ" as %[= <-].
     iDestruct "Hmain" as (f k ? e ?) "(EQ & Hmain)". iDestruct "EQ" as %[= ->].

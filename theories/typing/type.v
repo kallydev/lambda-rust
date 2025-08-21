@@ -32,15 +32,15 @@ Record type `{!typeG Σ} 𝔄 := {
   ty_own: 𝔄 → nat → thread_id → list val → iProp Σ;
   ty_shr: 𝔄 → nat → lft → thread_id → loc → iProp Σ;
 
-  ty_shr_persistent vπ d κ tid l : Persistent (ty_shr vπ d κ tid l);
+  ty_shr_persistent v d κ tid l : Persistent (ty_shr v d κ tid l);
 
-  ty_size_eq vπ d tid vl : ty_own vπ d tid vl ⊢ ⌜length vl = ty_size⌝;
-  ty_own_depth_mono d d' vπ tid vl :
-    (d ≤ d')%nat → ty_own vπ d tid vl ⊢ ty_own vπ d' tid vl;
-  ty_shr_depth_mono d d' vπ κ tid l :
-    (d ≤ d')%nat → ty_shr vπ d κ tid l ⊢ ty_shr vπ d' κ tid l;
-  ty_shr_lft_mono κ κ' vπ d tid l :
-    κ' ⊑ κ -∗ ty_shr vπ d κ tid l -∗ ty_shr vπ d κ' tid l;
+  ty_size_eq v d tid vl : ty_own v d tid vl ⊢ ⌜length vl = ty_size⌝;
+  ty_own_depth_mono d d' v tid vl :
+    (d ≤ d')%nat → ty_own v d tid vl ⊢ ty_own v d' tid vl;
+  ty_shr_depth_mono d d' v κ tid l :
+    (d ≤ d')%nat → ty_shr v d κ tid l ⊢ ty_shr v d' κ tid l;
+  ty_shr_lft_mono κ κ' v d tid l :
+    κ' ⊑ κ -∗ ty_shr v d κ tid l -∗ ty_shr v d κ' tid l;
 
   (* The mask for starting the sharing does /not/ include the
       namespace N, for allowing more flexibility for the user of
@@ -55,9 +55,9 @@ Record type `{!typeG Σ} 𝔄 := {
       nicer (they would otherwise require a "∨ □|=>[†κ]"), and (b) so that
       we can have emp == sum [].
     *)
-  ty_share E vπ d κ l tid q : ↑lftN ⊆ E → lft_ctx -∗
-    κ ⊑ lft_intersect_list ty_lfts -∗ &{κ} (l ↦∗: ty_own vπ d tid) -∗ q.[κ]
-    ={E}=∗ |={E}▷=>^d |={E}=> ty_shr vπ d κ tid l ∗ q.[κ];
+  ty_share E v d κ l tid q : ↑lftN ⊆ E → lft_ctx -∗
+    κ ⊑ lft_intersect_list ty_lfts -∗ &{κ} (l ↦∗: ty_own v d tid) -∗ q.[κ]
+    ={E}=∗ |={E}▷=>^d |={E}=> ty_shr v d κ tid l ∗ q.[κ];
 }.
 Global Existing Instance ty_shr_persistent.
 Global Instance: Params (@ty_size) 3 := {}.
@@ -149,10 +149,10 @@ Qed.
 Record simple_type `{!typeG Σ} 𝔄 := {
   st_size: nat;  st_lfts: list lft;  st_E: elctx;
   st_own: 𝔄 → nat → thread_id → list val → iProp Σ;
-  st_own_persistent vπ d tid vl : Persistent (st_own vπ d tid vl);
-  st_size_eq vπ d tid vl : st_own vπ d tid vl ⊢ ⌜length vl = st_size⌝;
-  st_own_depth_mono d d' vπ tid vl :
-    (d ≤ d')%nat → st_own vπ d tid vl ⊢ st_own vπ d' tid vl;
+  st_own_persistent v d tid vl : Persistent (st_own v d tid vl);
+  st_size_eq v d tid vl : st_own v d tid vl ⊢ ⌜length vl = st_size⌝;
+  st_own_depth_mono d d' v tid vl :
+    (d ≤ d')%nat → st_own v d tid vl ⊢ st_own v d' tid vl;
 }.
 Global Existing Instance st_own_persistent.
 Global Instance: Params (@st_size) 3 := {}.
@@ -167,7 +167,7 @@ Arguments st_own {_ _ _} _ _ _ _ / : simpl nomatch.
 Program Definition ty_of_st `{!typeG Σ} {𝔄} (st: simple_type 𝔄) : type 𝔄 := {|
   ty_size := st.(st_size);  ty_lfts := st.(st_lfts);  ty_E := st.(st_E);
   ty_own := st.(st_own);
-  ty_shr vπ d κ tid l := ∃vl, &frac{κ} (λ q, l ↦∗{q} vl) ∗ ▷ st.(st_own) vπ d tid vl;
+  ty_shr v d κ tid l := ∃vl, &frac{κ} (λ q, l ↦∗{q} vl) ∗ ▷ st.(st_own) v d tid vl;
 |}%I.
 Next Obligation. move=> >. apply st_size_eq. Qed.
 Next Obligation. move=> >. by apply st_own_depth_mono. Qed.
@@ -195,8 +195,8 @@ Coercion ty_of_st: simple_type >-> type.
 Record plain_type `{!typeG Σ} 𝔄 := {
   pt_size: nat;
   pt_own: 𝔄 → thread_id → list val → iProp Σ;
-  pt_own_persistent vπ tid vl : Persistent (pt_own vπ tid vl);
-  pt_size_eq vπ tid vl : pt_own vπ tid vl -∗ ⌜length vl = pt_size⌝;
+  pt_own_persistent v tid vl : Persistent (pt_own v tid vl);
+  pt_size_eq v tid vl : pt_own v tid vl -∗ ⌜length vl = pt_size⌝;
 }.
 Global Existing Instance pt_own_persistent.
 Global Instance: Params (@pt_size) 3 := {}.
@@ -206,7 +206,7 @@ Arguments pt_own {_ _ _} _ _ _ _ / : simpl nomatch.
 
 Program Definition st_of_pt `{!typeG Σ} {𝔄} (pt: plain_type 𝔄) : simple_type 𝔄 := {|
   st_size := pt.(pt_size);  st_lfts := [];  st_E := [];
-  st_own vπ d tid vl := pt.(pt_own) vπ tid vl;
+  st_own v d tid vl := pt.(pt_own) v tid vl;
 |}%I.
 Next Obligation. move=> >. iIntros "?". by iApply pt_size_eq. Qed.
 Next Obligation. eauto. Qed.
@@ -227,8 +227,8 @@ Section ofe.
   Section type_ofe.
   Inductive type_equiv' {𝔄} (ty ty': type 𝔄) : Prop := TypeEquiv:
     ty.(ty_size) = ty'.(ty_size) → ty.(ty_lfts) = ty'.(ty_lfts) → ty.(ty_E) = ty'.(ty_E) →
-    (∀vπ d tid vs, ty.(ty_own) vπ d tid vs ≡ ty'.(ty_own) vπ d tid vs) →
-    (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡ ty'.(ty_shr) vπ d κ tid l) →
+    (∀v d tid vs, ty.(ty_own) v d tid vs ≡ ty'.(ty_own) v d tid vs) →
+    (∀v d κ tid l, ty.(ty_shr) v d κ tid l ≡ ty'.(ty_shr) v d κ tid l) →
     type_equiv' ty ty'.
   Global Instance type_equiv {𝔄} : Equiv (type 𝔄) := type_equiv'.
 
@@ -237,8 +237,8 @@ Section ofe.
       ty.(ty_size) = ty'.(ty_size) →
       ty.(ty_lfts) = ty'.(ty_lfts) →
       ty.(ty_E) = ty'.(ty_E) →
-      (∀vπ d tid vs, ty.(ty_own) vπ d tid vs ≡{n}≡ ty'.(ty_own) vπ d tid vs) →
-      (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡{n}≡ ty'.(ty_shr) vπ d κ tid l) →
+      (∀v d tid vs, ty.(ty_own) v d tid vs ≡{n}≡ ty'.(ty_own) v d tid vs) →
+      (∀v d κ tid l, ty.(ty_shr) v d κ tid l ≡{n}≡ ty'.(ty_shr) v d κ tid l) →
         type_dist' n ty ty'.
   Global Instance type_dist {𝔄} : Dist (type 𝔄) := type_dist'.
 
@@ -336,13 +336,13 @@ Section ofe_lemmas.
   Section simple_type_ofe.
   Inductive simple_type_equiv' {𝔄} (st st': simple_type 𝔄) : Prop := SimpleTypeEquiv:
     st.(st_size) = st'.(st_size) → st.(st_lfts) = st'.(st_lfts) → st.(st_E) = st'.(st_E) →
-    (∀vπ d tid vl, st.(st_own) vπ d tid vl ≡ st'.(st_own) vπ d tid vl) →
+    (∀v d tid vl, st.(st_own) v d tid vl ≡ st'.(st_own) v d tid vl) →
     simple_type_equiv' st st'.
   Global Instance simple_type_equiv {𝔄} : Equiv (simple_type 𝔄) := simple_type_equiv'.
   Inductive simple_type_dist' {𝔄} (n: nat) (st st': simple_type 𝔄) : Prop :=
     SimpleTypeDist:
     st.(st_size) = st'.(st_size) → st.(st_lfts) = st'.(st_lfts) → st.(st_E) = st'.(st_E) →
-    (∀vπ d tid vl, st.(st_own) vπ d tid vl ≡{n}≡ (st'.(st_own) vπ d tid vl)) →
+    (∀v d tid vl, st.(st_own) v d tid vl ≡{n}≡ (st'.(st_own) v d tid vl)) →
     simple_type_dist' n st st'.
   Global Instance simple_type_dist {𝔄} : Dist (simple_type 𝔄) := simple_type_dist'.
 
@@ -511,16 +511,16 @@ Class TypeNonExpansive `{!typeG Σ} {𝔄 𝔅} (T: type 𝔄 → type 𝔅) : P
   type_ne_ty_own n ty ty' :
     ty.(ty_size) = ty'.(ty_size) → (⊢ ty_lft ty ≡ₗ ty_lft ty') →
     elctx_interp ty.(ty_E) ≡ elctx_interp ty'.(ty_E) →
-    (∀vπ d tid vl, ty.(ty_own) vπ d tid vl ≡{n}≡ ty'.(ty_own) vπ d tid vl) →
-    (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡{S n}≡ ty'.(ty_shr) vπ d κ tid l) →
-    (∀vπ d tid vl, (T ty).(ty_own) vπ d tid vl ≡{n}≡ (T ty').(ty_own) vπ d tid vl);
+    (∀v d tid vl, ty.(ty_own) v d tid vl ≡{n}≡ ty'.(ty_own) v d tid vl) →
+    (∀v d κ tid l, ty.(ty_shr) v d κ tid l ≡{S n}≡ ty'.(ty_shr) v d κ tid l) →
+    (∀v d tid vl, (T ty).(ty_own) v d tid vl ≡{n}≡ (T ty').(ty_own) v d tid vl);
   type_ne_ty_shr n ty ty' :
     ty.(ty_size) = ty'.(ty_size) → (⊢ ty_lft ty ≡ₗ ty_lft ty') →
     elctx_interp ty.(ty_E) ≡ elctx_interp ty'.(ty_E) →
-    (∀vπ d tid vl,
-      dist_later n (ty.(ty_own) vπ d tid vl) (ty'.(ty_own) vπ d tid vl)) →
-    (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡{n}≡ ty'.(ty_shr) vπ d κ tid l) →
-    (∀vπ d κ tid l, (T ty).(ty_shr) vπ d κ tid l ≡{n}≡ (T ty').(ty_shr) vπ d κ tid l);
+    (∀v d tid vl,
+      dist_later n (ty.(ty_own) v d tid vl) (ty'.(ty_own) v d tid vl)) →
+    (∀v d κ tid l, ty.(ty_shr) v d κ tid l ≡{n}≡ ty'.(ty_shr) v d κ tid l) →
+    (∀v d κ tid l, (T ty).(ty_shr) v d κ tid l ≡{n}≡ (T ty').(ty_shr) v d κ tid l);
 }.
 
 Class TypeContractive `{!typeG Σ} {𝔄 𝔅} (T: type 𝔄 → type 𝔅) : Prop := {
@@ -529,16 +529,16 @@ Class TypeContractive `{!typeG Σ} {𝔄 𝔅} (T: type 𝔄 → type 𝔅) : Pr
   type_contractive_ty_own n ty ty' :
     ty.(ty_size) = ty'.(ty_size) → (⊢ ty_lft ty ≡ₗ ty_lft ty') →
     elctx_interp ty.(ty_E) ≡ elctx_interp ty'.(ty_E) →
-    (∀vπ d tid vl, dist_later n (ty.(ty_own) vπ d tid vl) (ty'.(ty_own) vπ d tid vl)) →
-    (∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ≡{n}≡ ty'.(ty_shr) vπ d κ tid l) →
-    (∀vπ d tid vl, (T ty).(ty_own) vπ d tid vl ≡{n}≡ (T ty').(ty_own) vπ d tid vl);
+    (∀v d tid vl, dist_later n (ty.(ty_own) v d tid vl) (ty'.(ty_own) v d tid vl)) →
+    (∀v d κ tid l, ty.(ty_shr) v d κ tid l ≡{n}≡ ty'.(ty_shr) v d κ tid l) →
+    (∀v d tid vl, (T ty).(ty_own) v d tid vl ≡{n}≡ (T ty').(ty_own) v d tid vl);
   type_contractive_ty_shr n ty ty' :
     ty.(ty_size) = ty'.(ty_size) → (⊢ ty_lft ty ≡ₗ ty_lft ty') →
     elctx_interp ty.(ty_E) ≡ elctx_interp ty'.(ty_E) →
-    (∀vπ d tid vl, match n with S (S n) =>
-      ty.(ty_own) vπ d tid vl ≡{n}≡ ty'.(ty_own) vπ d tid vl | _ => True end) →
-    (∀vπ d κ tid l, dist_later n (ty.(ty_shr) vπ d κ tid l) (ty'.(ty_shr) vπ d κ tid l)) →
-    (∀vπ d κ tid l, (T ty).(ty_shr) vπ d κ tid l ≡{n}≡ (T ty').(ty_shr) vπ d κ tid l);
+    (∀v d tid vl, match n with S (S n) =>
+      ty.(ty_own) v d tid vl ≡{n}≡ ty'.(ty_own) v d tid vl | _ => True end) →
+    (∀v d κ tid l, dist_later n (ty.(ty_shr) v d κ tid l) (ty'.(ty_shr) v d κ tid l)) →
+    (∀v d κ tid l, (T ty).(ty_shr) v d κ tid l ≡{n}≡ (T ty').(ty_shr) v d κ tid l);
 }.
 
 Class ListTypeNonExpansive `{!typeG Σ} {𝔄 𝔅l} (T: type 𝔄 → typel 𝔅l) : Prop :=
@@ -643,12 +643,12 @@ Fixpoint shr_locsE (l: loc) (n: nat) : coPset :=
   match n with O => ∅ | S n => ↑shrN.@l ∪ shr_locsE (l +ₗ 1) n end.
 
 Class Copy `{!typeG Σ} {𝔄} (ty: type 𝔄) := {
-  copy_persistent vπ d tid vl : Persistent (ty.(ty_own) vπ d tid vl);
-  copy_shr_acc vπ d κ tid E F l q :
+  copy_persistent v d tid vl : Persistent (ty.(ty_own) v d tid vl);
+  copy_shr_acc v d κ tid E F l q :
     ↑lftN ∪ ↑shrN ⊆ E → shr_locsE l (ty.(ty_size) + 1) ⊆ F →
-    lft_ctx -∗ ty.(ty_shr) vπ d κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗ ∃q' vl,
+    lft_ctx -∗ ty.(ty_shr) v d κ tid l -∗ na_own tid F -∗ q.[κ] ={E}=∗ ∃q' vl,
       na_own tid (F ∖ shr_locsE l ty.(ty_size)) ∗
-      l ↦∗{q'} vl ∗ ▷ ty.(ty_own) vπ d tid vl ∗
+      l ↦∗{q'} vl ∗ ▷ ty.(ty_own) v d tid vl ∗
       (na_own tid (F ∖ shr_locsE l ty.(ty_size)) -∗ l ↦∗{q'} vl
         ={E}=∗ na_own tid F ∗ q.[κ])
 }.
@@ -658,21 +658,21 @@ Global Instance: Params (@Copy) 3 := {}.
 Notation ListCopy := (TCHForall (λ 𝔄, @Copy _ _ 𝔄)).
 
 Class Send `{!typeG Σ} {𝔄} (ty: type 𝔄) :=
-  send_change_tid tid tid' vπ d vl :
-    ty.(ty_own) vπ d tid vl ⊣⊢ ty.(ty_own) vπ d tid' vl.
+  send_change_tid tid tid' v d vl :
+    ty.(ty_own) v d tid vl ⊣⊢ ty.(ty_own) v d tid' vl.
 Global Instance: Params (@Send) 3 := {}.
 
 Notation ListSend := (TCHForall (λ 𝔄, @Send _ _ 𝔄)).
 
 Class Sync `{!typeG Σ} {𝔄} (ty: type 𝔄) :=
-  sync_change_tid tid tid' vπ d κ l :
-    ty.(ty_shr) vπ d κ tid l ⊣⊢ ty.(ty_shr) vπ d κ tid' l.
+  sync_change_tid tid tid' v d κ l :
+    ty.(ty_shr) v d κ tid l ⊣⊢ ty.(ty_shr) v d κ tid' l.
 Global Instance: Params (@Sync) 3 := {}.
 
 Notation ListSync := (TCHForall (λ 𝔄, @Sync _ _ 𝔄)).
 
 Class JustLoc `{!typeG Σ} {𝔄} (ty: type 𝔄) : Prop :=
-  just_loc vπ d tid vl : ty.(ty_own) vπ d tid vl -∗ ⌜∃l: loc, vl = [ #l]⌝.
+  just_loc v d tid vl : ty.(ty_own) v d tid vl -∗ ⌜∃l: loc, vl = [ #l]⌝.
 
 Section traits.
   Context `{!typeG Σ}.
@@ -745,9 +745,9 @@ End traits.
 (** * resolve *)
 
 Definition resolve `{!typeG Σ} {𝔄} (E: elctx) (L: llctx) (ty: type 𝔄) (Φ: 𝔄 → proph Prop) : Prop :=
-  ∀F qL vπ d tid vl, ↑lftN ∪ ↑prophN ⊆ F →
+  ∀F qL v d tid vl, ↑lftN ∪ ↑prophN ⊆ F →
     lft_ctx -∗ proph_ctx -∗ elctx_interp E -∗ llctx_interp L qL -∗
-    ty.(ty_own) vπ d tid vl ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Φ vπ π⟩ ∗ llctx_interp L qL.
+    ty.(ty_own) v d tid vl ={F}=∗ |={F}▷=>^d |={F}=> ⟨π, Φ v π⟩ ∗ llctx_interp L qL.
 Global Instance: Params (@resolve) 3 := {}.
 
 Definition resolvel `{!typeG Σ} {𝔄l} (E: elctx) (L: llctx) (tyl: typel 𝔄l)
@@ -796,8 +796,8 @@ End resolve.
 Definition type_incl `{!typeG Σ} {𝔄 𝔅} (ty: type 𝔄) (ty': type 𝔅) (f: 𝔄 → 𝔅)
   : iProp Σ :=
   ⌜ty.(ty_size) = ty'.(ty_size)⌝ ∗ (ty_lft ty' ⊑ ty_lft ty) ∗
-  (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl -∗ ty'.(ty_own) (f vπ) d tid vl) ∗
-  (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l -∗ ty'.(ty_shr) (f vπ) d κ tid l).
+  (□ ∀v d tid vl, ty.(ty_own) v d tid vl -∗ ty'.(ty_own) (f v) d tid vl) ∗
+  (□ ∀v d κ tid l, ty.(ty_shr) v d κ tid l -∗ ty'.(ty_shr) (f v) d κ tid l).
 Global Instance: Params (@type_incl) 4 := {}.
 
 Definition subtype `{!typeG Σ} {𝔄 𝔅} E L (ty: type 𝔄) (ty': type 𝔅) (f: 𝔄 → 𝔅)
@@ -829,8 +829,8 @@ Section subtyping.
     eqtype E L ty ty' f g ↔
     ∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜ty.(ty_size) = ty'.(ty_size)⌝ ∗ ty_lft ty ≡ₗ ty_lft ty' ∗
-      (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl ↔ ty'.(ty_own) (f vπ) d tid vl) ∗
-      (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ↔ ty'.(ty_shr) (f vπ) d κ tid l)).
+      (□ ∀v d tid vl, ty.(ty_own) v d tid vl ↔ ty'.(ty_own) (f v) d tid vl) ∗
+      (□ ∀v d κ tid l, ty.(ty_shr) v d κ tid l ↔ ty'.(ty_shr) (f v) d κ tid l)).
   Proof.
     split.
     - iIntros ([Sub Sub'] ?) "L". iDestruct (Sub with "L") as "#Sub".
@@ -840,21 +840,21 @@ Section subtyping.
       iSplit; iIntros "!>*"; iSplit; iIntros "Res";
       [by iApply "InOwn"| |by iApply "InShr"|];
       [iDestruct ("InOwn'" with "Res") as "?"|iDestruct ("InShr'" with "Res") as "?"];
-      change (g (f vπ)) with ((g ∘ f) vπ); by rewrite semi_iso.
+      change (g (f v)) with ((g ∘ f) v); by rewrite semi_iso.
     - move=> Eqt. split; iIntros (?) "L";
       iDestruct (Eqt with "L") as "#Eqt"; iIntros "!> #E";
       iDestruct ("Eqt" with "E") as (?) "[[??][EqOwn EqShr]]";
       do 2 (iSplit; [done|]); iSplit; iIntros "!>* X";
       [by iApply "EqOwn"|by iApply "EqShr"| |]; [iApply "EqOwn"|iApply "EqShr"];
-      change (f (g vπ)) with ((f ∘ g) vπ); by rewrite semi_iso.
+      change (f (g v)) with ((f ∘ g) v); by rewrite semi_iso.
   Qed.
 
   Lemma eqtype_id_unfold {𝔄} E L (ty ty': type 𝔄) :
     eqtype E L ty ty' id id ↔
     ∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜ty.(ty_size) = ty'.(ty_size)⌝ ∗ ty_lft ty ≡ₗ ty_lft ty' ∗
-      (□ ∀vπ d tid vl, ty.(ty_own) vπ d tid vl ↔ ty'.(ty_own) vπ d tid vl) ∗
-      (□ ∀vπ d κ tid l, ty.(ty_shr) vπ d κ tid l ↔ ty'.(ty_shr) vπ d κ tid l)).
+      (□ ∀v d tid vl, ty.(ty_own) v d tid vl ↔ ty'.(ty_own) v d tid vl) ∗
+      (□ ∀v d κ tid l, ty.(ty_shr) v d κ tid l ↔ ty'.(ty_shr) v d κ tid l)).
   Proof. by rewrite eqtype_unfold. Qed.
 
   Global Instance type_incl_ne {𝔄 𝔅} n :
@@ -987,7 +987,7 @@ Section subtyping.
 
   Lemma type_incl_simple_type {𝔄 𝔅} f (st: simple_type 𝔄) (st': simple_type 𝔅):
     st.(st_size) = st'.(st_size) → ty_lft st' ⊑ ty_lft st -∗
-    □ (∀vπ d tid vl, st.(st_own) vπ d tid vl -∗ st'.(st_own) (f vπ) d tid vl) -∗
+    □ (∀v d tid vl, st.(st_own) v d tid vl -∗ st'.(st_own) (f v) d tid vl) -∗
     type_incl st st' f.
   Proof.
     move=> ?. iIntros "#InLft #InOwn". do 2 (iSplit; [done|]).
@@ -998,7 +998,7 @@ Section subtyping.
   Lemma subtype_simple_type {𝔄 𝔅} E L f (st: simple_type 𝔄) (st': simple_type 𝔅) :
     (∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜st.(st_size) = st'.(st_size)⌝ ∗ ty_lft st' ⊑ ty_lft st ∗
-      (∀vπ d tid vl, st.(st_own) vπ d tid vl -∗ st'.(st_own) (f vπ) d tid vl))) →
+      (∀v d tid vl, st.(st_own) v d tid vl -∗ st'.(st_own) (f v) d tid vl))) →
     subtype E L st st' f.
   Proof.
     move=> Sub ?. iIntros "L". iDestruct (Sub with "L") as "#Incl".
@@ -1010,7 +1010,7 @@ Section subtyping.
 
   Lemma type_incl_plain_type {𝔄 𝔅} f (pt: plain_type 𝔄) (pt': plain_type 𝔅):
     pt.(pt_size) = pt'.(pt_size) → ty_lft pt' ⊑ ty_lft pt -∗
-    □ (∀vπ tid vl, pt.(pt_own) vπ tid vl -∗ pt'.(pt_own) (f vπ) tid vl) -∗
+    □ (∀v tid vl, pt.(pt_own) v tid vl -∗ pt'.(pt_own) (f v) tid vl) -∗
     type_incl pt pt' f.
   Proof.
     move=> ?. iIntros "#InLft #InOwn". do 2 (iSplit; [done|]). iSplit; iIntros "!>*/=".
@@ -1021,7 +1021,7 @@ Section subtyping.
   Lemma subtype_plain_type {𝔄 𝔅} E L f (pt: plain_type 𝔄) (pt': plain_type 𝔅) :
     (∀qL, llctx_interp L qL -∗ □ (elctx_interp E -∗
       ⌜pt.(pt_size) = pt'.(pt_size)⌝ ∗ ty_lft pt' ⊑ ty_lft pt ∗
-      (∀vπ tid vl, pt.(pt_own) vπ tid vl -∗ pt'.(pt_own) (f vπ) tid vl))) →
+      (∀v tid vl, pt.(pt_own) v tid vl -∗ pt'.(pt_own) (f v) tid vl))) →
     subtype E L pt pt' f.
   Proof.
     move=> Sub ?. iIntros "L". iDestruct (Sub with "L") as "#Sub".
@@ -1114,9 +1114,9 @@ Section type_util.
     by apply (split_mt_ptr (S _)).
   Qed.
 
-  Lemma heap_mapsto_ty_own {𝔄} l (ty: type 𝔄) vπ d tid :
-    l ↦∗: ty.(ty_own) vπ d tid ⊣⊢
-    ∃vl: vec val ty.(ty_size), l ↦∗ vl ∗ ty.(ty_own) vπ d tid vl.
+  Lemma heap_mapsto_ty_own {𝔄} l (ty: type 𝔄) v d tid :
+    l ↦∗: ty.(ty_own) v d tid ⊣⊢
+    ∃vl: vec val ty.(ty_size), l ↦∗ vl ∗ ty.(ty_own) v d tid vl.
   Proof.
     iSplit; iIntros "[%vl[? ty]]"; [|iExists vl; by iFrame].
     iDestruct (ty_size_eq with "ty") as %<-. iExists (list_to_vec vl).

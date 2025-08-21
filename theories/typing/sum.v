@@ -13,25 +13,25 @@ Section sum.
   Definition is_sum_pad {𝔄l} i (tyl: typel 𝔄l) (vl: list val) : iProp Σ :=
     ⌜((tyl +!! i).(ty_size) + length vl)%nat = max_ty_size tyl⌝.
 
-  Lemma split_mt_sum {𝔄l} (tyl: typel 𝔄l) vπ d l tid :
-    (l ↦∗: λ vl, ∃i vπ' vl' vl'',
-      ⌜vπ = pinj i vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
-      (tyl +!! i).(ty_own) vπ' d tid vl') ⊣⊢
-    ∃i vπ', ⌜vπ = pinj i vπ'⌝ ∗
+  Lemma split_mt_sum {𝔄l} (tyl: typel 𝔄l) v d l tid :
+    (l ↦∗: λ vl, ∃i v' vl' vl'',
+      ⌜v = pinj i v' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
+      (tyl +!! i).(ty_own) v' d tid vl') ⊣⊢
+    ∃i v', ⌜v = pinj i v'⌝ ∗
       (l ↦ #i ∗ (l +ₗ S (tyl +!! i).(ty_size)) ↦∗: is_sum_pad i tyl) ∗
-      (l +ₗ 1) ↦∗: (tyl +!! i).(ty_own) vπ' d tid.
+      (l +ₗ 1) ↦∗: (tyl +!! i).(ty_own) v' d tid.
   Proof. iSplit.
-    - iIntros "(%& ↦ & ty)". iDestruct "ty" as (i vπ' vl' vl'' (->&->&[=])) "ty".
-      iExists i, vπ'. iSplit; [done|]. iDestruct (ty_size_eq with "ty") as "%Eq'".
+    - iIntros "(%& ↦ & ty)". iDestruct "ty" as (i v' vl' vl'' (->&->&[=])) "ty".
+      iExists i, v'. iSplit; [done|]. iDestruct (ty_size_eq with "ty") as "%Eq'".
       iDestruct (heap_mapsto_vec_cons with "↦") as "[$ ↦]".
       iDestruct (heap_mapsto_vec_app with "↦") as "[↦ ↦']".
       iSplitL "↦'"; [|iExists vl'; by iFrame]. iExists vl''.
       rewrite (shift_loc_assoc_nat _ 1) Eq'. iFrame "↦'". iPureIntro.
       by rewrite -Eq' -length_app.
-    - iDestruct 1 as (i vπ' ->) "[[↦ (%vl'' & ↦'' &%)] (%vl' & ↦' & ty)]".
+    - iDestruct 1 as (i v' ->) "[[↦ (%vl'' & ↦'' &%)] (%vl' & ↦' & ty)]".
       iDestruct (ty_size_eq with "ty") as "%Eq". iExists (#i :: vl' ++ vl'').
       rewrite heap_mapsto_vec_cons heap_mapsto_vec_app (shift_loc_assoc_nat _ 1) Eq.
-      iFrame "↦ ↦' ↦''". iExists i, vπ', vl', vl''. iFrame "ty". iPureIntro.
+      iFrame "↦ ↦' ↦''". iExists i, v', vl', vl''. iFrame "ty". iPureIntro.
       do 2 (split; [done|]). rewrite/= length_app Eq. by f_equal.
   Qed.
 
@@ -48,14 +48,14 @@ Section sum.
     ty_size := S (max_ty_size tyl);
     ty_lfts := tyl_lfts tyl;  ty_E := tyl_E tyl;
 
-    ty_own vπ d tid vl := ∃i (vπ': ((𝔄 :: 𝔄l) !!ₗ i)) vl' vl'',
-      ⌜vπ = pinj i vπ' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
-      (tyl +!! i).(ty_own) vπ' d tid vl';
+    ty_own v d tid vl := ∃i (v': ((𝔄 :: 𝔄l) !!ₗ i)) vl' vl'',
+      ⌜v = pinj i v' ∧ vl = #i :: vl' ++ vl'' ∧ length vl = S (max_ty_size tyl)⌝ ∗
+      (tyl +!! i).(ty_own) v' d tid vl';
 
-    ty_shr vπ d κ tid l := ∃i (vπ': ((𝔄 :: 𝔄l) !!ₗ i)), ⌜vπ = pinj i vπ'⌝ ∗
+    ty_shr v d κ tid l := ∃i (v': ((𝔄 :: 𝔄l) !!ₗ i)), ⌜v = pinj i v'⌝ ∗
       &frac{κ} (λ q, l ↦{q} #i ∗
         (l +ₗ S (tyl +!! i).(ty_size)) ↦∗{q}: is_sum_pad i tyl) ∗
-      (tyl +!! i).(ty_shr) vπ' d κ tid (l +ₗ 1)
+      (tyl +!! i).(ty_shr) v' d κ tid (l +ₗ 1)
   |}%I.
   Next Obligation. move=> *. by iDestruct 1 as (????(_&_&?)) "_". Qed.
   Next Obligation. move=>/= *. do 9 f_equiv. by apply ty_own_depth_mono. Qed.
@@ -67,14 +67,14 @@ Section sum.
   Next Obligation.
     move=> *. iIntros "#LFT #? Bor κ". rewrite split_mt_sum.
     iMod (bor_exists_tok with "LFT Bor κ") as (i) "[Bor κ]"; [done|].
-    iMod (bor_exists_tok with "LFT Bor κ") as (vπ') "[Bor κ]"; [done|].
+    iMod (bor_exists_tok with "LFT Bor κ") as (v') "[Bor κ]"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ") as "(>-> & Bor & κ)"; [done|].
     iMod (bor_sep with "LFT Bor") as "[↦ Bor]"; [done|].
     iMod (ty_share with "LFT [] Bor κ") as "Upd"; [done| |].
     { iApply lft_incl_trans; by [|iApply ty_lfts_lookup_incl]. }
     iApply (step_fupdN_wand with "Upd"). iIntros "!> >[? $]".
     iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦∗{q}: _)%I with "LFT ↦") as "?"; [done|].
-    iModIntro. iExists i, vπ'. iSplit; [done|]. iFrame.
+    iModIntro. iExists i, v'. iSplit; [done|]. iFrame.
   Qed.
 
   Global Instance xsum_ty_ne {𝔄 𝔄l} : NonExpansive (@xsum_ty 𝔄 𝔄l).
@@ -243,11 +243,11 @@ Section typing.
     iSplit; [iPureIntro; simpl; by f_equal|]. iSplit; [done|].
     iSplit; iModIntro; iIntros "*".
     - unfold ty_own, xsum_ty.
-      iDestruct 1 as (i vπ' vl' vl'' (->&->&->)) "?".
-      iExists (fin_renew_by_plist2 fl i), (_ vπ'), vl', vl''. rewrite EqSz. iSplit.
+      iDestruct 1 as (i v' vl' vl'' (->&->&->)) "?".
+      iExists (fin_renew_by_plist2 fl i), (_ v'), vl', vl''. rewrite EqSz. iSplit.
       { iPureIntro. split; [|by rewrite fin_to_nat_fin_renew]. by rewrite psum_map_pinj. }
       iDestruct ("InTyl" $! i) as (_) "[_[InOwn _]]". by iApply "InOwn".
-    - iDestruct 1 as (i vπ' ->) "[??]".
+    - iDestruct 1 as (i v' ->) "[??]".
       iExists (fin_renew_by_plist2 fl i), _.
       rewrite /is_sum_pad EqSz. iDestruct ("InTyl" $! i) as (->) "[_[_ InShr]]".
       iSplit. { iPureIntro. by rewrite psum_map_pinj. }

@@ -20,7 +20,7 @@ Section type_sum.
     tctx_incl E L (p ◁ own_ptr n (Σ! tyl) +:: T)
       (p +ₗ #0 ◁ own_ptr n int +:: p +ₗ #1 ◁ own_ptr n tyi +::
         p +ₗ #(S tyi.(ty_size)) ◁ own_ptr n (↯ (sum_pad_size tyl tyi)) +:: T)
-      (λ π post '(s -:: bl), ∃a: (𝔄 :: 𝔄l) !!ₗ i,
+      (λ _ post '(s -:: bl), ∃a: (𝔄 :: 𝔄l) !!ₗ i,
         s = pinj i a ∧ post (Z.of_nat i -:: a -:: () -:: bl)).
   Proof.
     split. { move=>/= ??????[??]. by do 3 f_equiv. }
@@ -66,7 +66,7 @@ Section type_sum.
     wp_apply (wp_hasty with "p"). iIntros ([[]|][|]?) "#⧖ own"=>//.
     iDestruct "own" as "[(%& >↦ & big) †]".
     iMod (bi.later_exist_except_0 with "big") as (?) "big".
-    iMod (bi.later_exist_except_0 with "big") as (aπ ??) "[>(->&->&%) ty]".
+    iMod (bi.later_exist_except_0 with "big") as (???) "[>(->&->&%) ty]".
     rewrite heap_mapsto_vec_cons. iDestruct "↦" as "[↦i ↦]". wp_read. wp_case.
     { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
     rewrite big_sepHL_2_lookup. iApply ("el" $! _ (_ -:: _) with
@@ -231,35 +231,35 @@ Section type_sum.
   Proof.
     move=> Alv. split.
     { move=>/= ??????[[??]?]. do 3 f_equiv. (apply forall_proper => ?). set_solver. }
-    iIntros (??[vπ ?]?) "LFT #PROPH UNIQ E L /=[p T] #Obs".
+    iIntros (??[v ?]?) "LFT #PROPH UNIQ E L /=[p T] #Obs".
     iDestruct "p" as ([[]|]? Ev) "(_&#?& uniq)"=>//.
     iDestruct "uniq" as (? ξi [? Eq2]) "[Vo Bor]". set ξ := PrVar _ ξi.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc_cons with "LFT Bor κ") as "[big ToBor]" ; [done|].
     iMod (bi.later_exist_except_0 with "big") as (??) "(>#⧖ & Pc & big)".
     rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i') "big".
-    iMod (bi.later_exist_except_0 with "big") as (aπ) "(>->& ↦ip &%& >↦ & ty)".
+    iMod (bi.later_exist_except_0 with "big") as (w) "(>->& ↦ip &%& >↦ & ty)".
     iMod (uniq_strip_later with "Vo Pc") as (Eq1 <-) "[Vo Pc]".
-    have ->: vπ = (pinj i' aπ, ξi).
-    { rewrite const_inj in Eq1. rewrite -Eq1. subst. by destruct vπ. }
+    have ->: v = (pinj i' w, ξi).
+    { rewrite const_inj in Eq1. rewrite -Eq1. subst. by destruct v. }
     iMod (proph_obs_sat with "PROPH Obs") as %[?[?[Eq _]]]; [done|].
-    apply (pinj_inj i' k aπ x0) in Eq. move: Eq=> [? _]. subst.
-    iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζi) "[Vo' Pc']"; [done|].
+    apply (pinj_inj i' k w x0) in Eq. move: Eq=> [? _]. subst.
+    iMod (uniq_intro (const w) with "PROPH UNIQ") as (ζi) "[Vo' Pc']"; [done|].
     set ζ := PrVar _ ζi. iDestruct (uniq_proph_tok with "Vo' Pc'") as "(Vo' & ζ & Pc')".
     iMod (uniq_preresolve ξ [ζ] (λ π, pinj k (π ζ)) with "PROPH Vo Pc [$ζ]")
       as "(Obs' &[ζ _]& ToPc)"; [done|by apply proph_dep_constr, proph_dep_one|done|].
     iCombine "Obs' Obs" as "#?". iClear "Obs". iSpecialize ("Pc'" with "ζ").
     iMod ("ToBor" with "[↦ip ToPc] [↦ ty Pc']") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$". iModIntro.
-      iExists ((aπ, ζi) -::_). iFrame "T". iSplitL.
+      iExists ((w, ζi) -::_). iFrame "T". iSplitL.
       { iExists _, _. iSplit; [by rewrite/= Ev|]. iFrame "⧖". iSplit.
         { iApply lft_incl_trans; [done|]. iApply ty_lfts_lookup_incl. }
         iExists _, _. by iFrame. }
-      iApply proph_obs_impl; [|done]=>/= ?[Eqπ[?[Eq All]]]. apply (pinj_Inj k) in Eq.
-      subst. apply All. by rewrite /read_proph -Eqπ.
+      iApply proph_obs_impl; [|done]=>/= ?[Eq[?[Eq' All]]]. apply (pinj_Inj k) in Eq'.
+      subst. apply All. by rewrite /read_proph -Eq.
     - iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame.
     - iIntros "!> big !>!>". iDestruct "big" as (??) "(⧖' & Pc' &%& ↦ & ty)".
-      iExists (pinj k vπ'), _. iFrame "⧖'". iSplitL "Pc' ToPc".
+      iExists (pinj k v'), _. iFrame "⧖'". iSplitL "Pc' ToPc".
       { iApply "ToPc". iApply proph_eqz_constr. by iApply proph_ctrl_eqz. }
       rewrite split_mt_sum. iExists _, _. iSplit; [done|]. iFrame "↦ip".
       iExists _. iFrame.
@@ -277,23 +277,23 @@ Section type_sum.
   Proof.
     Opaque length to_xsum.
     move=> ->. iIntros (? Alv) "el". iApply typed_body_tctx_incl; [done|].
-    iIntros (?[vπ ?]?) "#LFT TIME PROPH UNIQ #E Na L C /=[p T] #?".
+    iIntros (?[v ?]?) "#LFT TIME PROPH UNIQ #E Na L C /=[p T] #?".
     wp_apply (wp_hasty with "p"). iIntros ([[]|]??) "_ [#In uniq]"=>//.
     iDestruct "uniq" as (? ξi [??]) "[Vo Bor]". set ξ := PrVar _ ξi.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iMod (bor_acc with "LFT Bor κ") as "[big ToBor]"; [done|].
     iMod (bi.later_exist_except_0 with "big") as (??) "(#⧖ & Pc & big)".
     rewrite split_mt_sum. iMod (bi.later_exist_except_0 with "big") as (i) "big".
-    iMod (bi.later_exist_except_0 with "big") as (aπ) "(>->& [>↦i ↦p] & ↦ty)".
+    iMod (bi.later_exist_except_0 with "big") as (?) "(>->& [>↦i ↦p] & ↦ty)".
     wp_read. iDestruct (uniq_agree with "Vo Pc") as %[Eq <-].
     iMod ("ToBor" with "[Pc ↦i ↦p ↦ty]") as "[Bor κ]".
     { iNext. iExists _, _. iFrame "⧖ Pc". rewrite split_mt_sum. iExists _, _. by iFrame. }
     iMod ("ToL" with "κ") as "L". wp_case.
     { split; [lia|]. by rewrite Nat2Z.id -vlookup_lookup plistc_to_vec_lookup. }
-    rewrite big_sepHL_2_lookup. iApply ("el" $! _ (vπ -:: _) with
+    rewrite big_sepHL_2_lookup. iApply ("el" $! _ (v -:: _) with
       "LFT TIME PROPH UNIQ E Na L C [-] []"); last first.
     { iApply proph_obs_impl; [|done]=>/= π. move: (equal_f Eq π)=>/=.
-      case vπ=>/= ??->. by rewrite to_xsum_pinj. }
+      case v=>/= ??->. by rewrite to_xsum_pinj. }
     iFrame "T". iExists _, _. iSplit; [done|]. iFrame "⧖ In". iExists _, _. by iFrame.
     Transparent length to_xsum.
   Qed.

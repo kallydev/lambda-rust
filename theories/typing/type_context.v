@@ -115,9 +115,9 @@ Section type_context.
 
   Definition tctx_elt_interp {𝔄b} (tid: thread_id) (t: tctx_elt 𝔄b) :=
     match t in tctx_elt 𝔄b return tctx_elt_type 𝔄b → iProp Σ with
-    | p ◁ ty => λ vπ, ∃v d, ⌜eval_path p = Some v⌝ ∗ ⧖d ∗ ty.(ty_own) vπ d tid [v]
-    | p ◁{κ} ty => λ vπ, ∃v, ⌜eval_path p = Some v⌝ ∗
-                       ([†κ] ={⊤}=∗ ∃ vππ d, (▷|={⊤}=> ⟨π, vπ π = vππ⟩) ∗ ⧖d ∗ ty.(ty_own) vππ d tid [v])
+    | p ◁ ty => λ v, ∃vl d, ⌜eval_path p = Some vl⌝ ∗ ⧖d ∗ ty.(ty_own) v d tid [vl]
+    | p ◁{κ} ty => λ vπ, ∃l, ⌜eval_path p = Some l⌝ ∗
+                       ([†κ] ={⊤}=∗ ∃ v d, (▷|={⊤}=> ⟨π, vπ π = v⟩) ∗ ⧖d ∗ ty.(ty_own) v d tid [l])
     end%I.
 
   (* Block tctx_elt_interp from reducing with simpl when t is a constructor. *)
@@ -131,8 +131,8 @@ Notation tctx_interp tid :=
 Section lemmas.
   Context `{!typeG Σ}.
 
-  Lemma tctx_hasty_val {𝔄} (v: val) (ty: type 𝔄) vπ tid :
-    tctx_elt_interp tid (v ◁ ty) vπ ⊣⊢ ∃d, ⧖d ∗ ty.(ty_own) vπ d tid [v].
+  Lemma tctx_hasty_val {𝔄} (vl: val) (ty: type 𝔄) v tid :
+    tctx_elt_interp tid (vl ◁ ty) v ⊣⊢ ∃d, ⧖d ∗ ty.(ty_own) v d tid [vl].
   Proof.
     rewrite /tctx_elt_interp eval_path_of_val. iSplit.
     - iIntros "H". iDestruct "H" as (??[=->]) "[??]". iExists _. iFrame.
@@ -144,9 +144,9 @@ Section lemmas.
     tctx_elt_interp tid (p1 ◁ ty) vπ ⊣⊢ tctx_elt_interp tid (p2 ◁ ty) vπ.
   Proof. move=> Hp. rewrite /tctx_elt_interp. by setoid_rewrite Hp. Qed.
 
-  Lemma tctx_hasty_val' {𝔄} tid p v (ty: type 𝔄) vπ:
-    Some v = eval_path p →
-    tctx_elt_interp tid (p ◁ ty) vπ ⊣⊢ ∃d, ⧖d ∗ ty.(ty_own) vπ d tid [v].
+  Lemma tctx_hasty_val' {𝔄} tid p vl (ty: type 𝔄) v:
+    Some vl = eval_path p →
+    tctx_elt_interp tid (p ◁ ty) v ⊣⊢ ∃d, ⧖d ∗ ty.(ty_own) v d tid [vl].
   Proof.
     move=> ?. rewrite -tctx_hasty_val. apply tctx_elt_interp_hasty_path.
     by rewrite eval_path_of_val.
@@ -216,11 +216,11 @@ Section lemmas.
   Definition tctx_incl {𝔄bl 𝔅bl} (E: elctx) (L: llctx) (T: tctx 𝔄bl) (T': tctx 𝔅bl)
     (tr: proph (predbl_trans 𝔄bl 𝔅bl)) : Prop :=
     Proper ((≡) ==> (≡) ==> (≡)) tr ∧
-    ∀q tid vπl postπ,
+    ∀q tid vπl post,
       lft_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ llctx_interp L q -∗
-      tctx_interp tid T vπl -∗ ⟨π, tr π (postπ π) vπl⟩
+      tctx_interp tid T vπl -∗ ⟨π, tr π (post π) vπl⟩
       ={⊤}=∗
-      ∃vπl', llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, postπ π vπl'⟩.
+      ∃vπl', llctx_interp L q ∗ tctx_interp tid T' vπl' ∗ ⟨π, post π vπl'⟩.
 
   Lemma tctx_incl_impl {𝔄bl 𝔅bl} (T: tctx 𝔄bl) (T': tctx 𝔅bl)
                        (tr tr': proph (predbl_trans 𝔄bl 𝔅bl)) E L :
@@ -249,7 +249,7 @@ Section lemmas.
 
   Lemma tctx_incl_refl {𝔄bl} (T: tctx 𝔄bl) E L : tctx_incl E L T T (const id).
   Proof.
-    * split; [ apply _ |].
+    split; [ apply _ |].
     intros ?? vπl ?; iIntros.
     iExists vπl.
     by iFrame.
@@ -381,9 +381,9 @@ Section lemmas.
       (λ _ post '(a -:: al), post (f a -:: al)).
   Proof.
     intros Sub. split; [by intros ?????? [??]|].
-    iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%v & %d &%&?& ty) T] Obs /=".
+    iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%vl & %d &%&?& ty) T] Obs /=".
     iDestruct (Sub with "L E") as "#(_ & _ & #InOwn & _)". iModIntro.
-    iExists (f vπ -:: wπl). iFrame "L T Obs". iExists v, d.
+    iExists (f vπ -:: wπl). iFrame "L T Obs". iExists vl, d.
     do 2 (iSplit; [done|]). by iApply "InOwn".
   Qed.
 
@@ -394,13 +394,13 @@ Section lemmas.
       (λ _ post '(a -:: al), post (f ∘ a -:: al)).
   Proof.
     intros Sub InLft. split; [by intros ?????? [??]|].
-    iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%v &%& Toty) T] Obs".
+    iIntros (??[vπ wπl]?) "#LFT _ _ E L /=[(%vl &%& Toty) T] Obs".
     iDestruct (Sub with "L E") as "#(_&_& #InOwn &_)".
     iDestruct (InLft with "L E") as "#κ⊑κ'". iModIntro. iExists (f ∘ vπ -:: wπl).
-    iFrame "L Obs T". iExists v. iSplit; [done|]. iIntros "†κ'".
+    iFrame "L Obs T". iExists vl. iSplit; [done|]. iIntros "†κ'".
     iMod (lft_incl_dead with "κ⊑κ' †κ'") as "†κ"; [done|].
-    iMod ("Toty" with "†κ") as (vππ d) "(Obs & ⧖ & ty)". iModIntro.
-    iExists (f vππ), d. iFrame "⧖".
+    iMod ("Toty" with "†κ") as (v d) "(Obs & ⧖ & ty)". iModIntro.
+    iExists (f v), d. iFrame "⧖".
     iSplitL "Obs"; [| by iApply "InOwn" ].
     by iApply proph_obs_impl; [| done ] => ? <-.
   Qed.
@@ -504,7 +504,7 @@ Section lemmas.
     resolve_unblock_tctx E L κ (p ◁ ty +:: T) T'
       (λ π post '(a -:: bl), tr π (λ cl, Φ π a (post cl)) bl).
   Proof.
-    iIntros (_ Rslv RslvU ??[vπ ?]?)
+    iIntros (_ Rslv RslvU ??[??]?)
       "#LFT #PROPH #E [L L₊] /=[(%& %d &_& ⧖ & ty) T] Obs".
     iMod (Rslv with "LFT PROPH E L₊ ty") as "Upd"; [done|].
     iMod (RslvU with "LFT PROPH E L T Obs") as (? vπl') "[⧖' Upd']".
@@ -544,11 +544,11 @@ Section lemmas.
     unblock_tctx E L κ (p ◁{κ} ty +:: T) (p ◁ ty +:: T')
       (λ π '(vπ -:: vπl), vπ π -:: f π vπl).
   Proof.
-    iIntros (Alv Un ??[??]) "#LFT #E [L L'] #†κ /=[(%v &%& Upd) T]".
-    iMod ("Upd" with "†κ") as (vππ dp) "(Obs & #⧖dp & ty)".
+    iIntros (Alv Un ??[??]) "#LFT #E [L L'] #†κ /=[(%vl &%& Upd) T]".
+    iMod ("Upd" with "†κ") as (v dp) "(Obs & #⧖dp & ty)".
     iMod (Un with "LFT E L †κ T") as (dT vπl') "[⧖dT >ToT']".
     iMod (Alv with "E L'") as (?) "[lft ToL']"; [done|].
-    iExists dT, (vππ -:: vπl'). iFrame. iIntros "!>!>!>". iMod "ToT'".
+    iExists dT, (v -:: vπl'). iFrame. iIntros "!>!>!>". iMod "ToT'".
     iModIntro. iApply (step_fupdN_wand with "ToT'"). iMod "Obs".
     iIntros ">($ & $ & Obs')". iMod ("ToL'" with "lft") as "$".
     iModIntro. iCombine "Obs Obs'" as "Obs". iFrame "% #".

@@ -11,10 +11,10 @@ Section typing.
   (** Function Body *)
   (* This is an iProp because it is also used by the function type. *)
   Definition typed_body {𝔄bl 𝔅} (E: elctx) (L: llctx) (C: cctx 𝔅) (T: tctx 𝔄bl)
-    (e: expr) (tr: proph (predbl_trans' 𝔄bl 𝔅)) : iProp Σ := ∀tid vπl postπ,
+    (e: expr) (tr: proph (predbl_trans' 𝔄bl 𝔅)) : iProp Σ := ∀tid vπl post,
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
-      ⟨π, tr π (postπ π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
+    llctx_interp L 1 -∗ cctx_interp tid post C -∗ tctx_interp tid T vπl -∗
+      ⟨π, tr π (post π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
   Global Arguments typed_body {_ _} _ _ _ _ _%_E _%_type.
 
   Global Instance typed_body_proper 𝔄bl 𝔅 E L C T e :
@@ -43,22 +43,22 @@ Section typing.
   (** Instruction *)
   Definition typed_instr {𝔄bl 𝔅bl} (E: elctx) (L: llctx)
       (T: tctx 𝔄bl) (e: expr) (T': val → tctx 𝔅bl) (tr: proph (predbl_trans 𝔄bl 𝔅bl)) : Prop :=
-    ∀tid postπ vπl, lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
+    ∀tid post vπl, lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
       na_own tid ⊤ -∗ llctx_interp L 1 -∗ tctx_interp tid T vπl -∗
-      ⟨π, tr π (postπ π) vπl⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
-        llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, (postπ π) vπl'⟩ }}.
+      ⟨π, tr π (post π) vπl⟩ -∗ WP e {{ v, ∃vπl', na_own tid ⊤ ∗
+        llctx_interp L 1 ∗ tctx_interp tid (T' v) vπl' ∗ ⟨π, (post π) vπl'⟩ }}.
   Global Arguments typed_instr {_ _} _ _ _ _%_E _ _%_type.
 
   (** Writing and Reading *)
 
   Definition typed_write {𝔄 𝔅 𝔄' 𝔅'} (E: elctx) (L: llctx) (ty: type 𝔄) (tyb: type 𝔅)
     (ty': type 𝔄') (tyb': type 𝔅') (gt: 𝔄 → 𝔅) (st: 𝔄 → 𝔅' → 𝔄') : Prop :=
-    tyb.(ty_size) = tyb'.(ty_size) ∧ ∀vπ d v tid qL,
+    tyb.(ty_size) = tyb'.(ty_size) ∧ ∀v d vl tid qL,
     lft_ctx -∗ uniq_ctx -∗ elctx_interp E -∗
-    llctx_interp L qL -∗ ty.(ty_own) vπ d tid [v] ={⊤}=∗ ∃l: loc,
-      ⌜v = #l⌝ ∗ ▷ l ↦∗: tyb.(ty_own) (gt vπ) d tid ∗
-      ∀wπ db', ▷ l ↦∗: tyb'.(ty_own) wπ db' tid -∗ ⧖(S db') ={⊤}=∗
-        llctx_interp L qL ∗ ty'.(ty_own) (st vπ wπ) (S db') tid [v].
+    llctx_interp L qL -∗ ty.(ty_own) v d tid [vl] ={⊤}=∗ ∃l: loc,
+      ⌜vl = #l⌝ ∗ ▷ l ↦∗: tyb.(ty_own) (gt v) d tid ∗
+      ∀w db', ▷ l ↦∗: tyb'.(ty_own) w db' tid -∗ ⧖(S db') ={⊤}=∗
+        llctx_interp L qL ∗ ty'.(ty_own) (st v w) (S db') tid [vl].
   Global Arguments typed_write {_ _ _ _} _ _ _%_T _%_T _%_T _%_T _%_type _%_type.
 
   (* Technically speaking, we could remove the vl quantifiaction here and use
@@ -67,11 +67,11 @@ Section typing.
      that nobody could possibly have changed the vl (because only half the
      fraction was given). So we go with the definition that is easier to prove. *)
   Definition typed_read {𝔄 𝔅 𝔄'} (E: elctx) (L: llctx) (ty: type 𝔄) (tyb: type 𝔅)
-    (ty': type 𝔄') (gt: 𝔄 → 𝔅) (st: 𝔄 → 𝔄') : Prop := ∀vπ d v tid qL,
+    (ty': type 𝔄') (gt: 𝔄 → 𝔅) (st: 𝔄 → 𝔄') : Prop := ∀v d vl tid qL,
     lft_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗ llctx_interp L qL -∗
-    ty.(ty_own) vπ d tid [v] ={⊤}=∗ ∃(l: loc) vl q, ⌜v = #l⌝ ∗
-      l ↦∗{q} vl ∗ ▷ tyb.(ty_own) (gt vπ) d tid vl ∗ (l ↦∗{q} vl ={⊤}=∗
-        na_own tid ⊤ ∗ llctx_interp L qL ∗ ty'.(ty_own) (st vπ) d tid [v]).
+    ty.(ty_own) v d tid [vl] ={⊤}=∗ ∃(l: loc) vl' q, ⌜vl = #l⌝ ∗
+      l ↦∗{q} vl' ∗ ▷ tyb.(ty_own) (gt v) d tid vl' ∗ (l ↦∗{q} vl' ={⊤}=∗
+        na_own tid ⊤ ∗ llctx_interp L qL ∗ ty'.(ty_own) (st v) d tid [vl]).
   Global Arguments typed_read {_ _ _} _ _ _%_T _%_T _%_T _ _%_type.
 
   Definition typed_instr_ty {𝔄l 𝔅} (E: elctx) (L: llctx)
@@ -90,11 +90,11 @@ Section typing.
 
   (* This lemma is helpful when switching from proving unsafe code in Iris
      back to proving it in the type system. *)
-  Lemma type_type {𝔄l 𝔅} (T: tctx 𝔄l) vπl tr E L (C: cctx 𝔅) e tid postπ :
+  Lemma type_type {𝔄l 𝔅} (T: tctx 𝔄l) vπl tr E L (C: cctx 𝔅) e tid post :
     typed_body E L C T e tr -∗
     lft_ctx -∗ time_ctx -∗ proph_ctx -∗ uniq_ctx -∗ elctx_interp E -∗ na_own tid ⊤ -∗
-    llctx_interp L 1 -∗ cctx_interp tid postπ C -∗ tctx_interp tid T vπl -∗
-    ⟨π, tr π (postπ π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
+    llctx_interp L 1 -∗ cctx_interp tid post C -∗ tctx_interp tid T vπl -∗
+    ⟨π, tr π (post π) vπl⟩ -∗ WP e {{ _, cont_postcondition }}.
   Proof.
     iIntros "Bd LFT TIME PROPH UNIQ E Na L C T Obs".
     iApply ("Bd" with "LFT TIME PROPH UNIQ E Na L C T Obs").
@@ -219,8 +219,8 @@ Section typing.
   Lemma type_path_instr {𝔄} p (ty: type 𝔄) E L :
     typed_instr_ty E L +[p ◁ ty] p ty (λ _ post '-[v], post v).
   Proof.
-    iIntros (??[vπ[]]) "_ _ _ _ _ $$ [T _] Obs". iApply (wp_hasty with "T").
-    iIntros (v d _) "??". iExists -[vπ]. do 2 (iSplit; [|done]). iExists v, d.
+    iIntros (??[v[]]) "_ _ _ _ _ $$ [T _] Obs". iApply (wp_hasty with "T").
+    iIntros (vl d _) "??". iExists -[v]. do 2 (iSplit; [|done]). iExists vl, d.
     rewrite eval_path_of_val. by iFrame.
   Qed.
 
@@ -240,7 +240,7 @@ Section typing.
     typed_instr E L +[p ◁ ty; pb ◁ tyb'] (p <- pb) (λ _, +[p ◁ ty'])
       (λ π post '-[a; b], Φ π (gt a) (post -[st a b])).
   Proof.
-    iIntros ([Eq Wrt] Rslv ?? (vπ & wπ &[]))
+    iIntros ([Eq Wrt] Rslv ?? (v & w &[]))
       "#LFT #TIME PROPH UNIQ #E $ [L L'] (p & pb & _) Obs".
     wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "⧖ ty".
     iMod (Wrt with "LFT UNIQ E L ty") as (? ->) "[(%vl & ↦ & tyb) Toty']".
@@ -256,7 +256,7 @@ Section typing.
     wp_write. iIntros "#⧖S [Obs' $]". iCombine "Obs Obs'" as "Obs".
     iMod ("Toty'" with "[↦ tyb'] ⧖S") as "[$ ty']".
     { iExists [vb]. rewrite -heap_mapsto_vec_singleton. iFrame. }
-    iExists -[st vπ wπ]. iSplitR "Obs".
+    iExists -[st v w]. iSplitR "Obs".
     - rewrite right_id tctx_hasty_val'; [|done]. iExists (S db). by iFrame.
     - iApply proph_obs_impl; [|done]=>/= ?[? Imp]. by apply Imp.
   Qed.
@@ -280,13 +280,13 @@ Section typing.
     typed_instr E L +[p ◁ ty] (!p) (λ v, +[v ◁ tyb; p ◁ ty'])
       (λ _ post '-[a], post -[gt a; st a]).
   Proof.
-    move=> Sz Rd. iIntros (??[vπ[]]) "LFT _ _ _ E Na L [p _] ?".
+    move=> Sz Rd. iIntros (??[v[]]) "LFT _ _ _ E Na L [p _] ?".
     wp_bind p. iApply (wp_hasty with "p"). iIntros (???) "#? ty".
     iMod (Rd with "LFT E Na L ty") as (l vl q ->) "(↦ & tyb & Toty')".
     iDestruct (ty_size_eq with "tyb") as "#>%Len". rewrite Sz in Len.
-    case vl as [|v[|]]=>//. rewrite heap_mapsto_vec_singleton. iApply wp_fupd.
+    case vl as [|?[|]]=>//. rewrite heap_mapsto_vec_singleton. iApply wp_fupd.
     wp_read. iMod ("Toty'" with "↦") as "($&$& ty')". iModIntro.
-    iExists -[gt vπ; st vπ]. iSplit; [|done]. rewrite right_id
+    iExists -[gt v; st v]. iSplit; [|done]. rewrite right_id
     tctx_hasty_val tctx_hasty_val'; [|done]. iSplitL "tyb"; iExists d; by iSplit.
   Qed.
 

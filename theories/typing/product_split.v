@@ -23,8 +23,8 @@ Section product_split.
     tctx_equiv (hasty_ptr_offsets (p +ₗ #off) ptr tyl off')
       (hasty_ptr_offsets p ptr tyl (off + off')).
   Proof.
-    apply get_tctx_equiv=> ? vπl. move: p off off'.
-    induction tyl, vπl; [done|]=>/= p ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
+    apply get_tctx_equiv=> ? vl. move: p off off'.
+    induction tyl, vl; [done|]=>/= p ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
     apply tctx_elt_interp_hasty_path=>/=. case (eval_path p)=>//.
     (do 2 case=>//)=> ?. by rewrite shift_loc_assoc -Nat2Z.inj_add.
   Qed.
@@ -98,14 +98,14 @@ Section product_split.
       (λ _ post '-[(a, b)], post -[a; b]).
   Proof.
     split; [by intros ?????? [[??][]]|].
-    iIntros (??[abπ[]]?) "_ _ _ _ $ [p _] Obs".
+    iIntros (??[ab[]]?) "_ _ _ _ $ [p _] Obs".
     iDestruct "p" as ([[]|][|]Ev) "[#? own]"=>//.
     iDestruct "own" as "[(% & >↦ & (%&%&>->& ty & ty')) †]".
     rewrite heap_mapsto_vec_app -freeable_sz_split.
     iDestruct (ty_size_eq with "ty") as "#>->".
     iDestruct "↦" as "[↦ ↦']". iDestruct "†" as "[† †']". iModIntro.
-    iExists -[fst abπ; snd abπ]. iSplitR "Obs"; last first.
-    { iApply proph_obs_eq; [|done]=>/= π. by case abπ. }
+    iExists -[fst ab; snd ab]. iSplitR "Obs"; last first.
+    { iApply proph_obs_eq; [|done]=>/= ?. by case ab. }
     iSplitL "ty ↦ †"; [|iSplitL; [|done]]; iExists _, _;
     (iSplit; [by rewrite/= Ev|]; iSplit; [done|]); [rewrite shift_loc_0|];
     [iFrame "†"|iFrame "†'"]; iNext; iExists _; iFrame.
@@ -156,10 +156,10 @@ Section product_split.
       (λ _ post '-[(a, b)], post -[a; b]).
   Proof.
     split; [by intros ?????? [[??][]]|].
-    iIntros (??[abπ[]]?) "_ _ _ _ $ [p _] Obs !>".
+    iIntros (??[ab[]]?) "_ _ _ _ $ [p _] Obs !>".
     iDestruct "p" as ([[]|][|]Ev) "[#? own]"=>//. iDestruct "own" as "[ty ty']".
-    iExists -[fst abπ; snd abπ]. iSplitR "Obs"; last first.
-    { iApply proph_obs_eq; [|done]=>/= π. by case abπ. }
+    iExists -[fst ab; snd ab]. iSplitR "Obs"; last first.
+    { iApply proph_obs_eq; [|done]=>/= ?. by case ab. }
     iSplitL "ty"; [|iSplitL; [|done]]; iExists _, _;
     (iSplit; [by rewrite/= Ev|]); [rewrite shift_loc_0|]; by iSplit.
   Qed.
@@ -185,8 +185,8 @@ Section product_split.
   Proof.
     intros Alv. split.
     { intros ?????? [[[??]][]]. set_solver. }
-    iIntros (??[vπ[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs".
-    set aπ: 𝔄 := vπ.1.1. set bπ: 𝔅 := vπ.1.2.
+    iIntros (??[v[]]?) "#LFT #PROPH #UNIQ E L [p _] Obs".
+    set a: 𝔄 := v.1.1. set b: 𝔅 := v.1.2.
     iMod (Alv with "E L") as (?) "[κ ToL]"; [done|].
     iDestruct "p" as ([[]|]? Ev) "[_ [#In uniq]]"=>//.
     iDestruct "uniq" as (? ξi [? Eq]) "[ξVo ξBor]".
@@ -194,8 +194,8 @@ Section product_split.
     iMod (bor_acc_cons with "LFT ξBor κ") as "[(%&% & >#⧖ & ξPc & ↦ty) ToBor]"; [done|].
     iMod (uniq_strip_later with "ξVo ξPc") as (Eq' <-) "[ξVo ξPc]".
     rewrite const_inj in Eq'; rewrite -Eq'; clear Eq'.
-    iMod (uniq_intro (const aπ) with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|].
-    iMod (uniq_intro (const bπ) with "PROPH UNIQ") as (ζ'i) "[ζ'Vo ζ'Pc]"; [done|].
+    iMod (uniq_intro (const a) with "PROPH UNIQ") as (ζi) "[ζVo ζPc]"; [done|].
+    iMod (uniq_intro (const b) with "PROPH UNIQ") as (ζ'i) "[ζ'Vo ζ'Pc]"; [done|].
     set ζ := PrVar _ ζi. set ζ' := PrVar _ ζ'i.
     iDestruct (uniq_proph_tok with "ζVo ζPc") as "(ζVo & ζ & ζPc)".
     iDestruct (uniq_proph_tok with "ζ'Vo ζ'Pc") as "(ζ'Vo & ζ' & ζ'Pc)".
@@ -207,9 +207,9 @@ Section product_split.
     iMod ("ToBor" with "[ToξPc] [↦ty ζPc ζ'Pc]") as "[Bor κ]"; last first.
     - iMod ("ToL" with "κ") as "$".
       iMod (bor_sep with "LFT Bor") as "[Bor Bor']"; [done|]. iModIntro.
-      iExists -[(aπ, ζi); (bπ, ζ'i)]. iSplitL; last first.
-      { iApply proph_obs_impl; [|done]=>/= π. move: Eq.
-        rewrite/= /aπ /bπ. case vπ. case => /= ??.
+      iExists -[(a, ζi); (b, ζ'i)]. iSplitL; last first.
+      { iApply proph_obs_impl; [|done]=>/= ?. move: Eq.
+        rewrite/= /a /b. case v. case => /= ??.
         intros ? -> [Imp Eq'].
         by apply Imp; rewrite /read_proph Eq'. }
       rewrite lft_intersect_list_app.
@@ -258,9 +258,9 @@ Section product_split.
     { eapply tctx_incl_trans.
       { eapply tctx_uniq_eqtype; first apply mod_ty_outin; solve_typing. }
       eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|]. apply tctx_incl_tail.
-      eapply tctx_incl_trans; [by apply IH|]. eapply proj1, get_tctx_equiv=> ? vπl.
+      eapply tctx_incl_trans; [by apply IH|]. eapply proj1, get_tctx_equiv=> ? vl.
       move: (ty_size _)=> off. rewrite -{2}(Nat.add_0_r off). move: off 0%nat. clear.
-      induction tyl, vπl; [done|]=>/= ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
+      induction tyl, vl; [done|]=>/= ??. f_equiv; [|by rewrite IHtyl Nat.add_assoc].
       apply tctx_elt_interp_hasty_path=>/=. case (eval_path p)=>//.
       (do 2 case=>//)=> ?. by rewrite shift_loc_assoc Nat2Z.inj_add. }
     - move => /= ? [[[??]b][]] π Hπ ? H' ia ? ? il Hil.
@@ -353,7 +353,7 @@ Section product_split.
     { eapply (tctx_incl_frame_r +[_] (_ +:: _)).
       eapply tctx_incl_trans; [by apply tctx_split_uniq_prod|done]. }
 
-    destruct Extr as [Htr _]=>/= π post [[[??] i l]].
+    destruct Extr as [Htr _]=>/= ? post [[[??] i l]].
     do 2 (apply forall_proper => ?).
     have ->: ((λ bl, post match bl with
                           | x -:: xl' => x -:: xl' -++ l

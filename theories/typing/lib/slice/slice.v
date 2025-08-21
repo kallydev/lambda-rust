@@ -8,10 +8,10 @@ Section slice.
   Context `{!typeG Σ}.
 
   Lemma split_mt_shr_slice {A} d φ Φ l' q :
-    (l' ↦∗{q}: (λ vl, [S(d') := d] ∃(l: loc) (n: nat) (aπl: A n),
-      ⌜vl = [ #l; #n] ∧ φ n aπl⌝ ∗ Φ d' l n aπl)) ⊣⊢
-    [S(d') := d] ∃(l: loc) (n: nat) (aπl: A n),
-      ⌜φ n aπl⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ d' l n aπl.
+    (l' ↦∗{q}: (λ vl, [S(d') := d] ∃(l: loc) (n: nat) (al: A n),
+      ⌜vl = [ #l; #n] ∧ φ n al⌝ ∗ Φ d' l n al)) ⊣⊢
+    [S(d') := d] ∃(l: loc) (n: nat) (al: A n),
+      ⌜φ n al⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ d' l n al.
   Proof.
     iSplit.
     - iIntros "(%& ↦ & big)". case d; [done|]=>/= ?.
@@ -24,10 +24,10 @@ Section slice.
   Qed.
 
   Lemma split_mt_shr_slice' {A} φ Φ l' q :
-    (l' ↦∗{q}: (λ vl, ∃(l: loc) (n: nat) (aπl: A n),
-      ⌜vl = [ #l; #n] ∧ φ n aπl⌝ ∗ Φ l n aπl)) ⊣⊢
-    ∃(l: loc) (n: nat) (aπl: A n),
-      ⌜φ n aπl⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n aπl.
+    (l' ↦∗{q}: (λ vl, ∃(l: loc) (n: nat) (al: A n),
+      ⌜vl = [ #l; #n] ∧ φ n al⌝ ∗ Φ l n al)) ⊣⊢
+    ∃(l: loc) (n: nat) (al: A n),
+      ⌜φ n al⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n al.
   Proof.
     set Φ' := λ _: nat, Φ. have ->: Φ = Φ' 0%nat by done.
     by apply (split_mt_shr_slice (S _)).
@@ -36,10 +36,10 @@ Section slice.
   (* Rust's &'a [T] *)
   Program Definition shr_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ 𝔄) := {|
     st_size := 2;  st_lfts := κ :: ty.(ty_lfts);  st_E := ty.(ty_E) ++ ty_outlives_E ty κ;
-    st_own (alπ: listₛ 𝔄) d tid vl := [S(d') := d]
-      ∃(l: loc) (n: nat) (aπl: vec 𝔄 n),
-        ⌜vl = [ #l; #n] ∧ alπ = aπl⌝ ∗
-        [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d' κ tid (l +ₗ[ty] i);
+    st_own (al: listₛ 𝔄) d tid vl := [S(d') := d]
+      ∃(l: loc) (n: nat) (v: vec 𝔄 n),
+        ⌜vl = [ #l; #n] ∧ al = v⌝ ∗
+        [∗ list] i ↦ a ∈ v, ty.(ty_shr) a d' κ tid (l +ₗ[ty] i);
   |}%I.
   Next Obligation.
     iIntros (????[|]??) "big"; [done|]. by iDestruct "big" as (???[->_]) "_".
@@ -54,10 +54,10 @@ Section slice.
 
   Lemma split_mt_uniq_slice {A} P Ψ Φ l' q :
     (l' ↦∗{q}: (λ vl, P ∗
-      ∃(l: loc) (n d': nat) (aπξil: A n),
-        ⌜vl = [ #l; #n] ∧ Ψ n aπξil d'⌝ ∗ Φ l n d' aπξil)) ⊣⊢
-    P ∗ ∃(l: loc) (n d': nat) aπξil,
-      ⌜Ψ n aπξil d'⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n d' aπξil.
+      ∃(l: loc) (n d': nat) (aξil: A n),
+        ⌜vl = [ #l; #n] ∧ Ψ n aξil d'⌝ ∗ Φ l n d' aξil)) ⊣⊢
+    P ∗ ∃(l: loc) (n d': nat) aξil,
+      ⌜Ψ n aξil d'⌝ ∗ l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n ∗ Φ l n d' aξil.
   Proof.
     iSplit.
     - iIntros "(%& ↦ &$&%&%&%&%&[->%]& Φ)". iExists _, _, _, _. iSplit; [done|].
@@ -71,16 +71,16 @@ Section slice.
   Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * positiveₛ)) := {|
     ty_size := 2;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
 
-    ty_own vπ d tid vl := κ ⊑ ty_lft ty ∗
-      ∃(l: loc) (n d': nat) (aπξil: vec (𝔄 * positive) n),
-        ⌜vl = [ #l; #n] ∧ vπ = aπξil ∧ (S d' ≤ d)%nat⌝ ∗
-        [∗ list] i ↦ aπξi ∈ aπξil, uniq_body ty aπξi.1 aπξi.2 d' κ tid (l +ₗ[ty] i);
+    ty_own v d tid vl := κ ⊑ ty_lft ty ∗
+      ∃(l: loc) (n d': nat) (aξil: vec (𝔄 * positive) n),
+        ⌜vl = [ #l; #n] ∧ v = aξil ∧ (S d' ≤ d)%nat⌝ ∗
+        [∗ list] i ↦ aξi ∈ aξil, uniq_body ty aξi.1 aξi.2 d' κ tid (l +ₗ[ty] i);
 
-    ty_shr vπ d κ' tid l' := [S(d') := d]
-      ∃(l: loc) (n: nat) (aπl: vec 𝔄 n) ξl,
-        ⌜map fst vπ = aπl⌝ ∗
+    ty_shr v d κ' tid l' := [S(d') := d]
+      ∃(l: loc) (n: nat) (al: vec 𝔄 n) ξl,
+        ⌜map fst v = al⌝ ∗
         &frac{κ'} (λ q, l' ↦{q} #l ∗ (l' +ₗ 1) ↦{q} #n) ∗ &frac{κ'} (λ q, q:+[ξl]) ∗
-        ▷ [∗ list] i ↦ aπ ∈ aπl, ty.(ty_shr) aπ d' κ' tid (l +ₗ[ty] i);
+        ▷ [∗ list] i ↦ a ∈ al, ty.(ty_shr) a d' κ' tid (l +ₗ[ty] i);
   |}%I.
   Next Obligation. by iIntros "* (_&%&%&%&%&[->?]&_)". Qed.
   Next Obligation. move=>/= *. by do 14 f_equiv. Qed.
@@ -98,7 +98,7 @@ Section slice.
     iIntros (????? d) "*% #LFT #In Bor κ'". rewrite split_mt_uniq_slice.
     iMod (bor_sep with "LFT Bor") as "[_ Bor]"; [done|].
     do 3 (iMod (bor_exists with "LFT Bor") as (?) "Bor"; [done|]).
-    iMod (bor_exists_tok with "LFT Bor κ'") as (aπξil) "[Bor κ']"; [done|].
+    iMod (bor_exists_tok with "LFT Bor κ'") as (aξil) "[Bor κ']"; [done|].
     iMod (bor_sep_persistent with "LFT Bor κ'") as "(>[->%] & Bor & κ')"; [done|].
     rewrite assoc. iMod (bor_sep with "LFT Bor") as "[Bor↦ Bor]"; [done|].
     iMod (bor_fracture (λ q, _ ↦{q} _ ∗ _ ↦{q} _)%I with "LFT Bor↦") as "Bor↦"; [done|].
@@ -113,7 +113,7 @@ Section slice.
     { iClear "#". iNext. iStopProof. do 3 f_equiv; [|done].
       iApply ty_shr_depth_mono. lia. }
     iPureIntro. Set Printing Coercions.
-    by elim aπξil; [ done |] => /= ???->.
+    by elim aξil; [ done |] => /= ???->.
   Qed.
 
   Global Instance uniq_slice_ne {𝔄} κ : NonExpansive (@uniq_slice 𝔄 κ).

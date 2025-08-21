@@ -12,7 +12,7 @@ Section never.
 
   Program Definition never_ty {𝔄} : type 𝔄 := {|
     pt_size := 0;
-    pt_own vπ tid vl := False
+    pt_own v tid vl := False
   |}%I.
   Next Obligation. by iIntros. Qed.
 
@@ -49,7 +49,7 @@ Section typing.
       ((fn(∅; @never_ty _ _ 𝔄) → ty) (λ _ _ '-[_], True)) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[x[]]. simpl_subst.
-    iIntros (?[vπ[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] #Obs".
+    iIntros (?[v[]]?) "LFT #TIME #PROPH UNIQ E Na L C /=[x _] #Obs".
     rewrite tctx_hasty_val. iDestruct "x" as ([|]) "[⧖ box]"=>//.
     case x as [[|x|]|]=>//=.
     by iDestruct "box" as "[(% & _ & >%) _]".

@@ -42,10 +42,10 @@ Section S.
   Qed.
 
   Lemma Tn_cauchy n i : (n ≤ i)%nat →
-    (∀vπ d tid vl, dist_later n
-      ((Tn (2 + i)).(ty_own) vπ d tid vl) ((Tn (2 + n)).(ty_own) vπ d tid vl)) ∧
-    (∀vπ d κ tid l,
-      (Tn (2 + i)).(ty_shr) vπ d κ tid l ≡{n}≡ (Tn (2 + n)).(ty_shr) vπ d κ tid l).
+    (∀v d tid vl, dist_later n
+      ((Tn (2 + i)).(ty_own) v d tid vl) ((Tn (2 + n)).(ty_own) v d tid vl)) ∧
+    (∀v d κ tid l,
+      (Tn (2 + i)).(ty_shr) v d κ tid l ≡{n}≡ (Tn (2 + n)).(ty_shr) v d κ tid l).
   Proof using HT.
     move: i. elim: n=> /=[|n IH]=> i ?.
     - split; [intros; by apply dist_later_0|]. apply HT.
@@ -134,24 +134,24 @@ Section fix_ty.
   Lemma fix_unfold_fold {𝔄} (T: type 𝔄 → type 𝔄) {HT: TypeContractive T} E L :
     eqtype E L (fix_ty T) (T (fix_ty T)) id id.
   Proof.
-    have EqOwn: ∀n vπ d tid vl, (T $ Tn T (3 + n)).(ty_own) vπ d tid vl ≡
-      (T $ Tn' T (3 + n)).(ty_own) vπ d tid vl.
+    have EqOwn: ∀n v d tid vl, (T $ Tn T (3 + n)).(ty_own) v d tid vl ≡
+      (T $ Tn' T (3 + n)).(ty_own) v d tid vl.
     { move=> n *. apply equiv_dist=> ?. apply HT=>//; [apply HT|
         apply (Tn_ty_lft_const T (3 + n) 0)|apply (Tn_ty_E_const T (2 + n) 0)]. }
-    have EqShr: ∀n vπ d κ tid l, (T $ Tn T (2 + n)).(ty_shr) vπ d κ tid l ≡
-      (T $ Tn' T (2 + n)).(ty_shr) vπ d κ tid l.
+    have EqShr: ∀n v d κ tid l, (T $ Tn T (2 + n)).(ty_shr) v d κ tid l ≡
+      (T $ Tn' T (2 + n)).(ty_shr) v d κ tid l.
     { move=> n *. apply equiv_dist=> n'. apply HT=>//; [apply HT|
         apply (Tn_ty_lft_const T (2 + n) 0)|apply (Tn_ty_E_const T (1 + n) 0)|
         by case n'=> [|[|?]]]. }
-    have EqOwn': ∀vπ d tid vl, (fix_ty T).(ty_own) vπ d tid vl ≡
-      (T (fix_ty T)).(ty_own) vπ d tid vl.
+    have EqOwn': ∀v d tid vl, (fix_ty T).(ty_own) v d tid vl ≡
+      (T (fix_ty T)).(ty_own) v d tid vl.
     { move=> *. apply equiv_dist=> n. etrans; [apply dist_S, conv_compl|].
       rewrite/= (EqOwn n). symmetry. apply HT=>// *; [apply lft_equiv_refl| |].
       - destruct n; [by apply dist_later_0|]. apply dist_later_S.
         case (fix_ty_Tn'_dist T (S n))=> [_ _ _ Eq _]. apply dist_S, Eq.
       - case (fix_ty_Tn'_dist T n)=> [_ _ _ _ Eq]. apply Eq. }
-    have EqShr': ∀vπ d κ tid l, (fix_ty T).(ty_shr) vπ d κ tid l ≡
-      (T (fix_ty T)).(ty_shr) vπ d κ tid l.
+    have EqShr': ∀v d κ tid l, (fix_ty T).(ty_shr) v d κ tid l ≡
+      (T (fix_ty T)).(ty_shr) v d κ tid l.
     { move=> *. apply equiv_dist=> n. etrans; [apply conv_compl|].
       rewrite/= (EqShr n). symmetry. apply HT=>// *; [apply lft_equiv_refl| |].
       - move: n=> [|[|n]]; [done|done|].

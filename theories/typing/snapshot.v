@@ -10,9 +10,9 @@ Section snapshot.
   Program Definition snapshot {𝔄} (ty: type 𝔄) : type 𝔄 := {|
     ty_size := 0;  ty_lfts := ty.(ty_lfts);  ty_E := ty.(ty_E);
 
-    ty_own vπ d tid vl := ⌜vl = []⌝;
+    ty_own v d tid vl := ⌜vl = []⌝;
 
-    ty_shr vπ d κ tid l := True
+    ty_shr v d κ tid l := True
   |}%I.
   Next Obligation. by iIntros (?????? ->). Qed.
   Next Obligation. done. Qed.
@@ -44,7 +44,7 @@ Section snapshot.
   Lemma ty_take_snapshot {𝔄: syn_type} {𝔄bl} E L (T: tctx 𝔄bl) (f: plist tctx_elt_type 𝔄bl → 𝔄) (ty: type 𝔄):
     typed_instr E L T (new [ #0])%E (λ r, r ◁ box (snapshot ty) +:: T) (λ _ post vT, post ((f vT) -:: vT)).
   Proof.
-    iIntros (???) "_ TIME _ _ _ $ $ T Obs"; simpl.
+    iIntros (?? vπl) "_ TIME _ _ _ $ $ T Obs"; simpl.
     iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].
     iApply wp_new; [ done.. |].
@@ -61,7 +61,7 @@ Section snapshot.
       let a := f (psepl acl) in tr π post (a -:: acl)))%type.
   Proof.
     iIntros (??) "e". iApply (typed_body_tctx_incl trx); [done|].
-    iIntros (? acπl ?) "#LFT #TIME #PROPH UNIQ #E Na L C T Obs".
+    iIntros (???) "#LFT #TIME #PROPH UNIQ #E Na L C T Obs".
     wp_bind (new _).
     iMod persistent_time_receipt_0 as "⧖".
     iApply (wp_persistent_time_receipt with "TIME ⧖"); [done|].

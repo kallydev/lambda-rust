@@ -33,8 +33,8 @@ Section slice_basic.
     iIntros "!> E". iDestruct ("Lft" with "E") as "#?".
     iDestruct ("Sub" with "E") as "#(%&?&_& #?)". iSplit; [done|].
     iSplit; [by iApply lft_intersect_mono|]. iIntros (?[|]??) "big /="; [done|].
-    iDestruct "big" as (?? aπl[->->]) "tys". iExists _, _, _.
-    have ?: ∀(aπl: vec 𝔄 _), map f aπl = vmap f aπl.
+    iDestruct "big" as (?? al[->->]) "tys". iExists _, _, _.
+    have ?: ∀(al: vec 𝔄 _), map f al = vmap f al.
     { move=> ?. elim; [done|]=> ??? IH /=. by f_equal. }
     iSplit; [done|]. iApply incl_big_sepL_ty_shr; [done..|].
     by iApply big_sepL_ty_shr_lft_mono.
@@ -68,11 +68,11 @@ Section slice_basic.
     resolve E L (uniq_slice κ ty)
       (λ pl π, lforall (λ '(a, i), read_proph i π = a) pl).
   Proof.
-    iIntros "%* LFT PROPH E L (In &%&%&%& %aπξil &(->&->&%)& uniqs)".
+    iIntros "%* LFT PROPH E L (In &%&%&%& %aξil &(->&->&%)& uniqs)".
     iMod (resolve_big_sepL_uniq_body with "LFT PROPH In E L uniqs") as "Upd"; [done..|].
     iApply step_fupdN_nmono; [done|]. iApply (step_fupdN_wand with "Upd").
     iIntros "!> >[? $]". iApply proph_obs_impl; [|done]=>/= ?.
-    elim aπξil; [done|]. move=> [vπ ?]/=?? IH [??].
+    elim aξil; [done|]. move=> [v ?]/=?? IH [??].
     by split; [| by apply IH ].
   Qed.
 
@@ -127,7 +127,7 @@ Section slice_basic.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
     - iSplit; [|done]. rewrite (tctx_hasty_val #n)/=. iExists _.
       by iFrame "⧖".
-    - iApply proph_obs_eq; [|done]=>/= π. f_equal.
+    - iApply proph_obs_eq; [|done]=>/= ?. f_equal.
       by rewrite length_vec_to_list.
   Qed.
 End slice_basic.
