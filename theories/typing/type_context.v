@@ -1,5 +1,5 @@
 From gpfsl.logic Require Export proofmode.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 From lrust.typing Require Import type lft_contexts.
 From iris.prelude Require Import options.
 

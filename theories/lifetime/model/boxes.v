@@ -1,7 +1,7 @@
 From iris.base_logic.lib Require Export invariants.
 From iris.algebra Require Import auth gmap agree lib.excl_auth.
 From iris.bi Require Import big_op.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 From gpfsl.base_logic Require Import vprop.
 From gpfsl.algebra Require Import lattice_cmra.
 

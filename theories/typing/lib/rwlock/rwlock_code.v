@@ -1,5 +1,5 @@
 From iris.bi Require Import fractional.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 From iris.algebra Require Import auth csum frac agree.
 From gpfsl.gps Require Import middleware protocols.
 From lrust.logic Require Import gps.

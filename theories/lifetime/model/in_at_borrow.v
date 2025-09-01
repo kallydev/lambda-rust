@@ -1,6 +1,6 @@
 From iris.algebra Require Import auth.
 From lrust.lifetime Require Import borrow accessors.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 
 From iris.prelude Require Import options.
 

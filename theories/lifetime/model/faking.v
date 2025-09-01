@@ -1,6 +1,6 @@
 From lrust.lifetime.model Require Export primitive.
 From iris.algebra Require Import csum auth excl frac gmap agree gset numbers.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 
 From iris.prelude Require Import options.
 

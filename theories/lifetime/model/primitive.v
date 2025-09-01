@@ -1,6 +1,6 @@
 From iris.algebra Require Import csum auth excl frac gmap agree gset proofmode_classes.
 From iris.bi Require Import big_op fractional.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 From lrust.lifetime.model Require Export definitions boxes.
 
 From iris.prelude Require Import options.
