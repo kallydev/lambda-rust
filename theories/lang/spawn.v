@@ -1,4 +1,4 @@
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 
 From lrust.lang Require Import notation.
 From gpfsl.logic Require Import proofmode atomics view_invariants.

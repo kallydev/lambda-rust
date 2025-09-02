@@ -1,6 +1,6 @@
 From lrust.lifetime Require Export lifetime.
 From gpfsl.logic Require Export na_invariants.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 From iris.prelude Require Import options.
 
 Definition na_bor {View} `{!invGS Σ, !lftG Σ View userE, na_invG View bot Σ}

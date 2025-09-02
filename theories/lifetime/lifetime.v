@@ -3,7 +3,7 @@ Require Import iris.bi.lib.fractional.
 From lrust.lifetime Require Export lifetime_sig.
 From lrust.lifetime.model Require definitions primitive accessors faking borrow
      borrow_sep reborrow creation in_at_borrow.
-From iris.proofmode Require Import tactics.
+From iris.proofmode Require Import proofmode.
 
 From iris.prelude Require Import options.
 
