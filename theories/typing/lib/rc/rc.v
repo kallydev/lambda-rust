@@ -732,7 +732,7 @@ Section code.
                #rc' +ₗ #2 ◁ own_ptr (2 + ty.(ty_size)) (uninit (ty.(ty_size)));
                #rc' +ₗ #0 ◁ own_ptr (2 + ty.(ty_size)) (uninit 2)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-        { unlock. rewrite 3!tctx_interp_cons tctx_interp_singleton. iFrame "Hr Hrc".
+        { unlock. rewrite 3!tctx_interp_cons tctx_interp_singleton /=. iFrame "Hr Hrc".
           rewrite 1!tctx_hasty_val tctx_hasty_val' //. iFrame "Hrcx".
           rewrite shift_loc_0 /=. iFrame. iExists [_; _].
           rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton.
@@ -754,7 +754,7 @@ Section code.
                                 rcx ◁ box (uninit 1); #rc' ◁ rc ty ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton.
-        rewrite !tctx_hasty_val tctx_hasty_val' //. unlock. iFrame. }
+        rewrite !tctx_hasty_val tctx_hasty_val' // /=. unlock. iFrame. }
       iApply (type_sum_assign Σ[ ty; rc ty ]); [solve_typing..|].
       iApply type_jump; solve_typing.
   Qed.
@@ -827,7 +827,7 @@ Section code.
                #rc' +ₗ #2 ◁ own_ptr (2 + ty.(ty_size)) (uninit (ty.(ty_size)));
                #rc' +ₗ #0 ◁ own_ptr (2 + ty.(ty_size)) (uninit 2)]
         with "[] LFT HE Hna HL Hk [-]"); last first.
-        { unlock. rewrite 3!tctx_interp_cons tctx_interp_singleton. iFrame "Hr Hrc".
+        { unlock. rewrite 3!tctx_interp_cons tctx_interp_singleton /=. iFrame "Hr Hrc".
           rewrite 1!tctx_hasty_val tctx_hasty_val' //. iFrame "Hrcx".
           rewrite shift_loc_0 /=. iFrame. iExists [_; _].
           rewrite heap_pointsto_vec_cons heap_pointsto_vec_singleton.
@@ -848,7 +848,7 @@ Section code.
                                 rcx ◁ box (uninit 1) ]
         with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite tctx_interp_cons tctx_interp_singleton.
-        rewrite !tctx_hasty_val. iFrame. }
+        rewrite !tctx_hasty_val /=. iFrame. }
       iApply (type_sum_unit (option ty)); [solve_typing..|].
       iApply type_jump; solve_typing.
   Qed.
