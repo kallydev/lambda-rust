@@ -893,7 +893,8 @@ Section arc.
       { rewrite tctx_interp_cons tctx_interp_singleton tctx_hasty_val. unlock.
         iFrame. iCombine "Hr1" "Hr2" as "Hr1". iCombine "Hr0" "Hr1" as "Hr".
         rewrite -[in _ +ₗ ty.(ty_size)]Hlen -heap_pointsto_vec_app
-                -heap_pointsto_vec_cons tctx_hasty_val' //. iFrame.
+                -heap_pointsto_vec_cons tctx_hasty_val' //.
+        iFrame. simpl ty_size. iFrame.
         iExists O, _, _. iSplit; first by auto. iFrame. iIntros "!> !% /=".
         rewrite length_app length_drop. lia. }
       iApply type_delete; [solve_typing..|].
@@ -902,7 +903,7 @@ Section arc.
                                 r ◁ box (uninit (Σ[ ty; arc ty ]).(ty_size)) ]
               with "[] LFT HE Hna HL Hk [-]"); last first.
       { rewrite 2!tctx_interp_cons tctx_interp_singleton !tctx_hasty_val tctx_hasty_val' //.
-        unlock. iFrame. iRight. iExists _, _, _. auto with iFrame. }
+        unlock. simpl ty_size. iFrame. iRight. iExists _, _, _. auto with iFrame. }
       iApply (type_sum_assign Σ[ ty; arc ty ]); [solve_typing..|].
       iApply type_delete; [solve_typing..|].
       iApply type_jump; solve_typing.
