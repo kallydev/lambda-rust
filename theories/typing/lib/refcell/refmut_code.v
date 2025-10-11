@@ -79,8 +79,9 @@ Section refmut_functions.
     iMod (bor_persistent with "LFT Hβδ Hα") as "[#Hβδ Hα]". { done. }
     iMod (bor_sep with "LFT H") as "[_ H]". { done. }
     iMod (bor_sep with "LFT H") as "[H _]". { done. }
-    unshelve (iMod (bor_fracture _ (λ q', (q * q').[ν])%I with "LFT H") as "H"=>//); try apply _; try done.
+    assert (AsFractional q.[ν] (λ q', ((q * q').[ν])%I) 1).
     { split. - by rewrite Qp.mul_1_r. - apply _. }
+    iMod (bor_fracture _ (λ q', (q * q').[ν])%I with "LFT H") as "H"; first done.
     iDestruct (frac_bor_lft_incl _ _ q with "LFT H") as "#Hαν". iClear "H".
     rewrite heap_pointsto_vec_cons. iMod (bor_sep with "LFT H↦") as "[H↦ _]". { done. }
     iMod (bor_acc with "LFT H↦ Hα") as "[H↦ Hcloseα]". { done. }

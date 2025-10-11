@@ -54,8 +54,9 @@ Section refmut.
     iMod (bor_persistent with "LFT Hαβ Htok") as "[#Hαβ $]". { done. }
     iMod (bor_sep with "LFT H") as "[_ H]". { done. }
     iMod (bor_sep with "LFT H") as "[H _]". { done. }
-    unshelve (iMod (bor_fracture _ (λ q, (q' * q).[ν])%I with "LFT H") as "H"=>//); try apply _; [|].
+    assert (AsFractional q'.[ν] (λ q : Qp, ((q' * q).[ν])%I) 1).
     { split. - by rewrite Qp.mul_1_r. - apply _. }
+    iMod (bor_fracture _ (λ q, (q' * q).[ν])%I with "LFT H") as "H"; first done.
     iDestruct (frac_bor_lft_incl with "LFT H") as "#Hκν". iClear "H".
     iExists _, _. iFrame "H↦". iApply delay_sharing_nested; try done.
     rewrite -assoc. iApply lft_intersect_mono; first by iApply lft_incl_refl.
