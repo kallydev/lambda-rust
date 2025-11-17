@@ -22,7 +22,7 @@ Section swap.
         read_proph i' π = a → post ())) tt.
   Proof.
     eapply type_fn; [apply _|]=> α ??[ba[bb[]]]. simpl_subst.
-    iIntros (?(vπ & vπ' &[])?) "#LFT TIME PROPH #UNIQ #E Na L C /=(ba & bb &_) #?".
+    iIntros (?(v & v' &[])?) "#LFT TIME PROPH #UNIQ #E Na L C /=(ba & bb &_) #?".
     rewrite !tctx_hasty_val.
     iDestruct "ba" as ([|]) "[_ box]"=>//. iDestruct "bb" as ([|]) "[_ box']"=>//.
     case ba as [[]|]=>//. case bb as [[]|]=>//=. rewrite !split_mt_uniq_bor.
@@ -49,8 +49,8 @@ Section swap.
     iMod ("ToBor'" with "[Pc' ↦' ty]") as "[Bor' α₊]".
     { iNext. iExists _, _. iFrame "⧖ Pc'". iExists _. iFrame. }
     iMod ("ToL" with "[$α $α₊] L") as "L".
-    set wπ := (vπ'.1, vπ.2). set wπ' := (vπ.1, vπ'.2).
-    iApply (type_type +[#a ◁ &uniq{α} ty; #b ◁ &uniq{α} ty] -[wπ; wπ']
+    set w := (v'.1, v.2). set w' := (v.1, v'.2).
+    iApply (type_type +[#a ◁ &uniq{α} ty; #b ◁ &uniq{α} ty] -[w; w']
       with "[] LFT TIME PROPH UNIQ E Na L C [-] []").
     - iApply type_new; [done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing].
@@ -61,6 +61,6 @@ Section swap.
       + rewrite (tctx_hasty_val #_). iExists _. iFrame "⧖ In".
         iExists _, _. iFrame.
         by iPureIntro.
-    - iApply proph_obs_impl; [|done]=>/= π. by case vπ, vπ'.
+    - iApply proph_obs_impl; [|done]=>/= ?. by case v, v'.
   Qed.
 End swap.

@@ -11,8 +11,8 @@ Definition spawnN := lrustN .@ "spawn".
 Section spawn.
   Context `{!typeG Σ, !spawnG Σ}.
 
-  Definition join_future {𝔄} (ty: type 𝔄) (Φ: pred' 𝔄) (v: val) : iProp Σ :=
-    ∀tid, ∃vπ d, ⟨_, Φ vπ⟩ ∗ ⧖d ∗ (box ty).(ty_own) vπ d tid [v].
+  Definition join_future {𝔄} (ty: type 𝔄) (Φ: pred' 𝔄) (vl: val) : iProp Σ :=
+    ∀tid, ∃v d, ⌜Φ v⌝ ∗ ⧖d ∗ (box ty).(ty_own) v d tid [vl].
 
   (* Rust's thread::JoinHandle<T> *)
   Program Definition join_handle {𝔄} (ty: type 𝔄) : type (predₛ 𝔄) := {|
@@ -62,9 +62,9 @@ Section spawn.
     do 2 (iSplit; [done|]). iSplit; iModIntro; [| done ].
     iIntros (?? tid' [|[[]|][]]) "join //".
     iApply (join_handle_impl with "[] join"). iIntros "!>% fut %tid".
-    iDestruct ("fut" $! tid) as (??) "(Obs & ⧖ & box)". iExists _, _.
-    iFrame "⧖". iSplitL "Obs".
-    { iApply proph_obs_impl; [|done]=>/= ??. by eexists _. }
+    iDestruct ("fut" $! tid) as (??) "(% & ⧖ & box)". iExists _, _.
+    iFrame "⧖". iSplitR.
+    { iPureIntro. by eexists _. }
     iDestruct (box_type_incl with "Incl") as "(_&_& InO &_)". by iApply "InO".
   Qed.
 
@@ -95,7 +95,7 @@ Section spawn.
     { iApply type_val; [done|]. intro_subst_as (c).
       iApply (type_let' +[c ◁ (fn(_;_)→_) tr; f ◁ _] (λ j, +[j ◁ join_handle retty])
         (λ π post '-[_; f], tr π Φ -[f] ∧ post -[Φ])).
-      { iIntros (??(?&?&[])) "LFT TIME PROPH UNIQ E Na L (c & f &_) #Obs".
+      { iIntros (??(?&?&[])) "LFT TIME #PROPH UNIQ E Na L (c & f &_) #Obs".
         iMod persistent_time_receipt_0 as "⧖".
         iApply (spawn_spec _ (join_future retty Φ) with "[- ⧖ Na L]"); last first.
         { iIntros "!> % join". iExists -[Φ]. iFrame "Na L".
@@ -109,9 +109,10 @@ Section spawn.
           rewrite send_change_tid. iExists _. iFrame. }
         { by iApply proph_obs_impl; [|done]=>/= [?[? _]]. }
         iClear "Obs". iIntros (??) "Na _ ret Obs". wp_rec.
-        iApply (finish_spec with "[$fin ret Obs]"); [|done].
+        iMod (proph_obs_sat with "PROPH Obs") as %[? Ex]; [done|].
+        iApply (finish_spec with "[$fin ret]"); [|done].
         rewrite tctx_hasty_val. iDestruct "ret" as (?) "[⧖ ?]".
-        iIntros (?). iExists _, _. iFrame "Obs ⧖". by rewrite send_change_tid. }
+        iIntros (?). iExists _, _. iFrame "⧖ %". by rewrite send_change_tid. }
       intro_subst. iApply type_letalloc_1; [solve_extract|done|]. intro_subst.
       iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
     by move=>/= ??[?[]].
@@ -137,10 +138,9 @@ Section spawn.
       { iIntros (??[?[]]) "_ _ _ _ _ $$ /=[j _] Obs". rewrite tctx_hasty_val.
         iDestruct "j" as (?) "[_ join]". case j as [[|j|]|]=>//.
         iApply (join_spec with "join"). iNext.
-        iIntros (?) "fut". iDestruct ("fut" $! _) as (??) "(Obs' &?&?)".
-        iCombine "Obs Obs'" as "?". iExists -[_].
-        rewrite right_id tctx_hasty_val. iSplit; [iExists _; by iFrame|].
-        iApply proph_obs_impl; [|done]=>/= ?[Imp ?]. by apply Imp. }
+        iIntros (?) "fut". iDestruct ("fut" $! _) as (??) "(% & ? & ?)".
+        iExists -[_]. rewrite right_id tctx_hasty_val. iSplit; [iExists _; by iFrame|].
+        iApply proph_obs_impl; [|done]=>/= ? Imp. by apply Imp. }
       intro_subst. iApply type_jump; [solve_typing|solve_extract|solve_typing]. }
     by move=>/= ??[?[]].
   Qed.

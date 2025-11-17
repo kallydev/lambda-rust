@@ -24,12 +24,13 @@ Section cell.
   Next Obligation.
     iIntros "* % LFT In Bor κ !>". iApply step_fupdN_full_intro.
     iMod (bor_acc_cons with "LFT Bor κ") as "[(%& >↦ &%& big) ToBor]"; [done|].
-    iMod (bi.later_exist_except_0 with "big") as (?) "(Obs & ⧖ & ty)".
-    iMod ("ToBor" with "[] [Obs ⧖ ↦ ty]") as "[Bor $]"; last first.
+    iMod (bi.later_exist_except_0 with "big") as (?) "(>% & ⧖ & ty)".
+    iMod ("ToBor" with "[] [⧖ ↦ ty]") as "[Bor $]"; last first.
     { by iApply bor_na. }
-    { iNext. iExists _, _. iFrame "Obs ⧖". iExists _. iFrame. }
-    iIntros "!> big !>!>". iDestruct "big" as (??) "(Obs & ⧖ &%& ↦ & ty)".
-    iExists _. iFrame "↦". iExists _, _. by iFrame.
+    { iFrame "∗ %". }
+    iIntros "!> big !>!>".
+    iDestruct "big" as (??) "(% & ⧖ &%& ↦ & ty)".
+    iFrame "∗ %".
   Qed.
 
   Global Instance cell_ne {𝔄} : NonExpansive (@cell 𝔄).
