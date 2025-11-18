@@ -630,7 +630,7 @@ Section iprop_subtyping.
   Proof.
     split.
     - intros Heq. split.
-      + eapply uPred.pure_soundness, embed_emp_valid_inj.
+      + apply (pure_soundness (PROP:=iProp Σ)), embed_emp_valid_inj.
         iDestruct Heq as "[%Hsz _]". done.
       + iDestruct Heq as "[_ [Hown _]]". done.
       + iDestruct Heq as "[_ [_ Hshr]]". done.
