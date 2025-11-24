@@ -10,7 +10,7 @@ Implicit Type (𝔄: syn_type).
 (** * Camera for Unique Borrowing *)
 
 Local Definition uniq_itemR 𝔄 := dfrac_agreeR (leibnizO (proph 𝔄 * nat)).
-Local Definition uniq_gmapUR 𝔄 := gmapUR positive (uniq_itemR 𝔄).
+Local Definition uniq_gmapUR 𝔄 := gmapUR proph_id (uniq_itemR 𝔄).
 Local Definition uniq_smryUR := discrete_funUR uniq_gmapUR.
 Definition uniqUR: ucmra := authUR uniq_smryUR.
 

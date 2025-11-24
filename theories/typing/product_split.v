@@ -234,7 +234,7 @@ Section product_split.
   Qed.
 
   Fixpoint hasty_uniq_offsets {𝔄l} (p: path) (κ: lft)
-      (tyl: typel 𝔄l) (off: nat) : tctx (map (λ 𝔄, (𝔄 * positiveₛ, false))%ST 𝔄l) :=
+      (tyl: typel 𝔄l) (off: nat) : tctx (map (λ 𝔄, (𝔄 * proph_idₛ, false))%ST 𝔄l) :=
     match tyl with
     | +[] => +[]
     | ty +:: tyl' =>
@@ -245,7 +245,7 @@ Section product_split.
     lctx_lft_alive E L κ →
     tctx_incl E L +[p ◁ &uniq{κ} (Π! tyl)] (hasty_uniq_offsets p κ tyl 0)
       (λ π post '-[(al, i)],
-        ∀ (il: plist (λ _, positive) 𝔄l),
+        ∀ (il: plist (λ _, proph_id) 𝔄l),
           pmap (G := of_syn_type) (λ _ i, read_proph i π) il = @read_proph (Π! 𝔄l) i π →
             post (ptrans (pzip al il))).
   Proof.
@@ -368,7 +368,7 @@ Section product_split.
     tctx_extract_elt E L t (hasty_uniq_offsets p κ tyl 0) T' tr →
     tctx_extract_elt E L t (p ◁ &uniq{κ} (Π! tyl) +:: T) (T' h++ T)
       (λ π post '((al, i) -:: bl),
-        ∀ (il: plist (λ _, positive) 𝔄l),
+        ∀ (il: plist (λ _, proph_id) 𝔄l),
           pmap (G := of_syn_type) (λ _ i, read_proph i π) il = @read_proph (Π! 𝔄l) i π
           → tr π (λ '(a -:: cl), post (a -:: cl -++ bl)) (ptrans (pzip al il))).
   Proof.

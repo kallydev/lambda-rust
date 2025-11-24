@@ -1,10 +1,39 @@
+From stdpp Require Import countable.
 From iris.prelude Require Import prelude.
 From lrust.util Require Import basic vector fancy_lists.
 Set Default Proof Using "Type".
 
+(** * Prophecy identifier *)
+Inductive proph_id :=
+  | Ident (id: positive).
+
+Global Instance proph_id_eq_dec : EqDecision proph_id.
+Proof. solve_decision. Qed.
+
+Global Instance proph_id_inhabited : Inhabited proph_id.
+Proof. apply populate. refine (Ident _). apply inhabitant. Qed.
+
+Global Instance proph_id_countable : Countable proph_id.
+Proof.
+  refine (inj_countable
+    (λ ξi, match ξi with Ident i => i end)
+    (λ i, Some (Ident i)) _); by intros [].
+Qed.
+
+Global Instance proph_id_infinite : Infinite proph_id.
+Proof.
+  apply (@infinite.search_infinite _ (fun n => Ident (Pos.of_nat (S n)))).
+  2: { apply _. }
+  intros ? ? HeqI.
+  inversion HeqI as [HeqP].
+  apply Nat2Pos.inj in HeqP; [| lia.. ].
+  by inversion HeqP.
+Qed.
+
+
 (** * Syntax for Coq type *)
 
-Inductive syn_type := positiveₛ | Zₛ | boolₛ | unitₛ | Propₛ
+Inductive syn_type := proph_idₛ | Zₛ | boolₛ | unitₛ | Propₛ
 | optionₛ (_: syn_type) | listₛ (_: syn_type) | vecₛ (_: syn_type) (_: nat)
 | prodₛ (_ _: syn_type) | sumₛ (_ _: syn_type) | funₛ (_ _: syn_type)
 | xprodₛ (_: list syn_type) | xsumₛ (_: syn_type) (_: list syn_type).
@@ -30,7 +59,7 @@ Notation "Σ!" := xsumₛ : syn_type_scope.
 
 Fixpoint of_syn_type 𝔄 : Type :=
   match 𝔄 with
-  | positiveₛ => positive
+  | proph_idₛ => proph_id
   | Zₛ => Z
   | boolₛ => bool
   | unitₛ => ()
@@ -50,7 +79,7 @@ Coercion of_syn_type: syn_type >-> Sortclass.
 
 Fixpoint syn_type_beq 𝔄 𝔅 : bool :=
   match 𝔄, 𝔅 with
-  | positiveₛ, positiveₛ
+  | proph_idₛ, proph_idₛ
   | Zₛ, Zₛ
   | boolₛ, boolₛ
   | (), ()
@@ -96,8 +125,8 @@ Proof.
 
   all: apply populate; try exact inhabitant.
 
-  - induction l; [ done |].
-    apply cons_pair.
-    + exact inhabitant.
-    + apply IHl.
+  induction l; [ done |].
+  apply cons_pair.
+  + exact inhabitant.
+  + apply IHl.
 Qed.

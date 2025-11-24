@@ -28,10 +28,10 @@ Section inc_some_list.
       Endlft;;
       let: "r" := "sum'" - "sum" in letalloc: "box" <- "r" in return: ["box"].
 
-  Definition inc_some_list_inv: proph (predl_trans' [listₛ Zₛ * positiveₛ]%ST (Zₛ * positiveₛ)) :=
+  Definition inc_some_list_inv: proph (predl_trans' [listₛ Zₛ * proph_idₛ]%ST (Zₛ * proph_idₛ)) :=
     λ π post '-[(al, i)],
       let al' := @read_proph (listₛ Zₛ) i π in
-      ∀ (a: Zₛ) (i': positive), @read_proph Zₛ i' π = a + (sum_listZ al' - sum_listZ al) → post (a, i').
+      ∀ (a: Zₛ) (i': proph_id), @read_proph Zₛ i' π = a + (sum_listZ al' - sum_listZ al) → post (a, i').
 
   Global Instance inc_some_list_inv_mono π : MonoTrans' (inc_some_list_inv π).
   Proof. move=>/= ?? Imp [[??][]] Inv ????. apply Imp. by apply Inv. Qed.

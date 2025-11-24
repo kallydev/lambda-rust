@@ -294,7 +294,7 @@ Section borrow.
     typed_instr_ty E L +[p ◁ &uniq{κ} (&uniq{κ'}ty)] (!p) (&uniq{κ} ty)
       (λ π post '-[((v, i), i')],
         ∀ j,
-          let (i'0, i'1) := @read_proph (𝔄 * positiveₛ) i' π in
+          let (i'0, i'1) := @read_proph (𝔄 * proph_idₛ) i' π in
           @read_proph 𝔄 i π = @read_proph 𝔄 i'1 π →
           @read_proph 𝔄 j π = i'0 → post (v, j)).
   Proof.
@@ -369,7 +369,7 @@ Section borrow.
     - iExists _, _. iFrame "#". iSplitR; [done|]. iExists _, ζi. by iFrame.
     - iCombine "Hproph Hobs" as "?". iApply proph_obs_impl; [|done]=>/= π.
       move: vEqξ ωEq. case v=> [[??]?] /=. case (π ξ) eqn:Heq => ->? [Imp [Heqζ Heqω]] /=.
-      destruct (@read_proph (𝔄 * positiveₛ) ξi π) eqn:Heq'.
+      destruct (@read_proph (𝔄 * proph_idₛ) ξi π) eqn:Heq'.
       rewrite Heqζ Heqω in Heq. rewrite /read_proph Heq pair_eq in Heq'.
       destruct Heq' as [? Heqω']. apply Imp; [| done ]. by subst.
   Qed.
@@ -383,7 +383,7 @@ Section borrow.
     typed_body E L C T (let: x := !p in e) (λ π, (trx π) ∘
       (λ post '(((v, i), i') -:: cl),
         ∀ j,
-          let (i'0, i'1) := @read_proph (𝔄 * positiveₛ) i' π in
+          let (i'0, i'1) := @read_proph (𝔄 * proph_idₛ) i' π in
           @read_proph 𝔄 i π = @read_proph 𝔄 i'1 π →
           @read_proph 𝔄 j π = i'0 → tr π post ((v, j) -:: cl))%type).
   Proof.

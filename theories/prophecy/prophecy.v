@@ -11,7 +11,7 @@ Implicit Type (𝔄: syn_type).
 
 (** * Basic Notions *)
 
-Record proph_var := PrVar { pv_ty: syn_type; pv_id: positive }.
+Record proph_var := PrVar { pv_ty: syn_type; pv_id: proph_id }.
 Add Printing Constructor proph_var.
 
 Global Instance proph_var_eq_dec: EqDecision proph_var.
@@ -188,7 +188,7 @@ Proof. exists (inhabitant ! L). by apply proph_ok_modify_sat. Qed.
 
 Local Definition proph_itemR 𝔄 :=
   csumR fracR (agreeR (leibnizO (proph 𝔄))).
-Local Definition proph_gmapUR 𝔄 := gmapUR positive (proph_itemR 𝔄).
+Local Definition proph_gmapUR 𝔄 := gmapUR proph_id (proph_itemR 𝔄).
 Local Definition proph_smryUR := discrete_funUR proph_gmapUR.
 Definition prophUR: ucmra := authUR proph_smryUR.
 
@@ -311,7 +311,7 @@ Qed.
 
 (** Taking 𝔄 Fresh Prophecy Variable *)
 
-Lemma proph_intro 𝔄 (I: gset positive) E :
+Lemma proph_intro 𝔄 (I: gset proph_id) E :
   ↑prophN ⊆ E → proph_ctx ={E}=∗ ∃i, ⌜i ∉ I⌝ ∗ 1:[PrVar 𝔄 i].
 Proof.
   iIntros (?) "?". iInv prophN as (S) ">[(%L &%& %Sim) ●S]".

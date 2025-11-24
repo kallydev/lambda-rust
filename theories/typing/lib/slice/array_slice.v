@@ -43,7 +43,7 @@ Section array_slice.
     typed_val (array_as_slice n)
       ((fn<α>(∅; &uniq{α} [ty;^ n]) → uniq_slice α ty)
         (λ π post '-[(al, i)],
-          ∀ (il: vec positive n),
+          ∀ (il: vec proph_id n),
            (∀ (k: fin n),
               @read_proph (vecₛ 𝔄 n) i π !!! k = read_proph (il !!! k) π) →
            length il = length al → post (zip al il))) tt.

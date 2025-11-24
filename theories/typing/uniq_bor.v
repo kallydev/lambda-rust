@@ -7,7 +7,7 @@ Implicit Type (𝔄 𝔅: syn_type).
 Section uniq_bor.
   Context `{!typeG Σ}.
 
-  Definition read_proph {𝔄} (i: positive): proph 𝔄 :=
+  Definition read_proph {𝔄} (i: proph_id): proph 𝔄 :=
     λ π, π (PrVar 𝔄 i).
 
   Global Instance read_proph_proper {𝔄: syn_type} i:
@@ -16,7 +16,7 @@ Section uniq_bor.
 
   Lemma split_mt_uniq_bor l' P Φ Ψ :
     (l' ↦∗: (λ vl, P ∗ [loc[l] := vl]
-      ∃(d: nat) (ξi: positive), ⌜Ψ d ξi⌝ ∗ Φ l d ξi)) ⊣⊢
+      ∃(d: nat) (ξi: proph_id), ⌜Ψ d ξi⌝ ∗ Φ l d ξi)) ⊣⊢
     P ∗ ∃(l: loc) d ξi, ⌜Ψ d ξi⌝ ∗ l' ↦ #l ∗ Φ l d ξi.
   Proof.
     iSplit.
@@ -26,10 +26,10 @@ Section uniq_bor.
       iFrame "↦". iExists _, _. by iFrame.
   Qed.
 
-  Program Definition uniq_bor {𝔄: syn_type} (κ: lft) (ty: type 𝔄) : type (𝔄 * positiveₛ) := {|
+  Program Definition uniq_bor {𝔄: syn_type} (κ: lft) (ty: type 𝔄) : type (𝔄 * proph_idₛ) := {|
     ty_size := 1;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
 
-    ty_own (v: 𝔄 * positiveₛ) d tid vl :=
+    ty_own (v: 𝔄 * proph_idₛ) d tid vl :=
       κ ⊑ ty_lft ty ∗ [loc[l] := vl] ∃d' ξi,
         ⌜(S d' ≤ d)%nat ∧ v.2 = ξi⌝ ∗
         uniq_body ty v.1 ξi d' κ tid l;

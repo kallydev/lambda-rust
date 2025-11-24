@@ -16,7 +16,7 @@ Section iter.
     shr_slice κ ty.
 
   (* Rust's IterMut<'a, T> *)
-  Definition iter_uniq {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * positiveₛ)) :=
+  Definition iter_uniq {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * proph_idₛ)) :=
     uniq_slice κ ty.
 
   Definition iter_next {𝔄} (ty: type 𝔄) : val :=
@@ -96,7 +96,7 @@ Section iter.
     typed_val (iter_next ty)
       ((fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
         (λ π post '-[(aal, i)],
-           @read_proph (listₛ (𝔄 * positiveₛ)) i π = tail aal → post (hd_error aal))) tt.
+           @read_proph (listₛ (𝔄 * proph_idₛ)) i π = tail aal → post (hd_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".
@@ -229,7 +229,7 @@ Section iter.
     typed_val (iter_next_back ty)
       ((fn<(α, β)>(∅; &uniq{β} (iter_uniq α ty)) → option_ty (&uniq{α} ty))
         (λ π post '-[(aal, i)],
-          @read_proph (listₛ (𝔄 * positiveₛ)) i π = removelast aal → post (last_error aal))) tt.
+          @read_proph (listₛ (𝔄 * proph_idₛ)) i π = removelast aal → post (last_error aal))) tt.
   Proof.
     eapply type_fn; [apply _|]. move=>/= [α β]??[b[]]. simpl_subst.
     iIntros (?[v[]]?) "#LFT TIME #PROPH #UNIQ #E Na L C /=[b _] #Obs".

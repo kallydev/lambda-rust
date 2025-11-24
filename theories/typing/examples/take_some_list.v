@@ -22,7 +22,7 @@ Section take_some_list.
           return: ["box'"]].
 
   Definition take_some_list_tr {𝔄} π
-      : predl_trans'_map [listₛ 𝔄 * positiveₛ]%ST (𝔄 * positiveₛ)%ST :=
+      : predl_trans'_map [listₛ 𝔄 * proph_idₛ]%ST (𝔄 * proph_idₛ)%ST :=
     λ tr post '-[(al, i)],
       let al' := @read_proph (listₛ 𝔄) i π in
       match al, al' with

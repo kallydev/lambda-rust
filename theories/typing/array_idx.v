@@ -144,7 +144,7 @@ Section array_idx.
   (** * Unique References *)
 
   Fixpoint hasty_uniq_idxs {𝔄} (p: path) (κ: lft) (ty: type 𝔄) (n: nat)
-      (i: nat) : tctx (replicate n ((𝔄 * positiveₛ, false))%ST) :=
+      (i: nat) : tctx (replicate n ((𝔄 * proph_idₛ, false))%ST) :=
     match n with
     | O => +[]
     | S m =>
@@ -156,7 +156,7 @@ Section array_idx.
     lctx_lft_alive E L κ →
     tctx_incl E L +[p ◁ &uniq{κ} [ty;^ n]] (hasty_uniq_idxs p κ ty n 0)
       (λ π post '-[(al, i)],
-        ∀ (il: vec positive n),
+        ∀ (il: vec proph_id n),
           vmap (λ i, read_proph i π: 𝔄) il = @read_proph (vecₛ 𝔄 _) i π →
             post (vec_to_plist (vzip al il))).
   Proof.
@@ -181,9 +181,9 @@ Section array_idx.
 
     - move=> ?[[v v'][]] π Imp i Eqv' ia ib Eqi il Eqil /=.
       have <-:
-        (vec_to_plist (F := tctx_elt_type) (X := ((prodₛ 𝔄 positiveₛ), false)) (vzip_with pair v (ia ::: il)))
+        (vec_to_plist (F := tctx_elt_type) (X := ((prodₛ 𝔄 proph_idₛ), false)) (vzip_with pair v (ia ::: il)))
          = ((vhd v, ia) -:: vec_to_plist (vzip_with pair (vtl v) il)).
-      { by inv_vec v; inv_vec (@read_proph (vecₛ positiveₛ (S n)) v' π). }
+      { by inv_vec v; inv_vec (@read_proph (vecₛ proph_idₛ (S n)) v' π). }
       apply Imp => /=. rewrite Eqil. destruct (read_proph i π).
       apply (pair_eq) in Eqv' as [<- <-].
       apply (pair_eq) in Eqi as [-> ->].
@@ -201,7 +201,7 @@ Section array_idx.
     tctx_extract_elt E L t (hasty_uniq_idxs p κ ty n 0) T' tr →
     tctx_extract_elt E L t (p ◁ &uniq{κ} [ty;^ n] +:: T) (T' h++ T)
       (λ π post '((bl, i) -:: cl),
-        ∀ (il: vec positive n),
+        ∀ (il: vec proph_id n),
           vmap (λ i, read_proph i π) il = @read_proph (vecₛ 𝔅 _) i π →
           tr π (λ '(a -:: dl), post (a -:: dl -++ cl))
             (vec_to_plist (vzip bl il))).

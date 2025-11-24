@@ -68,11 +68,11 @@ Section slice.
   Qed.
 
   (* Rust's &'a mut [T] *)
-  Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * positiveₛ)) := {|
+  Program Definition uniq_slice {𝔄} (κ: lft) (ty: type 𝔄) : type (listₛ (𝔄 * proph_idₛ)) := {|
     ty_size := 2;  ty_lfts := κ :: ty.(ty_lfts);  ty_E := ty.(ty_E) ++ ty_outlives_E ty κ;
 
     ty_own v d tid vl := κ ⊑ ty_lft ty ∗
-      ∃(l: loc) (n d': nat) (aξil: vec (𝔄 * positive) n),
+      ∃(l: loc) (n d': nat) (aξil: vec (𝔄 * proph_id) n),
         ⌜vl = [ #l; #n] ∧ v = aξil ∧ (S d' ≤ d)%nat⌝ ∗
         [∗ list] i ↦ aξi ∈ aξil, uniq_body ty aξi.1 aξi.2 d' κ tid (l +ₗ[ty] i);
 
