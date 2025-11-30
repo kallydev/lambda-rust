@@ -133,7 +133,8 @@ Next Obligation.
   iMod (bor_exists with "LFT Hmt") as (vl) "Hmt"; first solve_ndisj.
   iMod (bor_sep with "LFT Hmt") as "[Hmt Hown]"; first solve_ndisj.
   iMod (bor_persistent with "LFT Hown Hκ") as "[Hown $]"; first solve_ndisj.
-  iMod (bor_fracture with "LFT [Hmt]") as "Hfrac"; by eauto with iFrame.
+  iMod (bor_fracture (λ q, l ↦∗{q} vl)%I with "LFT Hmt") as "Hfrac";
+    eauto with iFrame.
 Qed.
 Next Obligation.
   iIntros (?? st κ κ' tid l) "#Hord H".
